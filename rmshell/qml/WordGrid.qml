@@ -1,0 +1,81 @@
+import QtQuick
+Item {
+    id: wg
+    // 16 letter cubes (generic distribution, Qu counts as one tile)
+    readonly property var cubes: ["AAEEGN", "ABBJOO", "ACHOPS", "AFFKPS", "AOOTTW", "CIMOTU", "DEILRX", "DELRVY", "DISTTY", "EEGHNW", "EEINSU", "EHRTVW", "EIOSST", "ELRTTY", "HIMNQU", "HLNNRZ"]
+    property var tiles: []
+    property var path: []
+    property var found: []
+    property var missed: []
+    property int secs: 180
+    property bool running: false
+    property string msg: ""
+    property var dict: null
+    function word() { return path.map(function(i) { return wg.tiles[i] }).join("").toLowerCase() }
+    function adj(a, b) { return Math.abs(Math.floor(a / 4) - Math.floor(b / 4)) <= 1 && Math.abs(a % 4 - b % 4) <= 1 }
+    function points(w) { var l = w.length; return l <= 4 ? 1 : l === 5 ? 2 : l === 6 ? 3 : l === 7 ? 5 : 11 }
+    readonly property int score: found.reduce(function(a, w) { return a + wg.points(w) }, 0)
+    function loadDict() { if (dict) return; var d = {}; (sys.readData("words") || "").split("\n").forEach(function(w) { if (w) d[w] = 1 }); dict = d }
+    function newGame() {
+        loadDict(); var c = cubes.slice()
+        for (var i = c.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = c[i]; c[i] = c[j]; c[j] = x }
+        tiles = c.map(function(cube) { var f = cube[Math.floor(Math.random() * 6)]; return f === "Q" ? "QU" : f })
+        path = []; found = []; missed = []; secs = 180; running = true; msg = ""
+    }
+    function canMake(w) {                     // is w traceable on the grid?
+        var t = tiles.map(function(x) { return x.toLowerCase() })
+        function rec(pos, i, used) {
+            if (pos === w.length) return true
+            for (var k = 0; k < 16; k++) { if (used[k] || (i >= 0 && !wg.adj(i, k))) continue
+                if (w.substr(pos, t[k].length) === t[k]) { used[k] = true; if (rec(pos + t[k].length, k, used)) return true; used[k] = false } }
+            return false }
+        return rec(0, -1, {})
+    }
+    function finish() {
+        running = false; path = []
+        var letters = {}; tiles.forEach(function(x) { letters[x.toLowerCase()[0]] = 1 })
+        var m = []
+        for (var w in dict) { var ok = true; for (var k = 0; k < w.length; k++) if (!letters[w[k]]) { ok = false; break }
+            if (ok && found.indexOf(w) < 0 && canMake(w)) m.push(w) }
+        m.sort(function(a, b) { return b.length - a.length || (a < b ? -1 : 1) }); missed = m
+        var best = parseInt(sys.readData("wordgrid") || "0"); if (score > best) { sys.writeData("wordgrid", String(score)); msg = "New best: " + score } else msg = "Best: " + best
+    }
+    function submit() {
+        var w = word(); path = []
+        if (w.length < 3) msg = "Too short"
+        else if (found.indexOf(w) >= 0) msg = "Already found"
+        else if (!dict[w]) msg = "Not in the word list"
+        else { found = [w].concat(found); msg = "+" + points(w) + "  " + w.toUpperCase() }
+    }
+    function tap(i) {
+        if (!running) return
+        var at = path.indexOf(i)
+        if (at >= 0) { path = path.slice(0, at); return }
+        if (path.length && !adj(path[path.length - 1], i)) { path = [i]; return }
+        path = path.concat([i])
+    }
+    Timer { interval: 1000; repeat: true; running: wg.running; onTriggered: { wg.secs--; if (wg.secs <= 0) wg.finish() } }
+    Component.onCompleted: newGame()
+    AppHeader { id: hd; title: "Word Grid"; note: wg.running ? Math.floor(wg.secs / 60) + ":" + ("0" + wg.secs % 60).slice(-2) + " · " + wg.score + " PTS" : "TIME · " + wg.score + " PTS" }
+    Serif { id: cur; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: wg.path.length ? 64 : 40; font.weight: Font.DemiBold; height: 80; verticalAlignment: Text.AlignVCenter
+            text: wg.path.length ? wg.word().toUpperCase() : (wg.msg || "Trace words through touching letters"); color: wg.path.length ? root.blue : "#777"
+            font.letterSpacing: wg.path.length ? 6 : 0 }
+    Grid { id: board; anchors.top: cur.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; columns: 4; spacing: 14
+        Repeater { model: 16
+            Rectangle { width: 190; height: 190; radius: 24
+                readonly property int at: wg.path.indexOf(index)
+                color: at >= 0 ? (at === wg.path.length - 1 ? root.blue : "#cfe0f7") : "white"; border.width: 4; border.color: wg.running ? "black" : "#bbb"
+                Text { anchors.centerIn: parent; text: wg.tiles[index] === "QU" ? "Qu" : (wg.tiles[index] || ""); font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 96
+                       color: parent.at === wg.path.length - 1 && parent.at >= 0 ? "white" : "black" }
+                MouseArea { anchors.fill: parent; onClicked: wg.tap(index) } } } }
+    Row { id: act; anchors.top: board.bottom; anchors.topMargin: 18; spacing: 18; visible: wg.running
+        Btn { width: 420; label: "Enter word"; filled: wg.path.length >= 3; dim: wg.path.length < 3; onClicked: wg.submit() }
+        Btn { width: 420; label: "Clear"; onClicked: wg.path = [] } }
+    Caps { id: fl; anchors.top: act.bottom; anchors.topMargin: 18; text: wg.running ? "FOUND " + wg.found.length : "YOU " + wg.found.length + " · MISSED " + wg.missed.length + (wg.msg ? " · " + wg.msg.toUpperCase() : ""); color: "#777" }
+    Flow { anchors.top: fl.bottom; anchors.topMargin: 10; anchors.bottom: btns.top; anchors.bottomMargin: 10; width: 858; spacing: 18; clip: true
+        Repeater { model: wg.found; Text { text: modelData; font.family: "Noto Sans"; font.pixelSize: 30; font.weight: Font.DemiBold; color: root.green } }
+        Repeater { model: wg.running ? [] : wg.missed.slice(0, 60); Text { text: modelData; font.family: "Noto Sans"; font.pixelSize: 30; color: "#999" } } }
+    Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
+        Btn { width: 420; label: "End round"; dim: !wg.running; onClicked: if (wg.running) wg.finish() }
+        Btn { width: 420; label: "New grid"; filled: !wg.running; onClicked: wg.newGame() } }
+}

@@ -1,0 +1,11 @@
+[Unit]
+Description=Pin the CPU at full speed (rmshell setting)
+ConditionPathExists=/home/root/rmshell/cpu-fast
+RequiresMountsFor=/home/root
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'for p in /sys/devices/system/cpu/cpufreq/policy*; do echo performance > $p/scaling_governor; done'
+
+[Install]
+WantedBy=multi-user.target

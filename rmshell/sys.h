@@ -1,0 +1,70 @@
+// rmshell backend: device state + actions exposed to QML as `sys`.
+#pragma once
+#include <QObject>
+#include <QVariantList>
+#include <QSocketNotifier>
+#include <QString>
+
+class Sys : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(int battery READ battery NOTIFY statusChanged)
+    Q_PROPERTY(bool charging READ charging NOTIFY statusChanged)
+    Q_PROPERTY(QString network READ network NOTIFY statusChanged)
+    Q_PROPERTY(int light READ light WRITE setLight NOTIFY lightChanged)
+    Q_PROPERTY(QVariantList headlines READ headlines NOTIFY headlinesChanged)
+    Q_PROPERTY(QString newsUpdated READ newsUpdated NOTIFY headlinesChanged)
+    Q_PROPERTY(QVariantMap config READ config NOTIFY configChanged)   // /home/root/rmshell/config.json merged over defaults
+public:
+    explicit Sys(QObject *parent = nullptr);
+
+    int battery() const { return m_battery; }
+    bool charging() const { return m_charging; }
+    QString network() const { return m_network; }
+    int light() const;                  // 0..100 %
+    void setLight(int pct);
+    QVariantList headlines() const { return m_headlines; }
+    QVariantMap config() const { return m_config; }
+    Q_INVOKABLE void setConfig(const QVariantMap &c);   // save config.json (and TZ for the next start)
+    static QVariantMap loadConfig();
+    QString newsUpdated() const { return m_newsUpdated; }
+
+    Q_INVOKABLE void refresh();         // re-read battery/network/headlines
+    Q_INVOKABLE void openNotebooks();   // hand the screen to xochitl
+    Q_INVOKABLE void suspend();
+    Q_INVOKABLE void reboot();
+    Q_INVOKABLE void restartLauncher();   // e.g. after a time zone change
+    Q_INVOKABLE void poweroff();
+    Q_INVOKABLE void refreshNews();     // start rmnews.service now
+    Q_INVOKABLE QVariantMap systemInfo() const;
+    Q_INVOKABLE bool cpuFast() const;   // performance governor (flag file + live)
+    Q_INVOKABLE void setCpuFast(bool on);
+    Q_INVOKABLE bool fileExists(const QString &urlOrPath) const;
+    Q_INVOKABLE QString readSys(const QString &path) const;         // read-only, /sys/ only (sensors)
+    Q_INVOKABLE QString readData(const QString &name) const;          // app data: /home/root/rmshell/data/<name>.json
+    Q_INVOKABLE void writeData(const QString &name, const QString &text);
+    Q_INVOKABLE QString timeIn(const QString &tz, const QString &fmt) const;   // current time in an IANA zone
+    Q_INVOKABLE int tzOffsetMinutes(const QString &tz) const;          // zone offset minus local offset
+    Q_INVOKABLE int dayShift(const QString &tz) const;                 // -1 yesterday, 0 today, +1 tomorrow
+    Q_INVOKABLE bool bootToLauncher() const;
+    Q_INVOKABLE void setBootToLauncher(bool on);
+
+signals:
+    void configChanged();
+    void statusChanged();
+    void lightChanged();
+    void headlinesChanged();
+    void powerPressed();
+
+private:
+    void readHeadlines();
+    void watchPowerKey();
+    QString m_lightDir;
+    int m_lightMax = 0;
+    int m_battery = -1;
+    bool m_charging = false;
+    QString m_network;
+    QVariantList m_headlines;
+    QVariantMap m_config = loadConfig();
+    QString m_newsUpdated;
+    QList<QSocketNotifier *> m_keyNotifiers;
+};

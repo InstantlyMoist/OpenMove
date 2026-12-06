@@ -1,0 +1,108 @@
+import QtQuick
+import "HitoriLib.js" as L
+Item {
+    id: hw
+    property int n: 5
+    property var nums: []
+    property var st: []              // per cell: 0 blank, 1 shaded (black), 2 circled (known white)
+    property var bad: []
+    property string msg: ""
+    property bool solved: false
+    property bool showErr: true
+    property real startT: 0
+    property var rec: ({})
+    readonly property var sizes: [5, 7, 9]
+    readonly property int cs: Math.floor(846 / n)
+    readonly property int ox: Math.floor((858 - cs * n) / 2)
+
+    function save() { sys.writeData("hitori", JSON.stringify(rec)) }
+    function secText(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2) }
+    function shadeArr() { var a = []; for (var i = 0; i < n * n; i++) a.push(st[i] === 1 ? 1 : 0); return a }
+    function refresh() {
+        var r = L.check(n, nums, shadeArr())
+        bad = r.bad
+        if (r.ok && !solved) finish()
+        msg = solved ? "Solved in " + secText(Math.round((Date.now() - startT) / 1000)) + "!" : (r.msg || "Keep going")
+    }
+    function finish() {
+        solved = true
+        var secs = Math.max(1, Math.round((Date.now() - startT) / 1000))
+        var r = rec[n] || { solved: 0, best: 0 }
+        r = { solved: r.solved + 1, best: (!r.best || secs < r.best) ? secs : r.best }
+        var z = {}
+        for (var k in rec) z[k] = rec[k]
+        z[n] = r
+        rec = z
+        save()
+    }
+    function newPuzzle() {
+        var p = L.generate(n)
+        nums = p.nums
+        st = L.zeros(n * n)
+        solved = false
+        startT = Date.now()
+        refresh()
+    }
+    function setSize() { n = sizes[(sizes.indexOf(n) + 1) % sizes.length]; newPuzzle() }
+    function tap(i) {
+        if (solved) return
+        var a = st.slice()
+        a[i] = (a[i] + 1) % 3
+        st = a
+        refresh()
+    }
+    Component.onCompleted: {
+        try { rec = JSON.parse(sys.readData("hitori") || "{}") } catch (e) { rec = {} }
+        newPuzzle()
+    }
+
+    AppHeader {
+        id: hd; title: "Hitori"
+        note: "BEST " + (rec[hw.n] ? hw.secText(rec[hw.n].best) : "–")
+    }
+    Serif {
+        id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
+        font.pixelSize: 34; color: hw.solved ? root.green : (hw.msg === "Keep going" ? "#777" : root.accent)
+        text: hw.msg
+    }
+    Serif {
+        id: hint; anchors.top: sub.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
+        font.pixelSize: 26; color: "#777"
+        text: "Tap: shade → circle → blank"
+    }
+    Item {
+        id: board
+        x: hw.ox; y: 260; width: hw.cs * hw.n; height: hw.cs * hw.n
+        Repeater {
+            model: hw.n * hw.n
+            Rectangle {
+                readonly property int sv: hw.st[index] || 0
+                readonly property bool err: hw.showErr && (hw.bad[index] || 0) === 1
+                x: (index % hw.n) * hw.cs; y: Math.floor(index / hw.n) * hw.cs
+                width: hw.cs; height: hw.cs
+                color: sv === 1 ? "black" : "white"
+                border.width: err ? 8 : 2
+                border.color: err ? root.accent : "#333"
+                Text {
+                    anchors.centerIn: parent
+                    text: hw.nums[index] !== undefined ? hw.nums[index] : ""
+                    font.family: "Noto Sans"; font.pixelSize: Math.floor(hw.cs * 0.46); font.weight: Font.Bold
+                    color: parent.sv === 1 ? "white" : (parent.err ? root.accent : "black")
+                }
+                Rectangle {
+                    visible: parent.sv === 2
+                    anchors.centerIn: parent
+                    width: hw.cs * 0.7; height: width; radius: width / 2
+                    color: "transparent"; border.width: 4; border.color: root.blue
+                }
+                MouseArea { anchors.fill: parent; onClicked: hw.tap(index) }
+            }
+        }
+    }
+    Row {
+        anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
+        Btn { width: 274; label: "New puzzle"; filled: hw.solved; onClicked: hw.newPuzzle() }
+        Btn { width: 274; label: hw.n + " × " + hw.n; onClicked: hw.setSize() }
+        Btn { width: 274; label: hw.showErr ? "Mistakes: on" : "Mistakes: off"; onClicked: hw.showErr = !hw.showErr }
+    }
+}

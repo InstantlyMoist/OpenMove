@@ -1,0 +1,4 @@
+import QtQuick
+Item {
+    property string text: "<b>What it is.</b> A library of public-domain books from Project Gutenberg, stored on the tablet so you can read them offline.\n\n<b>Find a book.</b> Tap Find a book, type a title or an author on the keyboard and press Enter. Popular shows the most-downloaded English books.\n\n<b>Download.</b> Tap a result to save its plain-text edition. Books you already have show IN LIBRARY and open where you left off.\n\n<b>Reading.</b> Each page holds about 1,200 characters. Use Prev and Next, or the 10 buttons to skip ten pages. Your place is saved automatically.\n\n<b>Library.</b> Downloaded books stay listed with their page. Use Remove in the reader to delete a book from the tablet.\n\n<b>Tips.</b> Long books have hundreds of pages, so use the 10 buttons to move quickly. The last results list is kept, so it still shows offline."
+}

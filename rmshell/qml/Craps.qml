@@ -1,0 +1,120 @@
+import QtQuick
+import "CrapsLib.js" as CL
+Item {
+    id: cr
+    Bank { id: bank }
+    property int d1: 0
+    property int d2: 0
+    property int point: 0              // 0 = come-out roll
+    property int line: 0               // chips on the line bet
+    property bool dont: false          // side of the line bet
+    property int odds: 0               // chips of odds behind the line bet
+    property int chip: 25
+    property int wins: 0
+    property int losses: 0
+    property int rolls: 0
+    property string msg: "Place a line bet, then roll"
+    readonly property var chips: [10, 25, 50, 100]
+    readonly property int total: d1 + d2
+
+    function save() { sys.writeData("craps", JSON.stringify({ wins: wins, losses: losses, rolls: rolls })) }
+    function placeLine(side) {
+        if (point !== 0) { msg = "The point is on: the line bet is locked"; return }
+        if (line > 0 && side !== dont) { msg = "Your line bet is on the " + (dont ? "don't pass" : "pass") + " side"; return }
+        if (bank.chips < chip) { msg = "Not enough chips"; return }
+        bank.add(-chip); line += chip; dont = side; msg = (side ? "Don't pass" : "Pass line") + " bet: " + line
+    }
+    function addOdds() {
+        if (point === 0 || line === 0) { msg = "Odds can be added once a point is set"; return }
+        var room = line * 3 - odds
+        if (room <= 0) { msg = "Odds are capped at 3 times the line bet"; return }
+        var amt = Math.min(room, chip)
+        if (bank.chips < amt) { msg = "Not enough chips for odds"; return }
+        bank.add(-amt); odds += amt; msg = "Odds " + odds + " added"
+    }
+    function roll() {
+        if (line === 0) { msg = "Place a line bet first"; return }
+        d1 = 1 + Math.floor(Math.random() * 6); d2 = 1 + Math.floor(Math.random() * 6)
+        rolls++
+        var r = CL.step(point, dont, d1 + d2)
+        msg = r.msg
+        if (r.ev === "point") { point = r.point; save(); return }
+        if (r.ev === "continue") { save(); return }
+        var cash = CL.settleCash(r.ev, dont, point, line, odds)
+        if (cash > 0) bank.add(cash)
+        if (r.ev === "win") wins++
+        else if (r.ev === "lose") losses++
+        line = 0; odds = 0; point = 0
+        save()
+    }
+
+    Component.onCompleted: {
+        try { var o = JSON.parse(sys.readData("craps") || "{}"); wins = o.wins || 0; losses = o.losses || 0; rolls = o.rolls || 0 } catch (e) {}
+    }
+
+    AppHeader { id: hd; title: "Craps"; note: bank.chips + " CHIPS" }
+
+    Text { x: 40; y: 140; width: 778; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: cr.msg
+           font.family: "EB Garamond"; font.pixelSize: 44; font.weight: Font.DemiBold; height: 110
+           color: cr.msg.indexOf("wins") >= 0 || cr.msg.indexOf("made") >= 0 || cr.msg.indexOf("Natural") === 0 ? root.green : (cr.msg.indexOf("loses") >= 0 || cr.msg.indexOf("Seven") === 0 ? root.accent : "black") }
+
+    // Dice
+    Die { x: 259; y: 268; width: 150; height: 150; v: cr.d1 }
+    Die { x: 449; y: 268; width: 150; height: 150; v: cr.d2 }
+
+    // Point puck: black side = ON (point set), white side = OFF
+    Rectangle {
+        id: puck; x: 40; y: 460; width: 170; height: 170; radius: 85; border.width: 4; border.color: "black"
+        color: cr.point > 0 ? "black" : "white"
+        Caps { anchors.horizontalCenter: parent.horizontalCenter; y: 40; text: "POINT"; color: cr.point > 0 ? "#bbb" : "#777" }
+        Text { anchors.horizontalCenter: parent.horizontalCenter; y: 74; text: cr.point > 0 ? cr.point : "OFF"; font.family: "EB Garamond"; font.pixelSize: 58; font.weight: Font.DemiBold
+               color: cr.point > 0 ? "white" : "black" }
+    }
+    Rectangle {
+        x: 240; y: 460; width: 578; height: 170; radius: 18; border.width: 3; border.color: "black"; color: "white"
+        Caps { x: 30; y: 24; text: "BETS"; color: root.blue }
+        Text { x: 30; y: 60; font.family: "EB Garamond"; font.pixelSize: 40; font.weight: Font.DemiBold
+               text: cr.line > 0 ? (cr.dont ? "Don't pass  " : "Pass line  ") + cr.line : "No line bet" }
+        Text { x: 30; y: 112; font.family: "Noto Sans"; font.pixelSize: 26; color: "#555"
+               text: cr.odds > 0 ? "Odds  " + cr.odds + "   (true odds, up to 3x)" : (cr.point > 0 ? "Odds available (up to 3x line)" : "Odds open after a point is set") }
+    }
+
+    // Rolls summary
+    Caps { x: 40; y: 660; width: 778; color: "#666"; font.pixelSize: 18
+           text: cr.d1 > 0 ? "LAST ROLL " + cr.d1 + " + " + cr.d2 + " = " + cr.total : "NO ROLL YET" }
+
+    // Rules of the table panel
+    Rectangle {
+        x: 40; y: 720; width: 778; height: 200; radius: 18; color: "#e6f1e9"; border.width: 2; border.color: "#0f5c2a"
+        Text { x: 28; y: 22; width: 722; wrapMode: Text.WordWrap; font.family: "EB Garamond"; font.pixelSize: 30; color: "#123"
+               text: cr.point === 0 ? "Come out: 7 or 11 wins for pass, 2, 3 or 12 loses. Any other number sets the point." :
+                     "Point " + cr.point + ": roll it again to win pass; roll a 7 first to lose. Don't pass is the reverse." }
+        Text { x: 28; y: 110; width: 722; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 24; color: "#333"
+               text: "Pass and don't pass pay 1 to 1. Odds pay true odds: 4 or 10 at 2 to 1, 5 or 9 at 3 to 2, 6 or 8 at 6 to 5. Odds have no house edge." }
+    }
+
+    // Chip selector
+    Row {
+        x: 40; y: 952; spacing: 16
+        Caps { width: 120; anchors.verticalCenter: parent.verticalCenter; text: "CHIP" }
+        Repeater {
+            model: cr.chips
+            Btn { width: 160; height: 96; size: 34; label: modelData; filled: cr.chip === modelData; dim: bank.chips < modelData; onClicked: cr.chip = modelData }
+        }
+    }
+
+    // Actions
+    Row {
+        x: 0; y: 1080; spacing: 18
+        Btn { width: 200; height: 120; size: 30; label: "Pass " + cr.chip; dim: cr.point > 0 || (cr.line > 0 && cr.dont); onClicked: cr.placeLine(false) }
+        Btn { width: 200; height: 120; size: 30; label: "Don't " + cr.chip; dim: cr.point > 0 || (cr.line > 0 && !cr.dont); onClicked: cr.placeLine(true) }
+        Btn { width: 200; height: 120; size: 30; label: "Odds " + cr.chip; dim: cr.point === 0 || cr.line === 0; onClicked: cr.addOdds() }
+        Btn { width: 200; height: 120; size: 40; filled: true; label: "Roll"; dim: cr.line === 0; onClicked: cr.roll() }
+    }
+    Row {
+        x: 40; y: 1230; spacing: 18
+        Btn { visible: bank.chips < 10; width: 778; height: 96; size: 30; label: "Out of chips · refill 1000"; onClicked: bank.add(1000 - bank.chips) }
+    }
+    Caps { x: 40; y: 1360; width: 778; color: "#777"; font.pixelSize: 15
+           text: "WON " + cr.wins + "   ·   LOST " + cr.losses + "   ·   ROLLS " + cr.rolls + "   ·   HOUSE EDGE ON LINE 1.4%" }
+}

@@ -1,0 +1,4 @@
+import QtQuick
+Item {
+    property string text: "<b>What it is.</b> An air quality and pollen forecast for your home location (set in Settings), for the next 24 hours, from the Open-Meteo service.\n\n<b>Metrics.</b> Pick AQI, PM2.5, PM10, Birch or Grass with the buttons at the top.\n\n<b>AQI.</b> The European Air Quality Index. Lower is better: Good, Fair, Moderate, Poor, Very poor or Extremely poor. Bars take the band colour, and the background shading marks the bands.\n\n<b>PM2.5 and PM10</b> are fine and coarse airborne particles, in µg/m³. Lower is better.\n\n<b>Pollen</b> is counted in grains per cubic metre of air. Higher means more pollen. Pollen data covers Europe and can be missing.\n\n<b>Chart.</b> The outlined first bar is the current hour. Hour labels use local time.\n\n<b>Tips.</b> Plan outdoor exercise for the hours with Good or Fair air. The last forecast is kept for offline use."
+}

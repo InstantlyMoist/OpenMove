@@ -1,0 +1,49 @@
+# All apps
+
+Everything on the **All apps** screen, by tab. Every game has a **?** button with the full rules.
+
+🌐 needs internet (keeps the last result for offline use) · 🤖 uses the [offline AI](ai.md)
+
+## Apps
+
+**Everyday**: Notes · Chat (AI) 🤖 · Shopping · Habits · Tally · Calculator · Sensors · Converter · Tip & Split · Currency 🌐 · Graph · Flashcards · Typing
+
+**Time**: Calendar · Timer · Stopwatch · Pomodoro · World Clock · Countdowns · Desk Clock · Chess Clock
+
+**Calm**: Journal · Breathe · Quotes · Dice & Coin · Oracle Ball · Settings · System · Sleep
+
+## Know
+
+**Live**: News 🌐 · Weather 🌐 · Air Quality 🌐 · 112 Nearby 🌐 (Netherlands, off by default) · Markets 🌐 · Earth Live 🌐 · Launches 🌐 · Hacker News 🌐
+
+**Read & learn**: Books 🌐 · Ask Wiki 🌐 🤖 · Random Article 🌐 · On This Day 🌐 · Countries · History · Inventions · Dinosaurs · Solar System · Night Sky · Sun & Moon · Periodic Table · Math
+
+**Survival**: Survival Guide · First Aid · Wild Edibles · Field Nav · Knots · Morse Code
+
+## Games
+
+**Board**: Chess · Draughts · Checkers · Backgammon · Go 9×9 · Mill · Mancala · Reversi · Hex · Walls · Breakthrough · Konane · Four in a Row · Gomoku · Fox & Geese · Nim · Dots & Boxes · Sea Battle · Noughts 3D · Ult. Noughts · Noughts
+
+**Action & fun**: Doom · Adventure 🤖 · Story Time 🤖 · Snake · Colour Echo · Life · Cell Rules · Fractals · Gear Draw · Pixel Art
+
+## Cards
+
+**Card games**: Hearts · Crazy Eights · Gin Rummy
+
+**Solitaire**: Klondike · Spider · FreeCell · Yukon · Forty Thieves · Canfield · Baker's Dozen · Pyramid · Golf · TriPeaks · Accordion · Clock
+
+**Casino & dice**: Blackjack · Hold'em · Video Poker · Roulette · Craps · Keno · Chuck-a-Luck · Liar's Dice · Yacht · Farkle · Pig
+
+## Puzzles
+
+**Number & grid**: Sudoku · Killer Sudoku · Kakuro · Calcudoku · Futoshiki · Skyscrapers · Nonograms · Binary · Hitori · Star Battle · Tents · Light Up · Bridges · Mines
+
+**Spatial & colour**: Box Pusher · Traffic Jam · Pipes · Water Sort · Maze · Lights Out · 2048 · Colour Clear · Flood Fill · Knight's Tour · Eight Queens · Hanoi · Slide Puzzle · Peg Solitaire · Mahjong · Code Breaker · Memory
+
+## Words
+
+**Word games**: Five Letters · Word Hive · Word Grid · Word Ladder · Jumble · Cryptogram · Word Chain · Ghost · Word Search · Hangman
+
+**Quiz**: Trivia
+
+Plus the built-ins on the home screen: Notes (pen), News, Weather, Calendar, Timer, Sudoku, Calculator, System.

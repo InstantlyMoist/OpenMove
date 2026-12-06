@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh the news document after waking up
+After=suspend.target suspend-then-hibernate.target hibernate.target hybrid-sleep.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl --no-block start rmnews.service
+
+[Install]
+WantedBy=suspend.target suspend-then-hibernate.target hibernate.target hybrid-sleep.target

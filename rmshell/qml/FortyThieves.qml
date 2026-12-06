@@ -1,0 +1,100 @@
+import QtQuick
+import "Cards.js" as C
+import "FortyThieves.js" as FT
+Item {
+    id: ft
+    property var tab: []
+    property var stock: []
+    property var waste: []
+    property var found: []
+    property var sel: null                   // {kind: "waste"} or {kind: "tab", c}
+    property var undoStack: []
+    property int moves: 0
+    property int best: 0
+    property int wins: 0
+    property string hint: ""
+    function st() { return { tab: tab, stock: stock, waste: waste, found: found } }
+    function isWon() { return FT.won(st()) }
+    function fTop(f) { var p = found[f]; return p && p.length ? p[p.length - 1] : null }
+    function save() { sys.writeData("fortythieves", JSON.stringify({ tab: tab, stock: stock, waste: waste, found: found, moves: moves, best: best, wins: wins })) }
+    function newGame() { var g = FT.deal(C.deck(2)); tab = g.tab; stock = g.stock; waste = g.waste; found = g.found; sel = null; undoStack = []; moves = 0; save() }
+    function say(t) { hint = t; hintT.restart() }
+    function commit(g, counts) {
+        var u = undoStack.slice(); u.push(JSON.stringify({ st: st(), moves: moves })); undoStack = u.slice(-80)
+        tab = g.tab; stock = g.stock; waste = g.waste; found = g.found; sel = null
+        if (counts) moves++
+        if (isWon()) { wins++; if (!best || moves < best) best = moves }
+        save()
+    }
+    function undo() {
+        if (!undoStack.length) return
+        var u = undoStack.slice(), o = JSON.parse(u.pop()), g = o.st
+        tab = g.tab; stock = g.stock; waste = g.waste; found = g.found; moves = o.moves; undoStack = u; sel = null; save()
+    }
+    // tapping the selected card again sends it to the first foundation it fits
+    function selfTap() {
+        var r = null
+        for (var f = 0; f < 8 && !r; f++) r = FT.move(st(), sel, { kind: "found", f: f })
+        if (r) commit(r, true); else sel = null
+    }
+    function tapTab(c) {
+        var col = tab[c]
+        if (sel) {
+            if (sel.kind === "tab" && sel.c === c) { selfTap(); return }
+            var n = FT.move(st(), sel, { kind: "tab", c: c })
+            if (n) { commit(n, true); return }
+            sel = null
+            if (col.length) sel = { kind: "tab", c: c }
+            else say("Only a card of the next lower rank in the same suit can go there")
+            return
+        }
+        if (col.length) sel = { kind: "tab", c: c }
+    }
+    function tapWaste() {
+        if (sel && sel.kind === "waste") { selfTap(); return }
+        sel = null
+        if (waste.length) sel = { kind: "waste" }
+    }
+    function tapFound(f) {
+        if (!sel) return
+        var r = FT.move(st(), sel, { kind: "found", f: f })
+        if (r) commit(r, true); else { say("Foundations build up by suit from Ace"); sel = null }
+    }
+    function drawStock() {
+        sel = null
+        var g = FT.drawStock(st())
+        if (g) commit(g, false); else say("No redeal: the stock is used up")
+    }
+    Timer { id: hintT; interval: 3500; onTriggered: ft.hint = "" }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("fortythieves") || "null"); if (o && o.tab) { tab = o.tab; stock = o.stock; waste = o.waste; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0 } else newGame() } catch (e) { newGame() } }
+    AppHeader { id: hd; title: "Forty Thieves"; note: ft.isWon() ? "SOLVED IN " + ft.moves : ft.moves + " MOVES · BEST " + (ft.best || "-") }
+    // top row: stock, waste, then the eight foundations
+    Item { id: topRow; anchors.top: hd.bottom; anchors.topMargin: 12; width: 858; height: 111
+        Repeater { model: 10
+            Item { x: index * 85; width: 80; height: 111
+                Rectangle { anchors.fill: parent; radius: 8; color: "transparent"; border.color: index === 1 && ft.sel && ft.sel.kind === "waste" ? root.accent : "#bbb"; border.width: 2 }
+                Card { visible: index === 0 && ft.stock.length > 0; up: false; s: 0.66 }
+                Text { visible: index === 0; anchors.bottom: parent.top; anchors.bottomMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
+                       text: ft.stock.length; font.family: "Noto Sans"; font.pixelSize: 18; color: "#777" }
+                Card { visible: index === 1 && ft.waste.length > 0
+                       rank: visible ? ft.waste[ft.waste.length - 1].r : 1; suit: visible ? ft.waste[ft.waste.length - 1].s : 0; s: 0.66
+                       picked: ft.sel !== null && ft.sel.kind === "waste" }
+                Card { visible: index >= 2 && ft.fTop(index - 2) !== null
+                       rank: visible ? ft.fTop(index - 2).r : 1; suit: visible ? ft.fTop(index - 2).s : 0; s: 0.66 }
+                Text { visible: index >= 2 && ft.fTop(index - 2) === null; anchors.centerIn: parent; text: ["♠", "♥", "♦", "♣"][Math.max(0, index - 2) % 4]
+                       font.family: "DejaVu Sans"; font.pixelSize: 40; color: "#ccc" }
+                MouseArea { anchors.fill: parent; onClicked: { if (index === 0) ft.drawStock(); else if (index === 1) ft.tapWaste(); else ft.tapFound(index - 2) } } } } }
+    // ten tableau piles
+    Item { id: tabl; anchors.top: topRow.bottom; anchors.topMargin: 30; width: 858; height: 960
+        Repeater { model: 10
+            Item { id: colBox; readonly property int c: index; x: index * 85; width: 80; height: tabl.height
+                Rectangle { width: 80; height: 111; radius: 8; color: "transparent"; border.color: "#ddd"; border.width: 2 }
+                MouseArea { anchors.fill: parent; onClicked: ft.tapTab(colBox.c) }
+                Repeater { model: ft.tab[colBox.c] || []
+                    Card { y: index * (ft.tab[colBox.c].length > 12 ? 26 : 40); rank: modelData.r; suit: modelData.s; s: 0.66
+                           picked: ft.sel !== null && ft.sel.kind === "tab" && ft.sel.c === colBox.c && index === ft.tab[colBox.c].length - 1 } } } } }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: ft.hint.toUpperCase(); color: root.accent; font.pixelSize: 17 }
+    Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
+        Btn { width: 274; label: "New deal"; filled: ft.isWon(); onClicked: ft.newGame() }
+        Btn { width: 274; label: "Undo"; dim: !ft.undoStack.length; onClicked: ft.undo() } }
+}

@@ -1,0 +1,73 @@
+import QtQuick
+Item {
+    id: ch
+    property var msgs: []                     // [{role, content}]
+    property string live: ""                  // reply being streamed
+    property string err: ""
+    property bool typing: true
+    readonly property string sysPrompt: "You are a helpful assistant running offline on a small e-paper tablet. Answer briefly and plainly, in the language of the question. Today is " + Qt.formatDate(new Date(), "dddd d MMMM yyyy") + "."
+    readonly property var starters: ["Tell me a fun fact", "Write a short poem about rain", "Give me a dinner idea", "Translate to Dutch: good morning, how are you?", "Explain black holes simply", "A riddle, please"]
+    function save() { sys.writeData("chat", JSON.stringify(msgs.slice(-30))) }
+    function send(text) {
+        text = text.trim(); if (!text || llm.status === "thinking") return
+        msgs = msgs.concat([{ role: "user", content: text }]); kb.text = ""; kb.shift = true; err = ""; live = ""; typing = false
+        var conv = [{ role: "system", content: sysPrompt }].concat(msgs.slice(-8))
+        llm.ask(conv, 350, 0.5); save(); scrollDown.restart()
+    }
+    Connections { target: llm
+        function onToken(t) { ch.live += t; if (ch.live.length % 40 < t.length) scrollDown.restart() }
+        function onFinished(t) { if (t) { ch.msgs = ch.msgs.concat([{ role: "assistant", content: t }]); ch.save() } ch.live = ""; scrollDown.restart() }
+        function onFailed(e) { ch.err = e; ch.live = "" } }
+    Timer { id: scrollDown; interval: 250; onTriggered: flick.contentY = Math.max(0, flick.contentHeight - flick.height) }
+    Component.onCompleted: { try { msgs = JSON.parse(sys.readData("chat") || "[]") } catch (e) {} llm.warm(); scrollDown.start()
+                             var q = root.page.split("#")[1]; if (q) { msgs = []; send(decodeURIComponent(q)) } }
+    AppHeader { id: hd; title: "Chat"
+        note: llm.status === "loading" ? (llm.model === "smart" ? "LOADING BIG MODEL…" : "WAKING UP…") : llm.status === "thinking" ? (ch.live ? "WRITING…" : "READING…") : llm.status === "missing" ? "MODEL MISSING"
+              : "OFFLINE AI" + (llm.speed > 0 ? " · " + llm.speed.toFixed(1) + " TOK/S" : "") }
+    Flickable {
+        id: flick; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.bottom: bottomBox.top; anchors.bottomMargin: 14; width: 858
+        contentHeight: Math.max(col.height, height); clip: true; boundsBehavior: Flickable.StopAtBounds; flickDeceleration: 100000; maximumFlickVelocity: 4000
+        MouseArea { width: 858; height: Math.max(col.height, flick.height); onClicked: ch.typing = false }
+        Column {
+            id: col; width: 858; spacing: 18
+            Column { visible: ch.msgs.length === 0 && !ch.live; width: 858; spacing: 14
+                Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 40; text: "Ask me anything." }
+                Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#777"
+                        text: "A small language model (Qwen 2.5 " + (llm.model === "smart" ? "1.5B" : "0.5B") + ") running entirely on this tablet — no internet needed. It answers plainly, but it does make things up, so double-check anything that matters." }
+                Flow { width: 858; spacing: 12
+                    Repeater { model: ch.starters
+                        Rectangle { width: st.implicitWidth + 40; height: 72; radius: 36; border.width: 3; color: "white"
+                            Text { id: st; anchors.centerIn: parent; text: modelData; font.family: "Noto Sans"; font.pixelSize: 26 }
+                            MouseArea { anchors.fill: parent; onClicked: ch.send(modelData) } } } } }
+            Repeater { model: ch.msgs.concat(ch.live || (llm.status === "thinking" || (llm.status === "loading" && ch.msgs.length && ch.msgs[ch.msgs.length - 1].role === "user")) ? [{ role: "assistant", content: ch.live || "…", streaming: true }] : [])
+                Item { width: 858; height: bubble.height
+                    readonly property bool mine: modelData.role === "user"
+                    Rectangle { id: bubble; anchors.right: parent.mine ? parent.right : undefined
+                        width: Math.min(760, txt.implicitWidth + 44); height: txt.height + 32; radius: 22
+                        color: parent.mine ? "black" : "#f0f0f0"; border.width: modelData.streaming ? 3 : 0; border.color: root.blue
+                        Text { id: txt; x: 22; y: 16; width: Math.min(716, implicitWidth); text: modelData.content; wrapMode: Text.Wrap
+                               font.family: parent.parent.mine ? "Noto Sans" : root.serif; font.pixelSize: parent.parent.mine ? 30 : 34; lineHeight: 1.1
+                               color: parent.parent.mine ? "white" : "black" } } } }
+            Serif { visible: ch.err !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 30; color: root.accent; text: ch.err }
+        }
+    }
+    Column {
+        id: bottomBox; anchors.bottom: parent.bottom; spacing: 12; width: 858
+        Rectangle { width: 858; height: Math.max(90, inp.height + 30); radius: 16; border.width: 3; border.color: ch.typing ? "black" : "#bbb"
+            Text { id: inp; x: 20; y: 15; width: 818; wrapMode: Text.Wrap; font.family: "Noto Sans"; font.pixelSize: 32; maximumLineCount: 4; elide: Text.ElideLeft
+                   text: kb.text.length ? kb.text + (ch.typing ? "▏" : "") : (ch.typing ? "Type a message…" : "Tap here to type"); color: kb.text.length ? "black" : "#999" }
+            MouseArea { anchors.fill: parent; onClicked: ch.typing = true } }
+        Keyboard { id: kb; visible: ch.typing; onEnter: ch.send(kb.text); onHide: ch.typing = false }
+        Row { visible: !ch.typing; spacing: 18
+            Btn { width: 274; label: llm.status === "thinking" ? "Stop" : "Type"; filled: llm.status === "thinking"; onClicked: llm.status === "thinking" ? llm.stop() : ch.typing = true }
+            Btn { width: 274; label: "Again"; dim: !ch.msgs.length || llm.status === "thinking"
+                  onClicked: { var m = ch.msgs.slice(); while (m.length && m[m.length - 1].role === "assistant") m.pop(); if (!m.length) return; var q = m.pop().content; ch.msgs = m; ch.send(q) } }
+            Btn { width: 274; label: "New chat"; onClicked: { llm.stop(); ch.msgs = []; ch.live = ""; ch.err = ""; ch.save(); ch.typing = true } } }
+        Row { visible: !ch.typing && llm.hasSmart; spacing: 18
+            Repeater { model: [["fast", "Fast · 0.5B"], ["smart", "Smart · 1.5B"]]
+                Btn { width: 420; height: 80; size: 26; label: modelData[1]; filled: llm.model === modelData[0]
+                      onClicked: { llm.model = modelData[0]; llm.warm() } } } }
+        Caps { visible: !ch.typing && llm.hasSmart; color: "#999"; font.pixelSize: 15
+               text: llm.model === "smart" ? "SMARTER, ~3 WORDS/S · TAKES ~10 S TO LOAD" : "QUICK, ~10 WORDS/S · MAKES MORE MISTAKES" }
+    }
+}

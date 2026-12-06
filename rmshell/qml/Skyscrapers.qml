@@ -1,0 +1,152 @@
+import QtQuick
+import "SkyscrapersLib.js" as L
+Item {
+    id: kw
+    property int n: 5
+    property var clues: []
+    property var vals: []
+    property var bad: []
+    property int sel: -1
+    property string msg: ""
+    property bool solved: false
+    property bool showErr: true
+    property real startT: 0
+    property var rec: ({})
+    readonly property var sizes: [4, 5, 6]
+    readonly property int cs: Math.floor(678 / n)
+    readonly property int x0: Math.floor((858 - cs * n) / 2)
+    readonly property int y0: 330
+
+    function save() { sys.writeData("skyscrapers", JSON.stringify(rec)) }
+    function secText(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2) }
+    function refresh() {
+        var r = L.check(n, clues, vals)
+        bad = r.bad
+        if (r.ok && !solved) finish()
+        msg = solved ? "Solved in " + secText(Math.round((Date.now() - startT) / 1000)) + "!" : (r.msg || "Keep going")
+    }
+    function finish() {
+        solved = true
+        var secs = Math.max(1, Math.round((Date.now() - startT) / 1000))
+        var r = rec[n] || { solved: 0, best: 0 }
+        r = { solved: r.solved + 1, best: (!r.best || secs < r.best) ? secs : r.best }
+        var z = {}
+        for (var k in rec) z[k] = rec[k]
+        z[n] = r
+        rec = z
+        save()
+    }
+    function newPuzzle() {
+        var p = L.generate(n)
+        clues = p.clues
+        vals = L.zeros(n * n)
+        sel = -1
+        solved = false
+        startT = Date.now()
+        refresh()
+    }
+    function setSize() { n = sizes[(sizes.indexOf(n) + 1) % sizes.length]; newPuzzle() }
+    function tap(i) {
+        if (solved) return
+        sel = sel === i ? -1 : i
+    }
+    function enter(d) {
+        if (solved || sel < 0) return
+        var v = vals.slice()
+        v[sel] = d
+        vals = v
+        refresh()
+    }
+    Component.onCompleted: {
+        try { rec = JSON.parse(sys.readData("skyscrapers") || "{}") } catch (e) { rec = {} }
+        newPuzzle()
+    }
+
+    AppHeader {
+        id: hd; title: "Skyscrapers"
+        note: "SOLVED " + (rec[kw.n] ? rec[kw.n].solved : 0)
+    }
+    Serif {
+        id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
+        font.pixelSize: 34; color: kw.solved ? root.green : (kw.msg === "Keep going" ? "#777" : root.accent)
+        text: kw.msg
+    }
+    Serif {
+        anchors.top: sub.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
+        font.pixelSize: 26; color: "#777"
+        text: "Heights 1–" + kw.n + " in each row and column. Clues count visible towers."
+    }
+    // clues on the top edge (top to bottom visibility) and bottom edge
+    Repeater {
+        model: kw.n * 2
+        Text {
+            readonly property bool isTop: index < kw.n
+            readonly property int k: isTop ? index : index - kw.n
+            x: kw.x0 + k * kw.cs; width: kw.cs
+            y: isTop ? kw.y0 - 84 : kw.y0 + kw.cs * kw.n + 8; height: 76
+            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+            font.family: "Noto Sans"; font.pixelSize: 52; font.weight: Font.Bold; color: "black"
+            text: (kw.clues[isTop ? k : kw.n + k] || "") + ""
+        }
+    }
+    // clues on the left and right edges
+    Repeater {
+        model: kw.n * 2
+        Text {
+            readonly property bool isLeft: index < kw.n
+            readonly property int k: isLeft ? index : index - kw.n
+            x: isLeft ? kw.x0 - 84 : kw.x0 + kw.cs * kw.n + 8; width: 76
+            y: kw.y0 + k * kw.cs; height: kw.cs
+            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+            font.family: "Noto Sans"; font.pixelSize: 52; font.weight: Font.Bold; color: "black"
+            text: (kw.clues[isLeft ? 2 * kw.n + k : 3 * kw.n + k] || "") + ""
+        }
+    }
+    Item {
+        id: board
+        x: kw.x0; y: kw.y0; width: kw.cs * kw.n; height: kw.cs * kw.n
+        Repeater {
+            model: kw.n * kw.n
+            Rectangle {
+                readonly property bool err: kw.showErr && ((kw.bad[index] || 0) === 1)
+                x: (index % kw.n) * kw.cs; y: Math.floor(index / kw.n) * kw.cs
+                width: kw.cs; height: kw.cs
+                color: kw.sel === index ? "#cfe0f7" : "white"
+                border.width: err ? 8 : (kw.sel === index ? 6 : 2)
+                border.color: err ? root.accent : (kw.sel === index ? root.blue : "#333")
+                Text {
+                    anchors.centerIn: parent
+                    text: (kw.vals[index] || 0) > 0 ? kw.vals[index] : ""
+                    font.family: "Noto Sans"; font.pixelSize: Math.floor(kw.cs * 0.6); font.weight: Font.Bold
+                    color: parent.err ? root.accent : root.blue
+                }
+                MouseArea { anchors.fill: parent; onClicked: kw.tap(index) }
+            }
+        }
+    }
+    Row {
+        y: 1110; anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
+        Repeater {
+            model: kw.n + 1
+            Rectangle {
+                width: Math.floor((842 - 8 * kw.n) / (kw.n + 1)); height: 100; radius: 14
+                color: kw.sel >= 0 ? "white" : "#f2f2f2"
+                border.width: 3; border.color: kw.sel >= 0 ? "black" : "#bbb"
+                readonly property int digit: index + 1 <= kw.n ? index + 1 : 0
+                Text {
+                    anchors.centerIn: parent
+                    text: parent.digit > 0 ? parent.digit : "clear"
+                    font.family: "Noto Sans"; font.pixelSize: parent.digit > 0 ? 56 : 30; font.weight: Font.DemiBold
+                    color: kw.sel >= 0 ? "black" : "#aaa"
+                }
+                MouseArea { anchors.fill: parent; onClicked: kw.enter(parent.digit) }
+            }
+        }
+    }
+    Row {
+        anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
+        Btn { width: 274; label: "New puzzle"; filled: kw.solved; onClicked: kw.newPuzzle() }
+        Btn { width: 274; label: kw.n + " × " + kw.n; onClicked: kw.setSize() }
+        Btn { width: 274; label: kw.showErr ? "Mistakes: on" : "Mistakes: off"; onClicked: kw.showErr = !kw.showErr }
+    }
+}

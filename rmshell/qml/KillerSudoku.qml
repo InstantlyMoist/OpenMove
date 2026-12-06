@@ -1,0 +1,77 @@
+import QtQuick
+Item {
+    id: ks
+    property var sol: []
+    property var cage: []                     // cage id per cell
+    property var cages: []                    // [{cells, sum, color}]
+    property var vals: []
+    property var given: []
+    property int sel: -1
+    property var bad: []
+    property bool solved: false
+    readonly property var tints: ["#fde2e3", "#dbe8fb", "#dcefe1", "#fdf0cf", "#efe0f7", "#e0f4f4"]
+    function shuffled(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t } return a }
+    function newGame() {
+        var rows = [], cols = [], bands = shuffled([0, 1, 2]), stacks = shuffled([0, 1, 2])
+        for (var b = 0; b < 3; b++) { var rr = shuffled([0, 1, 2]), cc = shuffled([0, 1, 2]); for (var k = 0; k < 3; k++) { rows.push(bands[b] * 3 + rr[k]); cols.push(stacks[b] * 3 + cc[k]) } }
+        var dg = shuffled([1, 2, 3, 4, 5, 6, 7, 8, 9]), s = []
+        for (var r = 0; r < 9; r++) for (var c = 0; c < 9; c++) s.push(dg[(3 * (rows[r] % 3) + Math.floor(rows[r] / 3) + cols[c]) % 9])
+        // grow random cages of 1–4 cells without repeated digits
+        var id = [], list = []; for (var i = 0; i < 81; i++) id.push(-1)
+        shuffled([...Array(81).keys()]).forEach(function(start) {
+            if (id[start] >= 0) return
+            var cells = [start], size = 2 + Math.floor(Math.random() * 3); id[start] = list.length
+            while (cells.length < size) {
+                var opts = []
+                cells.forEach(function(x) { [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function(d) { var r2 = Math.floor(x / 9) + d[0], c2 = x % 9 + d[1], y = r2 * 9 + c2
+                    if (r2 >= 0 && r2 < 9 && c2 >= 0 && c2 < 9 && id[y] < 0 && !cells.some(function(z) { return s[z] === s[y] })) opts.push(y) }) })
+                if (!opts.length) break
+                var pick = opts[Math.floor(Math.random() * opts.length)]; id[pick] = list.length; cells.push(pick)
+            }
+            list.push({ cells: cells, sum: cells.reduce(function(a, x) { return a + s[x] }, 0), color: 0 })
+        })
+        // colour cages so neighbours differ
+        list.forEach(function(cg, ci) { var used = {}
+            cg.cells.forEach(function(x) { [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function(d) { var r2 = Math.floor(x / 9) + d[0], c2 = x % 9 + d[1]
+                if (r2 >= 0 && r2 < 9 && c2 >= 0 && c2 < 9) { var o = id[r2 * 9 + c2]; if (o !== ci && o < ci) used[list[o].color] = true } }) })
+            for (var t = 0; t < 6; t++) if (!used[t]) { cg.color = t; break } })
+        var g = []; for (i = 0; i < 81; i++) g.push(false)
+        shuffled([...Array(81).keys()]).slice(0, 10).forEach(function(x) { g[x] = true })
+        sol = s; cage = id; cages = list; given = g; vals = s.map(function(v, x) { return g[x] ? v : 0 }); sel = -1; bad = []; solved = false
+    }
+    function setVal(d) { if (sel < 0 || given[sel] || solved) return; var a = vals.slice(); a[sel] = d; vals = a; check() }
+    function check() {
+        var b = []
+        for (var i = 0; i < 81; i++) { var v = vals[i]; if (!v) continue; var r = Math.floor(i / 9), c = i % 9
+            for (var k = 0; k < 9; k++) { var j1 = r * 9 + k, j2 = k * 9 + c, j3 = (r - r % 3 + Math.floor(k / 3)) * 9 + c - c % 3 + k % 3
+                if ((j1 !== i && vals[j1] === v) || (j2 !== i && vals[j2] === v) || (j3 !== i && vals[j3] === v)) { b.push(i); break } } }
+        cages.forEach(function(cg) { var vs = cg.cells.map(function(x) { return ks.vals[x] }), sum = vs.reduce(function(a, x) { return a + x }, 0)
+            if (sum > cg.sum || (vs.every(function(x) { return x }) && sum !== cg.sum)) cg.cells.forEach(function(x) { if (ks.vals[x] && b.indexOf(x) < 0) b.push(x) }) })
+        bad = b; solved = vals.indexOf(0) < 0 && !b.length
+    }
+    Component.onCompleted: newGame()
+    AppHeader { id: hd; title: "Killer Sudoku"; note: ks.solved ? "SOLVED" : "" }
+    Item {
+        id: board; anchors.top: hd.bottom; anchors.topMargin: 14; width: 858; height: 858
+        Grid { x: 3; y: 3; columns: 9
+            Repeater { model: 81
+                Rectangle { width: 94; height: 94
+                    readonly property var cg: ks.cages.length ? ks.cages[ks.cage[index]] : null
+                    color: ks.sel === index ? "#fff0b3" : cg ? ks.tints[cg.color] : "white"; border.color: "#c8c8c8"; border.width: 1
+                    Text { visible: parent.cg !== null && Math.min.apply(null, parent.cg.cells) === index
+                           x: 5; y: 2; text: parent.cg ? parent.cg.sum : ""; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 18; color: "#444" }
+                    Text { anchors.centerIn: parent; anchors.verticalCenterOffset: 4; visible: ks.vals[index] > 0; text: ks.vals[index] || ""
+                           font.family: ks.given[index] ? "Noto Sans" : "EB Garamond"; font.weight: ks.given[index] ? Font.Bold : Font.DemiBold; font.pixelSize: ks.given[index] ? 44 : 54
+                           color: ks.bad.indexOf(index) >= 0 ? root.accent : ks.given[index] ? "black" : root.blue }
+                    MouseArea { anchors.fill: parent; onClicked: ks.sel = index } } } }
+        Repeater { model: 4; Rectangle { x: index * 282; width: 6; height: 852; color: "black" } }
+        Repeater { model: 4; Rectangle { y: index * 282; height: 6; width: 852; color: "black" } }
+    }
+    Serif { anchors.top: board.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 30; color: ks.solved ? root.green : "#777"
+            text: ks.solved ? "Solved!" : "Sudoku rules · each coloured cage adds up to its number · no repeats in a cage" }
+    Row { id: pad; anchors.bottom: ctl.top; anchors.bottomMargin: 14; spacing: 8
+        Repeater { model: 9; Btn { width: 78; height: 100; size: 40; label: index + 1; onClicked: ks.setVal(index + 1) } }
+        Btn { width: 78; height: 100; size: 24; label: "Del"; onClicked: ks.setVal(0) } }
+    Row { id: ctl; anchors.bottom: parent.bottom; spacing: 18
+        Btn { width: 858; label: "New puzzle"; filled: ks.solved; onClicked: ks.newGame() } }
+}

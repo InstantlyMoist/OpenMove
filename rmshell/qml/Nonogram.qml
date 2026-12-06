@@ -1,0 +1,87 @@
+import QtQuick
+Item {
+    id: ng
+    // original 10×10 pictures ("#" filled)
+    readonly property var pictures: [
+        ["Heart",    [".##...##..", "####.####.", "#########.", "#########.", ".#######..", "..#####...", "...###....", "....#.....", "..........", ".........."]],
+        ["Windmill", ["#...#.....", ".#.#......", "..#.......", ".#.#......", "#.###.....", "..###.....", "..###.....", ".#####....", ".##.##....", "##########"]],
+        ["Tulip",    ["..#.#.#...", "..#####...", "..#####...", "...###....", "....#.....", "#...#...#.", "##..#..##.", ".##.#.##..", "..#####...", "....#....."]],
+        ["House",    ["....##....", "...####...", "..######..", ".########.", "##########", ".#......#.", ".#.##.#.#.", ".#.##.#.#.", ".#.##...#.", ".########."]],
+        ["Cat",      ["#.......#.", "##.....##.", "#########.", "#.##.##.#.", "#########.", "####.####.", ".#######..", "..#####...", ".#######..", "#########."]],
+        ["Boat",     ["....#.....", "....##....", "....###...", "....####..", "....#####.", "....#.....", "##########", ".########.", "..######..", ".........."]],
+        ["Mushroom", ["...####...", ".########.", "##.####.##", "##########", "#.######.#", "...####...", "...#..#...", "...#..#...", "...####...", ".........."]],
+        ["Cup",      ["..#..#....", "...#..#...", "..#..#....", "..........", "#######...", "#######.#.", "#######..#", "#######.#.", ".#####....", "########.."]],
+        ["Key",      ["..####....", ".##..##...", ".#....#...", ".##..##...", "..####....", "...##.....", "...##.....", "...####...", "...##.....", "...###...."]],
+        ["Fish",     ["...####...", "..######.#", ".##.#####.", "#########.", "########..", ".#######..", "..######.#", "...####...", "..........", ".........."]],
+        ["Tree",     ["....##....", "...####...", "..######..", "...####...", "..######..", ".########.", "##########", "....##....", "....##....", "..######.."]],
+        ["Bike",     [".....##...", "......#...", ".##..###..", "..#.#..#..", ".####..##.", "#..##.#..#", "#..#..#..#", "#..#..#..#", ".##....##.", ".........."]]]
+    property int puzzle: 0                    // index, or -1 random
+    property int n: 10
+    property var sol: []
+    property var cells: []                    // 0 empty, 1 filled, 2 crossed
+    property bool crossMode: false
+    property bool solved: false
+    property string title: ""
+    function clues(grid, row, k) { var out = [], run = 0
+        for (var i = 0; i < n; i++) { var v = row ? grid[k * n + i] === 1 : grid[i * n + k] === 1; if (v) run++; else if (run) { out.push(run); run = 0 } }
+        if (run) out.push(run); return out.length ? out : [0] }
+    function load(p) {
+        puzzle = p; var s = []
+        if (p >= 0) { n = 10; pictures[p][1].forEach(function(r) { for (var i = 0; i < 10; i++) s.push(r[i] === "#" ? 1 : 0) }); title = "?" }
+        else { n = 12; for (var i = 0; i < n * n; i++) s.push(Math.random() < 0.58 ? 1 : 0); title = "Random" }
+        sol = s; var z = []; for (var k = 0; k < n * n; k++) z.push(0); cells = z; solved = false
+    }
+    function check() {
+        for (var k = 0; k < n; k++) { if (clues(cells, true, k).join() !== clues(sol, true, k).join() || clues(cells, false, k).join() !== clues(sol, false, k).join()) return }
+        solved = true; if (puzzle >= 0) title = pictures[puzzle][0]
+        var o = {}; try { o = JSON.parse(sys.readData("nonogram") || "{}") } catch (e) {} ; o[puzzle] = true; sys.writeData("nonogram", JSON.stringify(o))
+    }
+    property var doneSet: ({})
+    Component.onCompleted: { try { doneSet = JSON.parse(sys.readData("nonogram") || "{}") } catch (e) {} load(0) }
+    readonly property real clueW: 190
+    readonly property real cell: (858 - clueW) / n
+    AppHeader { id: hd; title: "Nonograms"; note: ng.solved ? ng.title.toUpperCase() + " ✓" : (ng.puzzle >= 0 ? "PICTURE " + (ng.puzzle + 1) + "/" + ng.pictures.length : "RANDOM 12×12") }
+    Item {
+        id: board; anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: ng.clueW + ng.n * ng.cell
+        Repeater { model: ng.n     // column clues
+            Column { x: ng.clueW + index * ng.cell; y: ng.clueW - height - 4; width: ng.cell
+                readonly property var cl: ng.clues(ng.sol, false, index)
+                readonly property bool ok: ng.clues(ng.cells, false, index).join() === cl.join()
+                Repeater { model: parent.cl
+                    Text { width: ng.cell; horizontalAlignment: Text.AlignHCenter; text: modelData; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: ng.n > 10 ? 20 : 24
+                           color: parent.ok ? root.green : "black" } } } }
+        Repeater { model: ng.n     // row clues
+            Row { y: ng.clueW + index * ng.cell; height: ng.cell; spacing: 8; layoutDirection: Qt.RightToLeft; width: ng.clueW - 10
+                readonly property var cl: ng.clues(ng.sol, true, index)
+                readonly property bool ok: ng.clues(ng.cells, true, index).join() === cl.join()
+                Repeater { model: parent.cl.slice().reverse()
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: modelData; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: ng.n > 10 ? 20 : 24
+                           color: parent.ok ? root.green : "black" } } } }
+        Rectangle { x: ng.clueW - 2; y: ng.clueW - 2; width: ng.n * ng.cell + 4; height: width; color: "black" }
+        Repeater { model: ng.n * ng.n
+            Rectangle { x: ng.clueW + (index % ng.n) * ng.cell + 1; y: ng.clueW + Math.floor(index / ng.n) * ng.cell + 1; width: ng.cell - 2; height: ng.cell - 2
+                readonly property int v: ng.cells[index] || 0
+                color: v === 1 ? (ng.solved ? root.blue : "#222") : "white"
+                Text { anchors.centerIn: parent; visible: parent.v === 2; text: "×"; font.pixelSize: ng.cell * 0.7; color: "#aaa" } } }
+        Repeater { model: ng.n / 5 + 1     // 5-cell guide lines
+            Rectangle { x: ng.clueW + index * 5 * ng.cell - 2; y: ng.clueW; width: 4; height: ng.n * ng.cell; color: "black" } }
+        Repeater { model: ng.n / 5 + 1
+            Rectangle { y: ng.clueW + index * 5 * ng.cell - 2; x: ng.clueW; height: 4; width: ng.n * ng.cell; color: "black" } }
+        MouseArea {                             // tap or drag to paint
+            x: ng.clueW; y: ng.clueW; width: ng.n * ng.cell; height: width
+            property int paint: -1
+            function idx(mx, my) { var c = Math.floor(mx / ng.cell), r = Math.floor(my / ng.cell); return c < 0 || r < 0 || c >= ng.n || r >= ng.n ? -1 : r * ng.n + c }
+            function set(i) { if (i < 0 || ng.solved || ng.cells[i] === paint) return; var a = ng.cells.slice(); a[i] = paint; ng.cells = a }
+            onPressed: { var i = idx(mouse.x, mouse.y); if (i < 0 || ng.solved) return; var want = ng.crossMode ? 2 : 1; paint = ng.cells[i] === want ? 0 : want; set(i) }
+            onPositionChanged: set(idx(mouse.x, mouse.y))
+            onReleased: ng.check()
+        }
+    }
+    Serif { anchors.top: board.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 44; font.weight: Font.DemiBold
+            color: ng.solved ? root.green : "#777"; text: ng.solved ? (ng.puzzle >= 0 ? "It's a " + ng.title.toLowerCase() + "!" : "Solved!") : "Fill cells so every row and column matches its numbers" ; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap }
+    Row { anchors.bottom: parent.bottom; spacing: 14
+        Btn { width: 200; label: ng.crossMode ? "Mode: ×" : "Mode: fill"; filled: ng.crossMode; size: 28; onClicked: ng.crossMode = !ng.crossMode }
+        Btn { width: 200; label: "‹ Prev"; size: 28; onClicked: ng.load(ng.puzzle <= 0 ? ng.pictures.length - 1 : ng.puzzle - 1) }
+        Btn { width: 200; label: "Next ›"; size: 28; filled: ng.solved; onClicked: ng.load(ng.puzzle < 0 || ng.puzzle >= ng.pictures.length - 1 ? 0 : ng.puzzle + 1) }
+        Btn { width: 216; label: "Random"; size: 28; onClicked: ng.load(-1) } }
+}

@@ -1,0 +1,117 @@
+import QtQuick
+import "Chess.js" as Ch
+Item {
+    id: cg
+    property var st: Ch.start()
+    property var history: []
+    property int sel: -1
+    property var targets: []
+    property var last: null
+    property int level: 1
+    property bool thinking: false
+    property string status: ""
+    // [name, depth, ms] for the built-in engine; [name, elo, ms, "sf"] for Stockfish (elo 0 = full strength)
+    readonly property var levels: engine.available
+        ? [["Easy", 1, 400], ["Medium", 3, 2500], ["Hard", 5, 6000], ["Club 1400", 1400, 800, "sf"], ["Strong 1900", 1900, 1200, "sf"],
+           ["Master 2400", 2400, 2000, "sf"], ["Stockfish", 0, 4000, "sf"]]
+        : [["Easy", 1, 400], ["Medium", 3, 2500], ["Hard", 5, 6000]]
+    readonly property bool sfLevel: levels[level].length > 3
+    property string asked: ""          // FEN we asked Stockfish about (ignore stale answers)
+    function sq(i) { return "abcdefgh"[i % 8] + (8 - Math.floor(i / 8)) }
+    function fen(s0) {
+        var rows = []
+        for (var r = 0; r < 8; r++) {
+            var row = "", e = 0
+            for (var f = 0; f < 8; f++) { var p = s0.b[r * 8 + f]; if (p === "") e++; else { if (e) row += e; e = 0; row += p } }
+            rows.push(row + (e ? e : ""))
+        }
+        return rows.join("/") + (s0.w ? " w " : " b ") + (s0.c || "-") + " " + (s0.ep >= 0 ? sq(s0.ep) : "-") + " 0 " + (Math.floor(history.length / 2) + 1)
+    }
+    function askEngine() {
+        asked = fen(st)
+        engine.go(asked, levels[level][2], levels[level][1])
+    }
+    Connections {
+        target: engine
+        function onBestMove(uci, cp, mate) {
+            if (!cg.thinking || cg.asked !== cg.fen(cg.st)) return
+            cg.thinking = false
+            var f = -1, t = -1
+            if (uci && uci.length >= 4) { f = "abcdefgh".indexOf(uci[0]) + (8 - Number(uci[1])) * 8; t = "abcdefgh".indexOf(uci[2]) + (8 - Number(uci[3])) * 8 }
+            var m = Ch.legal(cg.st, false).filter(function(x) { return x.f === f && x.t === t })
+            if (m.length) cg.play(m[0])
+            else { var b = Ch.bestMove(cg.st, 3, 2500); if (b) cg.play(b) }
+        }
+        function onFailed(why) {
+            if (!cg.thinking) return
+            var b = Ch.bestMove(cg.st, 3, 2500); cg.thinking = false; if (b) cg.play(b)
+        }
+    }
+    readonly property var glyph: ({ K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" })
+    function save() { sys.writeData("chess", JSON.stringify({ st: st, history: history, level: level })) }
+    function play(m) {
+        history = history.concat([st]); st = Ch.make(st, m); last = m; sel = -1; targets = []
+        status = Ch.status(st); save()
+        if (!st.w && status !== "mate" && status !== "stalemate") { thinking = true; think.start() }
+    }
+    function tap(i) {
+        if (thinking || !st.w || status === "mate" || status === "stalemate") return
+        var t = targets.filter(function(m) { return m.t === i })
+        if (sel >= 0 && t.length) { play(t[0]); return }
+        if (st.b[i] !== "" && st.b[i] === st.b[i].toUpperCase()) { sel = i; targets = Ch.legal(st, false).filter(function(m) { return m.f === i }) }
+        else { sel = -1; targets = [] }
+    }
+    Timer { id: think; interval: 60; onTriggered: { if (cg.sfLevel) { cg.askEngine(); return } var m = Ch.bestMove(cg.st, cg.levels[cg.level][1], cg.levels[cg.level][2]); cg.thinking = false; if (m) cg.play(m) } }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("chess") || "null"); if (o && o.st) { st = o.st; history = o.history || []; level = Math.min(o.level || 1, levels.length - 1); status = Ch.status(st) } } catch (e) {}
+        if (!st.w && status !== "mate" && status !== "stalemate") { thinking = true; think.start() } }
+    readonly property var captured: {
+        var full = "rnbqkbnrppppppppPPPPPPPPRNBQKBNR".split(""), b = st.b.slice()
+        for (var i = 0; i < 64; i++) { var k = full.indexOf(b[i]); if (b[i] !== "" && k >= 0) full.splice(k, 1) }
+        return full
+    }
+    function material(w) { var v = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }, s = 0; captured.forEach(function(p) { if ((p === p.toUpperCase()) !== w) s += v[p.toLowerCase()] }); return s }
+    AppHeader { id: hd; title: "Chess"; note: cg.levels[cg.level][0].toUpperCase() }
+    Row { id: capTop; anchors.top: hd.bottom; anchors.topMargin: 4; height: 54; spacing: 0
+        Repeater { model: cg.captured.filter(function(p) { return p === p.toLowerCase() })
+            Text { text: cg.glyph[modelData]; font.family: "DejaVu Sans"; font.pixelSize: 42 } }
+        Caps { anchors.verticalCenter: parent.verticalCenter; text: cg.material(true) > cg.material(false) ? "  +" + (cg.material(true) - cg.material(false)) : ""; color: "#178a3c" } }
+    Grid {
+        id: board; anchors.top: capTop.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; columns: 8
+        Repeater {
+            model: 64
+            Rectangle {
+                readonly property int r: Math.floor(index / 8)
+                readonly property int f: index % 8
+                readonly property bool dark: (r + f) % 2 === 1
+                readonly property bool isTarget: cg.targets.some(function(m) { return m.t === index })
+                readonly property bool lastMv: cg.last !== null && (cg.last.f === index || cg.last.t === index)
+                readonly property string p: cg.st.b[index]
+                width: 106; height: 106
+                color: lastMv ? (dark ? "#c9a640" : "#f0dc8a") : dark ? "#6f9a63" : "#eef2e6"
+                border.width: cg.sel === index ? 6 : 0; border.color: root.accent
+                Text { anchors.centerIn: parent; anchors.verticalCenterOffset: 3; text: p ? cg.glyph[p] : ""; font.family: "DejaVu Sans"; font.pixelSize: 84
+                       color: (p === "K" || p === "k") && cg.status !== "" && cg.status !== "stalemate" && ((p === "K") === cg.st.w) ? root.accent : "black" }
+                Rectangle { visible: parent.isTarget; anchors.centerIn: parent; width: parent.p ? 96 : 30; height: width; radius: width / 2
+                            color: parent.p ? "transparent" : root.accent; border.width: parent.p ? 6 : 0; border.color: root.accent }
+                Text { visible: f === 0; x: 4; y: 2; text: 8 - r; font.family: "Noto Sans"; font.pixelSize: 15; font.weight: Font.Bold; color: dark ? "white" : "#888" }
+                Text { visible: r === 7; anchors.right: parent.right; anchors.rightMargin: 5; anchors.bottom: parent.bottom; text: "abcdefgh"[f]
+                       font.family: "Noto Sans"; font.pixelSize: 15; font.weight: Font.Bold; color: dark ? "white" : "#888" }
+                MouseArea { anchors.fill: parent; onClicked: cg.tap(index) }
+            }
+        }
+    }
+    Row { id: capBot; anchors.top: board.bottom; anchors.topMargin: 6; height: 54
+        Repeater { model: cg.captured.filter(function(p) { return p === p.toUpperCase() })
+            Text { text: cg.glyph[modelData]; font.family: "DejaVu Sans"; font.pixelSize: 42 } } }
+    Serif { id: stat; anchors.top: capBot.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 54; font.weight: Font.DemiBold
+            color: cg.status === "mate" ? root.accent : "black"
+            text: cg.status === "mate" ? (cg.st.w ? "Checkmate · computer wins" : "Checkmate · you win!") : cg.status === "stalemate" ? "Stalemate"
+                  : cg.thinking ? (cg.sfLevel ? "Stockfish is thinking…" : "Thinking…") : cg.status === "check" ? "Check!" : cg.st.w ? "Your move" : "" }
+    Row {
+        anchors.bottom: parent.bottom; spacing: 18
+        Btn { width: 274; label: "New game"; onClicked: { if (cg.thinking) { engine.stop(); cg.thinking = false } cg.st = Ch.start(); cg.history = []; cg.last = null; cg.sel = -1; cg.targets = []; cg.status = ""; cg.save() } }
+        Btn { width: 274; label: "Undo"; dim: cg.history.length < 2 || cg.thinking
+              onClicked: if (cg.history.length >= 2 && !cg.thinking) { cg.st = cg.history[cg.history.length - 2]; cg.history = cg.history.slice(0, -2); cg.last = null; cg.sel = -1; cg.targets = []; cg.status = Ch.status(cg.st); cg.save() } }
+        Btn { width: 274; label: cg.levels[cg.level][0]; size: 26; onClicked: { cg.level = (cg.level + 1) % cg.levels.length; cg.save() } }
+    }
+}

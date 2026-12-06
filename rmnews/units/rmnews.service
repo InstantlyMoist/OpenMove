@@ -1,0 +1,13 @@
+[Unit]
+Description=Refresh "The Daily Move" news document
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/home/root
+
+[Service]
+Type=oneshot
+Nice=10
+EnvironmentFile=-/home/root/rmshell/env
+ExecStart=/home/root/rmnews/rmnews /home/root/rmnews/feeds.conf /home/root/.local/share/remarkable/xochitl/b4a3107c-96fe-4562-b1d7-65a7c96844f9.pdf /home/root/rmnews/headlines.json
+# drop the cached page thumbnails so the library preview shows the new edition
+ExecStartPost=/bin/rm -rf /home/root/.local/share/remarkable/xochitl/b4a3107c-96fe-4562-b1d7-65a7c96844f9.thumbnails

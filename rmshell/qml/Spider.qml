@@ -1,0 +1,83 @@
+import QtQuick
+import "Cards.js" as C
+Item {
+    id: sp
+    property int suits: 1
+    property var tab: []
+    property var stock: []
+    property int done: 0
+    property var sel: null                    // {col, idx}
+    property var undoStack: []
+    property int moves: 0
+    property string hint: ""
+    function save() { sys.writeData("spider", JSON.stringify({ tab: tab, stock: stock, done: done, moves: moves, suits: suits })) }
+    function newGame() {
+        var d = []
+        for (var k = 0; k < 8; k++) { var su = suits === 1 ? 0 : suits === 2 ? (k % 2 ? 1 : 0) : k % 4; for (var r = 1; r <= 13; r++) d.push({ r: r, s: su }) }
+        for (var i = d.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = d[i]; d[i] = d[j]; d[j] = x }
+        var t = []; for (var c = 0; c < 10; c++) { t.push([]); var n = c < 4 ? 6 : 5; for (var m = 0; m < n; m++) { var card = d.pop(); card.up = m === n - 1; t[c].push(card) } }
+        tab = t; stock = d; done = 0; sel = null; undoStack = []; moves = 0; save()
+    }
+    function snap() { var u = undoStack.slice(); u.push(JSON.stringify({ tab: tab, stock: stock, done: done, moves: moves })); undoStack = u.slice(-40) }
+    function runStart(c) { var col = tab[c], i = col.length - 1; if (i < 0) return -1; while (i > 0 && col[i - 1].up && col[i - 1].s === col[i].s && col[i - 1].r === col[i].r + 1) i--; return i }
+    function movable(c, i) { var col = tab[c]; if (!col[i] || !col[i].up) return false; for (var k = i; k < col.length - 1; k++) if (col[k + 1].s !== col[k].s || col[k + 1].r !== col[k].r - 1) return false; return true }
+    function tidy(t) {                         // flip tops, remove completed K..A runs
+        var d = done
+        for (var c = 0; c < 10; c++) { var col = t[c]
+            if (col.length >= 13) { var ok = true, base = col.length - 13
+                for (var k = 0; k < 13; k++) { var cd = col[base + k]; if (!cd.up || cd.r !== 13 - k || cd.s !== col[base].s) { ok = false; break } }
+                if (ok) { t[c] = col.slice(0, base); d++ } }
+            if (t[c].length) t[c][t[c].length - 1].up = true }
+        done = d; return t
+    }
+    function tap(c, i) {
+        if (sel) {
+            if (sel.col === c) { sel = null; return }
+            if (sel.col !== c) {
+                var moving = tab[sel.col].slice(sel.idx), top = tab[c][tab[c].length - 1]
+                if (!top || top.r === moving[0].r + 1) {
+                    snap(); var t = JSON.parse(JSON.stringify(tab)); t[sel.col] = t[sel.col].slice(0, sel.idx); t[c] = t[c].concat(moving)
+                    tab = tidy(t); moves++; sel = null; save(); return
+                }
+                hint = "Needs a " + (["", "", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"][moving[0].r]) + " or an empty column"; hintT.restart()
+            }
+            sel = null; if (i < 0) return
+        }
+        if (i >= 0 && movable(c, i)) sel = { col: c, idx: i }
+        else if (i >= 0 && tab[c][i].up) { hint = "Only a same-suit run can move together"; hintT.restart() }
+    }
+    function dealRow() {
+        if (!stock.length) return
+        if (tab.some(function(col) { return !col.length })) { hint = "Fill every column before dealing"; hintT.restart(); return }
+        snap(); var t = JSON.parse(JSON.stringify(tab)), s = stock.slice()
+        for (var c = 0; c < 10; c++) { var card = s.pop(); card.up = true; t[c].push(card) }
+        stock = s; tab = tidy(t); moves++; sel = null; save()
+    }
+    Timer { id: hintT; interval: 3500; onTriggered: sp.hint = "" }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("spider") || "null"); if (o && o.tab) { tab = o.tab; stock = o.stock; done = o.done; moves = o.moves; suits = o.suits || 1 } else newGame() } catch (e) { newGame() } }
+    AppHeader { id: hd; title: "Spider"; note: sp.done === 8 ? "SOLVED · " + sp.moves + " MOVES" : sp.done + "/8 RUNS · " + sp.moves + " MOVES" }
+    Item {
+        id: tableau; anchors.top: hd.bottom; anchors.topMargin: 14; width: 858; height: 1250
+        Repeater { model: 10
+            Item {
+                readonly property int c: index
+                readonly property var col: sp.tab[index] || []
+                readonly property real step: col.length > 16 ? 36 : 46
+                x: index * 86; width: 82; height: parent.height
+                Rectangle { width: 82; height: 115; radius: 8; color: "transparent"; border.color: "#ddd"; border.width: 2 }
+                MouseArea { anchors.fill: parent; onClicked: sp.tap(parent.c, -1) }
+                Repeater { model: parent.col
+                    Card { readonly property real yy: { var y = 0; for (var k = 0; k < index; k++) y += parent.col[k].up ? parent.step : 16; return y }
+                           y: yy; rank: modelData.r; suit: modelData.s; up: modelData.up; s: 0.68
+                           picked: sp.sel !== null && sp.sel.col === parent.c && index >= sp.sel.idx
+                           MouseArea { anchors.fill: parent; onClicked: sp.tap(parent.parent.c, index) } } }
+            }
+        }
+    }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: sp.hint.toUpperCase(); color: root.accent; font.pixelSize: 17 }
+    Row { id: btns; anchors.bottom: parent.bottom; spacing: 14
+        Btn { width: 250; size: 28; label: "Deal row (" + Math.floor(sp.stock.length / 10) + ")"; dim: !sp.stock.length; filled: sp.stock.length > 0; onClicked: sp.dealRow() }
+        Btn { width: 190; size: 28; label: "Undo"; dim: !sp.undoStack.length; onClicked: if (sp.undoStack.length) { var u = sp.undoStack.slice(), o = JSON.parse(u.pop()); sp.tab = o.tab; sp.stock = o.stock; sp.done = o.done; sp.moves = o.moves; sp.undoStack = u; sp.sel = null; sp.save() } }
+        Btn { width: 190; size: 26; label: sp.suits + (sp.suits === 1 ? " suit" : " suits"); onClicked: { sp.suits = sp.suits === 1 ? 2 : sp.suits === 2 ? 4 : 1; sp.newGame() } }
+        Btn { width: 186; size: 28; label: "New"; onClicked: sp.newGame() } }
+}

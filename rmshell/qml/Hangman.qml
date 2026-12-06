@@ -1,0 +1,65 @@
+import QtQuick
+Item {
+    id: hm
+    readonly property var words: ["ANCHOR", "BALLOON", "BICYCLE", "BLANKET", "BUTTERFLY", "CANDLE", "CASTLE", "CHIMNEY", "COMPASS", "DIAMOND", "DOLPHIN", "DRAGON",
+        "ENGINE", "FEATHER", "FOREST", "GALAXY", "GARDEN", "GLACIER", "GUITAR", "HAMMER", "HARBOUR", "HORIZON", "ISLAND", "JACKET", "JUNGLE", "KETTLE", "KINGDOM",
+        "LANTERN", "LIBRARY", "LIGHTHOUSE", "MAGNET", "MARBLE", "MEADOW", "MIRROR", "MONSOON", "MOUNTAIN", "NEEDLE", "ORCHARD", "OXYGEN", "PADDLE", "PARROT",
+        "PENGUIN", "PEPPER", "PILLOW", "PLANET", "POCKET", "PUZZLE", "PYRAMID", "QUARTZ", "RAINBOW", "RIVER", "ROCKET", "SADDLE", "SCARECROW", "SHADOW", "SILVER",
+        "SNOWFLAKE", "SPIDER", "SQUIRREL", "STATION", "SUBMARINE", "SUNRISE", "TELESCOPE", "THUNDER", "TORNADO", "TRUMPET", "TUNNEL", "UMBRELLA", "VELVET",
+        "VOLCANO", "WAFFLE", "WALRUS", "WINDMILL", "WIZARD", "YOGHURT", "ZEPPELIN", "BICYCLE", "CANAL", "TULIP", "CHEESE", "WOODEN", "CLOGS", "HERRING",
+        "STROOPWAFEL", "DYKE", "POLDER", "ACORN", "ALMANAC", "ASTRONAUT", "AVALANCHE", "BAKERY", "BANJO", "BLIZZARD", "CACTUS", "CAMERA", "CARAVAN", "CATHEDRAL",
+        "CINNAMON", "CROCODILE", "CRYSTAL", "DESERT", "ECLIPSE", "ELEPHANT", "EMERALD", "FIREWORK", "FLAMINGO", "FOSSIL", "GIRAFFE", "GONDOLA", "HEDGEHOG",
+        "HURRICANE", "IGLOO", "JIGSAW", "KANGAROO", "KEYBOARD", "LABYRINTH", "LEMONADE", "LOBSTER", "MAMMOTH", "METEOR", "MOSAIC", "NOTEBOOK", "OCTOPUS",
+        "PANCAKE", "PASSPORT", "PELICAN", "PORCUPINE", "RACCOON", "SANDCASTLE", "SAXOPHONE", "SKELETON", "SPAGHETTI", "STARFISH", "SYMPHONY", "TAMBOURINE",
+        "TOMATO", "TRACTOR", "TREASURE", "TYPEWRITER", "UNICORN", "VIOLIN", "WATERFALL", "WHISTLE", "XYLOPHONE", "ZIGZAG"]
+    property string word: ""
+    property var guessed: []
+    property int wins: 0
+    property int losses: 0
+    readonly property int wrong: guessed.filter(function(l) { return word.indexOf(l) < 0 }).length
+    readonly property bool won: word !== "" && word.split("").every(function(l) { return guessed.indexOf(l) >= 0 })
+    readonly property bool lost: wrong >= 7
+    function newWord() { word = words[Math.floor(Math.random() * words.length)]; guessed = [] }
+    function guess(l) {
+        if (won || lost || guessed.indexOf(l) >= 0) return
+        guessed = guessed.concat([l])
+        if (won) wins++; else if (lost) losses++
+    }
+    Component.onCompleted: newWord()
+    AppHeader { id: hd; title: "Hangman"; note: hm.wins + " W · " + hm.losses + " L" }
+    Canvas {
+        id: gallows; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; width: 520; height: 560
+        property int w: hm.wrong
+        onWChanged: requestPaint()
+        onPaint: {
+            var c = getContext("2d"); c.reset(); c.lineCap = "round"; c.lineWidth = 10; c.strokeStyle = "black"
+            c.beginPath(); c.moveTo(40, 540); c.lineTo(300, 540); c.moveTo(110, 540); c.lineTo(110, 30); c.lineTo(360, 30); c.lineTo(360, 90)
+            c.moveTo(110, 110); c.lineTo(190, 30); c.stroke()
+            c.strokeStyle = root.accent; c.lineWidth = 9
+            if (w > 0) { c.beginPath(); c.arc(360, 145, 55, 0, 2 * Math.PI); c.stroke() }
+            if (w > 1) { c.beginPath(); c.moveTo(360, 200); c.lineTo(360, 360); c.stroke() }
+            if (w > 2) { c.beginPath(); c.moveTo(360, 240); c.lineTo(280, 310); c.stroke() }
+            if (w > 3) { c.beginPath(); c.moveTo(360, 240); c.lineTo(440, 310); c.stroke() }
+            if (w > 4) { c.beginPath(); c.moveTo(360, 360); c.lineTo(295, 460); c.stroke() }
+            if (w > 5) { c.beginPath(); c.moveTo(360, 360); c.lineTo(425, 460); c.stroke() }
+            if (w > 6) { c.lineWidth = 6; c.beginPath(); c.moveTo(335, 125); c.lineTo(350, 140); c.moveTo(350, 125); c.lineTo(335, 140)
+                         c.moveTo(370, 125); c.lineTo(385, 140); c.moveTo(385, 125); c.lineTo(370, 140); c.stroke() }
+        }
+    }
+    Row {
+        id: wordRow; anchors.top: gallows.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
+        Repeater { model: hm.word.split("")
+            Column { spacing: 4
+                Text { width: Math.min(70, 820 / hm.word.length - 10); horizontalAlignment: Text.AlignHCenter; font.family: "EB Garamond"; font.pixelSize: 64; font.weight: Font.DemiBold
+                       text: hm.guessed.indexOf(modelData) >= 0 || hm.lost ? modelData : " "; color: hm.guessed.indexOf(modelData) >= 0 ? "black" : root.accent }
+                Rectangle { width: Math.min(70, 820 / hm.word.length - 10); height: 5; color: "black" } } } }
+    Serif { id: res; anchors.top: wordRow.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 44; font.weight: Font.DemiBold
+            color: hm.won ? "#178a3c" : hm.lost ? root.accent : "#777"; text: hm.won ? "Saved!" : hm.lost ? "Hanged" : (7 - hm.wrong) + " guesses left" }
+    Grid {
+        anchors.bottom: newBtn.top; anchors.bottomMargin: 18; columns: 7; spacing: 10
+        Repeater { model: "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")
+            Btn { width: 114; height: 84; size: 34; label: modelData
+                  readonly property bool used: hm.guessed.indexOf(modelData) >= 0
+                  dim: used; filled: used && hm.word.indexOf(modelData) >= 0; onClicked: hm.guess(modelData) } } }
+    Btn { id: newBtn; anchors.bottom: parent.bottom; width: 858; label: "New word"; filled: hm.won || hm.lost; onClicked: hm.newWord() }
+}

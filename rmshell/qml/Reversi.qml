@@ -1,0 +1,63 @@
+import QtQuick
+Item {
+    id: rv
+    property var b: []                   // 64: 0 empty, 1 you (black), 2 tablet (white)
+    property int turn: 1
+    property bool over: false
+    property bool thinking: false
+    readonly property var wts: [100, -20, 10, 5, 5, 10, -20, 100, -20, -50, -2, -2, -2, -2, -50, -20, 10, -2, 1, 1, 1, 1, -2, 10, 5, -2, 1, 0, 0, 1, -2, 5,
+                              5, -2, 1, 0, 0, 1, -2, 5, 10, -2, 1, 1, 1, 1, -2, 10, -20, -50, -2, -2, -2, -2, -50, -20, 100, -20, 10, 5, 5, 10, -20, 100]
+    function reset() { var z = []; for (var i = 0; i < 64; i++) z.push(0); z[27] = z[36] = 2; z[28] = z[35] = 1; b = z; turn = 1; over = false }
+    function flips(g, i, p) {
+        if (g[i]) return []
+        var out = [], r = Math.floor(i / 8), c = i % 8, o = 3 - p
+        for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue
+            var line = [], rr = r + dr, cc = c + dc
+            while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && g[rr * 8 + cc] === o) { line.push(rr * 8 + cc); rr += dr; cc += dc }
+            if (line.length && rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && g[rr * 8 + cc] === p) out = out.concat(line) }
+        return out
+    }
+    function moves(g, p) { var m = []; for (var i = 0; i < 64; i++) if (flips(g, i, p).length) m.push(i); return m }
+    function apply(g, i, p) { var n = g.slice(), f = flips(g, i, p); n[i] = p; f.forEach(function(k) { n[k] = p }); return n }
+    function count(p) { return b.filter(function(v) { return v === p }).length }
+    function score(g) { var s = 0; for (var i = 0; i < 64; i++) s += g[i] === 2 ? wts[i] : g[i] === 1 ? -wts[i] : 0; return s + 4 * (moves(g, 2).length - moves(g, 1).length) }
+    function mini(g, d, a, be, p) {
+        var ms = moves(g, p); if (d === 0 || (!ms.length && !moves(g, 3 - p).length)) return score(g)
+        if (!ms.length) return mini(g, d - 1, a, be, 3 - p)
+        for (var k = 0; k < ms.length; k++) { var v = mini(apply(g, ms[k], p), d - 1, a, be, 3 - p)
+            if (p === 2) a = Math.max(a, v); else be = Math.min(be, v); if (a >= be) break }
+        return p === 2 ? a : be
+    }
+    function after() {
+        if (moves(b, turn).length) { if (turn === 2) { thinking = true; ai.start() } return }
+        turn = 3 - turn
+        if (!moves(b, turn).length) { over = true; return }
+        if (turn === 2) { thinking = true; ai.start() }
+    }
+    function tap(i) { if (over || turn !== 1 || thinking || !flips(b, i, 1).length) return; b = apply(b, i, 1); turn = 2; after() }
+    Timer { id: ai; interval: 400; onTriggered: {
+        var ms = rv.moves(rv.b, 2), best = ms[0], bv = -1e9
+        for (var k = 0; k < ms.length; k++) { var v = rv.mini(rv.apply(rv.b, ms[k], 2), 3, -1e9, 1e9, 1) + Math.random(); if (v > bv) { bv = v; best = ms[k] } }
+        rv.thinking = false; if (best !== undefined) rv.b = rv.apply(rv.b, best, 2); rv.turn = 1; rv.after() } }
+    Component.onCompleted: reset()
+    readonly property var hints: turn === 1 && !thinking ? moves(b, 1) : []
+    AppHeader { id: hd; title: "Reversi" }
+    Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 10; spacing: 0
+        Repeater { model: [["YOU · BLACK", 1], ["TABLET · WHITE", 2]]
+            Column { width: 429
+                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; color: rv.turn === modelData[1] && !rv.over ? root.accent : "#777" }
+                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: rv.count(modelData[1]); font.pixelSize: 72; font.weight: Font.DemiBold } } } }
+    Rectangle {
+        id: board; anchors.top: sc.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; width: 858; height: 858; color: "#1f5c32"
+        Grid { x: 5; y: 5; columns: 8; spacing: 4
+            Repeater { model: 64
+                Rectangle { width: 102; height: 102; color: "#3f8a55"
+                    readonly property int v: rv.b[index] || 0
+                    Rectangle { visible: parent.v !== 0; anchors.centerIn: parent; width: 84; height: 84; radius: 42; color: parent.v === 1 ? "black" : "white"; border.width: 3 }
+                    Rectangle { visible: rv.hints.indexOf(index) >= 0; anchors.centerIn: parent; width: 22; height: 22; radius: 11; color: "#f2c200" }
+                    MouseArea { anchors.fill: parent; onClicked: rv.tap(index) } } } }
+    }
+    Serif { anchors.top: board.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 54; font.weight: Font.DemiBold
+            text: rv.over ? (rv.count(1) > rv.count(2) ? "You win!" : rv.count(1) < rv.count(2) ? "Tablet wins" : "Draw") : rv.thinking ? "Thinking…" : "Your move" }
+    Btn { anchors.bottom: parent.bottom; width: 858; label: "New game"; filled: rv.over; onClicked: rv.reset() }
+}

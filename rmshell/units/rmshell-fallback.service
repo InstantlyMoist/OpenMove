@@ -1,0 +1,6 @@
+[Unit]
+Description=rmshell failed: fall back to the reMarkable UI
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'mkdir -p /run/rmshell; touch /run/rmshell/allow-xochitl; /bin/systemctl --no-block start xochitl.service'

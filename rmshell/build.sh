@@ -1,0 +1,17 @@
+#!/bin/sh
+# Build the launcher against the tablet's Qt 6.10 libraries.
+#   Needs an aarch64 Linux with g++, patchelf and Qt 6 headers (Ubuntu 24.04: qt6-base-dev qt6-declarative-dev).
+#   By default it runs in the Lima VM "rmbuild" (BUILD_VM=none: build right here).
+#   Libraries: ../sysroot/usr/lib from scripts/sysroot.sh, or SYSROOT=/path/to/usr/lib
+R=$(cd "$(dirname "$0")" && pwd)
+V=${SYSROOT:-$R/../sysroot/usr/lib}; [ -d "$V" ] || V=/srv/rootfs/opt/vendor/usr/lib
+RUN="limactl shell ${BUILD_VM:-rmbuild} bash -c"; [ "${BUILD_VM:-rmbuild}" = none ] && RUN="bash -c"
+$RUN 'set -eo pipefail; V='"$V"'; Q=/usr/include/aarch64-linux-gnu/qt6; INC="-I. -I$Q -I$Q/QtCore -I$Q/QtGui -I$Q/QtQuick -I$Q/QtQml -I$Q/QtNetwork"
+mkdir -p /tmp/rmshell; cd /tmp/rmshell; cp "'$R'"/{main.cpp,sys.h,live.h,live.cpp,ink.h,ink.cpp,epfb.h,pen.h,pen.cpp,doom.h,doom.cpp,llm.h,llm.cpp,engine.h,engine.cpp} .
+for h in sys live ink doom llm engine; do /usr/lib/qt6/libexec/moc $h.h -o moc_$h.cpp; done
+g++ -O2 -Wall -Wextra -fPIE -std=c++17 $INC -L$V -L$V/plugins/scenegraph -Wl,--allow-shlib-undefined main.cpp live.cpp ink.cpp pen.cpp doom.cpp llm.cpp engine.cpp moc_engine.cpp moc_sys.cpp moc_doom.cpp moc_llm.cpp moc_live.cpp moc_ink.cpp -o rmshell -lQt6Core -lQt6Gui -lQt6Quick -lQt6Qml -lQt6Network -l:libqsgepaper.so 2>&1 | grep -E "error|warning" || true
+test -s rmshell -a rmshell -nt main.cpp
+patchelf --set-interpreter /lib/ld-linux-aarch64.so.1 --force-rpath --set-rpath /usr/lib/plugins/scenegraph rmshell
+cp rmshell "'$R'/"
+gcc -O2 -static -Wall "'$R'"/rmreturn.c -o "'$R'"/rmreturn   # three-finger hold watcher (plain C, static)
+echo BUILD_OK'

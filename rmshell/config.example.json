@@ -1,0 +1,8 @@
+{
+  "location": { "name": "London", "lat": 51.51, "lon": -0.13 },
+  "timezone": "Europe/London",
+  "home": { "top": "headlines", "bottom": "today" },
+  "holidays": "uk",
+  "currency": "gbp",
+  "nl112": false
+}

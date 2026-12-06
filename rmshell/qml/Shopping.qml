@@ -1,0 +1,26 @@
+import QtQuick
+Item {
+    id: sh
+    readonly property var items: ["Milk", "Bread", "Eggs", "Cheese", "Butter", "Yoghurt", "Coffee", "Tea", "Fruit", "Bananas", "Apples", "Vegetables",
+                                  "Tomatoes", "Onions", "Potatoes", "Pasta", "Rice", "Chicken", "Mince", "Fish", "Sauce", "Cereal", "Peanut butter", "Water",
+                                  "Juice", "Beer", "Snacks", "Chocolate", "Toilet paper", "Kitchen roll", "Soap", "Shampoo", "Toothpaste", "Detergent", "Bin bags", "Batteries"]
+    property var need: ({})
+    readonly property int count: Object.keys(need).length
+    function toggle(n) { var o = JSON.parse(JSON.stringify(need)); if (o[n]) delete o[n]; else o[n] = true; need = o; sys.writeData("shopping", JSON.stringify(o)) }
+    Component.onCompleted: { try { need = JSON.parse(sys.readData("shopping") || "{}") } catch (e) { need = {} } }
+    AppHeader { id: hd; title: "Shopping"; note: sh.count ? sh.count + " TO GET" : "LIST EMPTY" }
+    Serif { id: hint; anchors.top: hd.bottom; anchors.topMargin: 6; color: "#777"; font.pixelSize: 28
+            text: "Tap what you need. Tap again in the shop when it's in the basket." }
+    Grid {
+        anchors.top: hint.bottom; anchors.topMargin: 20; columns: 3; spacing: 12
+        Repeater { model: sh.items
+            Rectangle { width: (858 - 24) / 3; height: 92; radius: 12; border.width: 3
+                readonly property bool on: sh.need[modelData] === true
+                color: on ? "black" : "white"
+                Text { anchors.centerIn: parent; text: modelData; font.family: "EB Garamond"; font.pixelSize: 36; font.weight: parent.on ? Font.DemiBold : Font.Normal
+                       color: parent.on ? "white" : "black" }
+                MouseArea { anchors.fill: parent; onClicked: sh.toggle(modelData) } } }
+    }
+    Btn { anchors.bottom: parent.bottom; width: 858; label: "Clear the list"; dim: sh.count === 0
+          onClicked: { sh.need = {}; sys.writeData("shopping", "{}") } }
+}

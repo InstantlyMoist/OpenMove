@@ -1,0 +1,120 @@
+import QtQuick
+import "Cards.js" as C
+import "Canfield.js" as CF
+Item {
+    id: cf
+    property var res: []
+    property var stock: []
+    property var waste: []
+    property var found: [[], [], [], []]
+    property var tab: []
+    property int base: 1
+    property var sel: null                   // {kind: "waste"} | {kind: "res"} | {kind: "tab", c, i}
+    property var undoStack: []
+    property int moves: 0
+    property int best: 0
+    property int wins: 0
+    property string hint: ""
+    readonly property var rankNames: ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
+    function st() { return { res: res, stock: stock, waste: waste, found: found, tab: tab, base: base } }
+    function isWon() { return CF.won(st()) }
+    function save() { sys.writeData("canfield", JSON.stringify({ res: res, stock: stock, waste: waste, found: found, tab: tab, base: base, moves: moves, best: best, wins: wins })) }
+    function newGame() { var g = CF.deal(C.deck(1)); res = g.res; stock = g.stock; waste = g.waste; found = g.found; tab = g.tab; base = g.base; sel = null; undoStack = []; moves = 0; save() }
+    function say(t) { hint = t; hintT.restart() }
+    function commit(g, counts) {
+        var u = undoStack.slice(); u.push(JSON.stringify({ st: st(), moves: moves })); undoStack = u.slice(-80)
+        res = g.res; stock = g.stock; waste = g.waste; found = g.found; tab = g.tab; sel = null
+        if (counts) moves++
+        if (isWon()) { wins++; if (!best || moves < best) best = moves }
+        save()
+    }
+    function undo() {
+        if (!undoStack.length) return
+        var u = undoStack.slice(), o = JSON.parse(u.pop()), g = o.st
+        res = g.res; stock = g.stock; waste = g.waste; found = g.found; tab = g.tab; base = g.base; moves = o.moves; undoStack = u; sel = null; save()
+    }
+    function sameSrc(a, b) { return a.kind === b.kind && (a.kind !== "tab" || (a.c === b.c && a.i === b.i)) }
+    // a second tap on the selected card sends it to a foundation
+    function selfTap() {
+        var r = null
+        for (var f = 0; f < 4 && !r; f++) r = CF.move(st(), sel, { kind: "found", f: f })
+        if (r) commit(r, true); else sel = null
+    }
+    function tapWaste() {
+        if (sel && sel.kind === "waste") { selfTap(); return }
+        sel = null
+        if (waste.length) sel = { kind: "waste" }
+    }
+    function tapRes() {
+        if (sel && sel.kind === "res") { selfTap(); return }
+        sel = null
+        if (res.length) sel = { kind: "res" }
+    }
+    function tapTab(c, i) {
+        var col = tab[c]
+        if (sel) {
+            if (i >= 0 && sel.kind === "tab" && sel.c === c && sel.i === i) { selfTap(); return }
+            var n = CF.move(st(), sel, { kind: "tab", c: c })
+            if (n) { commit(n, true); return }
+            sel = null
+        }
+        if (i >= 0) {
+            if (CF.validRun(col, i)) sel = { kind: "tab", c: c, i: i }
+            else say("Only runs that count down and alternate colour can move")
+        }
+    }
+    function tapFound(f) {
+        if (!sel) return
+        var n = CF.move(st(), sel, { kind: "found", f: f })
+        if (n) commit(n, true); else { say("Foundations take one card at a time, rising by suit"); sel = null }
+    }
+    function drawStock() {
+        sel = null
+        var g = CF.drawStock(st())
+        if (g) commit(g, false)
+    }
+    Timer { id: hintT; interval: 3500; onTriggered: cf.hint = "" }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("canfield") || "null"); if (o && o.tab) { res = o.res; stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; base = o.base; moves = o.moves; best = o.best || 0; wins = o.wins || 0 } else newGame() } catch (e) { newGame() } }
+    AppHeader { id: hd; title: "Canfield"; note: cf.isWon() ? "SOLVED IN " + cf.moves : cf.moves + " MOVES · BEST " + (cf.best || "-") }
+    // top row: reserve, stock, waste, gap, four foundations
+    Item { id: topRow; anchors.top: hd.bottom; anchors.topMargin: 12; width: 858; height: 155
+        Repeater { model: 7
+            Item { x: index * 122; width: 110; height: 155
+                Rectangle { anchors.fill: parent; radius: 10; color: "transparent"; border.color: "#bbb"; border.width: 2 }
+                // reserve: its top card is face up, the rest stay hidden
+                Card { visible: index === 0 && cf.res.length > 0; up: true; s: 0.92
+                       rank: visible ? cf.res[cf.res.length - 1].r : 1; suit: visible ? cf.res[cf.res.length - 1].s : 0
+                       picked: cf.sel !== null && cf.sel.kind === "res" }
+                Text { visible: index === 0; anchors.bottom: parent.bottom; anchors.bottomMargin: -26; anchors.horizontalCenter: parent.horizontalCenter
+                       text: cf.res.length + " in reserve"; font.family: "Noto Sans"; font.pixelSize: 15; color: "#777" }
+                // stock (face down) or a redeal marker
+                Card { visible: index === 1 && cf.stock.length > 0; up: false; s: 0.92 }
+                Text { visible: index === 1 && cf.stock.length === 0; anchors.centerIn: parent; text: cf.waste.length ? "REDEAL" : ""
+                       font.family: "Noto Sans"; font.pixelSize: 20; font.weight: Font.Bold; color: "#777" }
+                // waste: top card only
+                Card { visible: index === 2 && cf.waste.length > 0
+                       rank: visible ? cf.waste[cf.waste.length - 1].r : 1; suit: visible ? cf.waste[cf.waste.length - 1].s : 0; s: 0.92
+                       picked: cf.sel !== null && cf.sel.kind === "waste" }
+                // foundation: top card, or the base rank waiting to start it
+                Card { visible: index >= 3 && cf.found[index - 3].length > 0
+                       rank: visible ? cf.found[index - 3][cf.found[index - 3].length - 1].r : 1
+                       suit: visible ? cf.found[index - 3][cf.found[index - 3].length - 1].s : 0; s: 0.92 }
+                Text { visible: index >= 3 && cf.found[index - 3].length === 0; anchors.centerIn: parent; text: cf.rankNames[cf.base]
+                       font.family: "EB Garamond"; font.pixelSize: 62; color: "#ccc" }
+                MouseArea { anchors.fill: parent
+                    onClicked: { if (index === 0) cf.tapRes(); else if (index === 1) cf.drawStock(); else if (index === 2) cf.tapWaste(); else if (index >= 3) cf.tapFound(index - 3) } } } } }
+    // four tableau piles
+    Item { id: tabl; anchors.top: topRow.bottom; anchors.topMargin: 44; width: 858; height: 900
+        Repeater { model: 4
+            Item { id: colBox; readonly property int c: index; x: index * 122; width: 110; height: tabl.height
+                Rectangle { width: 110; height: 155; radius: 10; color: "transparent"; border.color: "#ddd"; border.width: 2 }
+                MouseArea { anchors.fill: parent; onClicked: cf.tapTab(colBox.c, -1) }
+                Repeater { model: cf.tab[colBox.c] || []
+                    Card { y: index * 36; rank: modelData.r; suit: modelData.s; s: 0.92
+                           picked: cf.sel !== null && cf.sel.kind === "tab" && cf.sel.c === colBox.c && index >= cf.sel.i
+                           MouseArea { anchors.fill: parent; onClicked: cf.tapTab(colBox.c, index) } } } } } }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: cf.hint.toUpperCase(); color: root.accent; font.pixelSize: 17 }
+    Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
+        Btn { width: 274; label: "New deal"; filled: cf.isWon(); onClicked: cf.newGame() }
+        Btn { width: 274; label: "Undo"; dim: !cf.undoStack.length; onClicked: cf.undo() } }
+}

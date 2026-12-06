@@ -1,0 +1,75 @@
+import QtQuick
+import "Cards.js" as C
+Item {
+    id: bj
+    Bank { id: bank }
+    property var shoe: C.deck(6)
+    property var player: []
+    property var dealer: []
+    property int bet: 50
+    property int stake: 0
+    property int phase: 0              // 0 betting, 1 player turn, 2 done
+    property string msg: "Place your bet"
+    property int wins: 0
+    property int losses: 0
+    function draw() { if (shoe.length < 60) shoe = C.deck(6); var s = shoe.slice(); var c = s.pop(); shoe = s; return c }
+    function total(h) { var t = 0, aces = 0; for (var i = 0; i < h.length; i++) { var v = Math.min(10, h[i].r); if (h[i].r === 1) { aces++; v = 11 } t += v }
+                        while (t > 21 && aces) { t -= 10; aces-- } return t }
+    function soft(h) { var t = 0, aces = 0; for (var i = 0; i < h.length; i++) { t += Math.min(10, h[i].r); if (h[i].r === 1) aces++ } return aces > 0 && t + 10 <= 21 }
+    function deal() {
+        if (bank.chips < bet) return
+        stake = bet; bank.add(-bet)
+        player = [draw(), draw()]; dealer = [draw(), draw()]; phase = 1; msg = ""
+        if (total(player) === 21) finish()
+    }
+    function hit() { var p = player.slice(); p.push(draw()); player = p; if (total(p) > 21) finish(); else if (total(p) === 21) stand() }
+    function stand() { finish() }
+    function doubleDown() { if (bank.chips < stake || player.length !== 2) return; bank.add(-stake); stake *= 2; var p = player.slice(); p.push(draw()); player = p; finish() }
+    function finish() {
+        var p = total(player), pbj = p === 21 && player.length === 2
+        var d = dealer.slice()
+        if (p <= 21 && !pbj) { while (total(d) < 17 || (total(d) === 17 && soft(d))) d.push(draw()) }
+        dealer = d
+        var dt = total(d), dbj = dt === 21 && d.length === 2
+        var pay = 0
+        if (p > 21) { msg = "Bust"; losses++ }
+        else if (pbj && !dbj) { pay = Math.floor(stake * 2.5); msg = "Blackjack! +" + Math.floor(stake * 1.5); wins++ }
+        else if (dbj && !pbj) { msg = "Dealer blackjack"; losses++ }
+        else if (dt > 21) { pay = stake * 2; msg = "Dealer busts · +" + stake; wins++ }
+        else if (p > dt) { pay = stake * 2; msg = "You win · +" + stake; wins++ }
+        else if (p < dt) { msg = "Dealer wins"; losses++ }
+        else { pay = stake; msg = "Push" }
+        if (pay) bank.add(pay)
+        phase = 2
+    }
+    AppHeader { id: hd; title: "Blackjack"; note: bank.chips + " CHIPS" }
+    Rectangle {
+        id: table; anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: 1000; radius: 30; color: "#d3e9d8"; border.width: 3; border.color: "#0f5c2a"
+        Caps { x: 30; y: 26; text: "DEALER" + (bj.phase === 2 ? " · " + bj.total(bj.dealer) : bj.dealer.length ? " · " + (bj.dealer[0].r === 1 ? 11 : Math.min(10, bj.dealer[0].r)) + " SHOWING" : ""); color: "#666" }
+        Row { x: 30; y: 66; spacing: -40
+            Repeater { model: bj.dealer; Card { rank: modelData.r; suit: modelData.s; up: bj.phase === 2 || index === 0; s: 1.35 } } }
+        Text { anchors.centerIn: parent; text: bj.msg; font.family: "EB Garamond"; font.pixelSize: 64; font.weight: Font.DemiBold
+               color: bj.msg.indexOf("+") >= 0 ? "#178a3c" : (bj.msg === "Bust" || bj.msg.indexOf("Dealer") === 0 && bj.msg.indexOf("busts") < 0) ? root.accent : "black" }
+        Caps { x: 30; y: 650; text: "YOU" + (bj.player.length ? " · " + bj.total(bj.player) + (bj.soft(bj.player) && bj.total(bj.player) < 21 ? " SOFT" : "") : "") + (bj.stake && bj.phase ? "   ·   BET " + bj.stake : ""); color: "#666" }
+        Row { x: 30; y: 690; spacing: -40
+            Repeater { model: bj.player; Card { rank: modelData.r; suit: modelData.s; s: 1.35 } } }
+    }
+    Row {
+        id: betRow; anchors.top: table.bottom; anchors.topMargin: 24; spacing: 12; visible: bj.phase !== 1
+        Caps { width: 100; anchors.verticalCenter: parent.verticalCenter; text: "BET" }
+        Repeater { model: [10, 25, 50, 100, 250]
+            Btn { width: 136; height: 84; size: 28; label: modelData; filled: bj.bet === modelData; dim: bank.chips < modelData; onClicked: bj.bet = modelData } }
+    }
+    Row {
+        anchors.top: betRow.bottom; anchors.topMargin: 18; spacing: 18
+        Btn { visible: bj.phase !== 1 && bank.chips >= 10; width: 858; filled: true; size: 36; label: "Deal · " + bj.bet; onClicked: bj.deal() }
+        Btn { visible: bj.phase !== 1 && bank.chips < 10; width: 858; size: 32; label: "Out of chips · refill 1000"; onClicked: bank.add(1000 - bank.chips) }
+    }
+    Row {
+        anchors.top: table.bottom; anchors.topMargin: 24; spacing: 18; visible: bj.phase === 1
+        Btn { width: 274; height: 200; filled: true; size: 40; label: "Hit"; onClicked: bj.hit() }
+        Btn { width: 274; height: 200; size: 40; label: "Stand"; onClicked: bj.stand() }
+        Btn { width: 274; height: 200; size: 40; label: "Double"; dim: bj.player.length !== 2 || bank.chips < bj.stake; onClicked: bj.doubleDown() }
+    }
+    Caps { anchors.bottom: parent.bottom; text: "6 DECKS · DEALER STANDS ON SOFT 17 · BLACKJACK PAYS 3:2   ·   " + bj.wins + " W  " + bj.losses + " L"; color: "#999"; font.pixelSize: 14 }
+}

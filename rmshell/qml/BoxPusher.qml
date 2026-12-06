@@ -1,0 +1,116 @@
+import QtQuick
+import "BoxPusher.js" as L
+Item {
+    id: bp
+    property int lv: 0
+    property var lvl: L.parse(0)
+    property var boxes: []
+    property int player: 0
+    property int moves: 0
+    property int pushes: 0
+    property var hist: []
+    property bool won: false
+    property bool picker: false
+    property var best: ({})
+    readonly property int count: L.levels.length
+    readonly property real cs: Math.min(858 / lvl.w, 760 / lvl.h, 104)
+    function load() {
+        try { var o = JSON.parse(sys.readData("boxpusher") || "null"); if (o) { best = o.best || {}; lv = Math.min(o.lv || 0, count - 1) } } catch (e) {}
+        start(lv)
+    }
+    function save() { sys.writeData("boxpusher", JSON.stringify({ lv: lv, best: best })) }
+    function start(i) {
+        lv = i; lvl = L.parse(i); boxes = lvl.boxes.slice(); player = lvl.player
+        moves = 0; pushes = 0; hist = []; won = false; picker = false; save()
+    }
+    function restart() { start(lv) }
+    function move(dx, dy) {
+        if (won) return
+        var x = player % lvl.w + dx, y = Math.floor(player / lvl.w) + dy
+        if (x < 0 || y < 0 || x >= lvl.w || y >= lvl.h) return
+        var t = y * lvl.w + x
+        if (lvl.walls[t]) return
+        var bi = boxes.indexOf(t), nb = boxes, push = 0
+        if (bi >= 0) {
+            var bx = x + dx, by = y + dy
+            if (bx < 0 || by < 0 || bx >= lvl.w || by >= lvl.h) return
+            var u = by * lvl.w + bx
+            if (lvl.walls[u] || boxes.indexOf(u) >= 0) return
+            nb = boxes.slice(); nb[bi] = u; push = 1
+        }
+        var h = hist.slice(); h.push({ p: player, b: boxes, m: moves, s: pushes }); hist = h
+        boxes = nb; player = t; moves++; pushes += push
+        var done = true
+        for (var i = 0; i < boxes.length; i++) if (!lvl.goals[boxes[i]]) done = false
+        if (done) {
+            won = true
+            var bb = JSON.parse(JSON.stringify(best)), old = bb[lv]
+            if (!old || moves < old.m) bb[lv] = { m: moves, s: pushes }
+            best = bb; save()
+        }
+    }
+    function undo() {
+        if (!hist.length || won) return
+        var e = hist[hist.length - 1]; hist = hist.slice(0, -1)
+        player = e.p; boxes = e.b; moves = e.m; pushes = e.s
+    }
+    function solvedCount() { var c = 0; for (var k in best) c++; return c }
+    Component.onCompleted: load()
+
+    AppHeader { id: hd; title: "Box Pusher"; note: bp.solvedCount() + " / " + bp.count + " SOLVED" }
+    Row { id: nav; anchors.top: hd.bottom; anchors.topMargin: 6; spacing: 10; anchors.horizontalCenter: parent.horizontalCenter
+        Btn { width: 130; height: 80; label: "‹"; size: 44; dim: bp.lv === 0; onClicked: if (bp.lv > 0) bp.start(bp.lv - 1) }
+        Btn { width: 440; height: 80; size: 32; label: (bp.best[bp.lv] ? "✓ " : "") + "Level " + (bp.lv + 1) + " / " + bp.count; filled: bp.picker; onClicked: bp.picker = !bp.picker }
+        Btn { width: 130; height: 80; label: "›"; size: 44; dim: bp.lv >= bp.count - 1; onClicked: if (bp.lv < bp.count - 1) bp.start(bp.lv + 1) } }
+    Item {
+        id: area; anchors.top: nav.bottom; anchors.topMargin: 10; width: 858; height: 780
+        Item {
+            id: board; visible: !bp.picker; anchors.centerIn: parent; width: bp.lvl.w * bp.cs; height: bp.lvl.h * bp.cs
+            Repeater { model: bp.lvl.w * bp.lvl.h
+                Rectangle {
+                    readonly property bool wall: bp.lvl.walls[index]
+                    x: (index % bp.lvl.w) * bp.cs; y: Math.floor(index / bp.lvl.w) * bp.cs; width: bp.cs; height: bp.cs
+                    color: wall ? "#2b2b2b" : "#f3f3f3"; border.width: wall ? 0 : 1; border.color: "#ddd"
+                    Rectangle { visible: !parent.wall && bp.lvl.goals[index]; anchors.centerIn: parent; width: bp.cs * 0.34; height: width; radius: width / 2; color: "white"; border.width: 5; border.color: root.accent }
+                    Rectangle { visible: parent.wall; anchors.fill: parent; anchors.margins: 5; color: "#555"; radius: 3 }
+                } }
+            Repeater { model: bp.boxes.length
+                Rectangle {
+                    readonly property int pos: bp.boxes[index]
+                    readonly property bool onGoal: bp.lvl.goals[pos] === true
+                    x: (pos % bp.lvl.w) * bp.cs + 5; y: Math.floor(pos / bp.lvl.w) * bp.cs + 5; width: bp.cs - 10; height: bp.cs - 10; radius: 8
+                    color: onGoal ? "#d6eedc" : "#fbe8bf"; border.width: 5; border.color: onGoal ? root.green : root.amber
+                    Rectangle { anchors.centerIn: parent; width: parent.width * 0.5; height: 4; color: parent.border.color; rotation: 45 }
+                    Rectangle { anchors.centerIn: parent; width: parent.width * 0.5; height: 4; color: parent.border.color; rotation: -45 }
+                } }
+            Rectangle { x: (bp.player % bp.lvl.w) * bp.cs + bp.cs * 0.14; y: Math.floor(bp.player / bp.lvl.w) * bp.cs + bp.cs * 0.14
+                width: bp.cs * 0.72; height: width; radius: width / 2; color: root.blue; border.width: 4; border.color: "black"
+                Rectangle { x: parent.width * 0.28; y: parent.height * 0.32; width: parent.width * 0.12; height: width; radius: width / 2; color: "white" }
+                Rectangle { x: parent.width * 0.60; y: parent.height * 0.32; width: parent.width * 0.12; height: width; radius: width / 2; color: "white" } }
+            MouseArea { anchors.fill: parent
+                onClicked: function(m) {
+                    var px = (bp.player % bp.lvl.w + 0.5) * bp.cs, py = (Math.floor(bp.player / bp.lvl.w) + 0.5) * bp.cs
+                    var dx = m.x - px, dy = m.y - py
+                    if (Math.abs(dx) > Math.abs(dy)) bp.move(dx > 0 ? 1 : -1, 0); else bp.move(0, dy > 0 ? 1 : -1)
+                } }
+        }
+        Grid { visible: bp.picker; anchors.centerIn: parent; columns: 5; spacing: 12
+            Repeater { model: bp.count
+                Btn { width: 150; height: 120; size: 38; label: (index + 1) + (bp.best[index] ? " ✓" : ""); filled: index === bp.lv; onClicked: bp.start(index) } } }
+    }
+    Serif { id: st; anchors.top: area.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 34
+            color: bp.won ? root.green : "#555"; font.weight: bp.won ? Font.DemiBold : Font.Normal
+            text: bp.won ? "Solved in " + bp.moves + " moves" + (bp.best[bp.lv] && bp.best[bp.lv].m === bp.moves ? " (best)" : "") :
+                  "Moves " + bp.moves + " · Pushes " + bp.pushes + (bp.best[bp.lv] ? " · Best " + bp.best[bp.lv].m : "") }
+    Item { anchors.top: st.bottom; anchors.topMargin: 8; anchors.bottom: parent.bottom; width: 858
+        Item { id: pad; width: 3 * 112; height: 2 * 104; anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
+            Btn { x: 118; y: 0; width: 106; height: 98; label: "↑"; size: 44; onClicked: bp.move(0, -1) }
+            Btn { x: 0; y: 104; width: 106; height: 98; label: "←"; size: 44; onClicked: bp.move(-1, 0) }
+            Btn { x: 118; y: 104; width: 106; height: 98; label: "↓"; size: 44; onClicked: bp.move(0, 1) }
+            Btn { x: 236; y: 104; width: 106; height: 98; label: "→"; size: 44; onClicked: bp.move(1, 0) } }
+        Column { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 10
+            Btn { width: 440; height: 98; size: 32; label: bp.won ? (bp.lv < bp.count - 1 ? "Next level ›" : "All done!") : "Undo"; filled: bp.won
+                  dim: !bp.won && !bp.hist.length; onClicked: bp.won ? (bp.lv < bp.count - 1 ? bp.start(bp.lv + 1) : bp.restart()) : bp.undo() }
+            Btn { width: 440; height: 98; size: 32; label: "Restart level"; onClicked: bp.restart() } }
+    }
+}

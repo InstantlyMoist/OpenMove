@@ -1,0 +1,40 @@
+import QtQuick
+Item {
+    id: cd
+    function nextDate(m, d) { var y = root.now.getFullYear(), t = new Date(y, m, d); if (t < new Date(y, root.now.getMonth(), root.now.getDate())) t = new Date(y + 1, m, d); return t }
+    function nextHoliday(name) {
+        var y = root.now.getFullYear(), today = new Date(y, root.now.getMonth(), root.now.getDate())
+        for (var yy = y; yy <= y + 1; yy++) { var h = root.holidays(yy); for (var i = 0; i < h.length; i++) if (h[i][1] === name && h[i][0] >= today) return h[i][0] }
+        return today
+    }
+    function weekend() { var d = new Date(root.now.getFullYear(), root.now.getMonth(), root.now.getDate()); while (d.getDay() !== 6) d.setDate(d.getDate() + 1); return d }
+    readonly property var events: {
+        var tick = root.now
+        var l = [["Weekend", weekend()], ["Sinterklaas", nextHoliday("Sinterklaas (pakjesavond)")], ["Christmas", nextHoliday("Christmas Day")],
+                 ["New Year", nextDate(0, 1)], ["Valentine's Day", nextDate(1, 14)], ["Easter", nextHoliday("Easter Sunday")],
+                 ["King's Day", nextHoliday("King's Day")], ["Liberation Day", nextHoliday("Liberation Day")], ["Summer", nextDate(5, 21)],
+                 ["Halloween", nextDate(9, 31)], ["Winter", nextDate(11, 21)]]
+        var today = new Date(root.now.getFullYear(), root.now.getMonth(), root.now.getDate())
+        l = l.map(function(e) { return [e[0], e[1], Math.round((e[1] - today) / 86400000)] })
+        l.sort(function(a, b) { return a[2] - b[2] })
+        return l
+    }
+    AppHeader { id: hd; title: "Countdowns" }
+    Column {
+        anchors.top: hd.bottom; anchors.topMargin: 10
+        Repeater {
+            model: cd.events
+            Item {
+                width: 858; height: index === 0 ? 220 : 116
+                Rectangle { width: parent.width; height: index === 0 ? 3 : 1; color: index === 0 ? "black" : "#ccc" }
+                Column { anchors.verticalCenter: parent.verticalCenter; spacing: 2
+                    Serif { text: modelData[0]; font.pixelSize: index === 0 ? 60 : 40; font.weight: index === 0 ? Font.DemiBold : Font.Normal }
+                    Caps { text: Qt.formatDate(modelData[1], "dddd d MMMM yyyy").toUpperCase(); color: "#777"; font.pixelSize: 15 } }
+                Row { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 12
+                    Text { text: modelData[2] === 0 ? "Today" : modelData[2]; font.family: "EB Garamond"; font.weight: Font.DemiBold
+                           font.pixelSize: index === 0 ? 150 : 70; color: modelData[2] === 0 ? root.accent : "black" }
+                    Caps { anchors.baseline: parent.children[0].baseline; text: modelData[2] === 0 ? "" : (modelData[2] === 1 ? "DAY" : "DAYS"); color: "#777" } }
+            }
+        }
+    }
+}

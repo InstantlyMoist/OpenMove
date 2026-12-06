@@ -1,0 +1,81 @@
+import QtQuick
+import "Cards.js" as C
+import "BakersDozen.js" as BD
+Item {
+    id: bd
+    property var tab: []
+    property var found: [[], [], [], []]
+    property int sel: -1                     // selected pile (its top card moves)
+    property var undoStack: []
+    property int moves: 0
+    property int best: 0
+    property int wins: 0
+    property string hint: ""
+    function st() { return { tab: tab, found: found } }
+    function isWon() { return BD.won(st()) }
+    function fTop(f) { var p = found[f]; return p.length ? p[p.length - 1] : null }
+    function save() { sys.writeData("bakersdozen", JSON.stringify({ tab: tab, found: found, moves: moves, best: best, wins: wins })) }
+    function newGame() { var g = BD.deal(C.deck(1)); tab = g.tab; found = g.found; sel = -1; undoStack = []; moves = 0; save() }
+    function say(t) { hint = t; hintT.restart() }
+    function commit(g) {
+        var u = undoStack.slice(); u.push(JSON.stringify({ tab: tab, found: found, moves: moves })); undoStack = u.slice(-80)
+        tab = g.tab; found = g.found; sel = -1; moves++
+        if (isWon()) { wins++; if (!best || moves < best) best = moves }
+        save()
+    }
+    function undo() {
+        if (!undoStack.length) return
+        var u = undoStack.slice(), o = JSON.parse(u.pop())
+        tab = o.tab; found = o.found; moves = o.moves; undoStack = u; sel = -1; save()
+    }
+    function tapTab(c) {
+        if (sel < 0) {
+            if (tab[c].length) sel = c
+            return
+        }
+        if (sel === c) {                     // tapped the selected pile again: try the foundation
+            var r = null
+            for (var f = 0; f < 4 && !r; f++) r = BD.move(st(), c, { kind: "found", f: f })
+            if (r) commit(r); else sel = -1
+            return
+        }
+        var n = BD.move(st(), sel, { kind: "tab", c: c })
+        if (n) { commit(n); return }
+        sel = -1
+        if (tab[c].length) sel = c
+        else say("Only a card one rank lower can go on a pile")
+    }
+    function tapFound(f) {
+        if (sel < 0) return
+        var n = BD.move(st(), sel, { kind: "found", f: f })
+        if (n) commit(n); else { say("Foundations build up by suit from Ace"); sel = -1 }
+    }
+    Timer { id: hintT; interval: 3500; onTriggered: bd.hint = "" }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("bakersdozen") || "null"); if (o && o.tab) { tab = o.tab; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0 } else newGame() } catch (e) { newGame() } }
+    AppHeader { id: hd; title: "Baker's Dozen"; note: bd.isWon() ? "SOLVED IN " + bd.moves : bd.moves + " MOVES · BEST " + (bd.best || "-") }
+    // foundations, one per suit
+    Item { id: fRow; anchors.top: hd.bottom; anchors.topMargin: 12; width: 858; height: 100
+        Repeater { model: 4
+            Item { x: index * 80 + 4; width: 72; height: 100
+                Rectangle { anchors.fill: parent; radius: 8; color: "transparent"; border.color: "#bbb"; border.width: 2 }
+                Text { visible: bd.fTop(index) === null; anchors.centerIn: parent; text: ["♠", "♥", "♦", "♣"][index]
+                       font.family: "DejaVu Sans"; font.pixelSize: 36; color: index === 1 || index === 2 ? "#e9b3b6" : "#ccc" }
+                Card { visible: bd.fTop(index) !== null; rank: visible ? bd.fTop(index).r : 1; suit: index; s: 0.58 }
+                MouseArea { anchors.fill: parent; onClicked: bd.tapFound(index) } } } }
+    Text { x: 340; anchors.verticalCenter: fRow.verticalCenter; width: 500
+           text: "Foundations: Ace up to King, by suit"; font.family: "EB Garamond"; font.pixelSize: 26; color: "#666" }
+    // thirteen piles of four
+    Item { id: tabl; anchors.top: fRow.bottom; anchors.topMargin: 30; width: 858; height: 1000
+        Repeater { model: 13
+            Item { id: colBox; readonly property int c: index; x: index * 65; width: 70; height: tabl.height
+                Rectangle { width: 70; height: 98; radius: 8; color: "transparent"; border.color: "#ddd"; border.width: 2 }
+                Rectangle { anchors.fill: parent; color: "transparent"; border.color: bd.sel === colBox.c ? root.accent : "transparent"; border.width: 3; radius: 8 }
+                MouseArea { anchors.fill: parent; onClicked: bd.tapTab(colBox.c) }
+                Repeater { model: bd.tab[colBox.c] || []
+                    Card { y: index * (bd.tab[colBox.c].length > 9 ? 18 : 28); rank: modelData.r; suit: modelData.s; s: 0.58
+                           picked: bd.sel === colBox.c && index === bd.tab[colBox.c].length - 1 } } } } }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: bd.hint.toUpperCase(); color: root.accent; font.pixelSize: 17 }
+    Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
+        Btn { width: 274; label: "New deal"; filled: bd.isWon(); onClicked: bd.newGame() }
+        Btn { width: 274; label: "Undo"; dim: !bd.undoStack.length; onClicked: bd.undo() } }
+}

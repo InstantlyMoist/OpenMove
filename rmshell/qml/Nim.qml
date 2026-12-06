@@ -1,0 +1,130 @@
+import QtQuick
+import "Nim.js" as N
+Item {
+    id: nm
+    property var heaps: [3, 5, 7]
+    property bool misere: false
+    property int level: 2               // 0 easy, 1 medium, 2 hard (hard plays perfectly)
+    property string turn: "you"         // "you" or "tablet"
+    property var pend: null             // pending {heap, take} chosen by tapping a stone
+    property var last: null             // last move {heap, take, who}
+    property var hint: null
+    property string winner: ""          // "you", "tablet" or ""
+    property var rec: [0, 0]            // wins, losses against the tablet
+    property bool thinking: false
+
+    function save() {
+        sys.writeData("nim", JSON.stringify({ heaps: heaps, misere: misere, level: level, turn: turn, last: last, winner: winner, rec: rec }))
+    }
+    function commit(m, who) {
+        heaps = N.apply(heaps, m)
+        last = { heap: m.heap, take: m.take, who: who }
+        pend = null; hint = null
+        if (N.total(heaps) === 0) {
+            // whoever took the last object wins in normal play and loses in misere play
+            var youWin = misere ? who === "tablet" : who === "you"
+            winner = youWin ? "you" : "tablet"
+            var r = rec.slice(); r[youWin ? 0 : 1]++; rec = r
+            turn = ""
+        } else {
+            turn = who === "you" ? "tablet" : "you"
+            if (turn === "tablet") { thinking = true; ai.start() }
+        }
+        save()
+    }
+    function tapStone(i, k) {
+        if (winner !== "" || turn !== "you" || thinking) return
+        var take = heaps[i] - k
+        if (pend && pend.heap === i && pend.take === take) commit(pend, "you")
+        else pend = { heap: i, take: take }
+    }
+    function confirm() { if (pend && winner === "" && turn === "you") commit(pend, "you") }
+    function aiMove() {
+        var m = null
+        if (level === 2 || (level === 1 && Math.random() < 0.7)) m = N.perfectMove(heaps, misere)
+        if (!m) m = N.randomMove(heaps)
+        thinking = false
+        commit(m, "tablet")
+    }
+    function newGame() {
+        var h = [], n = 3 + Math.floor(Math.random() * 2)
+        for (var i = 0; i < n; i++) h.push(1 + Math.floor(Math.random() * 7))
+        heaps = h; pend = null; last = null; hint = null; winner = ""; thinking = false
+        turn = Math.random() < 0.5 ? "you" : "tablet"
+        if (turn === "tablet") { thinking = true; ai.start() }
+        save()
+    }
+    function showHint() {
+        if (winner !== "" || turn !== "you") return
+        var m = N.perfectMove(heaps, misere)
+        hint = m ? m : { heap: -1, take: 0 }
+    }
+    Timer { id: ai; interval: 900; onTriggered: nm.aiMove() }
+    Component.onCompleted: {
+        try {
+            var o = JSON.parse(sys.readData("nim") || "null")
+            if (o && o.heaps) {
+                heaps = o.heaps; misere = !!o.misere; level = o.level; turn = o.turn; last = o.last; winner = o.winner || ""; rec = o.rec || [0, 0]
+                if (winner === "" && turn === "tablet") { thinking = true; ai.start() }
+            } else newGame()
+        } catch (e) { newGame() }
+    }
+    Component.onDestruction: ai.stop()
+
+    AppHeader { id: hd; title: "Nim"; note: "W " + nm.rec[0] + " · L " + nm.rec[1] }
+    Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
+            font.pixelSize: 28; color: "#777"
+            text: nm.misere ? "Misère: taking the last object LOSES" : "Normal: taking the last object WINS" }
+    Column {
+        id: heapCol; anchors.top: sub.bottom; anchors.topMargin: 26; x: 0; width: 858; spacing: 18
+        Repeater {
+            model: 4
+            Column {
+                id: row
+                readonly property int hi: index
+                readonly property int cnt: nm.heaps[hi] || 0
+                visible: hi < nm.heaps.length
+                width: 858; spacing: 6
+                Caps { text: "HEAP " + (row.hi + 1) + " · " + row.cnt; color: nm.pend && nm.pend.heap === row.hi ? root.accent : "#777" }
+                Item {
+                    width: 858; height: 96
+                    Repeater {
+                        model: 9
+                        Rectangle {
+                            id: stone
+                            readonly property int k: index
+                            readonly property bool here: k < row.cnt
+                            readonly property bool doomed: nm.pend !== null && nm.pend.heap === row.hi && k >= row.cnt - nm.pend.take
+                            visible: here
+                            x: k * 95; y: 6; width: 84; height: 84; radius: 42
+                            color: doomed ? "#f7d0d2" : "#1c1c1c"
+                            border.width: doomed ? 5 : 2; border.color: doomed ? root.accent : "black"
+                            MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: nm.tapStone(row.hi, stone.k) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Serif { id: st; anchors.top: heapCol.bottom; anchors.topMargin: 36; width: 858; horizontalAlignment: Text.AlignHCenter
+            font.pixelSize: 48; font.weight: Font.DemiBold
+            color: nm.winner === "you" ? root.green : nm.winner === "tablet" ? root.accent : "black"
+            text: nm.winner === "you" ? "You win!" : nm.winner === "tablet" ? "Tablet wins" : nm.thinking ? "Tablet is thinking…"
+                  : nm.pend ? "Take " + nm.pend.take + " from heap " + (nm.pend.heap + 1) + "?" : "Your move: tap a stone" }
+    Serif { anchors.top: st.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+            font.pixelSize: 30; color: "#666"
+            text: (nm.last ? (nm.last.who === "you" ? "You" : "Tablet") + " took " + nm.last.take + " from heap " + (nm.last.heap + 1) : "")
+                  + (nm.hint ? (nm.last ? "\n" : "") + (nm.hint.heap < 0 ? "Hint: every move loses against perfect play" : "Hint: take " + nm.hint.take + " from heap " + (nm.hint.heap + 1)) : "") }
+    Column {
+        anchors.bottom: parent.bottom; anchors.bottomMargin: 24; width: 858; spacing: 14
+        Btn { width: 858; label: nm.pend ? "Take " + nm.pend.take : "Take"; filled: nm.pend !== null && nm.winner === "" && nm.turn === "you"
+              dim: !(nm.pend !== null && nm.winner === "" && nm.turn === "you"); onClicked: nm.confirm() }
+        Row {
+            spacing: 0
+            Btn { width: 286; label: "Hint"; dim: nm.winner !== "" || nm.turn !== "you"; onClicked: nm.showHint() }
+            Btn { width: 286; label: "New game"; filled: nm.winner !== ""; onClicked: nm.newGame() }
+            Btn { width: 286; label: nm.misere ? "Misère" : "Normal"; onClicked: { nm.misere = !nm.misere; nm.newGame() } }
+        }
+        Btn { width: 858; label: "Level: " + ["Easy", "Medium", "Hard"][nm.level]; onClicked: { nm.level = (nm.level + 1) % 3; nm.save() } }
+    }
+}

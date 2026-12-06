@@ -1,0 +1,31 @@
+# personal / device state: never commit
+rmshell/config.json
+rmshell/p2000.conf
+rmshell/env
+**/data/
+*.bak*
+
+# reMarkable's own libraries (fetched from your tablet by scripts/sysroot.sh)
+sysroot/
+
+# build outputs and big downloads
+rmshell/rmshell
+rmshell/rmreturn
+rmshell/tools/absinfo
+rmshell/moc_*
+rmnews/rmnews
+rmnews/*.v1
+rmnews/rmnews.cpp.v1
+rmdoom/rmdoom
+rmllm/
+stockfish/
+*.gguf
+*.wad
+*.o
+
+# unrelated local folders (OS backups, experiments)
+backup-*/
+downloads/
+port/
+src/
+.DS_Store

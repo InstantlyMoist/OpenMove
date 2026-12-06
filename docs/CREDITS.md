@@ -1,0 +1,30 @@
+# Credits and licences
+
+OpenMove's own code is MIT (see [LICENSE](../LICENSE)). It builds on, downloads or talks to:
+
+| Project | Used for | Licence |
+|---|---|---|
+| [Qt 6](https://www.qt.io) | the UI. The tablet's own copy, not redistributed | LGPL-3.0 |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) | offline AI server (built by `scripts/build-llama.sh`) | MIT |
+| [Qwen 2.5 Instruct](https://huggingface.co/Qwen) | the AI models (downloaded by `scripts/fetch-models.sh`) | Apache-2.0 |
+| [Stockfish](https://stockfishchess.org) | chess engine (built by `scripts/build-stockfish.sh`) | GPL-3.0 |
+| [doomgeneric](https://github.com/ozkl/doomgeneric) | Doom engine, in `rmdoom/engine` | GPL-2.0 |
+| [Freedoom](https://freedoom.github.io) | Doom game data (downloaded) | BSD-3-Clause |
+| [DejaVu fonts](https://dejavu-fonts.github.io) | chess pieces, card suits and symbols | Bitstream Vera licence |
+| EB Garamond, Noto Sans | text. Already on the tablet | OFL-1.1 |
+
+Online services (only contacted when you open the app that uses them):
+[Open-Meteo](https://open-meteo.com) (weather, air quality, geocoding),
+[Wikipedia](https://www.wikipedia.org) (Ask Wiki, Random Article, On This Day),
+[Project Gutenberg](https://www.gutenberg.org) (Books), [CoinGecko](https://www.coingecko.com) (Markets),
+[USGS](https://earthquake.usgs.gov) and Open Notify (Earth Live), The Space Devs (Launches),
+Hacker News, Hugging Face and OpenRouter (new models panel), Buienradar (rain radar in the
+Netherlands), P2000 feeds (112 Nearby) and whatever news feeds you configure.
+
+Most of the 150-odd apps and their rules sheets were written with the help of AI coding tools
+and then tested on the device. The survival, first-aid and edible-plant
+guides are general reference only. **They haven't been checked by experts. Don't bet your
+life on them.**
+
+reMarkable and Paper Pro are trademarks of reMarkable AS. OpenMove isn't affiliated with or
+endorsed by reMarkable.

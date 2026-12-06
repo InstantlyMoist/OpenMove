@@ -1,0 +1,44 @@
+.pragma library
+// Helpers for the Journal app.
+var PROMPTS = [
+    "What made you smile today?", "Describe a small thing you are grateful for right now.", "What is one thing you want to remember about today?",
+    "Write about someone who helped you recently.", "What are you looking forward to this week?", "What is weighing on your mind, and what is one small step you could take?",
+    "Describe your perfect ordinary day.", "What did you learn today?", "Write a letter to yourself one year from now.",
+    "What is a place you feel calm? Describe it.", "What would you do if you were not afraid?", "Which habit would you like to build, and why?",
+    "Describe a meal you enjoyed recently.", "What is something you did well this week?", "Write about a childhood memory that still feels vivid.",
+    "What song or book has stayed with you lately?", "What does rest look like for you?", "Describe the weather and how it made you feel.",
+    "What would you tell your younger self?", "Who would you like to get in touch with, and what would you say?", "What are three things that went right today?",
+    "What are you proud of that nobody knows about?", "Describe the view from the nearest window.", "What is a decision you are putting off?",
+    "What makes a good day for you?", "Write about a mistake and what it taught you.", "What are you curious about at the moment?",
+    "Describe a person you admire and what you notice about them.", "What do you need more of in your life? Less of?", "What is one thing you can let go of?",
+    "Write about the best part of your morning.", "What did you notice today that you usually miss?", "Describe a goal that matters to you and where you stand.",
+    "What are you avoiding, and why?", "Write down five things you are looking forward to.", "How are you really feeling right now?",
+    "What is a small adventure you could have this weekend?", "What does home mean to you?", "Which moment today would you replay?", "What would make tomorrow a good day?"]
+
+function pad(n) { return (n < 10 ? "0" : "") + n }
+function key(y, m, d) { return y + "-" + pad(m + 1) + "-" + pad(d) }          // m is 0-based
+function parseKey(k) { var p = k.split("-"); return { y: +p[0], m: +p[1] - 1, d: +p[2] } }
+function dayNumber(k) { var p = parseKey(k); return Math.floor(Date.UTC(p.y, p.m, p.d) / 86400000) }
+function prompt(k) { return PROMPTS[((dayNumber(k) % PROMPTS.length) + PROMPTS.length) % PROMPTS.length] }
+function wordCount(s) { var t = (s || "").trim(); return t ? t.split(/\s+/).length : 0 }
+function daysIn(y, m) { return new Date(y, m + 1, 0).getDate() }
+function startOffset(y, m) { return (new Date(y, m, 1).getDay() + 6) % 7 }       // Monday-first
+function shift(k, n) { var p = parseKey(k), d = new Date(p.y, p.m, p.d + n); return key(d.getFullYear(), d.getMonth(), d.getDate()) }
+
+function stats(entries, todayKey) {
+    var keys = Object.keys(entries).filter(function (k) { return (entries[k] || "").trim().length > 0 })
+    var words = 0
+    for (var i = 0; i < keys.length; i++) words += wordCount(entries[keys[i]])
+    var streak = 0, k = todayKey
+    if (keys.indexOf(k) < 0) k = shift(k, -1)
+    while (keys.indexOf(k) >= 0) { streak++; k = shift(k, -1) }
+    return { count: keys.length, words: words, streak: streak }
+}
+
+// nearest day with an entry before (dir<0) or after (dir>0) k, or ""
+function adjacent(entries, k, dir) {
+    var keys = Object.keys(entries).filter(function (x) { return (entries[x] || "").trim().length > 0 }).sort()
+    if (dir < 0) { for (var i = keys.length - 1; i >= 0; i--) if (keys[i] < k) return keys[i] }
+    else for (var j = 0; j < keys.length; j++) if (keys[j] > k) return keys[j]
+    return ""
+}

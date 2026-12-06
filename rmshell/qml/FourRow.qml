@@ -1,0 +1,81 @@
+import QtQuick
+Item {
+    id: fr
+    readonly property int nc: 7
+    readonly property int nr: 6
+    property var g: []                   // nr*nc, 0 empty 1 you 2 tablet
+    property int winner: 0               // 1, 2, 3 = draw
+    property var line: []
+    property var score: [0, 0, 0]
+    property int depth: 5
+    property bool thinking: false
+    function reset() { var z = []; for (var i = 0; i < nr * nc; i++) z.push(0); g = z; winner = 0; line = [] }
+    function drop(b, c, p) { for (var r = nr - 1; r >= 0; r--) if (!b[r * nc + c]) { b[r * nc + c] = p; return r } return -1 }
+    function check(b) {
+        var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]]
+        for (var r = 0; r < nr; r++) for (var c = 0; c < nc; c++) { var p = b[r * nc + c]; if (!p) continue
+            for (var d = 0; d < 4; d++) { var cells = [r * nc + c], ok = true
+                for (var k = 1; k < 4; k++) { var rr = r + dirs[d][0] * k, cc = c + dirs[d][1] * k
+                    if (rr < 0 || rr >= nr || cc < 0 || cc >= nc || b[rr * nc + cc] !== p) { ok = false; break } cells.push(rr * nc + cc) }
+                if (ok) return { p: p, cells: cells } } }
+        return b.indexOf(0) < 0 ? { p: 3, cells: [] } : null
+    }
+    function heur(b) {                   // windows of four, from the tablet's view
+        var s = 0, dirs = [[0, 1], [1, 0], [1, 1], [1, -1]]
+        for (var r = 0; r < nr; r++) for (var c = 0; c < nc; c++) for (var d = 0; d < 4; d++) {
+            var me = 0, op = 0, ok = true
+            for (var k = 0; k < 4; k++) { var rr = r + dirs[d][0] * k, cc = c + dirs[d][1] * k
+                if (rr < 0 || rr >= nr || cc < 0 || cc >= nc) { ok = false; break } var v = b[rr * nc + cc]; if (v === 2) me++; else if (v === 1) op++ }
+            if (!ok || (me && op)) continue
+            s += [0, 1, 6, 40][me] || 0; s -= [0, 1, 7, 60][op] || 0
+        }
+        for (var r2 = 0; r2 < nr; r2++) s += b[r2 * nc + 3] === 2 ? 3 : b[r2 * nc + 3] === 1 ? -3 : 0
+        return s
+    }
+    function search(b, d, a, be, max) {
+        var w = check(b); if (w) return w.p === 2 ? 100000 + d : w.p === 1 ? -100000 - d : 0
+        if (d === 0) return heur(b)
+        var order = [3, 2, 4, 1, 5, 0, 6]
+        for (var i = 0; i < 7; i++) { var c = order[i]; if (b[c]) continue
+            var r = drop(b, c, max ? 2 : 1), v = search(b, d - 1, a, be, !max); b[r * nc + c] = 0
+            if (max) { if (v > a) a = v } else { if (v < be) be = v }
+            if (a >= be) break }
+        return max ? a : be
+    }
+    function finish(w) { winner = w.p; line = w.cells; var s = score.slice(); s[w.p === 1 ? 0 : w.p === 2 ? 2 : 1]++; score = s }
+    function play(c) {
+        if (winner || thinking || g[c]) return
+        var b = g.slice(); drop(b, c, 1); g = b
+        var w = check(b); if (w) { finish(w); return }
+        thinking = true; ai.start()
+    }
+    Timer { id: ai; interval: 80; onTriggered: {
+        var b = fr.g.slice(), best = -1, bv = -1e9, order = [3, 2, 4, 1, 5, 0, 6]
+        for (var i = 0; i < 7; i++) { var c = order[i]; if (b[c]) continue; var r = fr.drop(b, c, 2); var v = fr.search(b, fr.depth, -1e9, 1e9, false) + Math.random(); b[r * fr.nc + c] = 0
+            if (v > bv) { bv = v; best = c } }
+        fr.drop(b, best, 2); fr.g = b; fr.thinking = false
+        var w = fr.check(b); if (w) fr.finish(w) } }
+    Component.onCompleted: reset()
+    AppHeader { id: hd; title: "Four in a Row" }
+    Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 10
+        Repeater { model: [["YOU", 0, "#c99a00"], ["DRAWS", 1, "#777"], ["TABLET", 2, root.accent]]
+            Column { width: 286
+                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; color: modelData[2] }
+                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: fr.score[modelData[1]]; font.pixelSize: 64; font.weight: Font.DemiBold } } } }
+    Rectangle {
+        id: boardBox; anchors.top: sc.bottom; anchors.topMargin: 20; width: 858; height: 736; radius: 24; color: "#1f4f99"
+        Grid { anchors.centerIn: parent; columns: 7; spacing: 10
+            Repeater { model: fr.nr * fr.nc
+                Rectangle { width: 108; height: 108; radius: 54
+                    readonly property int v: fr.g[index] || 0
+                    color: v === 1 ? "#f2c200" : v === 2 ? root.accent : "#e8eef8"
+                    border.width: fr.line.indexOf(index) >= 0 ? 10 : 0; border.color: "#178a3c"
+                     } } }
+        MouseArea { anchors.fill: parent; onClicked: fr.play(Math.min(6, Math.max(0, Math.floor((mouse.x - 15) / 118)))) }
+    }
+    Serif { anchors.top: boardBox.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 54; font.weight: Font.DemiBold
+            text: fr.winner === 1 ? "You win!" : fr.winner === 2 ? "Tablet wins" : fr.winner === 3 ? "Draw" : fr.thinking ? "Thinking…" : "Tap a column — you're yellow" }
+    Row { anchors.bottom: parent.bottom; spacing: 18
+        Btn { width: 420; label: ["Easy", "Medium", "Hard"][[2, 5, 7].indexOf(fr.depth)]; onClicked: fr.depth = fr.depth === 2 ? 5 : fr.depth === 5 ? 7 : 2 }
+        Btn { width: 420; label: "New game"; filled: fr.winner !== 0; onClicked: fr.reset() } }
+}

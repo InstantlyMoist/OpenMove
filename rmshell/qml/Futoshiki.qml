@@ -1,0 +1,155 @@
+import QtQuick
+import "FutoshikiLib.js" as L
+Item {
+    id: fw
+    readonly property int n: 5
+    readonly property int cs: 128
+    readonly property int gs: 45
+    readonly property int ox: 19
+    readonly property int oy: 250
+    property var givens: []
+    property var hRel: []
+    property var vRel: []
+    property var vals: []            // current values (givens included)
+    property var bad: []
+    property int sel: -1
+    property string msg: ""
+    property bool solved: false
+    property bool showErr: true
+    property real startT: 0
+    property var rec: ({})
+
+    function save() { sys.writeData("futoshiki", JSON.stringify(rec)) }
+    function secText(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2) }
+    function refresh() {
+        var r = L.check(n, givens, hRel, vRel, vals)
+        bad = r.bad
+        if (r.ok && !solved) finish()
+        msg = solved ? "Solved in " + secText(Math.round((Date.now() - startT) / 1000)) + "!" : (r.msg || "Keep going")
+    }
+    function finish() {
+        solved = true
+        var secs = Math.max(1, Math.round((Date.now() - startT) / 1000))
+        var r = rec[n] || { solved: 0, best: 0 }
+        r = { solved: r.solved + 1, best: (!r.best || secs < r.best) ? secs : r.best }
+        var z = {}
+        for (var k in rec) z[k] = rec[k]
+        z[n] = r
+        rec = z
+        save()
+    }
+    function newPuzzle() {
+        var p = L.generate(n)
+        givens = p.givens; hRel = p.H; vRel = p.V
+        var v = []
+        for (var i = 0; i < n * n; i++) v.push(p.givens[i] ? p.givens[i] : 0)
+        vals = v
+        sel = -1
+        solved = false
+        startT = Date.now()
+        refresh()
+    }
+    function tap(i) {
+        if (solved) return
+        sel = givens[i] ? -1 : (sel === i ? -1 : i)
+    }
+    function enter(d) {
+        if (solved || sel < 0 || givens[sel]) return
+        var v = vals.slice()
+        v[sel] = d
+        vals = v
+        refresh()
+    }
+    Component.onCompleted: {
+        try { rec = JSON.parse(sys.readData("futoshiki") || "{}") } catch (e) { rec = {} }
+        newPuzzle()
+    }
+
+    AppHeader {
+        id: hd; title: "Futoshiki"
+        note: "SOLVED " + (rec[fw.n] ? rec[fw.n].solved : 0)
+    }
+    Serif {
+        id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
+        font.pixelSize: 34; color: fw.solved ? root.green : (fw.msg === "Keep going" ? "#777" : root.accent)
+        text: fw.msg
+    }
+    Serif {
+        anchors.top: sub.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
+        font.pixelSize: 26; color: "#777"
+        text: "Each row and column holds 1–5 once. Signs point to the smaller square."
+    }
+    // squares
+    Repeater {
+        model: fw.n * fw.n
+        Rectangle {
+            readonly property int r: Math.floor(index / fw.n)
+            readonly property int c: index % fw.n
+            readonly property bool locked: (fw.givens[index] || 0) > 0
+            readonly property bool err: fw.showErr && ((fw.bad[index] || 0) === 1)
+            x: fw.ox + c * (fw.cs + fw.gs); y: fw.oy + r * (fw.cs + fw.gs)
+            width: fw.cs; height: fw.cs
+            color: locked ? "#e6e6e6" : (fw.sel === index ? "#cfe0f7" : "white")
+            border.width: err ? 8 : (fw.sel === index ? 6 : 2)
+            border.color: err ? root.accent : (fw.sel === index ? root.blue : "#333")
+            Text {
+                anchors.centerIn: parent
+                text: (fw.vals[index] || 0) > 0 ? fw.vals[index] : ""
+                font.family: "Noto Sans"; font.pixelSize: 84; font.weight: parent.locked ? Font.Bold : Font.Normal
+                color: parent.err ? root.accent : (parent.locked ? "black" : root.blue)
+            }
+            MouseArea { anchors.fill: parent; onClicked: fw.tap(index) }
+        }
+    }
+    // horizontal signs between (r,c) and (r,c+1)
+    Repeater {
+        model: fw.n * (fw.n - 1)
+        Text {
+            readonly property int r: Math.floor(index / (fw.n - 1))
+            readonly property int c: index % (fw.n - 1)
+            readonly property int rel: fw.hRel[index] || 0
+            x: fw.ox + c * (fw.cs + fw.gs) + fw.cs; y: fw.oy + r * (fw.cs + fw.gs); width: fw.gs; height: fw.cs
+            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+            font.family: "Noto Sans"; font.pixelSize: 56; font.weight: Font.Bold; color: "black"
+            text: rel === 1 ? "<" : (rel === 2 ? ">" : "")
+        }
+    }
+    // vertical signs between (r,c) and (r+1,c)
+    Repeater {
+        model: (fw.n - 1) * fw.n
+        Text {
+            readonly property int r: Math.floor(index / fw.n)
+            readonly property int c: index % fw.n
+            readonly property int rel: fw.vRel[r * fw.n + c] || 0
+            x: fw.ox + c * (fw.cs + fw.gs) + (fw.cs - fw.gs) / 2; y: fw.oy + r * (fw.cs + fw.gs) + fw.cs; width: fw.gs; height: fw.gs
+            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+            font.family: "DejaVu Sans"; font.pixelSize: 48; font.weight: Font.Bold; color: "black"
+            text: rel === 1 ? "∧" : (rel === 2 ? "∨" : "")
+        }
+    }
+    // digit pad
+    Row {
+        y: 1110; anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
+        Repeater {
+            model: fw.n + 1
+            Rectangle {
+                width: 130; height: 100; radius: 14
+                color: fw.sel >= 0 ? "white" : "#f2f2f2"
+                border.width: 3; border.color: fw.sel >= 0 ? "black" : "#bbb"
+                readonly property int digit: index + 1 <= fw.n ? index + 1 : 0
+                Text {
+                    anchors.centerIn: parent
+                    text: parent.digit > 0 ? parent.digit : "clear"
+                    font.family: "Noto Sans"; font.pixelSize: parent.digit > 0 ? 56 : 30; font.weight: Font.DemiBold
+                    color: fw.sel >= 0 ? "black" : "#aaa"
+                }
+                MouseArea { anchors.fill: parent; onClicked: fw.enter(parent.digit) }
+            }
+        }
+    }
+    Row {
+        anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
+        Btn { width: 274; label: "New puzzle"; filled: fw.solved; onClicked: fw.newPuzzle() }
+        Btn { width: 274; label: fw.showErr ? "Mistakes: on" : "Mistakes: off"; onClicked: fw.showErr = !fw.showErr }
+    }
+}

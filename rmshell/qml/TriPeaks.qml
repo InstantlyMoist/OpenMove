@@ -1,0 +1,105 @@
+import QtQuick
+import "Cards.js" as C
+import "TriPeaks.js" as TP
+Item {
+    id: tp
+    readonly property var geo: TP.layout()
+    property var tab: []                       // 28 cards or null
+    property var stock: []
+    property var waste: []
+    property int streak: 0
+    property int score: 0
+    property int peaks: 0
+    property bool done: false
+    property string msg: ""
+    property var hist: []
+    property int best: 0
+    property int games: 0
+    property int clears: 0
+    readonly property int rem: tab.filter(function(c) { return c }).length
+    readonly property var wtop: waste.length ? waste[waste.length - 1] : null
+    function avail(i) {
+        if (!tab[i]) return false
+        var cv = geo[i].covers
+        for (var k = 0; k < cv.length; k++) if (tab[cv[k]]) return false
+        return true
+    }
+    function playable(i) { return !done && wtop !== null && avail(i) && TP.adjacent(tab[i].r, wtop.r) }
+    function anyMove() { for (var i = 0; i < 28; i++) if (playable(i)) return true; return false }
+    function snap() { var h = hist.slice(); h.push(JSON.stringify({ t: tab, s: stock, w: waste, k: streak, sc: score, p: peaks, m: msg })); if (h.length > 80) h.shift(); hist = h }
+    function undo() {
+        if (done || !hist.length) return
+        var h = hist.slice(), o = JSON.parse(h.pop()); hist = h
+        tab = o.t; stock = o.s; waste = o.w; streak = o.k; score = o.sc; peaks = o.p; msg = o.m
+    }
+    function save() { sys.writeData("tripeaks", JSON.stringify({ best: best, games: games, clears: clears })) }
+    function deal() {
+        var d = C.deck(1)
+        tab = d.splice(0, 28); waste = [d.pop()]; stock = d
+        streak = 0; score = 0; peaks = 0; done = false; hist = []; msg = "Tap a card one higher or lower than the waste card."
+    }
+    function play(i) {
+        if (!playable(i)) return
+        snap()
+        var t = tab.slice(), c = t[i]; t[i] = null; tab = t
+        waste = waste.concat([c]); streak++
+        var pts = 5 * streak
+        msg = "Streak " + streak + " · +" + pts
+        if (i < 3) { peaks++; pts += 30 * peaks; msg += " · peak cleared, +" + (30 * peaks) }
+        score += pts
+        after()
+    }
+    function draw() {
+        if (done || !stock.length) return
+        snap()
+        var s = stock.slice(), c = s.pop(); stock = s; waste = waste.concat([c]); streak = 0; msg = "Streak broken."
+        after()
+    }
+    function after() {
+        var cleared = rem === 0
+        if (cleared) { var b = 10 * stock.length; score += b; msg = "Board cleared! Stock bonus +" + b }
+        if (cleared || (stock.length === 0 && !anyMove())) {
+            done = true; games++
+            if (cleared) clears++
+            if (score > best) best = score
+            if (!cleared) msg = "No moves left · " + rem + " cards remain."
+            save()
+        }
+    }
+    Component.onCompleted: {
+        try { var o = JSON.parse(sys.readData("tripeaks") || "null"); if (o) { best = o.best || 0; games = o.games || 0; clears = o.clears || 0 } } catch (e) {}
+        deal()
+    }
+    AppHeader { id: hd; title: "TriPeaks"; note: tp.score + " PTS · BEST " + tp.best }
+    Caps { id: cap; anchors.top: hd.bottom; anchors.topMargin: 16; x: 24; font.pixelSize: 16; color: "#777"; text: "CLEAR THE THREE PEAKS · ±1 · A AND K TOUCH" }
+    Item { id: board; x: 0; anchors.top: cap.bottom; anchors.topMargin: 26; width: 858; height: 360
+        Repeater { model: 28
+            Item { readonly property bool vis: tp.tab[index] !== null && tp.tab[index] !== undefined
+                   readonly property bool ok: vis && tp.playable(index)
+                   visible: vis
+                   x: 6 + tp.geo[index].x * 85.2; y: tp.geo[index].row * 76; width: 83; height: 116
+                   Rectangle { visible: parent.ok; x: -4; y: -4; width: 91; height: 124; radius: 10; color: "transparent"; border.width: 4; border.color: root.green }
+                   Card { s: 0.69; up: tp.avail(index); rank: parent.vis ? tp.tab[index].r : 1; suit: parent.vis ? tp.tab[index].s : 0 }
+                   MouseArea { anchors.fill: parent; onClicked: tp.play(index) } } }
+    }
+    Row { id: piles; anchors.top: board.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; spacing: 60
+        Item { width: 160; height: 224
+            Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border.color: "#bbb"; border.width: 3
+                Text { anchors.centerIn: parent; text: "×"; font.family: "DejaVu Sans"; font.pixelSize: 70; color: "#bbb" } }
+            Card { visible: tp.stock.length > 0; up: false; s: 1.33 }
+            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: "STOCK " + tp.stock.length; color: "#777"; font.pixelSize: 15 }
+            MouseArea { anchors.fill: parent; onClicked: tp.draw() } }
+        Item { width: 160; height: 224
+            Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border.color: "#ddd"; border.width: 3 }
+            Card { visible: tp.wtop !== null; rank: tp.wtop ? tp.wtop.r : 1; suit: tp.wtop ? tp.wtop.s : 0; s: 1.33 }
+            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: "WASTE"; color: "#777"; font.pixelSize: 15 } }
+    }
+    Serif { id: info; anchors.top: piles.bottom; anchors.topMargin: 56; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 32
+            color: tp.done ? (tp.rem === 0 ? root.green : root.accent) : "#333"; text: tp.msg }
+    Serif { anchors.top: info.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 27; color: "#666"
+            text: "Streak " + tp.streak + " · peaks " + tp.peaks + "/3 · cards left " + tp.rem + "\nGames " + tp.games + " · boards cleared " + tp.clears }
+    Row { anchors.bottom: parent.bottom; spacing: 12
+        Btn { width: 274; label: "Undo"; dim: tp.done || tp.hist.length === 0; onClicked: tp.undo() }
+        Btn { width: 560; label: tp.done ? "Deal again" : "New game"; filled: tp.done; onClicked: tp.deal() }
+    }
+}

@@ -1,0 +1,73 @@
+import QtQuick
+import "UltimateAI.js" as U
+Item {
+    id: un
+    property var s: U.newState()
+    property int level: 1
+    property var rec: [0, 0, 0]
+    property string msg: "Your move — you are X, play anywhere"
+    property var wline: []
+    property var legalMoves: U.legal(s)
+    readonly property var budget: [250, 1200, 3500]
+    readonly property var names: ["Easy", "Normal", "Hard"]
+    function save() { sys.writeData("ultimatenoughts", JSON.stringify({ rec: rec, level: level })) }
+    function reset() { s = U.newState(); legalMoves = U.legal(s); wline = []; msg = "Your move — you are X, play anywhere" }
+    function move(m) {
+        var who = s.t, ns = U.copy(s); U.play(ns, m); s = ns; legalMoves = U.legal(s)
+        var b = m % 9
+        if (s.w) {
+            var z = rec.slice(); z[s.w === 1 ? 0 : s.w === 2 ? 1 : 2]++; rec = z; save()
+            wline = U.lineWin(s.bw, s.w) || []
+            msg = s.w === 1 ? "You win the big board!" : s.w === 2 ? "Tablet wins the big board" : "Draw"
+        } else if (who === 1) msg = s.nx >= 0 ? "Your move — play in the highlighted board" : "Your move — that board is closed, play anywhere"
+        else msg = s.nx >= 0 ? "Tablet sent you to the " + ["top left", "top middle", "top right", "middle left", "centre", "middle right", "bottom left", "bottom middle", "bottom right"][s.nx] + " board" : "Tablet thinks…"
+        if (!s.w && s.t === 2) { if (s.nx < 0) msg = "Tablet thinks…"; ai.start() }
+    }
+    function tap(m) { if (s.w || s.t !== 1 || legalMoves.indexOf(m) < 0) return; move(m) }
+    Timer { id: ai; interval: 600; onTriggered: { if (un.s.w || un.s.t !== 2) return; un.move(U.bestMove(un.s, un.budget[un.level])) } }
+    Component.onCompleted: { try { var d = JSON.parse(sys.readData("ultimatenoughts") || "{}"); if (d.rec) rec = d.rec; if (d.level !== undefined) level = d.level } catch (e) {} }
+
+    AppHeader { id: hd; title: "Ultimate Noughts"; note: "W " + un.rec[0] + " · L " + un.rec[1] + " · D " + un.rec[2] }
+    Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 12; anchors.horizontalCenter: parent.horizontalCenter
+            width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
+            color: un.s.w === 1 ? root.green : un.s.w === 2 ? root.accent : "black"; text: un.msg }
+    Item {
+        id: board; anchors.top: st.bottom; anchors.topMargin: 22; width: 858; height: 858
+        Repeater { model: 9
+            Rectangle {
+                readonly property int bi: index
+                readonly property int bw: un.s.bw[bi]
+                readonly property bool active: !un.s.w && un.s.t === 1 && un.legalMoves.some(function (m) { return Math.floor(m / 9) === bi })
+                x: (bi % 3) * 294; y: Math.floor(bi / 3) * 294; width: 270; height: 270; radius: 10
+                color: bw === 1 ? "#cfe0f7" : bw === 2 ? "#f7d0d2" : bw === 3 ? "#eee" : active ? "#fbe8bf" : "white"
+                border.width: active ? 5 : 3; border.color: active ? root.amber : "black"
+                Repeater { model: 2
+                    Rectangle { x: 90 * (index + 1) - 1; y: 12; width: 2; height: 246; color: "#999" } }
+                Repeater { model: 2
+                    Rectangle { y: 90 * (index + 1) - 1; x: 12; height: 2; width: 246; color: "#999" } }
+                Repeater { model: 9
+                    Item { x: (index % 3) * 90; y: Math.floor(index / 3) * 90; width: 90; height: 90
+                        readonly property int m: bi * 9 + index
+                        readonly property int v: un.s.c[m]
+                        Text { anchors.centerIn: parent; text: parent.v === 1 ? "X" : parent.v === 2 ? "O" : ""
+                               font.family: "Noto Sans"; font.pixelSize: 62; font.weight: Font.Bold; color: parent.v === 1 ? root.blue : root.accent
+                               opacity: bw ? 0.35 : 1 }
+                        Rectangle { visible: un.s.last === parent.m; anchors.horizontalCenter: parent.horizontalCenter; y: 76; width: 14; height: 6; color: "black" }
+                        Rectangle { visible: parent.v === 0 && un.legalMoves.indexOf(parent.m) >= 0 && un.s.t === 1; anchors.centerIn: parent; width: 14; height: 14; radius: 7; color: "#999" }
+                        MouseArea { anchors.fill: parent; onClicked: un.tap(parent.m) } } }
+                Text { visible: bw === 1 || bw === 2; anchors.centerIn: parent; text: bw === 1 ? "X" : "O"; font.family: "Noto Sans"; font.pixelSize: 220; font.weight: Font.Bold
+                       color: bw === 1 ? root.blue : root.accent; opacity: 0.85 }
+            } }
+        // winning line across the big board
+        Rectangle { visible: un.wline.length === 3; color: "black"; height: 10; radius: 5
+            readonly property real ax: un.wline.length ? (un.wline[0] % 3) * 294 + 135 : 0
+            readonly property real ay: un.wline.length ? Math.floor(un.wline[0] / 3) * 294 + 135 : 0
+            readonly property real bx: un.wline.length ? (un.wline[2] % 3) * 294 + 135 : 0
+            readonly property real by: un.wline.length ? Math.floor(un.wline[2] / 3) * 294 + 135 : 0
+            x: ax; y: ay - 5; width: Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)); transformOrigin: Item.Left
+            rotation: Math.atan2(by - ay, bx - ax) * 180 / Math.PI }
+    }
+    Row { anchors.bottom: parent.bottom; spacing: 12; anchors.horizontalCenter: parent.horizontalCenter
+        Btn { width: 417; label: un.names[un.level]; onClicked: { un.level = (un.level + 1) % 3; un.save() } }
+        Btn { width: 417; label: "New game"; filled: un.s.w !== 0; onClicked: un.reset() } }
+}

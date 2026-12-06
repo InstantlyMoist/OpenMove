@@ -1,0 +1,165 @@
+import QtQuick
+import "WordLadderLib.js" as W
+Item {
+    id: wl
+    property int len: 4                   // word length: 3, 4 or 5
+    property var prep: null               // {arr, set} for words of length `len`
+    property var puz: null                // {start, target, path}
+    property var steps: []                // words typed/hinted after the start word
+    property bool solved: false
+    property bool hinted: false
+    property int solvedCount: 0
+    property int perfect: 0               // solved in the fewest possible steps, no hints
+    property string msg: "Change one letter at a time to reach the goal"
+    readonly property var rows: puz ? [puz.start].concat(steps) : []
+    readonly property int shownStart: Math.max(0, rows.length - 8)
+    readonly property int boxW: len === 3 ? 120 : len === 4 ? 96 : 80
+    readonly property int optimal: puz ? puz.path.length - 1 : 0
+
+    function save() {
+        sys.writeData("wordladder", JSON.stringify({ len: len, puz: puz, steps: steps, solved: solvedCount,
+                                                     perfect: perfect, won: solved, hinted: hinted }))
+    }
+    function ensurePrep() {
+        if (!prep || prep.len !== len) {
+            var p = W.prepare(sys.readData("words") || "", len)
+            p.len = len; prep = p
+        }
+        return prep.arr.length > 0
+    }
+    function newPuzzle() {
+        if (!ensurePrep()) { msg = "Word list unavailable"; return }
+        var g = W.generate(prep, 3, len === 3 ? 4 : 6, Math.random)
+        if (!g) { msg = "Could not build a puzzle, try again"; return }
+        puz = g; steps = []; solved = false; hinted = false
+        msg = "Start at " + g.start.toUpperCase() + ", reach " + g.target.toUpperCase()
+        save()
+    }
+    function cur() { return rows.length ? rows[rows.length - 1] : "" }
+    function finish(wasHinted) {
+        solved = true; hinted = wasHinted; solvedCount++
+        var n = steps.length
+        if (!wasHinted && n === optimal) perfect++
+        msg = "Solved in " + n + (n === 1 ? " step" : " steps") + ". Fewest possible: " + optimal + "."
+        save()
+    }
+    // Returns true when the word was accepted onto the ladder.
+    function tryWord(w) {
+        if (solved) { msg = "Solved. Tap New for another ladder"; return false }
+        if (!w.length) return false
+        if (w.length !== len) { msg = "Words have " + len + " letters"; return false }
+        if (!/^[a-z]+$/.test(w)) { msg = "Letters only, please"; return false }
+        if (W.diff(cur(), w) !== 1) { msg = "Change exactly one letter from " + cur().toUpperCase(); return false }
+        if (rows.indexOf(w) >= 0) { msg = w.toUpperCase() + " is already on the ladder"; return false }
+        if (!prep || !prep.set[w]) { msg = w.toUpperCase() + " is not in the word list"; return false }
+        steps = steps.concat([w])
+        if (w === puz.target) finish(hinted)
+        else { msg = "Good. Keep going"; save() }
+        return true
+    }
+    function hint() {
+        if (solved || !puz) return
+        var path = W.shortestPath(cur(), puz.target, prep.set, 8)
+        if (!path || path.length < 2) { msg = "No hint from here. Try Undo"; return }
+        hinted = true
+        steps = steps.concat([path[1]])
+        if (path[1] === puz.target) finish(true)
+        else { msg = "Hint added " + path[1].toUpperCase(); save() }
+    }
+    function undo() {
+        if (solved || !steps.length) return
+        steps = steps.slice(0, -1); msg = "Undone"; save()
+    }
+    function cycleLength() {
+        len = len === 3 ? 4 : len === 4 ? 5 : 3
+        prep = null; newPuzzle()
+    }
+    Component.onCompleted: {
+        try {
+            var o = JSON.parse(sys.readData("wordladder") || "null")
+            if (o && o.puz && o.len) {
+                len = o.len; solvedCount = o.solved || 0; perfect = o.perfect || 0
+                puz = o.puz; steps = o.steps || []; solved = !!o.won; hinted = !!o.hinted
+                if (ensurePrep()) { msg = solved ? "Solved. Tap New for another ladder" : "Keep going from " + cur().toUpperCase(); return }
+            }
+        } catch (e) {}
+        newPuzzle()
+    }
+
+    AppHeader { id: hd; title: "Word Ladder"; note: wl.solvedCount + " SOLVED · " + wl.perfect + " PERFECT" }
+
+    Text {
+        id: goal
+        y: hd.y + hd.height + 26; width: 858; horizontalAlignment: Text.AlignHCenter
+        font.family: "EB Garamond"; font.pixelSize: 52; font.weight: Font.DemiBold
+        textFormat: Text.StyledText
+        text: wl.puz ? wl.puz.start.toUpperCase() + "  <font color=\"#d4141c\">→  " + wl.puz.target.toUpperCase() + "</font>" : ""
+    }
+
+    Repeater {
+        model: wl.rows.slice(wl.shownStart)
+        Row {
+            id: rowItem
+            readonly property int absIdx: wl.shownStart + index
+            readonly property string prevWord: absIdx > 0 ? wl.rows[absIdx - 1] : ""
+            readonly property bool last: absIdx === wl.rows.length - 1
+            readonly property bool atGoal: wl.solved && last
+            y: 220 + index * 88
+            x: (858 - width) / 2
+            spacing: 12
+            Repeater {
+                model: modelData.split("")
+                Rectangle {
+                    width: wl.boxW; height: 76; radius: 8
+                    readonly property bool changed: rowItem.prevWord !== "" && rowItem.prevWord[index] !== modelData
+                    color: rowItem.atGoal ? "#d6eedc" : rowItem.absIdx === 0 ? "#eeeeee" : "white"
+                    border.width: 3; border.color: rowItem.last ? "black" : "#999"
+                    Text {
+                        anchors.centerIn: parent; text: modelData.toUpperCase()
+                        font.family: "EB Garamond"; font.pixelSize: 54; font.weight: Font.DemiBold
+                        color: changed ? root.accent : "black"
+                    }
+                }
+            }
+        }
+    }
+
+    Row {
+        id: inputRow
+        y: 928; x: (858 - width) / 2; spacing: 12
+        Repeater {
+            model: wl.len
+            Rectangle {
+                width: wl.boxW; height: 76; radius: 8; color: "white"
+                border.width: 3; border.color: kb.text.length > index ? "black" : "#bbb"
+                Text {
+                    anchors.centerIn: parent; text: kb.text.length > index ? kb.text[index].toUpperCase() : ""
+                    font.family: "EB Garamond"; font.pixelSize: 54; font.weight: Font.DemiBold
+                }
+            }
+        }
+    }
+
+    Serif {
+        id: info
+        y: 1010; width: 820; x: 19; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+        font.pixelSize: 30; color: wl.solved ? "#178a3c" : "#555"; text: wl.msg
+    }
+
+    Row {
+        id: btns
+        y: kb.y - 96 - 14; x: (858 - width) / 2; spacing: 19
+        Btn { width: 200; label: "Length " + wl.len; size: 28; onClicked: wl.cycleLength() }
+        Btn { width: 200; label: "Hint"; size: 30; dim: wl.solved; onClicked: wl.hint() }
+        Btn { width: 200; label: "Undo"; size: 30; dim: wl.solved || wl.steps.length === 0; onClicked: wl.undo() }
+        Btn { width: 200; label: "New"; size: 30; filled: wl.solved; onClicked: wl.newPuzzle() }
+    }
+
+    Keyboard {
+        id: kb
+        anchors.bottom: parent.bottom
+        onTextChanged: { if (text.length > wl.len) text = text.slice(0, wl.len) }
+        onEnter: { if (wl.tryWord(text.trim().toLowerCase())) text = "" }
+        onHide: {}
+    }
+}

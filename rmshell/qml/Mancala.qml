@@ -1,0 +1,73 @@
+import QtQuick
+import "MancalaAI.js" as K
+Item {
+    id: mc
+    property var b: K.newBoard()
+    property int turn: 0              // 0 = you, 1 = tablet
+    property bool over: false
+    property int last: -1
+    property int level: 1             // 0 easy, 1 normal, 2 hard
+    property string msg: "Your move — tap one of your pits"
+    property var rec: [0, 0, 0]       // wins, losses, draws
+    readonly property var depths: [2, 5, 9]
+    readonly property var names: ["Easy", "Normal", "Hard"]
+    function save() { sys.writeData("mancala", JSON.stringify({ rec: rec, level: level })) }
+    function reset() { b = K.newBoard(); turn = 0; over = false; last = -1; msg = "Your move — tap one of your pits" }
+    function play(pit) {
+        var who = turn, r = K.sow(b, who, pit)
+        b = r.b; last = r.last
+        var t = (who === 0 ? "You" : "Tablet") + " sowed pit " + (who === 0 ? pit + 1 : pit - 6)
+        if (r.cap) t += " · captured " + r.cap
+        if (r.extra) t += " · goes again"
+        if (r.over) {
+            over = true
+            var m = b[6], o = b[13], z = rec.slice()
+            if (m > o) z[0]++; else if (o > m) z[1]++; else z[2]++
+            rec = z; save()
+            t = m > o ? "You win " + m + " – " + o : o > m ? "Tablet wins " + o + " – " + m : "Draw " + m + " – " + o
+        } else turn = r.turn
+        msg = t
+        if (!over && turn === 1) ai.start()
+    }
+    function tap(i) { if (over || turn !== 0 || !b[i]) return; play(i) }
+    Timer { id: ai; interval: 700; onTriggered: { if (mc.over || mc.turn !== 1) return
+        play(K.bestMove(mc.b, 1, mc.depths[mc.level])) } }
+    Component.onCompleted: { try { var d = JSON.parse(sys.readData("mancala") || "{}"); if (d.rec) rec = d.rec; if (d.level !== undefined) level = d.level } catch (e) {} }
+
+    AppHeader { id: hd; title: "Mancala"; note: "W " + mc.rec[0] + " · L " + mc.rec[1] + " · D " + mc.rec[2] }
+    Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter
+            width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 36; font.weight: Font.DemiBold
+            color: mc.over ? (mc.b[6] > mc.b[13] ? root.green : mc.b[6] < mc.b[13] ? root.accent : "black") : "black"; text: mc.msg }
+    Caps { id: c1; anchors.top: st.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; text: "TABLET" }
+    Item {
+        id: board; anchors.top: c1.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; width: 858; height: 520
+        Rectangle { anchors.fill: parent; radius: 40; color: "#fbf3e2"; border.width: 3; border.color: "black" }
+        // stores
+        Repeater { model: 2
+            Rectangle { readonly property int si: index    // 0 = yours (right), 1 = tablet (left)
+                x: si === 0 ? 858 - 24 - 112 : 24; y: 24; width: 112; height: 472; radius: 56
+                color: si === 0 ? "#cfe0f7" : "#f7d0d2"; border.width: 4; border.color: "black"
+                Text { anchors.centerIn: parent; text: mc.b[si === 0 ? 6 : 13]; font.family: "EB Garamond"; font.pixelSize: 72; font.weight: Font.DemiBold; color: "black" }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; y: 330; text: si === 0 ? "YOU" : "TABLET"; font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 2; color: "#555" } } }
+        // pits: two rows
+        Repeater { model: 12
+            Rectangle {
+                readonly property bool mine: index < 6
+                readonly property int pit: mine ? index : 12 - (index - 6)     // top row, left-to-right = 12..7
+                readonly property int cnt: mc.b[pit] || 0
+                readonly property bool ok: mine && mc.turn === 0 && !mc.over && cnt > 0
+                x: 162 + (mine ? index : index - 6) * 90; y: mine ? 280 : 40; width: 84; height: 200; radius: 42
+                color: mc.last === pit ? "#fbe8bf" : "white"
+                border.width: ok ? 6 : 3; border.color: mine ? root.blue : "#999"
+                Text { anchors.centerIn: parent; text: parent.cnt; font.family: "EB Garamond"; font.pixelSize: 64; font.weight: Font.DemiBold; color: parent.cnt ? "black" : "#bbb" }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 14
+                       text: parent.mine ? parent.pit + 1 : parent.pit - 6; font.family: "Noto Sans"; font.pixelSize: 20; color: "#888" }
+                MouseArea { anchors.fill: parent; onClicked: mc.tap(parent.pit) } } }
+    }
+    Caps { id: c2; anchors.top: board.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; text: "YOU — TAP A PIT" }
+    Serif { anchors.top: c2.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 30; color: "#777"
+            text: "Seeds run anticlockwise · your store is on the right" }
+    Row { anchors.bottom: parent.bottom; spacing: 12; anchors.horizontalCenter: parent.horizontalCenter
+        Btn { width: 417; label: mc.names[mc.level]; onClicked: { mc.level = (mc.level + 1) % 3; mc.save() } }
+        Btn { width: 417; label: "New game"; filled: mc.over; onClicked: mc.reset() } }
+}

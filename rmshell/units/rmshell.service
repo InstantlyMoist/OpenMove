@@ -1,0 +1,13 @@
+[Unit]
+Description=rmshell launcher
+# the launcher and xochitl own the same e-ink engine: never both
+Conflicts=xochitl.service
+After=xochitl.service
+OnFailure=rmshell-fallback.service
+RequiresMountsFor=/home/root
+ConditionPathExists=/home/root/rmshell/rmshell
+
+[Service]
+# TZ comes from env (written by the Settings app from config.json)
+EnvironmentFile=-/home/root/rmshell/env
+ExecStart=/home/root/rmshell/rmshell

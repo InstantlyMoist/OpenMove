@@ -1,0 +1,13 @@
+[Unit]
+Description=Start the rmshell launcher at boot (when enabled)
+ConditionPathExists=/home/root/rmshell/enabled
+RequiresMountsFor=/home/root
+
+[Service]
+Type=oneshot
+# xochitl normally applies the developer (SSH) password at start-up; it doesn't run at boot now
+ExecStartPre=-/bin/sh -c 'P=$(sed -n "s/^DeveloperPassword=//p" /home/root/.config/remarkable/xochitl.conf); [ -n "$P" ] && echo "root:$P" | chpasswd'
+ExecStart=/bin/systemctl --no-block start rmshell.service
+
+[Install]
+WantedBy=multi-user.target

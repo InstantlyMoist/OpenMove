@@ -1,0 +1,13 @@
+[Unit]
+Description=Collect P2000 alerts near home for the rmshell launcher
+After=network-online.target
+RequiresMountsFor=/home/root
+
+[Service]
+ExecStart=/home/root/rmshell/rmshell --p2000
+Restart=always
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

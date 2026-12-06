@@ -1,0 +1,149 @@
+import QtQuick
+import "GoNine.js" as G
+Item {
+    id: go
+    readonly property real pitch: 858 / 9
+    property var b: G.newBoard()
+    property int turn: 1
+    property int ko: -1
+    property int passes: 0
+    property var caps: [0, 0]          // stones captured by black, by white
+    property int me: 1
+    property int last: -1
+    property bool over: false
+    property bool resigned: false
+    property var dead: []
+    property var est: null              // territory estimate while playing
+    property var hist: []
+    property int moveNo: 0
+    property string msg: ""
+    property var rec: ({ w: 0, l: 0 })
+    readonly property var sc: over ? G.scoreWithDead(b, dead) : null
+    readonly property string who: me === 1 ? "Black" : "White"
+
+    function save() {
+        sys.writeData("gonine", JSON.stringify({ b: b, turn: turn, ko: ko, passes: passes, caps: caps, me: me, last: last, over: over, resigned: resigned,
+                                                 dead: dead, moveNo: moveNo, rec: rec }))
+    }
+    function snap() { var h = hist.slice(); h.push({ b: b, turn: turn, ko: ko, passes: passes, caps: caps, last: last, moveNo: moveNo }); if (h.length > 40) h.shift(); hist = h }
+    function reset(side) {
+        me = side; b = G.newBoard(); turn = 1; ko = -1; passes = 0; caps = [0, 0]; last = -1; over = false; resigned = false; dead = []; est = null
+        hist = []; moveNo = 0; msg = ""; save()
+        if (turn !== me) ai.start()
+    }
+    function play(i) {
+        var t = b.slice(), c = G.place(t, i, turn, ko)
+        if (c < 0) { msg = i === ko ? "Illegal: ko. Play elsewhere first." : "Illegal: no liberties (suicide)."; return false }
+        snap()
+        var k = G.lastKo(), cp = caps.slice(); cp[turn - 1] += c
+        b = t; ko = k; caps = cp; last = i; passes = 0; est = null; moveNo++
+        turn = 3 - turn; msg = ""; save()
+        return true
+    }
+    function doPass() {
+        snap(); passes++; ko = -1; last = -1; est = null; moveNo++
+        var who = turn
+        turn = 3 - turn
+        msg = (who === me ? "You" : "Tablet") + " passed."
+        if (passes >= 2) finish(); else save()
+        if (!over && turn !== me) ai.start()
+    }
+    function finish() {
+        var own = G.ownership(b, turn, ko, 150, Math.random)
+        dead = G.deadStones(b, own); over = true; est = null
+        var s = G.scoreWithDead(b, dead), iWin = me === 1 ? s.margin > 0 : s.margin < 0
+        var r = { w: rec.w + (iWin ? 1 : 0), l: rec.l + (iWin ? 0 : 1) }; rec = r
+        save()
+    }
+    function tap(i) {
+        if (over) {
+            if (b[i] === 0) return
+            var g = G.group(b, i).s, d = dead.slice(), on = d.indexOf(i) >= 0
+            if (on) d = d.filter(function (x) { return g.indexOf(x) < 0 }); else d = d.concat(g)
+            dead = d; save(); return
+        }
+        if (turn !== me) return
+        if (b[i] !== 0) return
+        if (play(i)) ai.start()
+    }
+    function resign() {
+        if (over) return
+        over = true; resigned = true; dead = []; est = null
+        rec = { w: rec.w, l: rec.l + 1 }; save()
+    }
+    function undo() {
+        if (!hist.length) return
+        var h = hist.slice(), s
+        while (h.length) { s = h.pop(); if (s.turn === me) break }
+        b = s.b; turn = s.turn; ko = s.ko; passes = s.passes; caps = s.caps; last = s.last; moveNo = s.moveNo
+        hist = h; over = false; resigned = false; dead = []; est = null; msg = ""; save()
+        if (turn !== me) ai.start()
+    }
+    function estimate() {
+        if (over) return
+        msg = ""; est = G.ownership(b, turn, ko, 120, Math.random)
+    }
+    function aiTurn() {
+        if (over || turn === me) return
+        var r = G.genMove(b, turn, ko, 2500, passes === 1, moveNo, Math.random)
+        if (r.mv < 0) { doPass(); return }
+        if (!play(r.mv)) doPass()
+    }
+    Timer { id: ai; interval: 450; onTriggered: go.aiTurn() }
+    Component.onCompleted: {
+        try {
+            var o = JSON.parse(sys.readData("gonine") || "null")
+            if (o && o.b && o.b.length === 81) {
+                b = o.b; turn = o.turn; ko = o.ko; passes = o.passes; caps = o.caps; me = o.me; last = o.last; over = o.over; resigned = !!o.resigned
+                dead = o.dead || []; moveNo = o.moveNo || 0; rec = o.rec || rec
+                if (!over && turn !== me) ai.start()
+            }
+        } catch (e) {}
+    }
+
+    AppHeader { id: hd; title: "Go 9×9"; note: "WON " + go.rec.w + " · LOST " + go.rec.l }
+    Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 30; color: "#777"
+            text: "You are " + go.who + " · area scoring · komi 6.5" }
+    Rectangle {
+        id: board; anchors.top: sub.bottom; anchors.topMargin: 14; width: 858; height: 858; color: "#e8c98f"; radius: 8
+        Repeater { model: 9; Rectangle { x: go.pitch / 2 + index * go.pitch - 1; y: go.pitch / 2; width: 2; height: 858 - go.pitch; color: "#6b4f2a" } }
+        Repeater { model: 9; Rectangle { y: go.pitch / 2 + index * go.pitch - 1; x: go.pitch / 2; height: 2; width: 858 - go.pitch; color: "#6b4f2a" } }
+        Repeater { model: [20, 24, 56, 60, 40]
+            Rectangle { visible: go.b[modelData] === 0; x: (modelData % 9 + 0.5) * go.pitch - 6; y: (Math.floor(modelData / 9) + 0.5) * go.pitch - 6; width: 12; height: 12; radius: 6; color: "#6b4f2a" } }
+        Repeater { model: 81
+            Item {
+                id: cell
+                x: (index % 9) * go.pitch; y: Math.floor(index / 9) * go.pitch; width: go.pitch; height: go.pitch
+                readonly property int v: go.b[index] || 0
+                readonly property bool isDead: go.over && go.dead.indexOf(index) >= 0
+                readonly property real ownV: go.over ? (go.sc ? (go.sc.own[index] === 1 ? 1 : go.sc.own[index] === 2 ? -1 : 0) : 0) : (go.est ? go.est[index] : 0)
+                Rectangle { visible: cell.v > 0; anchors.centerIn: parent; width: 86; height: 86; radius: 43
+                            color: cell.v === 1 ? "#111" : "white"; border.width: 2; border.color: "black"; opacity: cell.isDead ? 0.4 : 1 }
+                Text { visible: cell.isDead; anchors.centerIn: parent; text: "×"; font.family: "Noto Sans"; font.pixelSize: 60; font.weight: Font.Bold; color: root.accent }
+                Rectangle { visible: (cell.v === 0 || cell.isDead) && cell.ownV !== 0 && (go.over || Math.abs(cell.ownV) > 0.5)
+                            anchors.centerIn: parent; width: 28; height: 28
+                            color: cell.ownV > 0 ? "#111" : "white"; border.width: 3; border.color: "#111"; opacity: go.over ? 1 : 0.7 }
+                Rectangle { visible: cell.v === 0 && go.ko === index && !go.over; anchors.centerIn: parent; width: 36; height: 36; color: "transparent"; border.width: 4; border.color: root.accent }
+                Rectangle { visible: go.last === index && !cell.isDead; anchors.centerIn: parent; width: 22; height: 22; radius: 11; color: root.accent }
+                MouseArea { anchors.fill: parent; onClicked: go.tap(index) }
+            } }
+    }
+    Serif { id: st; anchors.top: board.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 46; font.weight: Font.DemiBold
+            color: go.over ? ((go.resigned || !go.sc || (go.me === 1 ? go.sc.margin < 0 : go.sc.margin > 0)) ? root.accent : root.green) : "black"
+            text: go.over ? (go.resigned ? "You resigned" : (go.sc.margin > 0 ? "Black wins by " : "White wins by ") + Math.abs(go.sc.margin))
+                          : go.turn === go.me ? "Your move" : "Tablet is thinking…" }
+    Serif { id: st2; anchors.top: st.bottom; anchors.topMargin: 2; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 30; color: go.msg ? root.accent : "#555"
+            text: go.msg ? go.msg : go.over && go.sc ? "Black " + go.sc.b + "  ·  White " + go.sc.w + " + 6.5  ·  tap a group to mark dead/alive"
+                          : "Captured: by Black " + go.caps[0] + " · by White " + go.caps[1] + (go.est ? "   · faint squares = estimate" : "") }
+    Column {
+        anchors.bottom: parent.bottom; spacing: 14
+        Row { spacing: 18
+            Btn { width: 274; label: "Pass"; dim: go.over || go.turn !== go.me; onClicked: if (!go.over && go.turn === go.me) go.doPass() }
+            Btn { width: 274; label: "Territory"; dim: go.over; onClicked: go.estimate() }
+            Btn { width: 274; label: "Undo"; dim: go.hist.length === 0; onClicked: go.undo() } }
+        Row { spacing: 18
+            Btn { width: 274; label: "Resign"; dim: go.over; onClicked: go.resign() }
+            Btn { width: 274; label: "New: Black"; onClicked: go.reset(1) }
+            Btn { width: 274; label: "New: White"; filled: go.over; onClicked: go.reset(2) } }
+    }
+}
