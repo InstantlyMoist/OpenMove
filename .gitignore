@@ -30,3 +30,4 @@ port/
 src/
 .DS_Store
 dist/
+.claude/
