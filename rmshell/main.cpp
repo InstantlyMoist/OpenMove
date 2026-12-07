@@ -25,6 +25,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
+#include <QSaveFile>
 #include <QUrl>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -216,7 +217,10 @@ void Sys::openDocument(const QString &id) {
         QStringList lines = QString::fromUtf8(readAll(p)).split('\n');
         bool done = false;
         for (QString &l : lines) if (l.startsWith("LastOpen=")) { l = "LastOpen=@ByteArray(" + id + ")"; done = true; }
-        if (done) writeStr(p, lines.join('\n').toUtf8());
+        if (done) {   // xochitl's own file: write a copy, then rename over it (never leave it half-written)
+            QSaveFile f(p);
+            if (f.open(QIODevice::WriteOnly)) { f.write(lines.join('\n').toUtf8()); f.commit(); }
+        }
     }
     openNotebooks();
 }
