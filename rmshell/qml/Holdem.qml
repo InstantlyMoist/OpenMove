@@ -141,8 +141,6 @@ Item {
         onTriggered: {
             if (pk.myTurn) pk.botMove(0)
             else if (pk.street === 4 || pk.hole[0].length === 0) {
-                var total = pk.stack.reduce(function(a, b) { return a + b }, 0)
-                console.log("[holdem] " + pk.msg + " | stacks " + pk.stack.join(",") + " total " + total)
                 if (pk.stack[0] <= 0 || [1, 2, 3].every(function(i) { return pk.stack[i] <= 0 })) pk.stack = [1000, 1000, 1000, 1000]
                 pk.deal()
             }

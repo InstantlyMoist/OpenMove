@@ -159,7 +159,7 @@ Item {
                 }
             }
         }
-        Caps { anchors.bottom: parent.bottom; anchors.bottomMargin: 210; color: "#777"; font.pixelSize: 17; text: "STORIES PER FEED: − / +" }
+        Caps { anchors.bottom: parent.bottom; anchors.bottomMargin: 210; color: "#777"; font.pixelSize: 18; text: "STORIES PER FEED: − / +" }
         Row { anchors.bottom: parent.bottom; anchors.bottomMargin: 120; spacing: 12; visible: sn.feeds.length > sn.perPage
             Btn { width: 274; height: 80; size: 28; label: "‹ Prev"; dim: sn.fpage === 0; onClicked: if (sn.fpage > 0) sn.fpage-- }
             Serif { width: 274; height: 80; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.pixelSize: 34

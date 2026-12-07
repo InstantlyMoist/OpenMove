@@ -13,7 +13,21 @@ Item {
     property bool updBusy: false
     readonly property int perPage: 6
     function human(b) { return b < 1024 ? b + " B" : b < 1048576 ? (b / 1024).toFixed(1) + " KB" : (b / 1048576).toFixed(1) + " MB" }
-    function label(n) { var s = n.replace(/\.json$/, "").replace(/[-_]/g, " "); return s.charAt(0).toUpperCase() + s.slice(1) }
+    // saved-data file -> the app's name in the apps list (root.appTabs), "<App> (<part>)" for files like earthlive_iss
+    readonly property var appNames: {
+        var m = { golfsol: "Golf", hn: "Hacker News" }
+        root.appTabs.forEach(function (t) { t[1].forEach(function (sec) { sec[1].forEach(function (a) {
+            var id = a[1].replace(/^app:/, "").toLowerCase(); if (!m[id]) m[id] = a[0] }) }) })
+        return m
+    }
+    function label(n) {
+        var b = n.replace(/\.json$/, "")
+        var k = b.replace(/[-_ ]/g, "").toLowerCase()
+        if (appNames[k]) return appNames[k]
+        var parts = b.split(/[-_]/)
+        if (parts.length > 1 && appNames[parts[0].toLowerCase()]) return appNames[parts[0].toLowerCase()] + " (" + parts.slice(1).join(" ") + ")"
+        var s = b.replace(/[-_]/g, " "); return s.charAt(0).toUpperCase() + s.slice(1)
+    }
     function reload() {
         var f = sys.dataFiles() || []
         f = f.slice().sort(function (a, b) { return a.name < b.name ? -1 : 1 })
@@ -94,7 +108,7 @@ Item {
         Repeater { model: [["OPENMOVE", sd.info.openmove || "dev"], ["OS VERSION", (sd.info.os || "n/a").trim()], ["KERNEL", sd.info.kernel || "n/a"], ["STORAGE", sd.info.storage || "n/a"],
                            ["UPTIME", sd.info.uptime || "n/a"], ["TEMPERATURE", sd.info.temperature || "n/a"], ["BATTERY", sys.battery >= 0 ? sys.battery + " %" + (sys.charging ? " (charging)" : "") : "n/a"]]
             Column { width: 858; spacing: 2
-                Caps { text: modelData[0]; color: "#777"; font.pixelSize: 16 }
+                Caps { text: modelData[0]; color: "#777"; font.pixelSize: 18 }
                 Serif { width: 858; elide: Text.ElideRight; text: modelData[1]; font.pixelSize: 32 } } }
     }
 }
