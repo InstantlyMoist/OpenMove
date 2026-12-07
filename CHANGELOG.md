@@ -3,6 +3,16 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## Unreleased
+
+- New app: Browser (Know › Read & learn). A fast text-first reader for the web with no JavaScript: pages become
+  headings, paragraphs, lists, tables, links and forms shown one page at a time (swipe or Prev/Next, A- / A+ for text
+  size). Address bar with search (DuckDuckGo or Wikipedia), back/forward, reader mode, bookmarks, history, optional
+  grey images, forms (text, password, tick boxes, choice lists, GET and POST) and a Wi-Fi login helper: the launcher
+  notices hotel/train/café Wi-Fi that needs a login (home screen, quick settings, Settings › Power & sleep) and opens
+  its page in the Browser. Settings: `browser.search`, `browser.images`, `browser.reader`, `browser.fontSize`,
+  `browser.portalCheck`, `browser.portalProbe`. `rmshell --browser-parse file.html` prints the parsed blocks.
+
 ## 0.3.1
 
 - A Hint button in 84 games. It rings one good next move on the board and says why in one line;

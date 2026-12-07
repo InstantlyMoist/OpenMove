@@ -10,6 +10,8 @@
 // by rmreturn, brings the launcher back.
 #include "sys.h"
 #include "live.h"
+#include "browser.h"
+#include "browserparse.h"
 #include "ink.h"
 #include "pen.h"
 #include "doom.h"
@@ -613,6 +615,7 @@ static void on_usr1(int) { char c = 1; if (::write(g_sigpipe[1], &c, 1) < 0) {} 
 int main(int argc, char **argv) {
     if (argc > 1 && QByteArray(argv[1]) == "--p2000") return runP2000Collector(argc, argv);
     if (argc > 2 && QByteArray(argv[1]) == "--article") return runArticleTest(argc, argv);
+    if (argc > 2 && QByteArray(argv[1]) == "--browser-parse") return runBrowserParse(argc, argv);
     if (argc > 3 && QByteArray(argv[1]) == "--export-note") {       // rmshell --export-note <note dir> <out.pdf>
         qputenv("QT_QPA_PLATFORM", "offscreen");
         QGuiApplication app(argc, argv);
@@ -662,6 +665,7 @@ int main(int argc, char **argv) {
     Llm llm;
     Engine engine;
     WebServer web(&sys);
+    Browser browser(&sys);
     QQuickView view;
     view.rootContext()->setContextProperty("sys", &sys);
     view.rootContext()->setContextProperty("live", &live);
@@ -669,6 +673,17 @@ int main(int argc, char **argv) {
     view.rootContext()->setContextProperty("llm", &llm);
     view.rootContext()->setContextProperty("engine", &engine);
     view.rootContext()->setContextProperty("web", &web);
+    view.rootContext()->setContextProperty("browser", &browser);
+    // captive portal check: when the network state changes (Wi-Fi comes up, a new address), at most once a minute; also once at start
+    if (qEnvironmentVariableIsEmpty("RMSHELL_SHOT")) {
+        auto lastNet = std::make_shared<QString>();
+        QObject::connect(&sys, &Sys::statusChanged, &browser, [&sys, &browser, lastNet]() {
+            if (sys.network() == *lastNet) return;
+            *lastNet = sys.network();
+            if (sys.network().startsWith("Wi-Fi 1") || sys.network().startsWith("Wi-Fi 2") || sys.network().startsWith("Wi-Fi 3")) browser.checkPortal(false);
+        });
+        QTimer::singleShot(8000, &browser, [&browser]() { browser.checkPortal(false); });
+    }
     // debugging: RMSHELL_PAGE=notes|editor:<id>|… opens that page first
     view.rootContext()->setContextProperty("startPage", QString::fromLocal8Bit(qgetenv("RMSHELL_PAGE")));
     view.setResizeMode(QQuickView::SizeRootObjectToView);

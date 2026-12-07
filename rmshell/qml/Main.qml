@@ -67,6 +67,8 @@ Rectangle {
     // and any app can set root.appKeepAwake = true while it needs to (reset on every page change).
     readonly property var awakePages: ["timer", "editor", "app:Pomodoro", "app:Stopwatch", "app:DeskClock", "app:ChessClock", "app:Doom"]
     property bool appKeepAwake: false
+    property string browserGoto: ""        // set before go("app:Browser"): "portal" or an address to open
+    function openBrowser(what) { browserGoto = what || ""; go("app:Browser") }
     onPageChanged: appKeepAwake = false
     function mustStayAwake() {
         return awakePages.indexOf(page) >= 0 || appKeepAwake || web.running || llm.status === "thinking" || engine.busy
@@ -142,7 +144,7 @@ Rectangle {
     function distM(m) { return F.distM(m, imperial) }          // metres: short distances in m / ft, long ones in km / mi
     function statusLine() {
         var s = sys.battery >= 0 ? "Battery " + sys.battery + "%" + (sys.charging ? " · charging" : "") : ""
-        return s + (s ? "   ·   " : "") + sys.network
+        return s + (s ? "   ·   " : "") + sys.network + (browser.portal ? "   ·   Wi-Fi needs a login" : "")
     }
 
     Loader {
@@ -204,7 +206,7 @@ Rectangle {
             ["Calm", [["Journal", "app:Journal"], ["Breathe", "app:Breathe"], ["Quotes", "app:Quotes"], ["Dice & Coin", "app:Dice"], ["Oracle Ball", "app:OracleBall"], ["Settings", "app:Settings"], ["System", "system"], ["Sleep", "sleep"]]] ]],
         ["Know", [
             ["Live", [["News", "news"], ["Weather", "weather"], ["Air Quality", "app:AirQuality"]].concat(sys.config.nl112 ? [["112 Nearby", "p2000"]] : []).concat([["Markets", "app:Markets"], ["Earth Live", "app:EarthLive"], ["Launches", "app:SpaceLaunches"], ["Hacker News", "app:HackerNews"]])],
-            ["Read & learn", [["Books", "app:Books"], ["Ask Wiki", "app:AskWiki"], ["Random Article", "app:RandomArticle"], ["On This Day", "app:OnThisDay"], ["Countries", "app:Countries"], ["History", "app:HistoryTimeline"], ["Inventions", "app:Inventions"], ["Dinosaurs", "app:Dinosaurs"], ["Solar System", "app:SolarSystem"], ["Night Sky", "app:NightSky"], ["Sun & Moon", "app:SunMoon"], ["Periodic Table", "app:PeriodicTable"], ["Math", "app:MathCheatSheet"]]],
+            ["Read & learn", [["Books", "app:Books"], ["Browser", "app:Browser"], ["Ask Wiki", "app:AskWiki"], ["Random Article", "app:RandomArticle"], ["On This Day", "app:OnThisDay"], ["Countries", "app:Countries"], ["History", "app:HistoryTimeline"], ["Inventions", "app:Inventions"], ["Dinosaurs", "app:Dinosaurs"], ["Solar System", "app:SolarSystem"], ["Night Sky", "app:NightSky"], ["Sun & Moon", "app:SunMoon"], ["Periodic Table", "app:PeriodicTable"], ["Math", "app:MathCheatSheet"]]],
             ["Survival", [["Survival Guide", "app:SurvivalGuide"], ["First Aid", "app:FirstAid"], ["Wild Edibles", "app:WildEdibles"], ["Field Nav", "app:FieldNav"], ["Knots", "app:KnotBook"], ["Morse Code", "app:MorseTrainer"]]] ]],
         ["Games", [
             ["Board", [["Chess", "app:ChessGame"], ["Draughts", "app:Draughts"], ["Checkers", "app:Checkers"], ["Backgammon", "app:BackgammonGame"], ["Go 9×9", "app:GoNine"], ["Mill", "app:Mill"], ["Mancala", "app:Mancala"], ["Reversi", "app:Reversi"], ["Hex", "app:HexConnect"], ["Walls", "app:Walls"], ["Breakthrough", "app:Breakthrough"], ["Konane", "app:Konane"], ["Four in a Row", "app:FourRow"], ["Gomoku", "app:Gomoku"], ["Fox & Geese", "app:FoxGeese"], ["Nim", "app:Nim"], ["Dots & Boxes", "app:DotsBoxes"], ["Sea Battle", "app:SeaBattle"], ["Noughts 3D", "app:Noughts3D"], ["Ult. Noughts", "app:UltimateNoughts"], ["Noughts", "app:Noughts"]]],

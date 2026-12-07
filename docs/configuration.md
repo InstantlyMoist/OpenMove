@@ -47,9 +47,42 @@ cover sleep, fast CPU, clean screen, sleep now).
 | `updates` | `check`: look for a new release once a week when Settings opens and show a notice (never installs by itself) | false |
 | `privacy` | `telemetry`: reMarkable's crash reports and metrics (Memfault); false stops them while OpenMove runs | true |
 | `web` | `enabled`: the phone page (below). Always off after a launcher restart, and switches itself off after 15 minutes without use | false |
+| `browser` | `search` (duckduckgo/wikipedia), `images` (load up to 10 grey pictures per page), `reader` (article only), `fontSize` (22 to 46 px), `portalCheck`, `portalProbe` (see Browser below) | duckduckgo, false, true, 31, true, `http://connectivitycheck.gstatic.com/generate_204` |
 
 News sources and the 112 radius are edited from Settings › News too (they live in `feeds.conf`
 and `p2000.conf`).
+
+## Browser
+
+The Browser app (All apps → Know → Read & learn) is a text-first reader: it fetches a page, turns it into
+headings, paragraphs, lists, tables, links and forms, and shows it one page at a time. There is no JavaScript.
+It sends only the page request (a common browser User-Agent, no personal headers, no Referer); cookies are kept
+in memory until the launcher stops. Bookmarks and the last 100 pages are saved in `data/browser.json`.
+
+- `browser.search`: the engine for words typed in the address bar. `duckduckgo` uses DuckDuckGo's HTML page,
+  `wikipedia` uses English Wikipedia's search.
+- `browser.images`: off by default. On, the first 10 pictures of a page are downloaded, turned to grey and scaled to
+  the page width (cached in `/tmp/rmbrowser`).
+- `browser.reader`: keep only the article (`<article>`/`<main>`), without menus, footers and cookie banners. Pages
+  with a login form keep the form either way.
+- `browser.fontSize`: set with A- and A+.
+
+### Wi-Fi logins (captive portals)
+
+Hotel, train and café Wi-Fi often hides the internet behind a page with terms or a code, which the stock OS can't show.
+When the network changes (and once at start), at most once a minute, the launcher asks a plain-HTTP address
+that should answer "204 No Content". An answer that is a redirect or a page means a login is needed; the home
+screen, quick settings, Settings › Power & sleep and the Browser menu then offer "Log in to Wi-Fi", which opens the
+login page in the Browser. The form is filled in and sent like any form (GET or POST, cookies kept, redirects followed),
+then the check runs again and the Browser says "Connected to the internet". Login pages that are built with
+JavaScript can't be used.
+
+- `browser.portalCheck` (default `true`): set to `false` to stop the automatic check. This contacts Google's
+  connectivity check (`connectivitycheck.gstatic.com`) and sends nothing but the request. The Browser menu's
+  "Log in to Wi-Fi" still works.
+- `browser.portalProbe`: another plain `http://` address, for example Firefox's
+  `http://detectportal.firefox.com/canonical.html`. Anything that doesn't answer 204 is treated as online only if
+  the page says "success" or points at `support.mozilla.org/kb/captive-portal`.
 
 ## Sleep
 

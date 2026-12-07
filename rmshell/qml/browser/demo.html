@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A quiet screen: how e-paper works</title>
+<style>body { font-family: sans-serif; } .hidden { display: none }</style>
+<script>window.dataLayer = []; console.log("tracking");</script>
+</head>
+<body>
+<div class="cookie-banner">We use cookies. <button>Accept all</button></div>
+<header>
+  <nav><a href="/">Home</a> <a href="/news">News</a> <a href="/about">About</a></nav>
+</header>
+<main>
+<article>
+<h1>A quiet screen: how e-paper works</h1>
+<p class="byline"><i>By the Example Gazette</i> · 7 December</p>
+<p>Electronic paper does not shine. It <b>reflects</b> the light of the room, the way ink on a page does, so it stays easy to read in bright sun and uses almost no power while it shows a still picture. Read more on the <a href="https://en.wikipedia.org/wiki/Electronic_paper">encyclopedia page</a> or the <a href="/maker/guide">maker's guide</a>.</p>
+<img src="demo.png" width="640" height="260" alt="A grey test picture">
+<h2>Tiny capsules</h2>
+<p>Each pixel is a microcapsule holding black and white particles in a clear fluid. An electric field pulls the black ones to the top for a dark pixel, or the white ones for a light pixel. Once the field is switched off the particles stay where they are, which is why the page keeps showing after the battery has been unplugged.</p>
+<blockquote>The best display is the one you forget you are looking at.</blockquote>
+<h2>What it is good at</h2>
+<ul>
+  <li>Reading books and long articles for hours outdoors</li>
+  <li>Weeks of battery life from a small cell</li>
+  <li>No flicker and no blue light at bedtime</li>
+</ul>
+<h2>What it is not</h2>
+<ol>
+  <li>Fast. A full refresh takes a good fraction of a second.</li>
+  <li>Colourful. Colour panels are slower and a little muted.</li>
+  <li>Great for video.</li>
+</ol>
+<h3>Typical numbers</h3>
+<table>
+  <tr><th>Panel</th><th>Resolution</th><th>Refresh</th></tr>
+  <tr><td>Carta</td><td>300 ppi</td><td>120 ms</td></tr>
+  <tr><td>Gallery 3</td><td>150 ppi</td><td>500 ms</td></tr>
+</table>
+<pre>$ cat /sys/class/graphics/fb0/name
+epdc-fb
+$ echo 1 &gt; refresh</pre>
+<hr>
+<p>Pages like this one are turned into plain text blocks, so they load fast and need no scrolling. Tap a link to follow it, or press and hold to see where it goes.</p>
+</article>
+</main>
+<aside><h3>Related</h3><p>Ten phones you should not buy this year.</p></aside>
+<footer>&copy; 2026 Example Gazette. All rights reserved. <a href="/privacy">Privacy</a></footer>
+</body>
+</html>

@@ -1,0 +1,452 @@
+import QtQuick
+import "BrowserLib.js" as B
+// Browser: a text-first reader for the web. Pages become plain blocks (headings, paragraphs, lists, links, forms),
+// shown one page at a time. No JavaScript, images off by default. See docs/apps.md.
+Item {
+    id: br
+    // ── state ──
+    property var store: ({ bookmarks: [], history: [] })
+    property var nav: B.newNav()
+    property var doc: null                       // the page on screen (null: start page)
+    property string view: "start"                // start | page | bookmarks | history | settings
+    property bool failed: false                  // the page on screen is an error message
+    property string status: ""                   // "" | loading
+    property string shownUrl: ""
+    property string pending: "push"              // what the page being loaded does to the history: push | reload | back | fwd
+    property int wantPg: 0
+    property var cache: ({})
+    property var cacheKeys: []
+    property bool demo: false
+    property double t0: 0
+    property string demoAddr: ""
+    property bool portalActive: false
+    property string notice: ""
+    property bool typing: false
+    property string target: "addr"               // what the keyboard edits: addr | field
+    property var editB: null
+    property bool showPw: false
+    property var sheet: null                     // lng-pressed link { url }
+    property var picker: null                    // open select { b }
+    property bool menuOpen: false
+    property var formVals: ({})                  // formVals[form][fi]
+    property var imgFiles: ({})                  // src -> { path, w, h }
+    property var pages: [{ start: 0, end: 1, block: 0 }]
+    property int pg: 0
+    property int anchorBlock: -1
+    property int lpg: 0                          // list page (start, bookmarks, history)
+    readonly property int fontSize: Math.max(22, Math.min(46, root.setting("browser.fontSize", 31)))
+    readonly property bool reader: root.setting("browser.reader", true)
+    readonly property bool images: demo ? true : root.setting("browser.images", false)
+    readonly property string engine: root.setting("browser.search", "duckduckgo")
+    readonly property int pageH: body.height
+    readonly property bool onPage: view === "page" && doc !== null
+    readonly property bool listView: view === "start" || view === "bookmarks" || view === "history"
+    readonly property var listItems: view === "history" ? store.history : store.bookmarks
+    readonly property int perPage: Math.max(3, Math.floor((body.height - (view === "start" ? 130 : 20)) / 96))
+    readonly property int listPages: Math.max(1, Math.ceil(listItems.length / perPage))
+    readonly property bool isMarked: doc !== null && !failed && B.hasBookmark(store.bookmarks, shownUrl)
+    readonly property string addrText: demoAddr !== "" && view === "page" ? demoAddr : B.shortUrl(shownUrl)
+
+    Component.onCompleted: {
+        var s = sys.readData("browser")
+        store = s ? B.parseStore(s) : B.emptyStore()
+        var p = String(root.page), h = p.indexOf("#") >= 0 ? p.split("#")[1] : ""
+        if (h === "demo") { demo = true; demoAddr = "example.org/articles/quiet-screens"; var u = Qt.resolvedUrl("browser/demo.html"); browser.loadFile(u, String(u), reader, true, "html") }
+        else if (h === "search") { demo = true; browser.loadFile(Qt.resolvedUrl("browser/search.html"), B.searchUrl("duckduckgo", "e ink display"), reader, false, "search") }
+        else if (h === "portal") { demo = true; browser.loadFile(Qt.resolvedUrl("browser/portal.html"), "http://portal.example/login", reader, false, "html") }
+        else if (h.indexOf("go=") === 0) { demo = true; t0 = Date.now(); go(decodeURIComponent(h.slice(3))) }      // test hook: load a real page, no data saved
+        else if (h === "probe") { demo = true; t0 = Date.now(); browser.checkPortal(true) }      // test hook: log the Wi-Fi login check result
+        else if (h === "typing") { demo = true; startAddr() }
+        else if (h === "menu") { demo = true; menuOpen = true }
+        else if (h === "settings") { demo = true; view = "settings" }
+        else if (root.browserGoto === "portal") { root.browserGoto = ""; openPortal() }
+        else if (root.browserGoto !== "") { var g = root.browserGoto; root.browserGoto = ""; go(g) }
+        if (!demo) browser.checkPortal(false)
+    }
+    Component.onDestruction: browser.stop()
+
+    function clone(o) { var r = {}; for (var k in o) r[k] = o[k]; return r }
+    function save() { if (!demo) sys.writeData("browser", B.serializeStore(store)) }
+    function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
+
+    // ── loading ──
+    function cacheKey(url) { return url + (reader ? "|R" : "|W") }
+    function putCache(d) {
+        var k = cacheKey(d.url), c = cache, ks = cacheKeys.filter(function (x) { return x !== k })
+        c[k] = d; ks.push(k)
+        while (ks.length > 8) { delete c[ks.shift()] }
+        cache = c; cacheKeys = ks
+    }
+    function open(url, how) {
+        typing = false; menuOpen = false; sheet = null; picker = null
+        pending = how; status = "loading"; shownUrl = url
+        browser.load(url, reader, images)
+    }
+    function go(input) {
+        var c = B.classify(input, engine)
+        if (!c.url) { showError(input, "That doesn't look like a web address or a search."); return }
+        open(c.url, "push")
+    }
+    function openLink(url, lng) { if (!url) return; if (lng) sheet = { url: url }; else open(url, "push") }
+    function openPortal() {
+        typing = false; menuOpen = false; portalActive = true; notice = ""
+        pending = "push"; status = "loading"; shownUrl = browser.portalUrl !== "" ? browser.portalUrl : "http://connectivitycheck.gstatic.com/generate_204"
+        browser.loadPortal(reader)
+    }
+    function reload() { if (shownUrl !== "") open(shownUrl, "reload") }
+    function stopLoading() { browser.stop(); status = "" }
+    function showError(url, msg) {
+        status = ""; failed = true; view = "page"; shownUrl = url
+        setDoc({ title: "", url: url, kind: "error", links: [], forms: [], images: [],
+                 blocks: [{ type: "h2", text: "Can't open this page" }, { type: "p", text: esc(msg) }, { type: "p", text: "<i>" + esc(url) + "</i>" }] }, 0)
+    }
+    function setDoc(d, p) {
+        formVals = {}
+        var fv = {}
+        for (var i = 0; i < (d.forms || []).length; i++) fv[i] = B.initialValues(d.forms[i])
+        imgFiles = {}
+        wantPg = p; doc = d; formVals = fv
+        Qt.callLater(recalc)
+    }
+    function showDoc(d, how, p) {
+        failed = false; status = ""; view = "page"; shownUrl = d.url
+        if (how === "push") nav = B.navPush(nav, { url: d.url, title: d.title, pg: 0 })
+        else nav = B.navSet(nav, { url: d.url, title: d.title })
+        setDoc(d, p)
+        putCache(d)
+        if (!demo && how !== "back" && how !== "fwd") {
+            store = { bookmarks: store.bookmarks, history: B.addRecent(store.history, { title: d.search ? B.shortUrl(d.url) : (d.title || d.url), url: d.url }) }
+            save()
+        }
+        if (portalActive && how !== "back" && how !== "fwd") browser.checkPortal(true)
+    }
+    Connections {
+        target: browser
+        function onPageReady(d) { if (br.t0 > 0) console.log("[browser] page ready after " + (Date.now() - br.t0) + " ms, " + d.blocks.length + " blocks, " + d.chars + " chars"); br.showDoc(d, br.pending, 0) }
+        function onPageFailed(url, msg) { br.showError(url, msg) }
+        function onImageReady(src, path, w, h) {
+            var m = br.clone(br.imgFiles); m[src] = { path: path, w: w, h: h }; br.imgFiles = m
+            Qt.callLater(br.recalc)
+        }
+        function onPortalChanged() {
+            if (br.t0 > 0) console.log("[browser] internet=" + browser.internet + " portalUrl=" + browser.portalUrl + " after " + (Date.now() - br.t0) + " ms")
+            if (browser.internet === "online" && br.portalActive) { br.portalActive = false; br.notice = "Connected to the internet" }
+            else if (browser.internet === "portal") br.notice = ""
+        }
+    }
+    Connections { target: br; function onFontSizeChanged() { br.anchorBlock = br.pages[br.pg] ? br.pages[br.pg].block : -1; Qt.callLater(br.recalc) } }
+    Connections { target: br; function onPageHChanged() { Qt.callLater(br.recalc) } }
+
+    // ── history ──
+    readonly property bool canBack: view !== "start" && (view !== "page" || failed || nav.idx >= 0)
+    readonly property bool canFwd: view === "page" && !failed ? B.canFwd(nav) : (view === "start" && nav.idx === -1 && nav.stack.length > 0)
+    function showEntry(e, how) {
+        var d = cache[cacheKey(e.url)]
+        if (d) showDoc(d, how, e.pg || 0)
+        else { wantPg = e.pg || 0; open(e.url, how) }
+    }
+    function goBack() {
+        if (view !== "page" && view !== "start") { view = doc ? "page" : "start"; return }
+        if (status === "loading") { stopLoading(); return }
+        if (failed) { failed = false; var c = B.navCur(nav); if (c) showEntry(c, "back"); else { doc = null; view = "start" } return }
+        if (nav.idx > 0) { nav = B.navBack(nav); showEntry(B.navCur(nav), "back") }
+        else if (nav.idx === 0) { nav = { stack: nav.stack, idx: -1 }; doc = null; view = "start"; shownUrl = "" }
+    }
+    function goFwd() {
+        if (view === "start" && nav.idx === -1 && nav.stack.length > 0) { nav = B.navFwd(nav); showEntry(B.navCur(nav), "fwd"); return }
+        if (B.canFwd(nav)) { nav = B.navFwd(nav); showEntry(B.navCur(nav), "fwd") }
+    }
+    function menuPick(k) {
+        menuOpen = false; lpg = 0
+        if (k === "portal") { browser.checkPortal(true); openPortal() }
+        else if (k === "start") { nav = { stack: nav.stack, idx: -1 }; doc = null; failed = false; view = "start"; shownUrl = "" }
+        else view = k
+    }
+    function toggleMark() {
+        if (!doc || failed) return
+        store = { bookmarks: B.toggleBookmark(store.bookmarks, { title: doc.search ? B.shortUrl(doc.url) : (doc.title || doc.url), url: shownUrl }), history: store.history }
+        save()
+    }
+    function setReader(v) { root.setSetting("browser.reader", v); if (doc && !failed && doc.kind === "html" && !demo) Qt.callLater(reload) }
+
+    // ── typing ──
+    function startAddr() { target = "addr"; editB = null; kb.text = view === "page" && !failed && B.queryOf(shownUrl) !== "" ? B.queryOf(shownUrl) : (view === "start" ? "" : shownUrl); kb.shift = false; kb.caps = false; typing = true }
+    function editField(b) {
+        target = "field"; editB = b; showPw = false
+        var v = formVals[b.form] ? formVals[b.form][b.fi] : ""
+        kb.text = v === undefined ? "" : String(v); kb.shift = false; kb.caps = false; typing = true
+    }
+    function commitTyping() {
+        if (target === "addr") { var t = kb.text; typing = false; go(t) }
+        else { setField(editB.form, editB.fi, kb.text); typing = false }
+    }
+    function setField(form, fi, v) {
+        var fv = clone(formVals), nf = clone(fv[form])
+        nf[fi] = v; fv[form] = nf; formVals = fv
+    }
+    function toggleCheck(b) { var cur = formVals[b.form] ? formVals[b.form][b.fi] : false; setField(b.form, b.fi, !cur) }
+    function pickRadio(b) {
+        var fv = clone(formVals); fv[b.form] = B.pickRadio(doc.forms[b.form], formVals[b.form] || {}, b.fi); formVals = fv
+    }
+    function openPicker(b) { picker = b }
+    function submitForm(formIdx, fi) {
+        var enc = B.encodeForm(doc.forms[formIdx], formVals[formIdx] || {}, fi)
+        typing = false
+        if (enc.method === "post") { pending = "push"; status = "loading"; browser.submit(enc.url, enc.body, reader, images) }
+        else open(enc.url, "push")
+    }
+
+    // ── pages ──
+    function recalc() {
+        if (!doc) { pages = [{ start: 0, end: 1, block: 0 }]; pg = 0; return }
+        var lines = [], n = rep.count
+        for (var i = 0; i < n; i++) {
+            var it = rep.itemAt(i)
+            if (!it || it.height <= 0) continue
+            var ls = it.lineList()
+            for (var k = 0; k < ls.length; k++) lines.push([it.y + ls[k][0], it.y + ls[k][1], i])
+        }
+        var p = B.pageBreaks(lines, pageH)
+        pages = p
+        if (anchorBlock >= 0) {
+            var it2 = rep.itemAt(anchorBlock)
+            pg = it2 ? B.pageAt(p, it2.y + (it2.lineList()[0] || [0])[0]) : 0
+            anchorBlock = -1
+        } else if (wantPg > 0) { pg = Math.min(wantPg, p.length - 1); wantPg = 0 }
+        else pg = Math.min(pg, p.length - 1)
+    }
+    function turn(d) {
+        if (onPage) { var np = Math.max(0, Math.min(pages.length - 1, pg + d)); if (np !== pg) { pg = np; nav = B.navSet(nav, { pg: np }) } }
+        else if (listView) lpg = Math.max(0, Math.min(listPages - 1, lpg + d))
+    }
+    function tapPage(x, y, lng) {
+        var cy = y + (pages[pg] ? pages[pg].start : 0)
+        for (var i = 0; i < rep.count; i++) {
+            var it = rep.itemAt(i)
+            if (it && it.height > 0 && cy >= it.y && cy < it.y + it.height) { it.tap(x - it.x, cy - it.y, lng); return }
+        }
+    }
+    function setFont(d) {
+        var s = Math.max(22, Math.min(46, fontSize + d))
+        root.setSetting("browser.fontSize", s)
+    }
+
+    // ── layout ──
+    AppHeader { id: hd; title: "Browser"; note: br.status === "loading" ? "LOADING" : br.onPage && br.pages.length > 1 ? "PAGE " + (br.pg + 1) + " / " + br.pages.length : "" }
+
+    Rectangle {                                   // address bar
+        id: addr; anchors.top: hd.bottom; anchors.topMargin: 4; width: 858; height: 84; radius: 16; border.width: 3
+        border.color: br.typing && br.target === "addr" ? "black" : "#777"
+        Text { x: 22; anchors.verticalCenter: parent.verticalCenter; width: 814; elide: Text.ElideMiddle; textFormat: Text.PlainText
+               font.family: root.sans; font.pixelSize: 30
+               text: br.typing && br.target === "addr" ? kb.text + "▏" : br.addrText !== "" ? br.addrText : "Search or type an address"
+               color: br.typing && br.target === "addr" || br.addrText !== "" ? "black" : "#888" }
+        MouseArea { anchors.fill: parent; onClicked: br.startAddr() }
+    }
+    Row {                                         // toolbar
+        id: bar; anchors.top: addr.bottom; anchors.topMargin: 10; spacing: 10
+        Repeater {
+            model: [["‹ Back", "back"], ["Fwd ›", "fwd"], ["Reload", "reload"], ["Mark", "mark"], ["Reader", "reader"], ["Menu", "menu"]]
+            Btn {
+                width: (858 - 50) / 6; height: 80; size: 22
+                label: modelData[1] === "reload" ? (br.status === "loading" ? "Stop" : "Reload") : modelData[1] === "mark" ? (br.isMarked ? "Marked" : "Mark") : modelData[0]
+                filled: modelData[1] === "reader" ? br.reader : modelData[1] === "mark" ? br.isMarked : modelData[1] === "menu" ? br.menuOpen : false
+                dim: modelData[1] === "back" ? !br.canBack && br.status !== "loading" : modelData[1] === "fwd" ? !br.canFwd
+                   : modelData[1] === "reload" ? br.shownUrl === "" && br.status !== "loading" : modelData[1] === "mark" ? !br.onPage || br.failed : false
+                onClicked: {
+                    var k = modelData[1]
+                    if (k === "back") br.goBack()
+                    else if (k === "fwd") br.goFwd()
+                    else if (k === "reload") { if (br.status === "loading") br.stopLoading(); else br.reload() }
+                    else if (k === "mark") br.toggleMark()
+                    else if (k === "reader") br.setReader(!br.reader)
+                    else br.menuOpen = !br.menuOpen
+                }
+            }
+        }
+    }
+    Rectangle {                                   // notices: login needed / connected
+        id: banner
+        readonly property string txt: br.notice !== "" ? br.notice : (browser.portal && !br.portalActive && br.view !== "settings" ? "Wi-Fi needs a login" : "")
+        visible: txt !== ""; anchors.top: bar.bottom; anchors.topMargin: visible ? 10 : 0; width: 858; height: visible ? 76 : 0
+        radius: 14; border.width: 3; border.color: br.notice !== "" ? root.green : root.accent
+        Text { x: 22; anchors.verticalCenter: parent.verticalCenter; text: banner.txt; font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold; color: br.notice !== "" ? root.green : "black" }
+        Btn { visible: br.notice === ""; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 200; height: 60; size: 24; label: "Log in"; filled: true; onClicked: br.openPortal() }
+        Btn { visible: br.notice !== ""; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 120; height: 60; size: 24; label: "OK"; onClicked: br.notice = "" }
+    }
+    Caps {                                        // status line
+        id: st; anchors.top: banner.bottom; anchors.topMargin: 8; width: 858; height: 28; elide: Text.ElideRight; font.pixelSize: 18; color: "#666"
+        text: br.status === "loading" ? ("LOADING " + B.host(br.shownUrl).toUpperCase() + " …") : br.onPage ? ((br.doc.title || "").toUpperCase()) : ""
+    }
+
+    // ── body ──
+    Item {
+        id: body; anchors.top: st.bottom; anchors.topMargin: 6; anchors.bottom: navRow.top; anchors.bottomMargin: 12; width: 858
+        visible: !br.typing
+
+        // a page
+        Item {
+            id: vp; visible: br.onPage; width: 858; clip: true
+            height: br.pages[br.pg] ? Math.min(body.height, br.pages[br.pg].end - br.pages[br.pg].start) : body.height
+            Column {
+                id: col; width: 858; y: br.pages[br.pg] ? -br.pages[br.pg].start : 0
+                onHeightChanged: Qt.callLater(br.recalc)
+                Repeater {
+                    id: rep; model: br.doc ? br.doc.blocks : []
+                    BrowserBlock { b: modelData; owner: br; onHeightChanged: Qt.callLater(br.recalc) }
+                }
+            }
+        }
+        Serif { visible: br.status === "loading" && !br.onPage; y: 20; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 40; color: "#555"; text: "Loading…" }
+        MouseArea {                               // taps, lng presses and page swipes
+            anchors.fill: parent; enabled: br.onPage
+            property real x0: 0; property real y0: 0; property bool held: false
+            onPressed: function (m) { x0 = m.x; y0 = m.y; held = false }
+            onPressAndHold: function (m) { if (Math.abs(m.x - x0) < 20 && Math.abs(m.y - y0) < 20) { held = true; br.tapPage(m.x, m.y, true) } }
+            onReleased: function (m) {
+                if (held) return
+                var dx = m.x - x0, dy = m.y - y0
+                if (Math.abs(dx) > 110 && Math.abs(dx) > 2 * Math.abs(dy)) br.turn(dx < 0 ? 1 : -1)
+                else if (Math.abs(dx) < 25 && Math.abs(dy) < 25) { root.touch(); br.tapPage(m.x, m.y, false) }
+            }
+        }
+
+        // start page, bookmarks, history
+        Column {
+            visible: br.listView; width: 858; spacing: 8
+            Serif { visible: br.view === "start"; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 38; text: "Search the web, or open a saved page." }
+            Serif { visible: br.view === "start"; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 26; color: "#666"; bottomPadding: 6
+                    text: "Tap the address bar above, then type words to search or a web address to open." }
+            Caps { visible: br.view !== "start"; width: 858; height: 36; text: br.view === "history" ? "RECENT PAGES" : "BOOKMARKS"; color: "#777" }
+            Serif { visible: br.listItems.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 30; color: "#666"
+                    text: br.view === "history" ? "Nothing visited yet." : "No bookmarks. Open a page and tap Mark." }
+            Repeater {
+                model: br.listItems.slice(br.lpg * br.perPage, br.lpg * br.perPage + br.perPage)
+                Rectangle {
+                    width: 858; height: 88; radius: 14; border.width: 3
+                    readonly property int gi: br.lpg * br.perPage + index
+                    Text { x: 22; y: 8; width: parent.width - (br.view === "bookmarks" ? 120 : 44); elide: Text.ElideRight; textFormat: Text.PlainText
+                           text: modelData.title; font.family: root.serif; font.pixelSize: 34; font.weight: Font.DemiBold }
+                    Text { x: 22; y: 54; width: parent.width - (br.view === "bookmarks" ? 120 : 44); elide: Text.ElideRight; textFormat: Text.PlainText
+                           text: B.host(modelData.url) + B.shortUrl(modelData.url).replace(/^[^\/]*/, "").slice(0, 60); font.family: root.sans; font.pixelSize: 20; color: "#666" }
+                    MouseArea { anchors.fill: parent; anchors.rightMargin: br.view === "bookmarks" ? 90 : 0; onClicked: br.open(modelData.url, "push") }
+                    Rectangle { visible: br.view === "bookmarks"; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 76; height: 76; radius: 14; border.width: 3; border.color: "#777"
+                        Text { anchors.centerIn: parent; text: "×"; font.family: root.sans; font.pixelSize: 44; color: "#555" }
+                        MouseArea { anchors.fill: parent; onClicked: { br.store = { bookmarks: B.removeAt(br.store.bookmarks, parent.parent.gi), history: br.store.history }; br.save() } } }
+                }
+            }
+        }
+
+        // settings
+        Column {
+            visible: br.view === "settings"; width: 858; spacing: 18
+            SetChoice { label: "SEARCH ENGINE"; path: "browser.search"; dflt: "duckduckgo"; options: [["duckduckgo", "DuckDuckGo"], ["wikipedia", "Wikipedia"]] }
+            SetToggle { label: "IMAGES"; path: "browser.images"; dflt: false; note: "Loads up to 10 pictures per page in grey. Slower." }
+            SetToggle { label: "READER MODE"; path: "browser.reader"; dflt: true; note: "Only the article, without menus, footers and banners." }
+            SetToggle { label: "WI-FI LOGIN CHECK"; path: "browser.portalCheck"; dflt: true; note: "Asks connectivitycheck.gstatic.com when the network changes, to notice hotel or train Wi-Fi that needs a login." }
+            Row { spacing: 10
+                Btn { width: 424; height: 80; size: 26; label: "Clear history"; onClicked: { br.store = { bookmarks: br.store.bookmarks, history: [] }; br.save() } }
+                Btn { width: 424; height: 80; size: 26; label: "Log in to Wi-Fi"; onClicked: br.openPortal() } }
+        }
+    }
+
+    // ── typing: suggestions or the field being edited, and the keyboard ──
+    Item {
+        visible: br.typing; anchors.top: st.bottom; anchors.topMargin: 6; anchors.bottom: kbCol.top; anchors.bottomMargin: 10; width: 858
+        Column {
+            width: 858; spacing: 10; visible: br.target === "addr"
+            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#666"; text: "Type a web address or search words, then press the enter key." }
+            Repeater {
+                model: {
+                    var q = kb.text.trim().toLowerCase(), out = [], all = br.store.bookmarks.concat(br.store.history)
+                    for (var i = 0; i < all.length && out.length < 5; i++) {
+                        var e = all[i]
+                        if ((q === "" || e.title.toLowerCase().indexOf(q) >= 0 || e.url.toLowerCase().indexOf(q) >= 0) && out.filter(function (o) { return o.url === e.url }).length === 0) out.push(e)
+                    }
+                    return out
+                }
+                Rectangle { width: 858; height: 84; radius: 14; border.width: 3; border.color: "#777"
+                    Text { x: 20; y: 8; width: 818; elide: Text.ElideRight; textFormat: Text.PlainText; text: modelData.title; font.family: root.serif; font.pixelSize: 32; font.weight: Font.DemiBold }
+                    Text { x: 20; y: 50; width: 818; elide: Text.ElideRight; textFormat: Text.PlainText; text: B.shortUrl(modelData.url); font.family: root.sans; font.pixelSize: 20; color: "#666" }
+                    MouseArea { anchors.fill: parent; onClicked: br.open(modelData.url, "push") } }
+            }
+        }
+        Column {
+            width: 858; spacing: 12; visible: br.target === "field"
+            Caps { width: 858; elide: Text.ElideRight; text: br.editB ? (br.editB.label || br.editB.name || "").toUpperCase() : ""; color: "#555" }
+            Rectangle { width: 858; height: 90; radius: 14; border.width: 3
+                Text { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 818; elide: Text.ElideLeft; textFormat: Text.PlainText; font.family: root.sans; font.pixelSize: 32
+                       text: (br.editB && br.editB.kind === "password" && !br.showPw ? "•".repeat(kb.text.length) : kb.text) + "▏" } }
+            Row { spacing: 10
+                Btn { visible: br.editB !== null && br.editB.kind === "password"; width: 200; height: 80; size: 26; label: br.showPw ? "Hide" : "Show"; onClicked: br.showPw = !br.showPw }
+                Btn { width: 200; height: 80; size: 26; label: "Clear"; onClicked: kb.text = "" }
+                Btn { width: 200; height: 80; size: 26; label: "Done"; filled: true; onClicked: br.commitTyping() } }
+        }
+    }
+    Column {
+        id: kbCol; anchors.bottom: parent.bottom; width: 858; spacing: 10; visible: br.typing
+        Row { visible: br.target === "addr"; spacing: 10
+            Repeater { model: ["Clear", "www.", ".com", "/", ".org"]
+                Btn { width: (858 - 40) / 5; height: 76; size: 26; label: modelData; onClicked: { if (modelData === "Clear") kb.text = ""; else kb.text += modelData } } } }
+        Keyboard { id: kb; onEnter: br.commitTyping(); onHide: br.typing = false }
+    }
+
+    // ── bottom row ──
+    Row {
+        id: navRow; anchors.bottom: parent.bottom; spacing: 12; visible: !br.typing && br.view !== "settings"
+        Btn { width: 210; height: 84; label: "‹ Prev"; dim: br.onPage ? br.pg === 0 : br.lpg === 0; onClicked: br.turn(-1) }
+        Text { width: 110; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.family: root.sans; font.pixelSize: 30
+               text: br.onPage ? (br.pg + 1) + "/" + br.pages.length : (br.lpg + 1) + "/" + br.listPages }
+        Btn { width: 210; height: 84; label: "Next ›"; dim: br.onPage ? br.pg >= br.pages.length - 1 : br.lpg >= br.listPages - 1; onClicked: br.turn(1) }
+        Btn { visible: br.onPage; width: 140; height: 84; label: "A−"; dim: br.fontSize <= 22; onClicked: br.setFont(-3) }
+        Btn { visible: br.onPage; width: 140; height: 84; label: "A+"; dim: br.fontSize >= 46; onClicked: br.setFont(3) }
+        Btn { visible: !br.onPage && br.view !== "start"; width: 296; height: 84; label: "Done"; onClicked: br.view = br.doc ? "page" : "start" }
+    }
+
+    // ── menu, link sheet, select picker ──
+    Item {
+        anchors.fill: parent; visible: br.menuOpen; z: 40
+        MouseArea { anchors.fill: parent; onClicked: br.menuOpen = false }
+        Rectangle {
+            x: 858 - 430; y: bar.y + bar.height + 6; width: 430; height: mcol.height + 32; radius: 16; border.width: 3; color: "white"
+            Column { id: mcol; x: 16; y: 16; spacing: 10
+                Repeater {
+                    model: [["Start page", "start"], ["Bookmarks", "bookmarks"], ["History", "history"], ["Log in to Wi-Fi", "portal"], ["Settings", "settings"]]
+                    Btn { width: 398; height: 84; size: 28; label: modelData[0]; onClicked: br.menuPick(modelData[1]) }
+                }
+            }
+        }
+    }
+    Item {
+        anchors.fill: parent; visible: br.sheet !== null; z: 45
+        MouseArea { anchors.fill: parent; onClicked: br.sheet = null }
+        Rectangle {
+            anchors.bottom: parent.bottom; width: 858; height: lcol.height + 40; radius: 16; border.width: 3; color: "white"
+            Column { id: lcol; x: 20; y: 20; width: 818; spacing: 14
+                Caps { text: "LINK"; color: root.blue }
+                Text { width: 818; wrapMode: Text.WrapAnywhere; maximumLineCount: 4; elide: Text.ElideRight; textFormat: Text.PlainText; font.family: root.sans; font.pixelSize: 26
+                       text: br.sheet ? br.sheet.url : "" }
+                Row { spacing: 10
+                    Btn { width: 200; height: 84; label: "Open"; filled: true; onClicked: { var u = br.sheet.url; br.sheet = null; br.open(u, "push") } }
+                    Btn { width: 400; height: 84; size: 26; label: "Copy to address bar"; onClicked: { var u = br.sheet.url; br.sheet = null; br.startAddr(); kb.text = u } }
+                    Btn { width: 188; height: 84; size: 26; label: "Cancel"; onClicked: br.sheet = null } }
+            }
+        }
+    }
+    Item {
+        anchors.fill: parent; visible: br.picker !== null; z: 50
+        MouseArea { anchors.fill: parent; onClicked: br.picker = null }
+        Rectangle {
+            anchors.bottom: parent.bottom; width: 858; height: pcol.height + 40; radius: 16; border.width: 3; color: "white"
+            Column { id: pcol; x: 20; y: 20; width: 818; spacing: 10
+                Caps { elide: Text.ElideRight; width: 818; text: br.picker ? (br.picker.label || br.picker.name || "CHOOSE").toUpperCase() : ""; color: "#555" }
+                Repeater {
+                    model: br.picker && br.picker.options ? br.picker.options.slice(0, 8) : []
+                    Btn { width: 818; height: 80; size: 28; label: modelData.t; filled: br.picker && br.formVals[br.picker.form] && br.formVals[br.picker.form][br.picker.fi] === modelData.v
+                          onClicked: { br.setField(br.picker.form, br.picker.fi, modelData.v); br.picker = null } }
+                }
+                Serif { visible: br.picker && br.picker.options && br.picker.options.length > 8; font.pixelSize: 22; color: "#666"; text: "Only the first 8 choices are shown." }
+            }
+        }
+    }
+}

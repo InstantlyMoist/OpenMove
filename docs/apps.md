@@ -16,7 +16,7 @@ Everything on the All apps screen, by tab. Every game has a ? button with the fu
 
 **Live**: News 🌐 · Weather 🌐 · Air Quality 🌐 · 112 Nearby 🌐 (Netherlands, off by default) · Markets 🌐 · Earth Live 🌐 · Launches 🌐 · Hacker News 🌐
 
-**Read & learn**: Books 🌐 · Ask Wiki 🌐 🤖 · Random Article 🌐 · On This Day 🌐 · Countries · History · Inventions · Dinosaurs · Solar System · Night Sky · Sun & Moon · Periodic Table · Math
+**Read & learn**: Books 🌐 · Browser 🌐 · Ask Wiki 🌐 🤖 · Random Article 🌐 · On This Day 🌐 · Countries · History · Inventions · Dinosaurs · Solar System · Night Sky · Sun & Moon · Periodic Table · Math
 
 **Survival**: Survival Guide · First Aid · Wild Edibles · Field Nav · Knots · Morse Code
 

@@ -54,3 +54,6 @@ private:
 // alerts near home in p2000.json (the feed only holds the last few minutes).
 int runP2000Collector(int argc, char **argv);
 int runArticleTest(int argc, char **argv);
+
+// Readable text of a news page (schema.org articleBody or the <article> paragraphs), paragraphs separated by blank lines.
+QString extractArticle(const QByteArray &html, const QByteArray &contentType);

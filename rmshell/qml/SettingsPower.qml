@@ -22,6 +22,10 @@ Column {
     SetToggle { label: "WI-FI"; on: sp.wifi
                 note: "News, weather and downloads need it. Off saves a little battery."
                 onToggled: function (v) { sys.setWifi(v); sp.wifi = sys.wifiEnabled() } }
+    Row { spacing: 10
+        Btn { width: 424; height: 80; size: 26; label: "Log in to Wi-Fi"; filled: browser.portal; onClicked: { browser.checkPortal(true); root.openBrowser("portal") } }
+        Serif { width: 424; height: 80; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap; font.pixelSize: 22; color: "#555"
+                text: browser.portal ? "This Wi-Fi needs a login." : "For hotel, train or café Wi-Fi with a sign-in page." } }
     Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 24; color: "#555"
             text: "After you press power the tablet waits up to 30 seconds before it really sleeps: the screen's power chip needs that after each refresh. Swipe down from the top-right corner anywhere for quick settings." }
 }

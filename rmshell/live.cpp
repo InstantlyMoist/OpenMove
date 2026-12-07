@@ -396,7 +396,7 @@ static QString findArticleBody(const QJsonValue &v) {      // schema.org NewsArt
     return QString();
 }
 
-static QString extractArticle(const QByteArray &html, const QByteArray &contentType) {
+QString extractArticle(const QByteArray &html, const QByteArray &contentType) {   // also used by the Browser app (reader mode fallback)
     QString s = contentType.toLower().contains("iso-8859-1") ? QString::fromLatin1(html) : QString::fromUtf8(html);
     const auto CI = QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption;
     QString ld;

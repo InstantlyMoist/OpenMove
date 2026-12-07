@@ -117,11 +117,12 @@ Item {
                     Text { text: sys.battery + "%" + (sys.charging ? "  CHARGING" : ""); font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2.5
                            color: sys.charging ? root.lightGreen : sys.battery <= 20 ? root.accent : "white" }
                 }
-                Row {                                  // network
-                    visible: root.showNetwork; spacing: 14
+                Row {                                  // network (or: this Wi-Fi needs a login in the Browser)
+                    visible: root.showNetwork || browser.portal; spacing: 14
                     Text { visible: root.showBattery; text: "·"; font.pixelSize: 19; color: "#888" }
-                    Text { text: sys.network.indexOf("Wi-Fi 1") === 0 ? "ONLINE" : "OFFLINE"; font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2.5
-                           color: sys.network.indexOf("Wi-Fi 1") === 0 ? root.lightGreen : root.accent }
+                    Text { text: browser.portal ? "WI-FI NEEDS LOGIN · OPEN ›" : sys.network.indexOf("Wi-Fi 1") === 0 ? "ONLINE" : "OFFLINE"; font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2.5
+                           color: browser.portal ? "#ffc233" : sys.network.indexOf("Wi-Fi 1") === 0 ? root.lightGreen : root.accent
+                           MouseArea { enabled: browser.portal; anchors.fill: parent; anchors.margins: -26; onClicked: root.openBrowser("portal") } }
                 }
                 Row {                                  // day of the year
                     visible: root.showDayOfYear; spacing: 14

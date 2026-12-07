@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Guest Wi-Fi</title>
+<script src="/portal.js"></script>
+</head>
+<body>
+<div class="logo"><img src="/logo.gif" width="32" height="32" alt=""></div>
+<h1>Welcome to Grand Example Hotel</h1>
+<p>Please enter the code from your key card and accept the terms to use the free Wi-Fi.</p>
+<form action="/login" method="post">
+  <input type="hidden" name="token" value="a1b2c3">
+  <input type="hidden" name="dst" value="http://example.org/">
+  <label for="room">Room number</label>
+  <input type="text" id="room" name="room" placeholder="e.g. 412">
+  <label for="code">Access code</label>
+  <input type="password" id="code" name="code" placeholder="Code on your key card">
+  <label for="plan">Speed</label>
+  <select id="plan" name="plan">
+    <option value="free" selected>Free (2 Mbit/s)</option>
+    <option value="fast">Fast (10 Mbit/s)</option>
+  </select>
+  <label><input type="checkbox" name="terms" value="yes"> I accept the <a href="/terms">terms of use</a></label>
+  <label><input type="checkbox" name="news" value="1" checked> Send me offers</label>
+  <input type="submit" name="go" value="Connect">
+</form>
+</body>
+</html>
