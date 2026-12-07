@@ -1,7 +1,8 @@
 #!/bin/sh
 # Bundle a release: the built binaries plus everything deploy.sh needs, laid out like the repo.
 #   scripts/package.sh            -> dist/openmove-<VERSION>-aarch64.tar.gz (+ .sha256)
-# Build first (rmshell/build.sh, rmnews/build.sh, rmdoom/build.sh).
+# Build first (rmshell/build.sh, rmnews/build.sh, rmdoom/build.sh, scripts/build-llama.sh,
+# scripts/build-stockfish.sh). The last two are optional: they are bundled when built.
 set -e
 cd "$(dirname "$0")/.."
 V=$(cat VERSION)
@@ -17,6 +18,13 @@ cp -r rmshell/rmshell rmshell/rmreturn rmshell/qml rmshell/units rmshell/install
       rmshell/ai.conf rmshell/config.example.json rmshell/p2000.conf.example "dist/$N/rmshell/"
 cp -r rmnews/rmnews rmnews/units rmnews/install.sh rmnews/uninstall.sh rmnews/feeds rmnews/feeds.conf "dist/$N/rmnews/"
 cp rmdoom/rmdoom "dist/$N/rmdoom/"
+# offline AI runtime (MIT) and Stockfish (GPL-3.0, with its licence and a source pointer), when built
+if [ -x rmllm/llama-server ]; then
+  mkdir -p "dist/$N/rmllm"; cp rmllm/llama-server rmllm/llama-bench rmllm/LICENSE-llama.cpp.txt "dist/$N/rmllm/"
+fi
+if [ -x stockfish/stockfish ]; then
+  mkdir -p "dist/$N/stockfish"; cp stockfish/stockfish stockfish/COPYING.txt stockfish/SOURCE.txt "dist/$N/stockfish/"
+fi
 tar czf "dist/$N.tar.gz" -C dist "$N"
 ( cd dist && sha256sum "$N.tar.gz" > "$N.tar.gz.sha256" 2>/dev/null || shasum -a 256 "$N.tar.gz" > "$N.tar.gz.sha256" )
 echo "dist/$N.tar.gz"

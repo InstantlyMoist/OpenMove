@@ -1,6 +1,6 @@
 #!/bin/sh
 # Offline AI: download Qwen 2.5 Instruct (Apache-2.0) GGUF models and copy them to the tablet.
-# Needs llama-server on the tablet first: scripts/build-llama.sh
+# The llama.cpp runtime itself comes with scripts/deploy.sh (in the release bundle, or built by scripts/build-llama.sh).
 #   fast  = 0.5B Q4_0 (~400 MB, ~11 words/s)   smart = 1.5B Q4_0 (~1 GB, ~3 words/s)
 . "$(dirname "$0")/common.sh"
 set -e

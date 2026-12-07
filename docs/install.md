@@ -59,13 +59,17 @@ These are separate because they're big or have their own licences:
 
 | Extra | Command | Size |
 |---|---|---|
-| Offline AI (chat, summaries, stories) | `scripts/build-llama.sh` then `scripts/fetch-models.sh` | ~1.4 GB |
-| Stockfish chess engine | `scripts/build-stockfish.sh` | ~80 MB |
-| Doom (Freedoom data) | `scripts/fetch-freedoom.sh` (from source: `rmdoom/build.sh` first) | ~30 MB |
+| Offline AI models (chat, summaries, stories) | `scripts/fetch-models.sh` | ~1.4 GB |
+| Doom (Freedoom data) | `scripts/fetch-freedoom.sh` | ~30 MB |
 | News sources | `scripts/news.sh world tech` | tiny |
 
-The release includes Doom. llama.cpp and Stockfish still have to be built, with the environment
-from [building.md](building.md).
+The release already includes the llama.cpp server, Stockfish and the Doom engine, and
+`scripts/deploy.sh` installs them. Stockfish is GPL-3.0: its licence and a pointer to its source are in
+the bundle's `stockfish/` folder. The AI models are downloaded from Hugging Face on your computer
+and copied to the tablet, so the chat apps need `fetch-models.sh` before they work.
+
+If you build from source, run `scripts/build-llama.sh` and `scripts/build-stockfish.sh` before
+`deploy.sh` (see [building.md](building.md)).
 
 ## After a reMarkable OS update
 
