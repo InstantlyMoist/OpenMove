@@ -3,6 +3,22 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## 0.2.1
+
+- Pen ink is instant: strokes go straight to the panel with the pen waveform, like Notes.
+- Handwriting recognition rebuilt: better matching (about 82% → 96% on a hard synthetic set),
+  Sudoku only considers digits that are legal in the cell, and one-stroke digits are placed as
+  soon as you lift the pen.
+- Learns your handwriting: corrections are remembered, and Settings › Keyboard & input › Teach my
+  handwriting lets you write each digit a few times.
+- Pen in 14 more apps: digits in Killer Sudoku, Calcudoku, Futoshiki, Kakuro and Skyscrapers;
+  marks in Nonograms, Hitori, Star Battle, Light Up and Tents; letters in Cryptogram, Hangman, Five
+  Letters and Word Ladder. "Use the pen in games" turns it off.
+- Fewer needless screen refreshes: home, news, weather, system and calendar lists only redraw
+  when their content changes.
+- Fast screen updates (experimental) no longer redraw the whole panel.
+- `deploy.sh` copies `self-update.sh`, so roll back works after a manual install.
+
 ## 0.2.0
 
 - The release bundle now includes the offline AI runtime (llama.cpp) and Stockfish. Only the AI
