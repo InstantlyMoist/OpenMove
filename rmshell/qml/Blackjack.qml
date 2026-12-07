@@ -1,5 +1,6 @@
 import QtQuick
 import "Cards.js" as C
+import "HintsCards.js" as HC
 Item {
     id: bj
     Bank { id: bank }
@@ -12,19 +13,33 @@ Item {
     property string msg: "Place your bet"
     property int wins: 0
     property int losses: 0
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
+    property string hintAct: ""                // "hit" | "stand" | "double": the button the hint points at
+    property string hintText: ""
+    property int hints: 0
+    function clearHint() { hintAct = ""; hintText = ""; hintT.stop() }
+    function showHint() {
+        if (hintText !== "") { hintT.restart(); return }
+        if (phase !== 1) { hintText = "No hint: place a bet and deal first."; hintT.restart(); return }
+        var r = HC.blackjack(player, dealer[0], player.length === 2 && bank.chips >= stake)
+        hintAct = r.act; hintText = r.reason; hints++; hintT.restart()
+    }
+    Timer { id: hintT; interval: 8000; onTriggered: bj.clearHint() }
+    Timer { interval: 500; running: root.page.indexOf("#hint") > 0; onTriggered: { if (bj.phase === 0) bj.deal(); bj.showHint() } }
     function draw() { if (shoe.length < 60) shoe = C.deck(6); var s = shoe.slice(); var c = s.pop(); shoe = s; return c }
     function total(h) { var t = 0, aces = 0; for (var i = 0; i < h.length; i++) { var v = Math.min(10, h[i].r); if (h[i].r === 1) { aces++; v = 11 } t += v }
                         while (t > 21 && aces) { t -= 10; aces-- } return t }
     function soft(h) { var t = 0, aces = 0; for (var i = 0; i < h.length; i++) { t += Math.min(10, h[i].r); if (h[i].r === 1) aces++ } return aces > 0 && t + 10 <= 21 }
     function deal() {
         if (bank.chips < bet) return
+        clearHint(); hints = 0
         stake = bet; bank.add(-bet)
         player = [draw(), draw()]; dealer = [draw(), draw()]; phase = 1; msg = ""
         if (total(player) === 21) finish()
     }
-    function hit() { var p = player.slice(); p.push(draw()); player = p; if (total(p) > 21) finish(); else if (total(p) === 21) stand() }
-    function stand() { finish() }
-    function doubleDown() { if (bank.chips < stake || player.length !== 2) return; bank.add(-stake); stake *= 2; var p = player.slice(); p.push(draw()); player = p; finish() }
+    function hit() { clearHint(); var p = player.slice(); p.push(draw()); player = p; if (total(p) > 21) finish(); else if (total(p) === 21) stand() }
+    function stand() { clearHint(); finish() }
+    function doubleDown() { if (bank.chips < stake || player.length !== 2) return; clearHint(); bank.add(-stake); stake *= 2; var p = player.slice(); p.push(draw()); player = p; finish() }
     function finish() {
         var p = total(player), pbj = p === 21 && player.length === 2
         var d = dealer.slice()
@@ -42,7 +57,7 @@ Item {
         if (pay) bank.add(pay)
         phase = 2
     }
-    AppHeader { id: hd; title: "Blackjack"; note: bank.chips + " CHIPS" }
+    AppHeader { id: hd; title: "Blackjack"; note: bank.chips + " CHIPS" + (bj.hints > 0 ? " · " + bj.hints + (bj.hints === 1 ? " HINT" : " HINTS") : "") }
     Rectangle {
         id: table; anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: 1000; radius: 30; color: "#d3e9d8"; border.width: 3; border.color: "#0f5c2a"
         Caps { x: 30; y: 26; text: "DEALER" + (bj.phase === 2 ? " · " + bj.total(bj.dealer) : bj.dealer.length ? " · " + (bj.dealer[0].r === 1 ? 11 : Math.min(10, bj.dealer[0].r)) + " SHOWING" : ""); color: "#666" }
@@ -50,6 +65,8 @@ Item {
             Repeater { model: bj.dealer; Card { rank: modelData.r; suit: modelData.s; up: bj.phase === 2 || index === 0; s: 1.35 } } }
         Text { anchors.centerIn: parent; text: bj.msg; font.family: "EB Garamond"; font.pixelSize: 64; font.weight: Font.DemiBold
                color: bj.msg.indexOf("+") >= 0 ? "#178a3c" : (bj.msg === "Bust" || bj.msg.indexOf("Dealer") === 0 && bj.msg.indexOf("busts") < 0) ? root.accent : "black" }
+        Text { visible: bj.hintText !== ""; anchors.horizontalCenter: parent.horizontalCenter; y: 400; width: 780; height: 200; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap
+               text: bj.hintText; font.family: "EB Garamond"; font.pixelSize: 44; font.weight: Font.DemiBold; color: root.accent }
         Caps { x: 30; y: 650; text: "YOU" + (bj.player.length ? " · " + bj.total(bj.player) + (bj.soft(bj.player) && bj.total(bj.player) < 21 ? " SOFT" : "") : "") + (bj.stake && bj.phase ? "   ·   BET " + bj.stake : ""); color: "#666" }
         Row { x: 30; y: 690; spacing: -40
             Repeater { model: bj.player; Card { rank: modelData.r; suit: modelData.s; s: 1.35 } } }
@@ -67,9 +84,13 @@ Item {
     }
     Row {
         anchors.top: table.bottom; anchors.topMargin: 24; spacing: 18; visible: bj.phase === 1
-        Btn { width: 274; height: 200; filled: true; size: 40; label: "Hit"; onClicked: bj.hit() }
-        Btn { width: 274; height: 200; size: 40; label: "Stand"; onClicked: bj.stand() }
-        Btn { width: 274; height: 200; size: 40; label: "Double"; dim: bj.player.length !== 2 || bank.chips < bj.stake; onClicked: bj.doubleDown() }
+        Btn { width: bj.hintsOn ? 200 : 274; height: 200; filled: true; size: 40; label: "Hit"; onClicked: bj.hit()
+              Rectangle { visible: bj.hintAct === "hit"; anchors.fill: parent; anchors.margins: -8; radius: 20; color: "transparent"; border.width: 6; border.color: root.accent } }
+        Btn { width: bj.hintsOn ? 200 : 274; height: 200; size: 40; label: "Stand"; onClicked: bj.stand()
+              Rectangle { visible: bj.hintAct === "stand"; anchors.fill: parent; anchors.margins: -8; radius: 20; color: "transparent"; border.width: 6; border.color: root.accent } }
+        Btn { width: bj.hintsOn ? 200 : 274; height: 200; size: 40; label: "Double"; dim: bj.player.length !== 2 || bank.chips < bj.stake; onClicked: bj.doubleDown()
+              Rectangle { visible: bj.hintAct === "double"; anchors.fill: parent; anchors.margins: -8; radius: 20; color: "transparent"; border.width: 6; border.color: root.accent } }
+        Btn { visible: bj.hintsOn; width: 200; height: 200; size: 40; label: "Hint"; onClicked: bj.showHint() }
     }
     Caps { anchors.bottom: parent.bottom; width: 858; wrapMode: Text.WordWrap; font.letterSpacing: 1.5; text: "6 DECKS · DEALER STANDS ON SOFT 17 · BLACKJACK PAYS 3:2   ·   " + bj.wins + " W  " + bj.losses + " L"; color: "#999"; font.pixelSize: 18 }
 }
