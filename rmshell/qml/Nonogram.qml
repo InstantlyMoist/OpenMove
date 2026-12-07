@@ -76,6 +76,11 @@ Item {
             onPositionChanged: set(idx(mouse.x, mouse.y))
             onReleased: ng.check()
         }
+        PenCells { mode: "mark"; cellsX: ng.n; cellsY: ng.n; cellW: ng.cell; cellH: ng.cell; originX: ng.clueW; originY: ng.clueW
+                   testPick: function () { return [0, 1, 2] }
+                   onMarked: (c, kind) => {                // fill (dot or scribble) = filled, cross = crossed; the same mark again clears
+                       if (ng.solved) return
+                       var want = kind === "cross" ? 2 : 1, a = ng.cells.slice(); a[c] = a[c] === want ? 0 : want; ng.cells = a; ng.check() } }
     }
     Serif { anchors.top: board.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 44; font.weight: Font.DemiBold
             color: ng.solved ? root.green : "#777"; text: ng.solved ? (ng.puzzle >= 0 ? "It's a " + ng.title.toLowerCase() + "!" : "Solved!") : "Fill cells so every row and column matches its numbers" ; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap }

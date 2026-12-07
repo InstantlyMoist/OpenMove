@@ -98,6 +98,11 @@ Item {
                 MouseArea { anchors.fill: parent; onClicked: hw.tap(index) }
             }
         }
+        PenCells { mode: "mark"; cellsX: hw.n; cellsY: hw.n; cellW: hw.cs; cellH: hw.cs
+                   testPick: function () { return [0, 1, 2] }
+                   onMarked: (c, kind) => {                // shaded cell (dot or scribble), cross = circled (known white); the same mark again clears
+                       if (hw.solved) return
+                       var want = kind === "cross" ? 2 : 1, a = hw.st.slice(); a[c] = a[c] === want ? 0 : want; hw.st = a; hw.refresh() } }
     }
     Row {
         anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10

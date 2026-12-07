@@ -111,6 +111,25 @@ Item {
         }
     }
 
+    PenCells {                                 // write the plain letter over a code letter
+        mode: "letter"; x: qf.x; y: qf.y; width: qf.width; height: qf.height; cellW: 44; cellH: 112; classSize: 80; joinMargin: 30; testChar: "e"
+        function cellOf(row, cell) { return { i: cell.ci, x: row.x + cell.x, y: row.y + cell.y, w: cell.width, h: cell.height } }
+        locate: function (px, py) {
+            var row = qf.childAt(px, py)
+            var cell = row ? row.childAt(px - row.x, py - row.y) : null
+            return cell && cell.isLetter ? cellOf(row, cell) : null
+        }
+        rectOf: function (ci) {
+            for (var r = 0; r < qf.children.length; r++) { var row = qf.children[r]
+                for (var k = 0; k < row.children.length; k++) { var cell = row.children[k]; if (cell.isLetter && cell.ci === ci) return cellOf(row, cell) } }
+            return { i: ci, x: 0, y: 0, w: 44, h: 112 }
+        }
+        testPick: function () { for (var i = 0; i < cg.words.length; i++) for (var k = 0; k < cg.words[i].length; k++) if (cg.words[i][k].ci >= 0) return [cg.words[i][k].ci]; return [] }
+        onTapped: (c) => cg.select(c)
+        onWritten: (c, ch) => { cg.select(c); cg.setLetter(ch.toUpperCase()) }
+        onCleared: (c) => { cg.select(c); cg.clearSel() }
+    }
+
     Serif {
         id: status
         anchors.bottom: grid.top; anchors.bottomMargin: 14; anchors.horizontalCenter: parent.horizontalCenter

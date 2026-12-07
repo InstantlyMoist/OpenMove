@@ -128,6 +128,11 @@ Item {
                 MouseArea { anchors.fill: parent; onClicked: tw.tap(index) }
             }
         }
+        PenCells { mode: "mark"; cellsX: tw.n; cellsY: tw.n; cellW: tw.cs; cellH: tw.cs
+                   testPick: function () { var o = []; for (var i = 0; i < tw.n * tw.n && o.length < 3; i++) if (!tw.trees[i]) o.push(i); return o }
+                   onMarked: (c, kind) => {                // tent (dot or scribble), cross = grass dot; the same mark again clears
+                       if (tw.solved || tw.trees[c]) return
+                       var want = kind === "cross" ? 2 : 1, a = tw.st.slice(); a[c] = a[c] === want ? 0 : want; tw.st = a; tw.refresh() } }
     }
     Row {
         anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
