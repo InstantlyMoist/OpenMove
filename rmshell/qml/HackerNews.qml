@@ -100,7 +100,7 @@ Item {
                         Caps { x: 30; y: 22; width: 56; text: String(parent.rank); color: root.blue; font.pixelSize: 22; font.weight: Font.Bold }
                         Text { x: 96; y: 14; width: 640; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                                text: parent.s.title; font.family: "EB Garamond"; font.pixelSize: 34; font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 38; height: 80 }
-                        Caps { x: 96; y: 96; width: 740; elide: Text.ElideRight; color: "#666"; font.pixelSize: 17
+                        Caps { x: 96; y: 96; width: 740; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18
                                text: "↑ " + parent.s.score + "  ·  " + parent.s.descendants + " COMMENTS" + (parent.s.domain ? "  ·  " + parent.s.domain.toUpperCase() : "") + "  ·  " + H.age(parent.s.time, hn.nowMs).toUpperCase() }
                         MouseArea { anchors.fill: parent; onClicked: hn.openStory(parent.s) }
                     }
@@ -139,7 +139,7 @@ Item {
                     model: hn.crows
                     Column {
                         width: parent.width; spacing: 8
-                        Caps { width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: 16; text: modelData.by.toUpperCase() + "  ·  " + modelData.age.toUpperCase() }
+                        Caps { width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18; text: modelData.by.toUpperCase() + "  ·  " + modelData.age.toUpperCase() }
                         Text { width: parent.width; wrapMode: Text.WordWrap; color: "black"; font.family: "EB Garamond"; font.pixelSize: 29
                                lineHeightMode: Text.FixedHeight; lineHeight: 37; text: modelData.text }
                     }

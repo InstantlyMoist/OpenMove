@@ -53,7 +53,7 @@ Item {
         id: felt; anchors.top: bots.bottom; anchors.topMargin: 20; width: 858; height: 520; radius: 30; color: "#d3e9d8"; border.color: "#0f5c2a"; border.width: 3
         Item { x: 150; y: 90; width: 160; height: 230
             Card { up: false; s: 1.35; visible: ce.stock.length > 0 }
-            Caps { anchors.top: parent.bottom; anchors.topMargin: 14; text: ce.stock.length + " LEFT · TAP TO DRAW"; color: "#0f5c2a"; font.pixelSize: 15 }
+            Caps { anchors.top: parent.bottom; anchors.topMargin: 14; text: ce.stock.length + " LEFT · TAP TO DRAW"; color: "#0f5c2a"; font.pixelSize: 18 }
             MouseArea { anchors.fill: parent; onClicked: if (ce.turn === 0 && !ce.over && !ce.choosing && !ce.hands[0].some(ce.ok)) { if (!ce.draw(0)) { ce.msg = "You pass"; ce.next() } } } }
         Card { x: 470; y: 90; visible: ce.topCard !== null; rank: ce.topCard ? ce.topCard.r : 1; suit: ce.topCard ? ce.topCard.s : 0; s: 1.35 }
         Text { x: 700; y: 150; text: ["♠", "♥", "♦", "♣"][ce.suit]; font.family: "DejaVu Sans"; font.pixelSize: 110; color: ce.suit === 1 || ce.suit === 2 ? root.accent : "black" }

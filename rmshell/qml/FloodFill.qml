@@ -84,8 +84,8 @@ Item {
            font.family: "Noto Sans"; font.pixelSize: 24; color: "#555"
            text: ff.hint >= 0 ? "Hint: " + ff.names[ff.hint] + " grows the region most" : "Start cell has the black outline" }
     Row {
-        anchors.bottom: parent.bottom; spacing: 0
-        Btn { width: 429; label: "Hint"; dim: ff.state !== "playing"; onClicked: ff.showHint() }
-        Btn { width: 429; label: "New puzzle"; filled: ff.state !== "playing"; onClicked: ff.newPuzzle() }
+        anchors.bottom: parent.bottom; spacing: 12
+        Btn { width: 423; label: "Hint"; dim: ff.state !== "playing"; onClicked: ff.showHint() }
+        Btn { width: 423; label: "New puzzle"; filled: ff.state !== "playing"; onClicked: ff.newPuzzle() }
     }
 }

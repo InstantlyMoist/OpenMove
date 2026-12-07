@@ -71,5 +71,5 @@ Item {
         Btn { width: 274; height: 200; size: 40; label: "Stand"; onClicked: bj.stand() }
         Btn { width: 274; height: 200; size: 40; label: "Double"; dim: bj.player.length !== 2 || bank.chips < bj.stake; onClicked: bj.doubleDown() }
     }
-    Caps { anchors.bottom: parent.bottom; text: "6 DECKS · DEALER STANDS ON SOFT 17 · BLACKJACK PAYS 3:2   ·   " + bj.wins + " W  " + bj.losses + " L"; color: "#999"; font.pixelSize: 14 }
+    Caps { anchors.bottom: parent.bottom; width: 858; wrapMode: Text.WordWrap; font.letterSpacing: 1.5; text: "6 DECKS · DEALER STANDS ON SOFT 17 · BLACKJACK PAYS 3:2   ·   " + bj.wins + " W  " + bj.losses + " L"; color: "#999"; font.pixelSize: 18 }
 }

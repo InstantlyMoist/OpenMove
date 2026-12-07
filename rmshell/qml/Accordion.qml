@@ -49,9 +49,11 @@ Item {
                 Text { visible: pl.length > 1; anchors.right: parent.right; anchors.bottom: parent.bottom
                        text: "×" + pl.length; font.family: "Noto Sans"; font.pixelSize: 22; font.weight: Font.Bold; color: root.blue }
                 MouseArea { anchors.fill: parent; onClicked: ac.tapPile(index) } } } }
+    Serif { visible: ac.dealt === 0; anchors.horizontalCenter: parent.horizontalCenter; y: 400; width: 700; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+            font.pixelSize: 40; color: "#777"; text: "Tap Deal next card to turn over the first card. Cards pile onto a neighbour of the same suit or rank." }
     Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter
            text: ac.hint !== "" ? ac.hint.toUpperCase() : ac.over ? (ac.piles.length === 1 ? "Every card is in one pile" : "No moves left") : ac.sel >= 0 ? "Tap a pile one or three places to the left" : "Deal, then tap a pile to select it"
-           color: ac.hint !== "" ? root.accent : "#555"; font.pixelSize: 17 }
+           color: ac.hint !== "" ? root.accent : "#555"; font.pixelSize: 18 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
         Btn { width: 480; label: "Deal next card"; filled: !ac.over && ac.dealt < 52; dim: ac.over || ac.dealt >= 52; onClicked: ac.dealOne() }
         Btn { width: 360; label: "New game"; onClicked: ac.newGame() } }

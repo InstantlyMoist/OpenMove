@@ -88,7 +88,7 @@ Item {
                     Repeater { model: 5
                         Rectangle { width: 150; height: 100; radius: 10; border.width: 2; border.color: "#888"
                             color: ["#f7d0d2", "#fbe8bf", "#fff6d6", "#e1f1d7", "#d6eedc"][index]
-                            Caps { anchors.horizontalCenter: parent.horizontalCenter; y: 10; text: "BOX " + (index + 1); font.pixelSize: 14; color: "#555" }
+                            Caps { anchors.horizontalCenter: parent.horizontalCenter; y: 10; text: "BOX " + (index + 1); font.pixelSize: 18; font.letterSpacing: 2; color: "#555" }
                             Text { anchors.horizontalCenter: parent.horizontalCenter; y: 36; text: c ? c.boxes[index] : 0; font.family: "EB Garamond"; font.pixelSize: 52; font.weight: Font.DemiBold } } } }
                 Row { x: 24; y: 262; spacing: 14
                     Btn { width: di === 2 ? 190 : 270; height: 96; label: ready > 0 ? "Study " + ready : "All done"; filled: ready > 0; dim: ready === 0; size: 32
@@ -97,11 +97,11 @@ Item {
                     Btn { visible: di === 2; width: 190; height: 96; size: 30; label: "Add"; onClicked: fc.openAdd() }
                     Btn { visible: di === 2; width: 190; height: 96; size: 30; label: "Manage"; dim: fc.custom.length === 0; onClicked: if (fc.custom.length) { fc.mpage = 0; fc.mode = "manage" } }
                 }
-                Caps { visible: di === 2 && fc.custom.length === 0; x: 24; y: 366; text: "NO CARDS YET. TAP ADD TO MAKE YOUR OWN."; font.pixelSize: 14; color: "#999" }
+                Caps { visible: di === 2 && fc.custom.length === 0; x: 24; y: 366; text: "NO CARDS YET. TAP ADD TO MAKE YOUR OWN."; font.pixelSize: 18; font.letterSpacing: 1; color: "#777" }
             }
         }
         Text { width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 22; color: "#777"; lineHeight: 1.2
-               text: "Right answers move a card up a box so it returns later; a miss sends it back to box 1." }
+               text: "A right answer moves a card up a box; a miss sends it back to box 1." }
     }
 
     // ---------- study ----------
@@ -170,7 +170,7 @@ Item {
             Btn { width: 274; label: "Save card"; filled: fc.tf.trim().length > 0 && fc.tb.trim().length > 0; dim: !filled; onClicked: fc.addCard() }
             Btn { width: 274; label: "Done"; onClicked: { fc.mode = "home"; fc.refresh() } }
             Btn { width: 274; label: "Swap"; onClicked: { var t = fc.tf; fc.tf = fc.tb; fc.tb = t; kb.text = fc.field ? fc.tb : fc.tf } } }
-        Caps { y: 540; x: 4; text: fc.custom.length + " CARDS IN MY DECK. TYPE THE FRONT, TAP BACK, THEN SAVE."; color: "#777"; font.pixelSize: 15 }
+        Caps { y: 540; x: 4; text: fc.custom.length + " CARDS IN MY DECK. TYPE THE FRONT, TAP BACK, THEN SAVE."; color: "#777"; font.pixelSize: 18; font.letterSpacing: 1 }
     }
     Keyboard { id: kb; visible: fc.mode === "add" && fc.kbOn; anchors.bottom: parent.bottom
         onTextChanged: { if (fc.field === 0) fc.tf = text; else fc.tb = text }

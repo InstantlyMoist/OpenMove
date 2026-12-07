@@ -97,9 +97,9 @@ Item {
             font.pixelSize: 26; color: "#777"
             text: "You: " + B.count(bt.b, "w") + " pawns · Tablet: " + B.count(bt.b, "b") + " pawns · top row (shaded) is your goal" }
     Row {
-        anchors.bottom: parent.bottom; width: 858
-        Btn { width: 429; label: "New game"; filled: bt.result !== ""; onClicked: bt.reset() }
-        Btn { width: 429; label: "Level: " + ["Easy", "Medium", "Hard"][bt.level]
+        anchors.bottom: parent.bottom; width: 858; spacing: 12
+        Btn { width: 423; label: "New game"; filled: bt.result !== ""; onClicked: bt.reset() }
+        Btn { width: 423; label: "Level: " + ["Easy", "Medium", "Hard"][bt.level]
               onClicked: { bt.level = (bt.level + 1) % 3; bt.save() } }
     }
 }

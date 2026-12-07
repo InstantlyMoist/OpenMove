@@ -74,7 +74,7 @@ Item {
                 Repeater { model: bd.tab[colBox.c] || []
                     Card { y: index * (bd.tab[colBox.c].length > 9 ? 18 : 28); rank: modelData.r; suit: modelData.s; s: 0.58
                            picked: bd.sel === colBox.c && index === bd.tab[colBox.c].length - 1 } } } } }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: bd.hint.toUpperCase(); color: root.accent; font.pixelSize: 17 }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: bd.hint.toUpperCase(); color: root.accent; font.pixelSize: 18 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
         NewBtn { width: 274; caption: "New deal"; filledWhen: bd.isWon(); busy: bd.moves > 0 && !bd.isWon(); onConfirmed: bd.newGame() }
         Btn { width: 274; label: "Undo"; dim: !bd.undoStack.length; onClicked: bd.undo() } }

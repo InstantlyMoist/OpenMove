@@ -163,7 +163,7 @@ Item {
                     Row { spacing: 10
                         Serif { text: pk.names[parent.parent.parent.i]; font.pixelSize: 40; font.weight: Font.DemiBold }
                         Caps { anchors.verticalCenter: parent.verticalCenter; visible: pk.button === parent.parent.parent.i; text: "D"; color: root.accent } }
-                    Caps { text: pk.stack[parent.parent.i] > 0 || pk.contrib[parent.parent.i] > 0 ? pk.stack[parent.parent.i] + " CHIPS" : "OUT"; color: "#666"; font.pixelSize: 16 } }
+                    Caps { text: pk.stack[parent.parent.i] > 0 || pk.contrib[parent.parent.i] > 0 ? pk.stack[parent.parent.i] + " CHIPS" : "OUT"; color: "#666"; font.pixelSize: 18 } }
                 Row { x: 16; y: 100; spacing: -50
                     Repeater { model: pk.hole[parent.parent.i]
                         Card { rank: modelData.r; suit: modelData.s; s: 0.95; up: pk.showdown && !pk.folded[parent.parent.parent.i] } } }
@@ -205,7 +205,7 @@ Item {
     Row {
         anchors.bottom: parent.bottom; spacing: 14; visible: !pk.myTurn && (pk.street === 4 || pk.hole[0].length === 0)
         Btn { width: 560; height: 120; filled: true; size: 36; label: "Deal"; visible: pk.stack[0] > 0 && [1, 2, 3].some(function(i) { return pk.stack[i] > 0 }); onClicked: pk.deal() }
-        Btn { width: 284; height: 120; size: 26; label: "New table"
+        Btn { width: 284; height: 120; size: 32; label: "New table"
               onClicked: { pk.stack = [1000, 1000, 1000, 1000]; pk.hole = [[], [], [], []]; pk.board = []; pk.contrib = [0, 0, 0, 0]; pk.bet = [0, 0, 0, 0]; pk.street = 4; pk.msg = "Fresh table · 1000 chips each"; pk.winners = []; pk.lastAct = ["", "", "", ""] } }
     }
     Caps { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; visible: !pk.myTurn && pk.street < 4 && pk.hole[0].length > 0

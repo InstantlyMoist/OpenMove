@@ -125,6 +125,6 @@ Item {
         Btn { width: 186; height: 120; size: 30; label: "Repeat"; onClicked: cl.repeat() }
     }
     Btn { visible: bank.chips < 5; x: 6; y: 1370; width: 846; height: 96; size: 30; label: "Out of chips · refill 1000"; onClicked: bank.add(1000 - bank.chips) }
-    Caps { x: 6; y: 1490; width: 846; color: "#777"; font.pixelSize: 15
+    Caps { x: 6; y: 1490; width: 846; color: "#777"; font.pixelSize: 18; font.letterSpacing: 1.5; wrapMode: Text.WordWrap
            text: "STAKED " + cl.staked + "   ·   BEST WIN +" + cl.bestWin + "   ·   FACE HITS " + cl.counts.slice(1).join(" ") }
 }

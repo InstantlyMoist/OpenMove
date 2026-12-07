@@ -148,8 +148,8 @@ Item {
         }
     }
     Row {
-        anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
-        Btn { width: 274; label: "New puzzle"; filled: fw.solved; onClicked: fw.newPuzzle() }
-        Btn { width: 274; label: fw.showErr ? "Mistakes: on" : "Mistakes: off"; onClicked: fw.showErr = !fw.showErr }
+        anchors.bottom: parent.bottom; width: 858; spacing: 12
+        Btn { width: 423; label: "New puzzle"; filled: fw.solved; onClicked: fw.newPuzzle() }
+        Btn { width: 423; label: fw.showErr ? "Mistakes: on" : "Mistakes: off"; onClicked: fw.showErr = !fw.showErr }
     }
 }

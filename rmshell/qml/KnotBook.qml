@@ -18,7 +18,7 @@ Item {
             Rectangle {
                 width: 858; height: 96; radius: 14; border.width: 3; border.color: "black"; color: "white"
                 Serif { x: 26; y: 10; text: (index + 1) + ".  " + modelData.name; font.pixelSize: 40; font.weight: Font.DemiBold }
-                Caps { x: 26; y: 62; width: 780; elide: Text.ElideRight; text: modelData.use; color: "#666"; font.pixelSize: 13; font.letterSpacing: 0.5 }
+                Serif { x: 26; y: 62; width: 780; elide: Text.ElideRight; text: modelData.use; color: "#555"; font.pixelSize: 23 }
                 Text { anchors.right: parent.right; anchors.rightMargin: 26; anchors.verticalCenter: parent.verticalCenter
                        text: "›"; font.family: "Noto Sans"; font.pixelSize: 56 }
                 MouseArea { anchors.fill: parent; onClicked: kb.open(index) }
@@ -60,7 +60,7 @@ Item {
                 }
             }
         }
-        Caps { x: 0; y: 572; width: 858; text: "SCHEMATIC DIAGRAM. RED IS THE WORKING END, GREY IS THE STANDING PART."; color: "#888"; font.pixelSize: 13 }
+        Serif { x: 0; y: 570; width: 858; text: "Schematic diagram. Red is the working end, grey is the standing part."; color: "#777"; font.pixelSize: 24 }
         Text {
             x: 0; y: 612; width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 30; lineHeight: 1.2
             text: kb.knot ? kb.knot.steps.map(function (s, i) { return (i + 1) + ".  " + s }).join("\n\n") : ""

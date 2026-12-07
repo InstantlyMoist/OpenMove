@@ -17,7 +17,7 @@ var KNOTS = [
     steps: ["Make a loop in the rope.", "Pass the working end (the tail) up through the loop.", "Pull both ends to tighten. Leave a tail of several centimetres."],
     strokes: [{ k: "r", p: ell(90, 90, 60, 50, -90, 270) }, { k: "w", p: [[90, 40], [150, 60], [170, 130], [120, 160]] }, { k: "s", p: [[60, 180], [170, 180]] }] },
 
-  { name: "Figure-eight stopper", use: "A stopper that is bulkier and easier to untie than an overhand; common on climbing ropes.",
+  { name: "Figure-eight stopper", use: "A bulkier stopper than the overhand but easier to untie; common in climbing.",
     steps: ["Make a loop with the rope, the end lying over the standing part.", "Take the working end behind the standing part.", "Bring it back down through the loop you made.", "Pull the ends to set the knot against the loop."],
     strokes: [{ k: "r", p: ell(100, 100, 70, 45, 0, 360) }, { k: "w", p: [[40, 100], [20, 160], [100, 185], [160, 150]] }, { k: "s", p: [[10, 60], [190, 60]] }] },
 
@@ -33,7 +33,7 @@ var KNOTS = [
     steps: ["Make a bight (a loop) in the thicker rope.", "Pass the thin rope end up through the bight from below.", "Take it around behind both parts of the bight.", "Tuck the end under itself, then pull both ropes tight."],
     strokes: [{ k: "s", p: ell(100, 100, 65, 45, 180, 360) }, { k: "w", p: [[30, 170], [100, 150], [170, 170]] }, { k: "r", p: [[60, 40], [110, 170]] }] },
 
-  { name: "Clove hitch", use: "A quick hitch to attach a rope to a pole, post or ring. Slips if the load changes direction; add a half hitch to secure it.",
+  { name: "Clove hitch", use: "A quick hitch to attach a rope to a pole or ring; add a half hitch to secure it.",
     steps: ["Pass the rope around the post.", "Cross over the first turn, going around the post again.", "Pass the end under the last turn and pull both ends tight."],
     strokes: [{ k: "s", p: [[100, 10], [100, 190]] }, { k: "r", p: [[40, 60], [160, 80]] }, { k: "r", p: [[40, 120], [160, 140]] }, { k: "w", p: [[160, 80], [120, 120], [40, 150]] }] },
 
@@ -45,7 +45,7 @@ var KNOTS = [
     steps: ["Pass the working end around the anchor (a peg or tree).", "Wrap the end twice around the standing part, moving away from the anchor.", "Tuck the end back through the loop beside the anchor turn.", "Slide the hitch along the line to adjust, then pull tight."],
     strokes: [{ k: "s", p: [[20, 110], [180, 110]] }, { k: "r", p: ell(60, 80, 25, 25, 0, 360) }, { k: "w", p: [[80, 120], [120, 96], [130, 130], [90, 140]] }] },
 
-  { name: "Trucker's hitch", use: "Tightens a load or a rope between two anchors with roughly 2 or 3 times the force you apply.",
+  { name: "Trucker's hitch", use: "Tightens a rope between two anchors with 2 or 3 times the force you apply.",
     steps: ["Tie a bowline or other fixed loop at one anchor.", "Run the rope through the other anchor, leaving a free end.", "Form a loop in the rope near the anchor.", "Pass the working end through that loop and pull hard; the loop acts as a pulley.", "Lock it with two half hitches around the anchor."],
     strokes: [{ k: "s", p: [[10, 100], [190, 100]] }, { k: "r", p: ell(100, 120, 30, 25, 0, 360) }, { k: "w", p: [[130, 120], [170, 160], [120, 180]] }] },
 
@@ -53,7 +53,7 @@ var KNOTS = [
     steps: ["Pass the rope once around the log.", "Take the end around the standing part and twist it back under the rope.", "Wrap the working end several times around the standing part.", "Pull the standing part to lock the hitch against the log."],
     strokes: [{ k: "r", p: ell(100, 60, 70, 25, 0, 360) }, { k: "s", p: [[100, 85], [100, 190]] }, { k: "w", p: [[40, 80], [60, 130], [140, 140], [150, 170]] }] },
 
-  { name: "Prusik", use: "A friction hitch on a rope that grips when loaded and slides when released, for climbing or as a backup.",
+  { name: "Prusik", use: "A friction hitch that grips when loaded and slides when released; for climbing.",
     steps: ["Wrap the cord around the main rope three times.", "Pass the loose end through the loop it formed, from the same side.", "Tighten the wraps so they sit neatly side by side.", "Test: the hitch should slide freely one way and grip when loaded."],
     strokes: [{ k: "s", p: [[100, 10], [100, 190]] }, { k: "r", p: ell(100, 100, 40, 14, 0, 360) }, { k: "w", p: [[60, 100], [140, 90], [60, 110], [140, 100], [70, 120], [130, 110]] }] },
 

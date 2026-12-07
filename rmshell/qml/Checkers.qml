@@ -127,9 +127,9 @@ Item {
             font.pixelSize: 26; color: "#777"
             text: ck.sel >= 0 ? "Tap a green dot to move there. Multi-jumps: tap each landing square in turn." : "Tap a piece of yours to select it." }
     Row {
-        anchors.bottom: parent.bottom; width: 858
-        Btn { width: 429; label: "New game"; filled: ck.result !== ""; onClicked: ck.reset() }
-        Btn { width: 429; label: "Level: " + ["Easy", "Medium", "Hard"][ck.level]
+        anchors.bottom: parent.bottom; width: 858; spacing: 12
+        Btn { width: 423; label: "New game"; filled: ck.result !== ""; onClicked: ck.reset() }
+        Btn { width: 423; label: "Level: " + ["Easy", "Medium", "Hard"][ck.level]
               onClicked: { ck.level = (ck.level + 1) % 3; ck.save() } }
     }
 }

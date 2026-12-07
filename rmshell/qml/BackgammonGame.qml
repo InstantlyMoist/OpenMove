@@ -86,7 +86,7 @@ Item {
                 Rectangle { width: 26; height: 26; radius: 13; color: root.amber; anchors.verticalCenter: parent.verticalCenter } } }
     }
     Row { id: offRow; anchors.top: board.bottom; anchors.topMargin: 16; spacing: 18
-        Rectangle { width: 420; height: 110; radius: 14; border.width: 4
+        Rectangle { width: 400; height: 110; radius: 14; border.width: 4
             readonly property bool can: bg.targets.some(function(m) { return m.t === -1 })
             border.color: can ? root.amber : "black"; color: can ? "#fff3d6" : "white"
             Serif { anchors.centerIn: parent; text: "Bear off · " + bg.st.off[0] + "/15"; font.pixelSize: 38; font.weight: Font.DemiBold }

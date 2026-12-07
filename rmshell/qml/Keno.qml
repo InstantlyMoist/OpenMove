@@ -59,7 +59,7 @@ Item {
             readonly property bool picked: kn.picks.indexOf(n) >= 0
             readonly property bool drew: kn.drawn.indexOf(n) >= 0
             readonly property bool hit: picked && drew
-            x: 4 + (index % 10) * 85; y: 212 + Math.floor(index / 10) * 64; width: 81; height: 58; radius: 8
+            x: 4 + (index % 10) * 85; y: 212 + Math.floor(index / 10) * 80; width: 81; height: 76; radius: 8
             border.width: picked ? 4 : 2; border.color: hit ? root.accent : "black"
             color: hit ? "#f7d0d2" : (drew ? "black" : (picked ? "#cfe0f7" : "white"))
             Text { anchors.centerIn: parent; text: parent.n; font.family: "Noto Sans"; font.pixelSize: 28; font.weight: parent.picked ? Font.Bold : Font.Normal
@@ -67,12 +67,12 @@ Item {
             MouseArea { anchors.fill: parent; onClicked: kn.toggle(parent.n) }
         }
     }
-    Caps { x: 4; y: 730; width: 850; color: "#777"; font.pixelSize: 15
+    Caps { x: 4; y: 858; width: 850; color: "#777"; font.pixelSize: 18; font.letterSpacing: 2
            text: "BLUE = YOUR PICKS   ·   BLACK = DRAWN   ·   RED = HIT" }
 
     // Pay table for the current spot
     Rectangle {
-        x: 4; y: 764; width: 850; height: 236; radius: 16; border.width: 2; border.color: "black"; color: "white"
+        x: 4; y: 896; width: 850; height: 270; radius: 16; border.width: 2; border.color: "black"; color: "white"
         Caps { x: 24; y: 18; text: kn.spot > 0 ? "PAY TABLE · " + kn.spot + " SPOT" : "PAY TABLE · PICK NUMBERS TO SEE IT"; color: root.blue }
         Column {
             x: 24; y: 58; spacing: 2
@@ -98,26 +98,26 @@ Item {
                        Text { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.Bold
                               text: "×" + modelData.m } } }
         }
-        Caps { x: 24; y: 206; width: 800; color: "#777"; font.pixelSize: 14
+        Caps { x: 24; y: 206; width: 800; color: "#777"; font.pixelSize: 18; font.letterSpacing: 1.5; wrapMode: Text.WordWrap
                text: "×N IS THE TOTAL RETURN PER CHIP, STAKE INCLUDED. NO ENTRY = NOTHING PAID." }
     }
 
     // Actions
     Row {
-        x: 4; y: 1030; spacing: 10
+        x: 4; y: 1190; spacing: 10
         Btn { width: 330; height: 110; size: 38; filled: true; label: "Draw · " + kn.bet; dim: kn.spot === 0 || bank.chips < kn.bet; onClicked: kn.play() }
         Btn { width: 260; height: 110; size: 34; label: "Quick pick"; onClicked: kn.quick() }
         Btn { width: 240; height: 110; size: 34; label: "Clear"; dim: kn.spot === 0; onClicked: kn.clearPicks() }
     }
     Row {
-        x: 4; y: 1166; spacing: 14
+        x: 4; y: 1326; spacing: 14
         Caps { width: 110; anchors.verticalCenter: parent.verticalCenter; text: "BET" }
         Repeater {
             model: kn.chips
-            Btn { width: 176; height: 96; size: 34; label: modelData; filled: kn.bet === modelData; dim: bank.chips < modelData; onClicked: kn.bet = modelData }
+            Btn { width: 170; height: 96; size: 34; label: modelData; filled: kn.bet === modelData; dim: bank.chips < modelData; onClicked: kn.bet = modelData }
         }
     }
-    Btn { visible: bank.chips < 5; x: 4; y: 1290; width: 850; height: 96; size: 30; label: "Out of chips · refill 1000"; onClicked: bank.add(1000 - bank.chips) }
-    Caps { x: 4; y: 1410; width: 850; color: "#777"; font.pixelSize: 15
+    Btn { visible: bank.chips < 5; x: 4; y: 1440; width: 850; height: 96; size: 30; label: "Out of chips · refill 1000"; onClicked: bank.add(1000 - bank.chips) }
+    Caps { x: 4; y: 1560; width: 850; color: "#777"; font.pixelSize: 18; font.letterSpacing: 2
            text: "DRAWS " + kn.draws + "   ·   BEST WIN +" + kn.bestWin + "   ·   20 OF 80 DRAWN, 10 SPOTS MAX" }
 }
