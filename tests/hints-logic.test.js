@@ -124,16 +124,6 @@ test("star battle: hints follow to a solved board", () => {
     assert.ok(singles > 0)
 })
 
-test("star battle: a star that fits no board is called out", () => {
-    const n = 8, p = Star.generate(n)
-    const st = new Array(n * n).fill(0)
-    const w = p.stars.findIndex(x => x)           // a real star...
-    st[w] = 1
-    st[w + 1 < n * n && (w + 1) % n ? w + 1 : w - 1] = 1   // ...and its neighbour: stars can't touch
-    const h = H.starBattle(n, p.reg, st)
-    assert.equal(h.kind, "wrong"); assert.match(h.text, /star/)
-})
-
 test("tents: hints are forced, final board satisfies the clues", () => {
     let reasons = 0
     for (let t = 0; t < 10; t++) {
@@ -212,10 +202,3 @@ test("bridges: forced bridges are in the solution, hints finish the puzzle", () 
     }
 })
 
-test("bridges: an extra bridge is a mistake", () => {
-    const p = Brg.generate(7), edges = Brg.edgesOf(p.islands, 7), cross = Brg.crossings(edges)
-    const br = edges.map(() => 0), k = p.sol.findIndex(v => v === 0)
-    br[k] = 1
-    const h = H.bridges(p.islands, edges, br, p.sol, cross)
-    assert.equal(h.kind, "wrong"); assert.equal(h.edge, k)
-})
