@@ -6,7 +6,7 @@ OpenMove runs next to the stock reMarkable software. It doesn't replace the OS, 
 Tested on a reMarkable Paper Pro Move with OS 3.29.1. Other OS versions will probably work.
 Other models won't without changes (the screen size and input devices are hard-coded).
 
-On Windows? Follow [install-windows.md](install-windows.md) instead (PowerShell only, no extra software).
+On Windows? Follow [install-windows.md](install-windows.md) instead (Command Prompt only, no extra software).
 
 ## 1. Turn on developer mode
 
