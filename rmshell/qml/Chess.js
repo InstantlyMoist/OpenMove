@@ -154,4 +154,17 @@ function status(st) {
 // Cell shown at display index d (0 = top-left) for the board square; flip = black at the bottom.
 function viewIndex(d, flip) { return flip ? 63 - d : d }
 
-if (typeof module !== "undefined") module.exports = { start: start, legal: legal, make: make, status: status, viewIndex: viewIndex, white: white }
+
+// ---- Hint: why a move is good, in a few words (the move itself comes from Stockfish or bestMove) ----
+var PIECE_NAME = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" }
+function whyMove(st, m) {
+    var after = make(st, m), s = status(after), cap = st.b[m.t], piece = st.b[m.f].toLowerCase()
+    if (s === "mate") return "Checkmate"
+    if (m.promo) return "Promotes the pawn"
+    if (piece === "k" && Math.abs(m.t - m.f) === 2) return "Castles to protect your king"
+    if (cap) return "Takes the " + PIECE_NAME[cap.toLowerCase()] + (s === "check" ? " and gives check" : "")
+    if (m.ep) return "Takes the pawn en passant"
+    if (s === "check") return "Gives check"
+    return "The engine's best move"
+}
+if (typeof module !== "undefined") module.exports = { start: start, legal: legal, make: make, status: status, viewIndex: viewIndex, white: white, bestMove: bestMove, whyMove: whyMove }

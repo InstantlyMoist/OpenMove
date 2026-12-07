@@ -67,3 +67,20 @@ function bestMove(s0, ms) {
     for (var q = 0; q < root.ch.length; q++) if (root.ch[q].n > bn2) { bn2 = root.ch[q].n; best = root.ch[q] }
     return best ? best.mv : rootMoves[0]
 }
+
+// ---- Hint: the move the AI would play for the side to move (you, player 1). { move, why } ----
+function hint(s, ms) {
+    if (s.w) return null
+    var l = legal(s); if (!l.length) return null
+    var m = bestMove(s, ms || 800), p = s.t, ns = copy(s)
+    play(ns, m)
+    var b = Math.floor(m / 9), why
+    if (ns.w === p) why = "Wins the whole game"
+    else if (ns.bw[b] === p && s.bw[b] === 0) why = "Wins this small board"
+    else {
+        var sub = s.c.slice(b * 9, b * 9 + 9); sub[m % 9] = 3 - p
+        why = lineWin(sub, 3 - p) ? "Blocks the tablet in this small board" : "The best move after a short search"
+    }
+    return { move: m, why: why }
+}
+if (typeof module !== "undefined") module.exports = { newState: newState, copy: copy, play: play, legal: legal, hint: hint }

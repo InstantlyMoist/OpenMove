@@ -8,6 +8,20 @@ Item {
     property bool thinking: false
     property int level: 1
     property string result: ""
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    property int hints: 0
+    property var hintMv: null
+    property string hintText: ""
+    function clearHint() { hintMv = null; hintText = ""; hintT.stop() }
+    Timer { id: hintT; interval: 8000; onTriggered: dr.clearHint() }
+    function showHint() {
+        if (thinking || result) return
+        var r = D.hint(b); if (!r) return
+        if (!hintMv) hints++
+        hintMv = r.m; hintText = "Hint: move the dark-ringed piece to the red-ringed square. " + r.why; hintT.restart()
+    }
+    onBChanged: clearHint()
+    onSelChanged: clearHint()
     readonly property var legal: D.moves(b, "w")
     readonly property var targets: sel < 0 ? [] : legal.filter(function(m) { return m.path[0] === sel })
     readonly property bool mustCapture: legal.length > 0 && legal[0].caps.length > 0
@@ -29,8 +43,9 @@ Item {
         if (t.length) { play(t[0]); return }
         sel = legal.some(function(m) { return m.path[0] === i }) ? i : -1
     }
-    Component.onCompleted: { try { var o = JSON.parse(sys.readData("draughts") || "null"); if (o && o.b) { b = o.b; level = o.level } } catch (e) {} }
-    AppHeader { id: hd; title: "Draughts"; note: "DAMMEN · 10×10" }
+    Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
+        try { var o = JSON.parse(sys.readData("draughts") || "null"); if (o && o.b) { b = o.b; level = o.level } } catch (e) {} }
+    AppHeader { id: hd; title: "Draughts"; note: dr.hints > 0 && dr.result === "You win!" ? dr.hints + (dr.hints === 1 ? " HINT" : " HINTS") : "DAMMEN · 10×10" }
     Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 4
         Repeater { model: [["YOU · WHITE", "w"], ["TABLET · BLACK", "b"]]
             Row { width: 429; spacing: 14
@@ -51,15 +66,17 @@ Item {
                     Text { anchors.centerIn: parent; visible: parent.parent.p === "W" || parent.parent.p === "B"; text: "♛"; font.family: "DejaVu Sans"; font.pixelSize: 40
                            color: parent.parent.p === "W" ? root.amber : "#f2c200" } }
                 Rectangle { visible: parent.target; anchors.centerIn: parent; width: 26; height: 26; radius: 13; color: root.accent }
+                Rectangle { visible: dr.hintMv !== null && dr.hintMv.path.indexOf(index) >= 0; anchors.fill: parent; anchors.margins: 3; color: "transparent"; border.width: 7; border.color: dr.hintMv !== null && dr.hintMv.path[0] === index ? "black" : root.accent }
                 MouseArea { anchors.fill: parent; onClicked: dr.tap(index) }
             } }
     }
     Serif { anchors.top: board.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 48; font.weight: Font.DemiBold
             color: dr.result === "You win!" ? root.green : dr.mustCapture && !dr.thinking ? root.accent : "black"
             text: dr.result || (dr.thinking ? "Thinking…" : dr.mustCapture ? "You must capture" + (dr.legal[0].caps.length > 1 ? " " + dr.legal[0].caps.length : "") : "Your move") }
-    Serif { anchors.top: board.bottom; anchors.topMargin: 90; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 26; color: "#777"
-            text: "Men capture forwards and backwards · take the most pieces possible · kings fly" }
+    Serif { anchors.top: board.bottom; anchors.topMargin: 90; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: dr.hintText ? 32 : 26; color: dr.hintText ? "black" : "#777"
+            text: dr.hintText ? dr.hintText : "Men capture forwards and backwards · take the most pieces possible · kings fly" }
     Row { anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: 420; label: "Level: " + ["Easy", "Medium", "Hard"][dr.level]; onClicked: { dr.level = (dr.level + 1) % 3; dr.save() } }
-        Btn { width: 420; label: "New game"; filled: dr.result !== ""; onClicked: { dr.b = D.start(); dr.last = null; dr.sel = -1; dr.result = ""; dr.save() } } }
+        Btn { width: dr.hintOn ? 274 : 420; size: dr.hintOn ? 28 : 32; label: "Level: " + ["Easy", "Medium", "Hard"][dr.level]; onClicked: { dr.level = (dr.level + 1) % 3; dr.save() } }
+        Btn { width: 274; visible: dr.hintOn; label: "Hint"; dim: dr.thinking || dr.result !== ""; onClicked: dr.showHint() }
+        Btn { width: dr.hintOn ? 274 : 420; label: "New game"; filled: dr.result !== ""; onClicked: { dr.hints = 0; dr.b = D.start(); dr.last = null; dr.sel = -1; dr.result = ""; dr.save() } } }
 }

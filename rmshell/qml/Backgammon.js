@@ -73,3 +73,18 @@ function bestFor(s, dice) {
     return best.moves
 }
 function winner(s) { return s.off[0] === 15 ? 1 : s.off[1] === 15 ? 2 : 0 }
+
+// ---- Hint for white (you): the first move of the best full turn among seqs (= sequences(s, true, diceLeft)). { m: {f, t, d}, why } ----
+function hint(s, seqs) {
+    var best = null, bv = 1e9
+    seqs.forEach(function(q) { if (!q.moves.length) return; var v = evalBlack(q.state); if (v < bv) { bv = v; best = q } })
+    if (!best) return null
+    var m = best.moves[0], after = apply(s, true, m), why
+    if (after.bar[1] > s.bar[1]) why = "Hits a tablet checker and sends it to the bar"
+    else if (m.t === -1) why = "Bears a checker off"
+    else if (s.bar[0]) why = "Brings your checker back in from the bar"
+    else if (after.pts[m.t] >= 2 && s.pts[m.t] === 1) why = "Makes a safe point"
+    else why = "Part of the best full turn"
+    return { m: m, why: why }
+}
+if (typeof module !== "undefined") module.exports = { start: start, sequences: sequences, apply: apply, hint: hint }

@@ -83,3 +83,26 @@ function best(b, depth, ms_) {
     }
     return pick
 }
+
+// ---- Hint: the move the AI would play for white (same search, sides swapped: white minimises evaluate()) ----
+function numWord(n) { return ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] || String(n) }
+function hintMove(b, depth, ms_) {
+    var ms = moves(b, "w"); if (!ms.length) return null; if (ms.length === 1) return ms[0]
+    deadline = Date.now() + ms_; var pick = ms[0]
+    for (var d = 1; d <= depth; d++) {
+        out = false; var bv = 1e9, cand = null
+        for (var i = 0; i < ms.length; i++) { var v = search(apply(b, ms[i]), d - 1, -1e9, bv, "b"); if (out) break; if (v < bv) { bv = v; cand = ms[i] } }
+        if (out) break; if (cand) pick = cand
+    }
+    return pick
+}
+// { m: move, why } for the human (white), or null when white has no move
+function hint(b) {
+    var m = hintMove(b, 5, 600); if (!m) return null
+    var to = m.path[m.path.length - 1], why
+    if (m.caps.length) why = "Takes " + numWord(m.caps.length) + (m.caps.length === 1 ? " piece" : " pieces")
+    else if (b[m.path[0]] === "w" && Math.floor(to / 10) === 0) why = "Becomes a king"
+    else why = "The best move after looking ahead"
+    return { m: m, why: why }
+}
+if (typeof module !== "undefined") module.exports = { start: start, moves: moves, apply: apply, hint: hint, hintMove: hintMove }

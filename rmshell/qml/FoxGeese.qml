@@ -13,6 +13,22 @@ Item {
     property var hist: []
     property int moves: 0
     property string msg: ""
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    property int hints: 0
+    property var hintMv: null
+    property string hintText: ""
+    function clearHint() { hintMv = null; hintText = ""; hintT.stop() }
+    function showHint() {
+        if (!myTurn) return
+        var r = F.hint(s, meFox); if (!r) return
+        if (!hintMv) hints++
+        hintMv = { from: meFox ? s.f : r.m.from, to: r.m.to }
+        hintText = meFox ? "Hint: move the fox to the ringed point. " + r.why : "Hint: move the dark-ringed goose to the red-ringed point. " + r.why
+        hintT.restart()
+    }
+    Timer { id: hintT; interval: 8000; onTriggered: fg.clearHint() }
+    onSChanged: clearHint()
+    onSelChanged: clearHint()
     property var rec: ({ gw: 0, gl: 0, fw: 0, fl: 0 })
     readonly property bool myTurn: result === 0 && (foxTurn === meFox)
     readonly property var foxList: s && foxTurn && result === 0 ? F.foxMoves(s) : []
@@ -30,7 +46,7 @@ Item {
     function save() { sys.writeData("foxgeese", JSON.stringify({ s: s, foxTurn: foxTurn, meFox: meFox, result: result, level: level, last: last, moves: moves, rec: rec })) }
     function snap() { var h = hist.slice(); h.push({ s: s, foxTurn: foxTurn, last: last, moves: moves }); if (h.length > 60) h.shift(); hist = h }
     function reset(fox) {
-        meFox = fox; s = F.start(); foxTurn = false; sel = -1; result = 0; last = [-1, -1]; hist = []; moves = 0; msg = ""
+        meFox = fox; s = F.start(); foxTurn = false; sel = -1; result = 0; last = [-1, -1]; hist = []; moves = 0; msg = ""; hints = 0; clearHint()
         save(); if (!myTurn) ai.start()
     }
     function endCheck() {
@@ -78,6 +94,7 @@ Item {
     function resign() { if (result) return; result = meFox ? 1 : 2; var r = { gw: rec.gw, gl: rec.gl, fw: rec.fw, fl: rec.fl }; if (meFox) r.fl++; else r.gl++; rec = r; save() }
     Timer { id: ai; interval: 500; onTriggered: fg.aiTurn() }
     Component.onCompleted: {
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
         try {
             var o = JSON.parse(sys.readData("foxgeese") || "null")
             if (o && o.s && o.s.g) { s = o.s; foxTurn = o.foxTurn; meFox = o.meFox; result = o.result; level = o.level || 2; last = o.last || [-1, -1]; moves = o.moves || 0; rec = o.rec || rec
@@ -85,7 +102,7 @@ Item {
         } catch (e) {}
     }
 
-    AppHeader { id: hd; title: "Fox & Geese"; note: "GEESE " + fg.rec.gw + "–" + fg.rec.gl + " · FOX " + fg.rec.fw + "–" + fg.rec.fl }
+    AppHeader { id: hd; title: "Fox & Geese"; note: "GEESE " + fg.rec.gw + "–" + fg.rec.gl + " · FOX " + fg.rec.fw + "–" + fg.rec.fl + (fg.hints > 0 && fg.result !== 0 && (fg.result === 2) === fg.meFox ? " · " + fg.hints + (fg.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 30; color: "#777"
             text: "You play the " + (fg.meFox ? "fox" : "geese") + " · " + (fg.level === 2 ? "hard" : "easy") }
     Rectangle {
@@ -118,6 +135,8 @@ Item {
                             Text { anchors.centerIn: parent; text: "G"; color: "white"; font.family: "Noto Sans"; font.pixelSize: 38; font.weight: Font.Bold } }
                 Rectangle { visible: pt.fox; anchors.centerIn: parent; width: 92; height: 92; radius: 46; color: root.accent; border.width: 4; border.color: fg.result === 1 ? "#111" : "white"
                             Text { anchors.centerIn: parent; text: "F"; color: "white"; font.family: "Noto Sans"; font.pixelSize: 44; font.weight: Font.Bold } }
+                Rectangle { visible: fg.hintMv !== null && (fg.hintMv.from === index || fg.hintMv.to === index); anchors.centerIn: parent; width: 100; height: 100; radius: 50; color: "transparent"; border.width: 8
+                            border.color: fg.hintMv !== null && fg.hintMv.from === index ? "black" : root.accent }
                 MouseArea { anchors.fill: parent; onClicked: fg.tap(index) }
             } }
     }
@@ -125,14 +144,15 @@ Item {
             color: fg.result ? ((fg.result === 2) === fg.meFox ? root.green : root.accent) : "black"
             text: fg.result === 1 ? (fg.meFox ? "The fox is trapped. Geese win." : "Fox trapped. You win!") : fg.result === 2 ? (fg.meFox ? "The geese are broken. You win!" : "The fox wins.")
                   : fg.myTurn ? (fg.meFox ? "Your move, fox" : (fg.sel >= 0 ? "Tap where to move" : "Tap a goose, then a point")) : "Tablet is thinking…" }
-    Serif { anchors.top: st.bottom; anchors.topMargin: 2; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 30; color: fg.msg ? root.accent : "#555"
-            text: fg.msg ? fg.msg : "Geese left " + fg.s.n + " · fox needs " + Math.max(0, fg.s.n - F.MINGEESE + 1) + " more captures" }
+    Serif { anchors.top: st.bottom; anchors.topMargin: 2; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 30; color: fg.msg ? root.accent : "#555"; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+            text: fg.hintText ? fg.hintText : fg.msg ? fg.msg : "Geese left " + fg.s.n + " · fox needs " + Math.max(0, fg.s.n - F.MINGEESE + 1) + " more captures" }
     Column {
         anchors.bottom: parent.bottom; spacing: 14
-        Row { spacing: 18
-            Btn { width: 274; label: "Undo"; dim: fg.hist.length === 0; onClicked: fg.undo() }
-            Btn { width: 274; label: "Level: " + (fg.level === 2 ? "hard" : "easy"); size: 30; onClicked: { fg.level = fg.level === 2 ? 1 : 2; fg.save() } }
-            Btn { width: 274; label: "Resign"; dim: fg.result !== 0; onClicked: fg.resign() } }
+        Row { spacing: fg.hintOn ? 12 : 18
+            Btn { width: fg.hintOn ? 205 : 274; label: "Undo"; dim: fg.hist.length === 0; onClicked: fg.undo() }
+            Btn { width: 205; visible: fg.hintOn; label: "Hint"; dim: !fg.myTurn; onClicked: fg.showHint() }
+            Btn { width: fg.hintOn ? 205 : 274; label: fg.hintOn ? (fg.level === 2 ? "Hard" : "Easy") : "Level: " + (fg.level === 2 ? "hard" : "easy"); size: fg.hintOn ? 32 : 30; onClicked: { fg.level = fg.level === 2 ? 1 : 2; fg.save() } }
+            Btn { width: fg.hintOn ? 205 : 274; label: "Resign"; dim: fg.result !== 0; onClicked: fg.resign() } }
         Row { spacing: 18
             Btn { width: 420; label: "New: I am Geese"; filled: fg.result !== 0 && fg.meFox; onClicked: fg.reset(false) }
             Btn { width: 420; label: "New: I am Fox"; filled: fg.result !== 0 && !fg.meFox; onClicked: fg.reset(true) } }

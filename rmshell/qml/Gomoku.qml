@@ -1,4 +1,5 @@
 import QtQuick
+import "GameHints.js" as GH
 Item {
     id: gm
     readonly property int n: 15
@@ -7,7 +8,19 @@ Item {
     property var line: []
     property int lastMove: -1
     property var score: [0, 0]
-    function reset() { var z = []; for (var i = 0; i < n * n; i++) z.push(0); g = z; winner = 0; line = []; lastMove = -1 }
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    property int hints: 0
+    property int hintCell: -1
+    property string hintText: ""
+    function clearHint() { hintCell = -1; hintText = ""; hintT.stop() }
+    function showHint() {
+        if (winner || ai.running) return
+        var h = GH.gmHint(g); if (!h) return
+        if (hintCell < 0) hints++
+        hintCell = h.cell; hintText = "Hint: " + h.why; hintT.restart()
+    }
+    Timer { id: hintT; interval: 8000; onTriggered: gm.clearHint() }
+    function reset() { var z = []; for (var i = 0; i < n * n; i++) z.push(0); g = z; winner = 0; line = []; lastMove = -1; hints = 0; clearHint() }
     function at(b, r, c) { return r < 0 || r >= n || c < 0 || c >= n ? -1 : b[r * n + c] }
     function five(b, i) {
         var p = b[i], r = Math.floor(i / n), c = i % n, dirs = [[0, 1], [1, 0], [1, 1], [1, -1]]
@@ -38,10 +51,10 @@ Item {
     function place(i, p) { var b = g.slice(); b[i] = p; g = b; lastMove = i
         var w = five(b, i); if (w) { winner = p; line = w; var s = score.slice(); s[p - 1]++; score = s }
         else if (b.indexOf(0) < 0) winner = 3 }
-    function tap(i) { if (winner || g[i]) return; place(i, 1); if (!winner) ai.start() }
+    function tap(i) { if (winner || g[i] || ai.running) return; clearHint(); place(i, 1); if (!winner) ai.start() }
     Timer { id: ai; interval: 150; onTriggered: gm.aiMove() }
-    Component.onCompleted: reset()
-    AppHeader { id: hd; title: "Gomoku"; note: "YOU " + gm.score[0] + " · TABLET " + gm.score[1] }
+    Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
+    AppHeader { id: hd; title: "Gomoku"; note: "YOU " + gm.score[0] + " · TABLET " + gm.score[1] + (gm.hints > 0 && gm.winner === 1 ? " · " + gm.hints + (gm.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 30; color: "#777"; text: "Five in a row wins · you are black" }
     Rectangle {
         id: board; anchors.top: sub.bottom; anchors.topMargin: 20; width: 858; height: 858; color: "#e8c98f"; radius: 8
@@ -52,11 +65,15 @@ Item {
                 readonly property int v: gm.g[index] || 0
                 Rectangle { visible: parent.v > 0; anchors.centerIn: parent; width: 50; height: 50; radius: 25
                             color: parent.v === 1 ? "black" : "white"; border.width: gm.line.indexOf(index) >= 0 ? 6 : 2; border.color: gm.line.indexOf(index) >= 0 ? root.accent : "black" }
+                Rectangle { visible: gm.hintCell === index; anchors.centerIn: parent; width: 56; height: 56; radius: 28; color: "transparent"; border.width: 7; border.color: root.accent }
                 Rectangle { visible: gm.lastMove === index; anchors.centerIn: parent; width: 12; height: 12; radius: 6; color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: gm.tap(index) } } }
     }
-    Serif { anchors.top: board.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 54; font.weight: Font.DemiBold
+    Serif { anchors.top: board.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+            font.pixelSize: gm.hintText && !gm.winner ? 38 : 54; font.weight: Font.DemiBold
             color: gm.winner === 1 ? root.green : gm.winner === 2 ? root.accent : "black"
-            text: gm.winner === 1 ? "You win!" : gm.winner === 2 ? "Tablet wins" : gm.winner === 3 ? "Draw" : "Your move" }
-    Btn { anchors.bottom: parent.bottom; width: 858; label: "New game"; filled: gm.winner !== 0; onClicked: gm.reset() }
+            text: gm.winner === 1 ? "You win!" : gm.winner === 2 ? "Tablet wins" : gm.winner === 3 ? "Draw" : gm.hintText || "Your move" }
+    Row { anchors.bottom: parent.bottom; spacing: 18
+        Btn { width: gm.hintOn ? 420 : 858; label: "New game"; filled: gm.winner !== 0; onClicked: gm.reset() }
+        Btn { width: 420; visible: gm.hintOn; label: "Hint"; dim: gm.winner !== 0; onClicked: gm.showHint() } }
 }

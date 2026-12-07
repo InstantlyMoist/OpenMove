@@ -93,3 +93,12 @@ function count(b, side) {
     for (var i = 0; i < 64; i++) if (b[i] === side) n++;
     return n;
 }
+
+// ---- Hint: the move the AI would play for white ----
+// { m: move, why } for the human (white), or null when white has no move
+function hint(b) {
+    var m = choose(b, "w", 4, 0); if (!m) return null
+    var why = reachesGoal(m, "w") ? "Reaches the far row and wins" : m.cap ? "Captures a pawn" : "The best move after looking ahead"
+    return { m: m, why: why }
+}
+if (typeof module !== "undefined") module.exports = { start: start, legal: legal, apply: apply, hint: hint, reachesGoal: reachesGoal }

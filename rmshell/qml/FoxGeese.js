@@ -139,3 +139,18 @@ function aiMove(S, asFox, ms, maxDepth) {
     }
     return best
 }
+
+// ---- Hint: what the AI would play for the human's side ----
+// asFox true: { m: {to, caps}, why }; false: { m: {from, to}, why }. null when there is no move.
+function hint(S, asFox) {
+    var m = aiMove(S, asFox, 800, 6); if (!m) return null
+    var why
+    if (asFox) why = m.caps.length ? "Captures " + m.caps.length + (m.caps.length === 1 ? " goose" : " geese") : "The fox's best step"
+    else {
+        var after = applyGoose(S, m), fm = foxMoves(after), mx = 0
+        for (var i = 0; i < fm.length; i++) if (fm[i].caps.length > mx) mx = fm[i].caps.length
+        why = status(after, true) === 1 ? "Traps the fox" : mx === 0 ? "Closes in and leaves no goose open to capture" : "Keeps the line together"
+    }
+    return { m: m, why: why }
+}
+if (typeof module !== "undefined") module.exports = { start: start, foxMoves: foxMoves, gooseMoves: gooseMoves, applyFox: applyFox, applyGoose: applyGoose, status: status, hint: hint }

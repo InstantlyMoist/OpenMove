@@ -12,6 +12,20 @@ Item {
     property int quiet: 0               // plies since the last capture
     property bool thinking: false
     property string result: ""
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    property int hints: 0
+    property var hintMv: null
+    property string hintText: ""
+    function clearHint() { hintMv = null; hintText = ""; hintT.stop() }
+    Timer { id: hintT; interval: 8000; onTriggered: ck.clearHint() }
+    function showHint() {
+        if (thinking || result !== "" || turn !== "w") return
+        var r = C.hint(b); if (!r) return
+        if (!hintMv) hints++
+        hintMv = r.m; hintText = "Hint: move the dark-ringed piece to the red-ringed square. " + r.why; hintT.restart()
+    }
+    onBChanged: clearHint()
+    onSelChanged: clearHint()
     readonly property var legal: result === "" && turn === "w" ? C.legal(b, "w") : []
     readonly property var cands: sel < 0 ? [] : legal.filter(function(m) {
         if (m.from !== sel || m.path.length <= trail.length) return false
@@ -72,11 +86,12 @@ Item {
         afterMove("b")
     }
     function reset() {
-        b = C.start(); turn = "w"; sel = -1; trail = []; last = null; quiet = 0; result = ""; thinking = false
+        b = C.start(); turn = "w"; sel = -1; trail = []; last = null; quiet = 0; result = ""; thinking = false; hints = 0; clearHint()
         save()
     }
     Timer { id: ai; interval: 400; onTriggered: ck.aiMove() }
     Component.onCompleted: {
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
         try {
             var o = JSON.parse(sys.readData("checkers") || "null")
             if (o && o.b && o.b.length === 64) {
@@ -87,7 +102,7 @@ Item {
     }
     Component.onDestruction: ai.stop()
 
-    AppHeader { id: hd; title: "Checkers"; note: "W " + ck.rec[0] + " · L " + ck.rec[1] + " · D " + ck.rec[2] }
+    AppHeader { id: hd; title: "Checkers"; note: "W " + ck.rec[0] + " · L " + ck.rec[1] + " · D " + ck.rec[2] + (ck.hints > 0 && ck.result === "You win!" ? " · " + ck.hints + (ck.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: 28; color: "#777"; text: "English draughts · you are white, moving up · captures are mandatory" }
     Item {
@@ -115,6 +130,8 @@ Item {
                            color: cell.p === "W" ? root.amber : "#f2c200" }
                 }
                 Rectangle { visible: cell.isTarget; anchors.centerIn: parent; width: 30; height: 30; radius: 15; color: root.green }
+                Rectangle { visible: ck.hintMv !== null && ck.hintMv.path.indexOf(index) >= 0; anchors.fill: parent; anchors.margins: 3; color: "transparent"; border.width: 7
+                            border.color: ck.hintMv !== null && ck.hintMv.path[0] === index ? "black" : root.accent }
                 MouseArea { anchors.fill: parent; onClicked: ck.tap(index) }
             }
         }
@@ -124,12 +141,13 @@ Item {
             color: ck.result === "You win!" ? root.green : ck.result !== "" ? root.accent : ck.mustCapture ? root.accent : "black"
             text: ck.result !== "" ? ck.result : ck.thinking ? "Tablet is thinking…" : ck.mustCapture ? "You must capture" : "Your move" }
     Serif { anchors.top: st.bottom; anchors.topMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            font.pixelSize: 26; color: "#777"
-            text: ck.sel >= 0 ? "Tap a green dot to move there. Multi-jumps: tap each landing square in turn." : "Tap a piece of yours to select it." }
+            font.pixelSize: ck.hintText ? 32 : 26; color: ck.hintText ? "black" : "#777"
+            text: ck.hintText ? ck.hintText : ck.sel >= 0 ? "Tap a green dot to move there. Multi-jumps: tap each landing square in turn." : "Tap a piece of yours to select it." }
     Row {
-        anchors.bottom: parent.bottom; width: 858; spacing: 12
-        Btn { width: 423; label: "New game"; filled: ck.result !== ""; onClicked: ck.reset() }
-        Btn { width: 423; label: "Level: " + ["Easy", "Medium", "Hard"][ck.level]
+        anchors.bottom: parent.bottom; width: 858; spacing: ck.hintOn ? 9 : 12
+        Btn { width: ck.hintOn ? 280 : 423; label: "New game"; filled: ck.result !== ""; onClicked: ck.reset() }
+        Btn { width: 280; visible: ck.hintOn; label: "Hint"; dim: ck.thinking || ck.result !== "" || ck.turn !== "w"; onClicked: ck.showHint() }
+        Btn { width: ck.hintOn ? 280 : 423; size: ck.hintOn ? 28 : 32; label: "Level: " + ["Easy", "Medium", "Hard"][ck.level]
               onClicked: { ck.level = (ck.level + 1) % 3; ck.save() } }
     }
 }

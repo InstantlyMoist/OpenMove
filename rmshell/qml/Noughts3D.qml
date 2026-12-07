@@ -10,6 +10,19 @@ Item {
     property var rec: [0, 0, 0]         // wins, losses, draws
     property bool thinking: false
     property string result: ""
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    property int hints: 0
+    property int hintCell: -1
+    property string hintText: ""
+    function clearHint() { hintCell = -1; hintText = ""; hintT.stop() }
+    function showHint() {
+        if (thinking || result !== "" || turn !== "you") return
+        var r = N.hint(b); if (!r) return
+        if (hintCell < 0) hints++
+        hintCell = r.cell; hintText = "Hint: " + r.why; hintT.restart()
+    }
+    Timer { id: hintT; interval: 8000; onTriggered: n3.clearHint() }
+    onBChanged: clearHint()
 
     function save() {
         sys.writeData("noughts3d", JSON.stringify({ b: b, turn: turn, last: last, win: win, level: level, rec: rec, result: result }))
@@ -40,11 +53,12 @@ Item {
         place(i, "X")
     }
     function reset() {
-        b = new Array(64).fill(""); turn = "you"; last = null; win = null; result = ""; thinking = false
+        b = new Array(64).fill(""); turn = "you"; last = null; win = null; result = ""; thinking = false; hints = 0; clearHint()
         save()
     }
     Timer { id: ai; interval: 500; onTriggered: n3.aiMove() }
     Component.onCompleted: {
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
         try {
             var o = JSON.parse(sys.readData("noughts3d") || "null")
             if (o && o.b && o.b.length === 64) {
@@ -55,7 +69,7 @@ Item {
     }
     Component.onDestruction: ai.stop()
 
-    AppHeader { id: hd; title: "Noughts 3D"; note: "W " + n3.rec[0] + " · L " + n3.rec[1] + " · D " + n3.rec[2] }
+    AppHeader { id: hd; title: "Noughts 3D"; note: "W " + n3.rec[0] + " · L " + n3.rec[1] + " · D " + n3.rec[2] + (n3.hints > 0 && n3.result === "You win!" ? " · " + n3.hints + (n3.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: 28; color: "#777"; text: "Four layers · four in a row in any direction, even through layers" }
     Item {
@@ -87,18 +101,20 @@ Item {
                             color: "transparent"; border.width: 9; border.color: "black" }
                 Text { visible: cell.mark === "X"; anchors.centerIn: parent; text: "×"; font.family: "Noto Sans"; font.pixelSize: 96
                        font.weight: Font.Bold; color: root.accent }
+                Rectangle { visible: n3.hintCell === index; anchors.fill: parent; anchors.margins: 4; color: "transparent"; border.width: 8; border.color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: n3.tap(index) }
             }
         }
     }
     Serif { id: st; anchors.top: board.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: 46; font.weight: Font.DemiBold
+            font.pixelSize: n3.hintText && n3.result === "" ? 36 : 46; font.weight: Font.DemiBold; wrapMode: Text.WordWrap
             color: n3.result === "You win!" ? root.green : n3.result !== "" && n3.result !== "Draw" ? root.accent : "black"
-            text: n3.result !== "" ? n3.result : n3.thinking ? "Tablet is thinking…" : "Your move: tap an empty cell (O)" }
+            text: n3.result !== "" ? n3.result : n3.thinking ? "Tablet is thinking…" : n3.hintText ? n3.hintText : "Your move: tap an empty cell (O)" }
     Row {
         anchors.bottom: parent.bottom; width: 858
-        Btn { width: 429; label: "New game"; filled: n3.result !== ""; onClicked: n3.reset() }
-        Btn { width: 429; label: "Level: " + ["Easy", "Medium", "Hard"][n3.level]
+        Btn { width: n3.hintOn ? 286 : 429; label: "New game"; filled: n3.result !== ""; onClicked: n3.reset() }
+        Btn { width: 286; visible: n3.hintOn; label: "Hint"; dim: n3.thinking || n3.result !== "" || n3.turn !== "you"; onClicked: n3.showHint() }
+        Btn { width: n3.hintOn ? 286 : 429; size: n3.hintOn ? 28 : 32; label: "Level: " + ["Easy", "Medium", "Hard"][n3.level]
               onClicked: { n3.level = (n3.level + 1) % 3; n3.save() } }
     }
 }

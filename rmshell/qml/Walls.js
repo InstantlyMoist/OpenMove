@@ -169,3 +169,18 @@ function choose(st, side, level, rnd) {
     }
     return best;
 }
+
+// ---- Hint: the move the AI would play for "a" (you). { m: {type:"move",to} | {type:"wall",kind,r,c}, why } ----
+function hint(st) {
+    var m = choose(st, "a", 2, Math.random); if (!m) return null
+    var ns = apply(st, m, "a"), why
+    if (m.type === "move") {
+        var d1 = dist(ns, ns.pa, "a")
+        why = d1 === 0 ? "Reaches the top row and wins" : "Steps along your shortest route (" + d1 + " to go)"
+    } else {
+        var gain = dist(ns, ns.pb, "b") - dist(st, st.pb, "b")
+        why = "Slows the tablet by " + gain + (gain === 1 ? " step" : " steps")
+    }
+    return { m: m, why: why }
+}
+if (typeof module !== "undefined") module.exports = { start: start, moves: moves, apply: apply, canPlace: canPlace, dist: dist, pawnMoves: pawnMoves, placeWall: placeWall, hint: hint }

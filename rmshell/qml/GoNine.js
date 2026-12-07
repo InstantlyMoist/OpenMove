@@ -134,7 +134,8 @@ function scoreWithDead(b, dead) {
     var s = areaScore(t); return { b: s.b, w: s.w, own: s.own, margin: s.b - s.w - KOMI }
 }
 // choose a move for colour c. returns { mv: index or -1 for pass, wr }
-function genMove(b, c, ko, ms, lastWasPass, moves, rnd) {
+// lite (hints): only the 14 most promising candidates, one playout each before the time budget
+function genMove(b, c, ko, ms, lastWasPass, moves, rnd, lite) {
     var t0 = Date.now(), cands = [], i
     for (i = 0; i < NN; i++) {
         if (b[i] !== 0 || i === ko) continue
@@ -149,9 +150,10 @@ function genMove(b, c, ko, ms, lastWasPass, moves, rnd) {
             else if (line === 0) pen += 0.03
             var g = group(t, i); if (g.l === 1) pen += 0.3
         }
-        cands.push({ i: i, t: t, ko: nko, pen: pen, n: 0, w: 0 })
+        cands.push({ i: i, t: t, ko: nko, pen: pen, n: 0, w: 0, pri: cap * 3 + Math.min(line, 3) * 0.5 - pen * 5 + (cap === 0 && near ? 1 : 0) })
     }
     if (!cands.length) return { mv: -1, wr: 0.5 }
+    if (lite && cands.length > 14) { cands.sort(function (x, y) { return y.pri - x.pri }); cands.length = 14 }
     if (moves >= 14 || lastWasPass) {
         var own = ownership(b, c, ko, lastWasPass ? 60 : 30, rnd), dead = deadStones(b, own), sc = scoreWithDead(b, dead)
         var mine = c === 1 ? sc.margin : -sc.margin
@@ -167,7 +169,7 @@ function genMove(b, c, ko, ms, lastWasPass, moves, rnd) {
         cd.n++; if ((c === 1 && d > 0) || (c === 2 && d < 0)) cd.w++
         total++
     }
-    for (var rep = 0; rep < 3; rep++) for (i = 0; i < K; i++) run(cands[i])
+    for (var rep = 0; rep < (lite ? 1 : 3); rep++) for (i = 0; i < K; i++) run(cands[i])
     while (Date.now() - t0 < ms) {
         for (var q = 0; q < 24; q++) {
             var bi = 0, bv = -1, lg = Math.log(total + 1)
@@ -181,3 +183,13 @@ function genMove(b, c, ko, ms, lastWasPass, moves, rnd) {
     return { mv: cands[best].i, wr: cands[best].w / cands[best].n }
 }
 function lastKo() { return koPt }
+
+// ---- Hint: the move the AI would play for colour c. { mv (-1 = pass), why } ----
+function hint(b, c, ko, moveNo) {
+    var r = genMove(b, c, ko, 400, false, moveNo, Math.random, true)
+    if (r.mv < 0) return { mv: -1, why: "Pass: nothing worth playing is left" }
+    var t = b.slice(), cap = place(t, r.mv, c, ko)
+    var why = cap > 0 ? "Captures " + cap + " stone" + (cap === 1 ? "" : "s") : "A good point on the board"
+    return { mv: r.mv, why: why }
+}
+if (typeof module !== "undefined") module.exports = { newBoard: newBoard, place: place, hint: hint }
