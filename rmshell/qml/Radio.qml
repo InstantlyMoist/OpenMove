@@ -4,10 +4,10 @@ import QtQuick
 // Data: data/radio.json {favs: [station]}, data/radio_cache.json {<tab key>: {label, items}} (last results, shown at once).
 Item {
     id: ra
-    readonly property var P: typeof player !== "undefined" ? player : null
-    readonly property bool ok: P !== null && P.available
+    readonly property var pl: typeof player !== "undefined" ? player : null
+    readonly property bool ok: pl !== null && pl.available
     readonly property bool btOn: bt.state === "on"
-    readonly property bool onRadio: ok && P.source === "radio" && (P.state === "playing" || P.state === "paused" || P.state === "loading" || P.state === "error")
+    readonly property bool onRadio: ok && pl.source === "radio" && (pl.state === "playing" || pl.state === "paused" || pl.state === "loading" || pl.state === "error")
     readonly property string country: String(root.setting("region.country", "") || "").toUpperCase()
     readonly property var servers: ["https://de1.api.radio-browser.info", "https://de2.api.radio-browser.info"]
 
@@ -126,7 +126,7 @@ Item {
     function play(s) {
         if (!ok) return
         curUrl = s.url
-        P.playUrl(s.url, s.name)
+        pl.playUrl(s.url, s.name)
         if (s.id) {   // Radio Browser counts a "click" so popular stations stay findable for everyone
             var x = new XMLHttpRequest(); x.open("GET", servers[0] + "/json/url/" + encodeURIComponent(s.id)); x.send()
         }
@@ -138,7 +138,7 @@ Item {
         id: topCol; y: hd.height + 6; width: 858; spacing: 16
         // why there is no sound
         Rectangle {
-            visible: !ra.ok || !ra.btOn || !ra.P.headphones; width: 858; height: 96; radius: 14; color: "black"
+            visible: !ra.ok || !ra.btOn || !ra.pl.headphones; width: 858; height: 96; radius: 14; color: "black"
             Text { x: 24; width: ra.ok ? 530 : 810; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap; color: "white"
                    font.family: root.sans; font.pixelSize: 24; font.weight: Font.DemiBold; maximumLineCount: 2; elide: Text.ElideRight
                    text: !ra.ok ? "Bluetooth audio isn't installed. Install the audio add-on from the OpenMove release to listen."
@@ -240,25 +240,25 @@ Item {
         anchors.bottom: parent.bottom; width: 858; height: 196; radius: 18; border.width: 3; border.color: "black"; color: "white"
         Column {
             x: 26; y: 18; width: 806; spacing: 2
-            Caps { color: ra.ok && ra.P.state === "error" && ra.onRadio ? root.accent : "#777"; font.pixelSize: 16
-                   text: !ra.onRadio ? "NOT PLAYING" : ra.P.state === "loading" ? "TUNING IN…" : ra.P.state === "paused" ? "PAUSED"
-                         : ra.P.state === "error" ? "COULDN'T PLAY THIS STATION" : "ON AIR" }
+            Caps { color: ra.ok && ra.pl.state === "error" && ra.onRadio ? root.accent : "#777"; font.pixelSize: 16
+                   text: !ra.onRadio ? "NOT PLAYING" : ra.pl.state === "loading" ? "TUNING IN…" : ra.pl.state === "paused" ? "PAUSED"
+                         : ra.pl.state === "error" ? "COULDN'T PLAY THIS STATION" : "ON AIR" }
             Text { width: 806; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: 36; font.weight: Font.DemiBold
-                   text: ra.onRadio ? (ra.P.artist || "Radio") : "Tap a station to listen"; color: ra.onRadio ? "black" : "#888" }
+                   text: ra.onRadio ? (ra.pl.artist || "Radio") : "Tap a station to listen"; color: ra.onRadio ? "black" : "#888" }
         }
         Row {
             x: 26; anchors.bottom: parent.bottom; anchors.bottomMargin: 16; spacing: 12
             Text { width: 340; height: 84; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.WordWrap
                    font.family: root.sans; font.pixelSize: 21; color: "#444"
-                   text: !ra.onRadio ? "" : ra.P.state === "error" ? (ra.P.error || "The stream didn't start.")
-                         : ra.P.title && ra.P.title !== ra.P.artist ? "♪ " + ra.P.title : "" }
-            Btn { width: 100; height: 84; size: 34; label: ra.onRadio && (ra.P.state === "playing" || ra.P.state === "loading") ? "❚❚" : "▶"; dim: !ra.onRadio
-                  onClicked: if (ra.onRadio) ra.P.toggle() }
-            Btn { width: 100; height: 84; size: 34; label: "■"; dim: !ra.onRadio; onClicked: if (ra.onRadio) ra.P.stop() }
-            Btn { width: 70; height: 84; size: 36; label: "−"; dim: !ra.ok; onClicked: if (ra.ok) ra.P.setVolume(Math.max(0, ra.P.volume - 10)) }
+                   text: !ra.onRadio ? "" : ra.pl.state === "error" ? (ra.pl.error || "The stream didn't start.")
+                         : ra.pl.title && ra.pl.title !== ra.pl.artist ? "♪ " + ra.pl.title : "" }
+            Btn { width: 100; height: 84; size: 34; label: ra.onRadio && (ra.pl.state === "playing" || ra.pl.state === "loading") ? "❚❚" : "▶"; dim: !ra.onRadio
+                  onClicked: if (ra.onRadio) ra.pl.toggle() }
+            Btn { width: 100; height: 84; size: 34; label: "■"; dim: !ra.onRadio; onClicked: if (ra.onRadio) ra.pl.stop() }
+            Btn { width: 70; height: 84; size: 36; label: "−"; dim: !ra.ok; onClicked: if (ra.ok) ra.pl.setVolume(Math.max(0, ra.pl.volume - 10)) }
             Text { width: 64; height: 84; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter
-                   font.family: root.sans; font.pixelSize: 22; font.weight: Font.DemiBold; text: ra.ok ? ra.P.volume + "%" : "" }
-            Btn { width: 70; height: 84; size: 36; label: "+"; dim: !ra.ok; onClicked: if (ra.ok) ra.P.setVolume(Math.min(100, ra.P.volume + 10)) }
+                   font.family: root.sans; font.pixelSize: 22; font.weight: Font.DemiBold; text: ra.ok ? ra.pl.volume + "%" : "" }
+            Btn { width: 70; height: 84; size: 36; label: "+"; dim: !ra.ok; onClicked: if (ra.ok) ra.pl.setVolume(Math.min(100, ra.pl.volume + 10)) }
         }
     }
 }
