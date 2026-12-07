@@ -1,10 +1,48 @@
 import QtQuick
+import "SudokuPen.js" as Pen
 Item {
-    Component.onCompleted: if (root.sdkSol.length !== 81) {
-        var lv = ["easy", "medium", "hard"].indexOf(root.setting("games.sudoku.level", "medium"))
-        root.sdkLevel = lv >= 0 ? lv : 1
-        root.sdkNew()
+    id: sp
+    Component.onCompleted: {
+        if (root.sdkSol.length !== 81) {
+            var lv = ["easy", "medium", "hard"].indexOf(root.setting("games.sudoku.level", "medium"))
+            root.sdkLevel = lv >= 0 ? lv : 1
+            root.sdkNew()
+        }
+        if (startPage.indexOf("#peninput") >= 0) {      // screenshot hook: "sudoku#peninput" writes a 7 into the first empty cell
+            var c = 0
+            while (c < 80 && root.sdkGiven[c]) c++
+            var ox = 3 + (c % 9) * 94, oy = 3 + Math.floor(c / 9) * 94
+            penCell = c
+            var pts = []                                 // the top bar, then the diagonal
+            for (var i = 0; i <= 8; i++) pts.push({ x: ox + 28 + i * 4.5, y: oy + 22 })
+            for (i = 1; i <= 12; i++) pts.push({ x: ox + 64 - i * 2.2, y: oy + 22 + i * 4.2 })
+            penStrokes = [pts]
+            finishPen()
+        }
     }
+
+    // ── pen input: write a digit in a cell, scribble to clear ──
+    property var penStrokes: []
+    property int penCell: -1
+    function cellAt(x, y) {
+        var c = Math.floor((x - 3) / 94), r = Math.floor((y - 3) / 94)
+        return c < 0 || r < 0 || c > 8 || r > 8 ? -1 : r * 9 + c
+    }
+    function finishPen() {
+        settle.stop()
+        var cell = penCell, strokes = penStrokes
+        penCell = -1; penStrokes = []
+        penInk.requestPaint()
+        if (cell < 0) return
+        var ox = 3 + (cell % 9) * 94, oy = 3 + Math.floor(cell / 9) * 94
+        var rel = strokes.map(function (st) { return st.map(function (p) { return { x: p.x - ox, y: p.y - oy } }) })
+        var r = Pen.classify(rel, 94)
+        root.touch()
+        if (r.kind === "tap") root.sdkSel = cell
+        else if (r.kind === "clear") root.sdkPut(cell, 0)
+        else if (r.kind === "digit") root.sdkPut(cell, r.v)
+    }
+    Timer { id: settle; interval: 600; onTriggered: sp.finishPen() }
     AppHeader { id: sdh; title: "Sudoku"; back: "home"; note: root.sdkSolved() ? "SOLVED" : root.caps(root.sdkLevels[root.sdkLevel][0]) }
     Item {
         id: board
@@ -30,6 +68,47 @@ Item {
                     MouseArea { anchors.fill: parent; onClicked: { root.touch(); root.sdkSel = index } }
                 }
             }
+        }
+        Canvas {                                       // live ink: only the cell being written in is repainted
+            id: penInk
+            visible: sp.penCell >= 0
+            x: 3 + (sp.penCell % 9) * 94; y: 3 + Math.floor(sp.penCell / 9) * 94; width: 94; height: 94
+            onPaint: {
+                var c = getContext("2d"); c.reset()
+                if (sp.penCell < 0) return
+                c.lineWidth = 3; c.lineCap = "round"; c.lineJoin = "round"
+                c.strokeStyle = root.sdkSel === sp.penCell ? "white" : "black"
+                for (var i = 0; i < sp.penStrokes.length; i++) {
+                    var st = sp.penStrokes[i]
+                    c.beginPath(); c.moveTo(st[0].x - x, st[0].y - y)
+                    if (st.length === 1) c.lineTo(st[0].x - x + 0.1, st[0].y - y)
+                    for (var k = 1; k < st.length; k++) c.lineTo(st[k].x - x, st[k].y - y)
+                    c.stroke()
+                }
+            }
+        }
+        MouseArea {                                    // the pen arrives as a real mouse; a finger is a touch-synthesised one and falls through to the cells
+            anchors.fill: parent
+            enabled: root.setting("games.sudoku.pen", true) !== false
+            preventStealing: true
+            onPressed: (m) => {
+                if (m.source !== Qt.MouseEventNotSynthesized) { m.accepted = false; return }
+                var c = sp.cellAt(m.x, m.y)
+                if (c < 0) { m.accepted = false; return }
+                settle.stop()
+                if (sp.penCell >= 0 && c !== sp.penCell) sp.finishPen()
+                sp.penCell = c
+                var a = sp.penStrokes.slice(); a.push([{ x: m.x, y: m.y }]); sp.penStrokes = a
+                penInk.requestPaint()
+            }
+            onPositionChanged: (m) => {
+                var a = sp.penStrokes
+                if (!a.length) return
+                a[a.length - 1].push({ x: m.x, y: m.y })
+                penInk.requestPaint()
+            }
+            onReleased: settle.restart()
+            onCanceled: settle.restart()
         }
         Repeater {                                     // the 3×3 box lines
             model: 4

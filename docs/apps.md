@@ -36,7 +36,7 @@ Everything on the All apps screen, by tab. Every game has a ? button with the fu
 
 ## Puzzles
 
-**Number & grid**: Sudoku · Killer Sudoku · Kakuro · Calcudoku · Futoshiki · Skyscrapers · Nonograms · Binary · Hitori · Star Battle · Tents · Light Up · Bridges · Mines
+**Number & grid**: Sudoku (tap a cell then a number, or write the number in the cell with the pen; scribble to clear) · Killer Sudoku · Kakuro · Calcudoku · Futoshiki · Skyscrapers · Nonograms · Binary · Hitori · Star Battle · Tents · Light Up · Bridges · Mines
 
 **Spatial & colour**: Box Pusher · Traffic Jam · Pipes · Water Sort · Maze · Lights Out · 2048 · Colour Clear · Flood Fill · Knight's Tour · Eight Queens · Hanoi · Slide Puzzle · Peg Solitaire · Mahjong · Code Breaker · Memory
 
