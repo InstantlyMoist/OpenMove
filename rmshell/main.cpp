@@ -32,6 +32,10 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
+#include <QCryptographicHash>
+#include <QVersionNumber>
+#include <QNetworkRequest>
+#include <memory>
 #include <QTimer>
 #include <QStorageInfo>
 #include <QNetworkInterface>
@@ -331,6 +335,159 @@ QVariantMap Sys::systemInfo() const {
     }
     m["temperature"] = t ? QString("%1 °C").arg(t / 1000.0, 0, 'f', 1) : QString("n/a");
     return m;
+}
+
+// ── Self-update: GitHub release -> /home/root/rmshell/update -> its self-update.sh ──────────────────
+// Nothing here runs unless QML asks (Settings > Data & about).
+// OM_ROOT is for testing against a fake home (see self-update.sh)
+static const QString UPD_DIR = qEnvironmentVariable("OM_ROOT", "/home/root") + "/rmshell/update";
+
+static QVersionNumber parseVersion(QString v) {
+    v = v.trimmed();
+    if (v.startsWith('v') || v.startsWith('V')) v.remove(0, 1);
+    return QVersionNumber::fromString(v);       // "0.2.0-rc1" reads as 0.2.0; "dev" as null (= 0)
+}
+
+QString Sys::netError(QNetworkReply *r) const {
+    const int code = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (code == 429 || (code == 403 && r->rawHeader("X-RateLimit-Remaining") == "0"))
+        return QStringLiteral("GitHub is limiting requests from this network. Try again in an hour.");
+    if (code == 404) return QStringLiteral("No release found on GitHub.");
+    if (code >= 400) return QStringLiteral("GitHub answered with error %1.").arg(code);
+    switch (r->error()) {
+    case QNetworkReply::HostNotFoundError: case QNetworkReply::ConnectionRefusedError:
+    case QNetworkReply::TimeoutError: case QNetworkReply::OperationCanceledError:
+    case QNetworkReply::UnknownNetworkError: case QNetworkReply::NetworkSessionFailedError:
+    case QNetworkReply::TemporaryNetworkFailureError: case QNetworkReply::ProxyConnectionRefusedError:
+    case QNetworkReply::RemoteHostClosedError:
+        return QStringLiteral("No internet connection. Turn Wi-Fi on, connect to a network and try again.");
+    case QNetworkReply::SslHandshakeFailedError:
+        return QStringLiteral("Secure connection failed. Check that the date and time are right.");
+    default: return r->errorString();
+    }
+}
+
+void Sys::updFail(const QString &msg) { m_updBusy = false; emit updateFailed(msg); }
+
+void Sys::checkUpdate() {
+    if (m_updBusy) return;
+    if (!m_nam) m_nam = new QNetworkAccessManager(this);
+    QNetworkRequest rq(QUrl(QStringLiteral("https://api.github.com/repos/InstantlyMoist/OpenMove/releases/latest")));
+    rq.setRawHeader("User-Agent", "OpenMove");
+    rq.setRawHeader("Accept", "application/vnd.github+json");
+    rq.setTransferTimeout(20000);
+    QNetworkReply *r = m_nam->get(rq);
+    connect(r, &QNetworkReply::finished, this, [this, r] {
+        r->deleteLater();
+        if (r->error() != QNetworkReply::NoError) { emit updateInfo({{"error", netError(r)}}); return; }
+        const QJsonObject o = QJsonDocument::fromJson(r->readAll()).object();
+        const QString tag = o["tag_name"].toString();
+        if (tag.isEmpty()) { emit updateInfo({{"error", "GitHub sent an answer OpenMove does not understand."}}); return; }
+        m_updUrl.clear(); m_updSumUrl.clear();
+        QString sumName;
+        for (const QJsonValue &a : o["assets"].toArray()) {
+            const QString n = a["name"].toString();
+            if (n.startsWith("openmove-") && n.endsWith("-aarch64.tar.gz")) { m_updUrl = a["browser_download_url"].toString(); sumName = n + ".sha256"; }
+        }
+        for (const QJsonValue &a : o["assets"].toArray())
+            if (a["name"].toString() == sumName) m_updSumUrl = a["browser_download_url"].toString();
+        const QVersionNumber latest = parseVersion(tag), cur = parseVersion(QStringLiteral(OPENMOVE_VERSION));
+        const QString latestS = tag.startsWith('v') ? tag.mid(1) : tag;
+        QVariantMap m;
+        m["latest"] = latestS;
+        m["current"] = QStringLiteral(OPENMOVE_VERSION);
+        m["notes"] = o["body"].toString().trimmed();
+        m["url"] = o["html_url"].toString();
+        m["newer"] = !latest.isNull() && QVersionNumber::compare(latest, cur) > 0;
+        m["installable"] = !m_updUrl.isEmpty() && !m_updSumUrl.isEmpty();
+        m_updVersion = latestS;
+        emit updateInfo(m);
+    });
+}
+
+void Sys::installUpdate() {
+    if (m_updBusy) return;
+    if (m_updUrl.isEmpty() || m_updSumUrl.isEmpty()) { emit updateFailed("Check for updates first. This release has no bundle for the tablet."); return; }
+    if (!m_nam) m_nam = new QNetworkAccessManager(this);
+    m_updBusy = true;
+    QDir(UPD_DIR).removeRecursively();
+    QDir().mkpath(UPD_DIR);
+    emit updateProgress("Fetching the checksum...");
+    auto get = [this](const QString &u) {
+        QNetworkRequest rq{QUrl(u)};
+        rq.setRawHeader("User-Agent", "OpenMove");
+        rq.setTransferTimeout(30000);
+        rq.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+        return m_nam->get(rq);
+    };
+    QNetworkReply *sr = get(m_updSumUrl);
+    connect(sr, &QNetworkReply::finished, this, [this, sr, get] {
+        sr->deleteLater();
+        if (sr->error() != QNetworkReply::NoError) { updFail(netError(sr)); return; }
+        const QString want = QString::fromUtf8(sr->readAll()).trimmed().split(QRegularExpression("\\s+")).value(0).toLower();
+        if (want.size() != 64) { updFail("The release has a broken checksum file."); return; }
+        const QString file = UPD_DIR + "/release.tar.gz";
+        QNetworkReply *r = get(m_updUrl);
+        auto *f = new QFile(file, r);
+        if (!f->open(QIODevice::WriteOnly)) { r->abort(); updFail("Cannot write to " + UPD_DIR); return; }
+        auto failed = std::make_shared<QString>();
+        connect(r, &QNetworkReply::readyRead, this, [r, f] { f->write(r->readAll()); });
+        connect(r, &QNetworkReply::downloadProgress, this, [this, r, failed](qint64 got, qint64 total) {
+            if (total > 0 && failed->isEmpty() && QStorageInfo("/home").bytesAvailable() < total * 3) {
+                *failed = "Not enough free space on the tablet to install this update.";
+                r->abort();
+                return;
+            }
+            emit updateProgress(total > 0 ? QString("Downloading %1 of %2 MB").arg(got / 1048576).arg(total / 1048576)
+                                          : QString("Downloading %1 MB").arg(got / 1048576));
+        });
+        connect(r, &QNetworkReply::finished, this, [this, r, f, want, file, failed] {
+            r->deleteLater();
+            f->write(r->readAll()); f->close();
+            if (!failed->isEmpty()) { updFail(*failed); return; }
+            if (r->error() != QNetworkReply::NoError) { updFail(netError(r)); return; }
+            emit updateProgress("Checking the download...");
+            QTimer::singleShot(50, this, [this, want, file] {     // let the screen show the text first
+                QFile in(file);
+                QCryptographicHash h(QCryptographicHash::Sha256);
+                if (!in.open(QIODevice::ReadOnly) || !h.addData(&in)) { updFail("Cannot read the downloaded file."); return; }
+                if (QString::fromLatin1(h.result().toHex()) != want) {
+                    updFail("The download is damaged (checksum mismatch). Nothing was installed. Try again.");
+                    return;
+                }
+                emit updateProgress("Unpacking...");
+                QDir().mkpath(UPD_DIR + "/x");
+                auto *tar = new QProcess(this);
+                connect(tar, &QProcess::finished, this, [this, tar](int code, QProcess::ExitStatus st) {
+                    tar->deleteLater();
+                    if (st != QProcess::NormalExit || code != 0) { updFail("Could not unpack the download: " + QString::fromUtf8(tar->readAllStandardError()).trimmed()); return; }
+                    QString script;
+                    for (const QString &d : QDir(UPD_DIR + "/x").entryList(QDir::Dirs | QDir::NoDotAndDotDot))
+                        if (QFile::exists(UPD_DIR + "/x/" + d + "/rmshell/self-update.sh")) script = UPD_DIR + "/x/" + d + "/rmshell/self-update.sh";
+                    if (script.isEmpty()) { updFail("This release cannot install itself. Use scripts/deploy.sh from the download."); return; }
+                    QFile::remove(UPD_DIR + "/release.tar.gz");
+                    emit updateProgress("Installing. The launcher restarts in a moment...");
+                    QProcess p;
+                    // its own transient systemd unit, outside rmshell's cgroup, so restarting the
+                    // launcher (the script's last step) can't kill the install halfway
+                    if (QFile::exists("/usr/bin/systemd-run")) {
+                        p.setProgram("/usr/bin/systemd-run");
+                        p.setArguments({"--unit=openmove-update-" + QString::number(QDateTime::currentSecsSinceEpoch()),
+                                        "--collect", "/bin/sh", script});
+                    } else {
+                        p.setProgram("/usr/bin/setsid");
+                        p.setArguments({"/bin/sh", script});
+                    }
+                    p.setWorkingDirectory(UPD_DIR);
+                    p.setStandardOutputFile(QProcess::nullDevice());
+                    p.setStandardErrorFile(QProcess::nullDevice());
+                    qint64 pid = 0;
+                    if (!p.startDetached(&pid)) updFail("Could not start the installer.");
+                });
+                tar->start("/bin/tar", {"xzf", file, "-C", UPD_DIR + "/x"});
+            });
+        });
+    });
 }
 
 // Power button: nobody else listens while xochitl is stopped. Watch every input

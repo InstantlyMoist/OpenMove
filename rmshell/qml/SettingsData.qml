@@ -8,6 +8,9 @@ Item {
     property int page: 0
     property string armed: ""                    // file name waiting for the second tap
     property var info: ({})
+    property var upd: ({})                       // last answer of sys.checkUpdate()
+    property string updText: ""                  // progress / error line
+    property bool updBusy: false
     readonly property int perPage: 6
     function human(b) { return b < 1024 ? b + " B" : b < 1048576 ? (b / 1024).toFixed(1) + " KB" : (b / 1048576).toFixed(1) + " MB" }
     function label(n) { var s = n.replace(/\.json$/, "").replace(/[-_]/g, " "); return s.charAt(0).toUpperCase() + s.slice(1) }
@@ -20,6 +23,17 @@ Item {
     }
     function total() { var t = 0; for (var i = 0; i < files.length; i++) t += files[i].size; return t }
     Component.onCompleted: reload()
+    Connections {
+        target: sys
+        function onUpdateInfo(i) {
+            sd.updBusy = false
+            if (i.error) { sd.upd = ({}); sd.updText = i.error; return }
+            sd.upd = i
+            sd.updText = i.newer ? "" : "OpenMove is up to date."
+        }
+        function onUpdateProgress(t) { sd.updText = t }
+        function onUpdateFailed(m) { sd.updBusy = false; sd.updText = m }
+    }
 
     Row { id: tabs; spacing: 8
         Repeater { model: [["data", "Saved data"], ["about", "About"]]
@@ -57,6 +71,23 @@ Item {
         Serif { text: "OpenMove"; font.pixelSize: 64; font.weight: Font.DemiBold }
         Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#444"; text: "A calm launcher with apps, games, news and an offline AI for the reMarkable Paper Pro Move." }
         Serif { text: "github.com/InstantlyMoist/OpenMove"; font.pixelSize: 32; color: root.blue }
+        Rectangle { width: 858; height: 2; color: "black" }
+        Serif { text: "Version " + (sd.info.openmove || "dev"); font.pixelSize: 36; font.weight: Font.DemiBold }
+        Btn { width: 858; height: 80; size: 28; label: sd.updBusy ? "Working..." : "Check for updates"; dim: sd.updBusy
+              onClicked: { if (sd.updBusy) return; sd.updBusy = true; sd.upd = ({}); sd.updText = "Asking GitHub..."; sys.checkUpdate() } }
+        Serif { visible: !!sd.upd.latest; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 30
+                text: "Latest: " + (sd.upd.latest || "") + (sd.upd.newer ? "" : " (nothing newer)") }
+        Serif { visible: !!sd.upd.latest && sd.upd.newer && !!sd.upd.notes; width: 858; wrapMode: Text.WordWrap; maximumLineCount: 9; elide: Text.ElideRight
+                font.pixelSize: 24; color: "#444"; text: (sd.upd.notes || "").split("\n").slice(0, 9).join("\n") }
+        Btn { visible: !!sd.upd.latest && sd.upd.newer && sd.upd.installable && !sd.updBusy; width: 858; height: 80; size: 28; filled: true
+              label: "Install " + (sd.upd.latest || "")
+              onClicked: { sd.updBusy = true; sd.updText = "Starting..."; sys.installUpdate() } }
+        Serif { visible: !!sd.upd.latest && sd.upd.newer && !sd.upd.installable; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 24; color: "#444"
+                text: "This release has no bundle for the tablet yet. See " + (sd.upd.url || "GitHub") }
+        Serif { visible: sd.updText !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 26; text: sd.updText }
+        SetToggle { label: "CHECK FOR UPDATES WEEKLY"; path: "updates.check"; dflt: false
+                    note: "Looks when you open Settings and shows a notice there. Never installs by itself." }
+        Rectangle { width: 858; height: 2; color: "black" }
         SetToggle { label: "SEND CRASH REPORTS AND METRICS TO REMARKABLE"; path: "privacy.telemetry"; dflt: true
                     note: "reMarkable's Memfault service. Off stops it while OpenMove is in use (until the next reboot without OpenMove)." }
         Rectangle { width: 858; height: 2; color: "black" }

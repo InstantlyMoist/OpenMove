@@ -14,7 +14,7 @@ rm -rf "dist/$N"; mkdir -p "dist/$N"
 cp -r README.md LICENSE VERSION CHANGELOG.md docs "dist/$N/"
 mkdir -p "dist/$N/scripts" "dist/$N/rmshell" "dist/$N/rmnews" "dist/$N/rmdoom"
 cp scripts/common.sh scripts/deploy.sh scripts/repair.sh scripts/news.sh scripts/fetch-models.sh scripts/fetch-freedoom.sh "dist/$N/scripts/"
-cp -r rmshell/rmshell rmshell/rmreturn rmshell/qml rmshell/units rmshell/install.sh rmshell/uninstall.sh rmshell/etcsync.sh rmshell/onupdate.sh \
+cp -r rmshell/rmshell rmshell/rmreturn rmshell/qml rmshell/units rmshell/install.sh rmshell/uninstall.sh rmshell/etcsync.sh rmshell/onupdate.sh rmshell/self-update.sh \
       rmshell/ai.conf rmshell/config.example.json rmshell/p2000.conf.example "dist/$N/rmshell/"
 cp -r rmnews/rmnews rmnews/units rmnews/install.sh rmnews/uninstall.sh rmnews/feeds rmnews/feeds.conf "dist/$N/rmnews/"
 cp rmdoom/rmdoom "dist/$N/rmdoom/"

@@ -4,6 +4,8 @@
 #include <QVariantList>
 #include <QSocketNotifier>
 #include <QString>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
 
 class Sys : public QObject {
     Q_OBJECT
@@ -62,6 +64,8 @@ public:
     Q_INVOKABLE QString timeIn(const QString &tz, const QString &fmt) const;   // current time in an IANA zone
     Q_INVOKABLE int tzOffsetMinutes(const QString &tz) const;          // zone offset minus local offset
     Q_INVOKABLE int dayShift(const QString &tz) const;                 // -1 yesterday, 0 today, +1 tomorrow
+    Q_INVOKABLE void checkUpdate();     // ask GitHub for the latest release -> updateInfo({latest,current,notes,url,newer} or {error})
+    Q_INVOKABLE void installUpdate();   // download + verify + unpack the release found by checkUpdate, then run its self-update.sh
     Q_INVOKABLE bool bootToLauncher() const;
     Q_INVOKABLE void setBootToLauncher(bool on);
 
@@ -72,6 +76,9 @@ signals:
     void lightChanged();
     void headlinesChanged();
     void powerPressed();
+    void updateInfo(const QVariantMap &info);
+    void updateProgress(const QString &text);
+    void updateFailed(const QString &message);
 
 private:
     void readHeadlines();
@@ -96,4 +103,9 @@ private:
     QVariantMap m_config = loadConfig();
     QString m_newsUpdated;
     QList<QSocketNotifier *> m_keyNotifiers;
+    QNetworkAccessManager *m_nam = nullptr;
+    QString m_updVersion, m_updUrl, m_updSumUrl;
+    bool m_updBusy = false;
+    void updFail(const QString &msg);
+    QString netError(QNetworkReply *r) const;
 };
