@@ -20,7 +20,8 @@ Item {
                 width: parent.width; height: 60
                 Text { anchors.verticalCenter: parent.verticalCenter; text: root.clock(root.now); font.family: root.serif; font.pixelSize: 54; font.weight: Font.DemiBold }
                 Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                       text: root.caps((sys.battery >= 0 ? sys.battery + "%" + (sys.charging ? " charging" : "") : "") + "  ·  " + (quick.wifi ? sys.network : "Wi-Fi off"))
+                       text: root.caps((sys.battery >= 0 ? sys.battery + "%" + (sys.charging ? " charging" : "") : "")
+                                     + (sys.marker >= 0 ? "  ·  Marker " + sys.marker + "%" : "") + "  ·  " + (quick.wifi ? sys.network : "Wi-Fi off"))
                        font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 2 }
             }
             // front light

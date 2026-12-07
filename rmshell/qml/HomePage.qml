@@ -116,6 +116,11 @@ Item {
                     }
                     Text { text: sys.battery + "%" + (sys.charging ? "  CHARGING" : ""); font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2.5
                            color: sys.charging ? root.lightGreen : sys.battery <= 20 ? root.accent : "white" }
+                    Text { visible: sys.marker >= 0; text: "·"; font.pixelSize: 19; color: "#888" }
+                    Text { visible: sys.marker >= 0                    // the Marker's battery (from the pen holder)
+                           text: "MARKER " + sys.marker + "%" + (sys.markerCharging ? "  CHARGING" : "")
+                           font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2.5
+                           color: sys.markerCharging ? root.lightGreen : sys.marker <= 15 ? root.accent : "white" }
                 }
                 Row {                                  // network (or: this Wi-Fi needs a login in the Browser)
                     visible: root.showNetwork || browser.portal; spacing: 14

@@ -8,7 +8,8 @@ Item {
     property var rows: []
     // rebuilt only when a value differs: sys.refresh() re-announces the status every 30 s
     function setRows() {
-        var r = [["Battery", sys.battery + "%" + (sys.charging ? ", charging" : "")], ["Network", sys.network],
+        var mk = sys.marker < 0 ? "" : " · Marker " + sys.marker + "%" + (sys.markerCharging ? ", charging" : sys.markerDocked ? "" : sys.markerSeen ? " (" + sys.markerSeen + ")" : "")
+        var r = [["Battery", sys.battery + "%" + (sys.charging ? ", charging" : "") + mk], ["Network", sys.network],
                  ["Storage", sp.info.storage], ["Temperature", sp.info.temperature], ["Uptime", sp.info.uptime],
                  ["OS build", sp.info.os], ["Kernel", sp.info.kernel], ["News", sys.newsUpdated ? "updated " + sys.newsUpdated : "never"]]
         if (JSON.stringify(r) !== JSON.stringify(sp.rows)) sp.rows = r
@@ -18,6 +19,7 @@ Item {
         target: sys
         function onStatusChanged() { sp.setRows() }
         function onHeadlinesChanged() { sp.setRows() }
+        function onMarkerChanged() { sp.setRows() }
     }
     Header { id: sh; title: "System" }
     Column {

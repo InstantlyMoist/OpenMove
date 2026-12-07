@@ -4,6 +4,7 @@
 #include <QVariantList>
 #include <QSocketNotifier>
 #include <QString>
+#include <QDateTime>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 
@@ -11,6 +12,11 @@ class Sys : public QObject {
     Q_OBJECT
     Q_PROPERTY(int battery READ battery NOTIFY statusChanged)
     Q_PROPERTY(bool charging READ charging NOTIFY statusChanged)
+    // the Marker's battery, read from the pen-holder charger (NFC); -1 = never seen. Docked = on the holder now.
+    Q_PROPERTY(int marker READ marker NOTIFY markerChanged)
+    Q_PROPERTY(bool markerDocked READ markerDocked NOTIFY markerChanged)
+    Q_PROPERTY(bool markerCharging READ markerCharging NOTIFY markerChanged)
+    Q_PROPERTY(QString markerSeen READ markerSeen NOTIFY markerChanged)   // when the level was last read, e.g. "14:20" or "3 Dec"
     Q_PROPERTY(QString network READ network NOTIFY statusChanged)
     Q_PROPERTY(int light READ light WRITE setLight NOTIFY lightChanged)
     Q_PROPERTY(QVariantList headlines READ headlines NOTIFY headlinesChanged)
@@ -22,6 +28,10 @@ public:
 
     int battery() const { return m_battery; }
     bool charging() const { return m_charging; }
+    int marker() const { return m_marker; }
+    bool markerDocked() const { return m_markerDocked; }
+    bool markerCharging() const { return m_markerCharging; }
+    QString markerSeen() const;
     QString network() const { return m_network; }
     int light() const;                  // 0..100 %
     void setLight(int pct);
@@ -75,6 +85,7 @@ signals:
     void configChanged();
     void lidChanged();
     void statusChanged();
+    void markerChanged();
     void lightChanged();
     void headlinesChanged();
     void powerPressed();
@@ -100,6 +111,10 @@ private:
     int m_lightMax = 0;
     int m_battery = -1;
     bool m_charging = false;
+    int m_marker = -1;
+    bool m_markerDocked = false, m_markerCharging = false;
+    QDateTime m_markerWhen;
+    void readMarker();
     QString m_network;
     QVariantList m_headlines;
     QVariantMap m_config = loadConfig();

@@ -75,7 +75,7 @@ Column {
                 }
             }
         }
-        Text { visible: sys.battery >= 0; text: "Battery " + sys.battery + "%" + (sys.charging ? " · charging" : ""); font.family: root.sans; font.pixelSize: 24; color: "#555" }
+        Text { visible: sys.battery >= 0; text: "Battery " + sys.battery + "%" + (sys.charging ? " · charging" : "") + (sys.marker >= 0 ? "  ·  Marker " + sys.marker + "%" : ""); font.family: root.sans; font.pixelSize: 24; color: "#555" }
     }
     Column {                                       // big clock
         visible: sl.mode === "clock"; width: 858; spacing: 10

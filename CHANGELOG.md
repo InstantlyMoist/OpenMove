@@ -5,6 +5,9 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 
 ## Unreleased
 
+- Marker battery: the level read by the pen holder shows on the home status line, in Quick
+  settings, on the System page and the sleep screen (the last known level when the pen is off the holder).
+
 - Browser: optional "Full page" engine. Real pages with JavaScript, shown as grey pictures from headless Chromium driven over
   the DevTools protocol; tap, scroll, type and back/forward work. Chromium is a separate download (Browser settings), runs only
   on demand in its own memory-capped systemd unit. Settings: `browser.engine`, `browser.fullKeepProfile`.

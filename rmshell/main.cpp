@@ -82,6 +82,14 @@ Sys::Sys(QObject *parent) : QObject(parent) {
         break;
     }
     refresh();
+    {   // last known Marker level, then poll the pen holder every 5 s (a sysfs read; nothing talks to the NFC chip)
+        const QJsonObject o = QJsonDocument::fromJson(readAll(QString(HOME) + "/data/marker.json")).object();
+        m_marker = o.value("pct").toInt(-1);
+        m_markerWhen = QDateTime::fromString(o.value("when").toString(), Qt::ISODate);
+        readMarker();
+        auto *mt = new QTimer(this); mt->setInterval(5000);
+        connect(mt, &QTimer::timeout, this, &Sys::readMarker); mt->start();
+    }
     watchPowerKey();
     applyWakeSources();
     applyTelemetry();
@@ -103,12 +111,43 @@ void Sys::setLight(int pct) {
     emit lightChanged();
 }
 
+void Sys::readMarker() {
+    const QString p = "/sys/class/power_supply/nfc-marker-battery";
+    const bool docked = readAll(p + "/present").trimmed() == "1" || readAll(p + "/online").trimmed() == "1";
+    int pct = m_marker; bool chg = false;
+    if (docked) {
+        const int c = readAll(p + "/capacity").trimmed().toInt();
+        const QByteArray st = readAll(p + "/status").trimmed();
+        chg = st == "Charging";
+        if (c > 0 || st == "Full") {
+            pct = st == "Full" && c == 0 ? 100 : c;
+            m_markerWhen = QDateTime::currentDateTime();
+            if (pct != m_marker) {
+                QDir().mkpath(QString(HOME) + "/data");
+                QSaveFile f(QString(HOME) + "/data/marker.json");
+                if (f.open(QIODevice::WriteOnly)) {
+                    f.write(QJsonDocument(QJsonObject{{"pct", pct}, {"when", m_markerWhen.toString(Qt::ISODate)}}).toJson(QJsonDocument::Compact));
+                    f.commit();
+                }
+            }
+        }
+    }
+    if (docked == m_markerDocked && pct == m_marker && chg == m_markerCharging) return;
+    m_markerDocked = docked; m_marker = pct; m_markerCharging = chg;
+    emit markerChanged();
+}
+
+QString Sys::markerSeen() const {
+    if (!m_markerWhen.isValid()) return QString();
+    return m_markerWhen.date() == QDate::currentDate() ? m_markerWhen.toString("HH:mm") : m_markerWhen.toString("d MMM");
+}
+
 void Sys::refresh() {
     // battery: first power_supply of type Battery
     m_battery = -1; m_charging = false;
     for (const QString &d : QDir("/sys/class/power_supply").entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         const QString p = "/sys/class/power_supply/" + d;
-        if (readAll(p + "/type") != "Battery") continue;
+        if (readAll(p + "/type") != "Battery" || d.startsWith("nfc-marker")) continue;   // the Marker's own battery is read separately
         m_battery = readAll(p + "/capacity").toInt();
         const QByteArray st = readAll(p + "/status");
         m_charging = st == "Charging" || st == "Full";
