@@ -12,6 +12,7 @@
 #include <QRandomGenerator>
 #include <algorithm>
 #include <QThread>
+#include <QDBusServiceWatcher>
 
 typedef QMap<QString, QVariantMap> BtIfaces;
 typedef QMap<QDBusObjectPath, BtIfaces> BtObjects;
@@ -29,12 +30,10 @@ lsmod | grep -q '^btnxpuart' || { modprobe btnxpuart || exit 3; sleep 3; }   # f
 for p in $(pidof obexd); do kill $p; done   # a stale one (crash) holds the bus name
 mkdir -p /etc/bluetooth
 want="$(printf '[General]\nUserspaceHID=true\nIdleTimeout=0')"
-if [ "$(cat /etc/bluetooth/input.conf 2>/dev/null)" != "$want" ]; then
-  printf '%s\n' "$want" > /etc/bluetooth/input.conf
-  systemctl restart bluetooth
-else
-  systemctl start bluetooth
-fi
+[ "$(cat /etc/bluetooth/input.conf 2>/dev/null)" != "$want" ] && printf '%s\n' "$want" > /etc/bluetooth/input.conf
+# always a fresh bluetoothd: one that saw the controller while it was still loading firmware keeps a
+# half-set-up adapter (no name, discovery that finds nothing)
+systemctl restart bluetooth
 )SH";
 // Off only powers the radio down: unloading the driver and loading it again races with bluetoothd
 // ("Invalid Index", adapter stuck unpowered). The driver stays loaded until the next reboot.
@@ -56,6 +55,13 @@ Bt::Bt(const QString &home, QObject *parent) : QObject(parent), m_home(home) {
     m_refresh.setSingleShot(true);
     m_refresh.setInterval(400);
     connect(&m_refresh, &QTimer::timeout, this, &Bt::refresh);
+    // bluetoothd restarted under us (by hand, a crash): its agent and adapter are gone; set them up again
+    auto *sw = new QDBusServiceWatcher(BLUEZ, QDBusConnection::systemBus(),
+                                       QDBusServiceWatcher::WatchForRegistration | QDBusServiceWatcher::WatchForUnregistration, this);
+    connect(sw, &QDBusServiceWatcher::serviceUnregistered, this, [this]() { m_adapter.clear(); m_scanning = false; });
+    connect(sw, &QDBusServiceWatcher::serviceRegistered, this, [this]() {
+        if (m_state == "on") { fprintf(stderr, "[rmshell] bt: bluetoothd restarted, setting up again\n"); m_waitTries = 0; m_wait.start(); }
+    });
     m_wait.setInterval(500);
     connect(&m_wait, &QTimer::timeout, this, [this]() {
         refresh();
