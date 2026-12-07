@@ -1,0 +1,97 @@
+#!/bin/sh
+# Install an OpenMove release on the tablet itself. Run by the launcher's "Check for updates"
+# (Settings > Data & about) from the freshly unpacked bundle, or by hand:
+#   sh self-update.sh             install the bundle this script sits in (<bundle>/rmshell/self-update.sh)
+#   sh self-update.sh --rollback  go back to the previous version kept in /home/root/rmshell/rollback
+# Your own files are never touched: config.json, env, data/, p2000.conf, news feeds.conf, fonts, models.
+# ai.conf is only created when missing.
+# Testing: OM_ROOT=/some/dir works on that instead of /home/root; OM_NOSERVICE=1 skips install.sh and systemctl.
+OM=${OM_ROOT:-/home/root}
+D=$OM/rmshell
+N=$OM/rmnews
+LOG=$D/self-update.log
+mkdir -p "$D"
+
+say() { echo "self-update: $*"; }
+
+put() {   # put <src> <dst>: copy under a temp name, then rename (safe for a running binary)
+  cp -p "$1" "$2.new" && mv "$2.new" "$2"
+}
+swap_dir() {   # swap_dir <src> <dst>: copy next to it, then two renames
+  rm -rf "$2.new" "$2.old"
+  cp -r "$1" "$2.new"
+  [ -e "$2" ] && mv "$2" "$2.old"
+  mv "$2.new" "$2"
+  rm -rf "$2.old"
+}
+
+snapshot() {   # keep what is installed now as rollback/
+  [ -x "$D/rmshell" ] || return 0
+  rm -rf "$D/rollback.tmp"; mkdir -p "$D/rollback.tmp"
+  for f in rmshell rmreturn install.sh uninstall.sh self-update.sh version; do
+    [ -f "$D/$f" ] && cp -p "$D/$f" "$D/rollback.tmp/$f"
+  done
+  [ -d "$D/qml" ] && cp -r "$D/qml" "$D/rollback.tmp/qml"
+  [ -d "$D/units" ] && cp -r "$D/units" "$D/rollback.tmp/units"
+  rm -rf "$D/rollback"; mv "$D/rollback.tmp" "$D/rollback"
+}
+
+install_rmshell() {   # $1 = a directory laid out like the bundle's rmshell/
+  S=$1
+  if [ ! -f "$S/rmshell" ] || [ ! -d "$S/qml" ]; then say "$S has no rmshell binary or qml: nothing changed"; return 1; fi
+  put "$S/rmshell" "$D/rmshell"; chmod +x "$D/rmshell"
+  [ -f "$S/rmreturn" ] && { put "$S/rmreturn" "$D/rmreturn"; chmod +x "$D/rmreturn"; }
+  swap_dir "$S/qml" "$D/qml"
+  [ -d "$S/units" ] && swap_dir "$S/units" "$D/units"
+  for f in install.sh uninstall.sh self-update.sh version; do [ -f "$S/$f" ] && put "$S/$f" "$D/$f"; done
+  # user-editable: only create when missing
+  if [ ! -f "$D/ai.conf" ] && [ -f "$S/ai.conf" ]; then cp "$S/ai.conf" "$D/ai.conf"; fi
+  return 0
+}
+
+install_rmnews() {   # $1 = the bundle's rmnews/; only when news is installed already
+  S=$1
+  [ -d "$N" ] && [ -f "$S/rmnews" ] || return 0
+  put "$S/rmnews" "$N/rmnews"; chmod +x "$N/rmnews"
+  [ -d "$S/units" ] && swap_dir "$S/units" "$N/units"
+  [ -d "$S/feeds" ] && swap_dir "$S/feeds" "$N/feeds"
+  for f in install.sh uninstall.sh; do [ -f "$S/$f" ] && put "$S/$f" "$N/$f"; done
+  if [ ! -f "$N/feeds.conf" ] && [ -f "$S/feeds.conf" ]; then cp "$S/feeds.conf" "$N/feeds.conf"; fi
+  [ -n "$OM_NOSERVICE" ] || (cd "$N" && sh install.sh) || say "news install.sh failed (the rmnews files are updated)"
+}
+
+main() {
+  if [ "$1" = "--rollback" ]; then
+    [ -f "$D/rollback/rmshell" ] || { say "no previous version kept in $D/rollback"; return 1; }
+    say "rolling back to $(cat "$D/rollback/version" 2>/dev/null || echo the previous version)"
+    # install from a copy, never from the folder being replaced
+    rm -rf "$D/rollback.src"; cp -r "$D/rollback" "$D/rollback.src"
+    install_rmshell "$D/rollback.src" || return 1
+    rm -rf "$D/rollback.src"
+  else
+    HERE=$(cd "$(dirname "$0")" && pwd)       # <bundle>/rmshell
+    B=$(dirname "$HERE")
+    [ -f "$HERE/rmshell" ] || { say "run this from an unpacked OpenMove release"; return 1; }
+    cp "$B/VERSION" "$HERE/version" 2>/dev/null || true
+    say "installing $(cat "$B/VERSION" 2>/dev/null)"
+    snapshot
+    install_rmshell "$HERE" || return 1
+    install_rmnews "$B/rmnews"
+  fi
+  if [ -z "$OM_NOSERVICE" ]; then
+    # keep the startup-screen choice
+    ARG=; [ -e "$D/enabled" ] && ARG=--default
+    (cd "$D" && sh install.sh $ARG) || say "install.sh failed"
+  fi
+  sync
+  say "done"
+  # the unpacked release (this script sits in it) is not needed any more
+  case "$0" in */update/*) rm -rf "$D/update";; esac
+  [ -n "$OM_NOSERVICE" ] || systemctl --no-block restart rmshell.service
+  return 0
+}
+
+main "$@" >> "$LOG" 2>&1 </dev/null
+rc=$?
+tail -n 3 "$LOG"
+exit $rc

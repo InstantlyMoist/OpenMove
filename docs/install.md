@@ -67,6 +67,30 @@ These are separate because they're big or have their own licences:
 The release includes Doom. llama.cpp and Stockfish still have to be built, with the environment
 from [building.md](building.md).
 
+## Updating
+
+On the tablet: Settings → Data & about → About → Check for updates. It asks GitHub for the latest
+release over Wi-Fi and shows the version and the release notes. Tap Install to download it,
+check its SHA-256 checksum, unpack it and replace the launcher (and the news add-on, if it is
+installed). The launcher restarts when it is done. Nothing is checked or installed by itself; the
+setting "Check for updates weekly" (off by default) only shows a notice in Settings when a newer
+version exists.
+
+Your settings, saved data, `config.json`, `p2000.conf`, `ai.conf` and news sources are not touched.
+The AI models, Stockfish and Doom files are not part of an update either.
+
+The previous version is kept in `/home/root/rmshell/rollback/` (binary and QML). To go back:
+
+```sh
+ssh root@10.11.99.1 'sh /home/root/rmshell/self-update.sh --rollback'
+```
+
+If something fails, the screen says why (no Wi-Fi, GitHub's rate limit, a checksum mismatch). A
+log of the last installation is in `/home/root/rmshell/self-update.log`. You can always update
+the old way instead: unpack the release on your computer and run `scripts/deploy.sh`.
+
+The first release that can update itself this way is the one after 0.1.0; from 0.1.0 use deploy.sh once.
+
 ## After a reMarkable OS update
 
 An OS update installs a fresh system partition, which removes OpenMove's systemd services.

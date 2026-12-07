@@ -18,8 +18,20 @@ Item {
     Component.onCompleted: {
         var h = root.page.split("#")[1] || ""
         for (var i = 0; i < cats.length; i++) if (cats[i][0].toLowerCase() === h.toLowerCase()) cat = cats[i][0]
+        if (root.setting("updates.check", false) && Date.now() - root.setting("updates.lastCheck", 0) > 7 * 86400000) sys.checkUpdate()
     }
     function title() { for (var i = 0; i < cats.length; i++) if (cats[i][0] === cat) return cats[i][1]; return "Settings" }
+    // "Check for updates weekly" (updates.check, off by default): look when Settings opens if the last
+    // check is a week old, and show a small notice. Nothing is downloaded or installed.
+    readonly property string updAvail: root.setting("updates.check", false) ? root.setting("updates.available", "") : ""
+    Connections {
+        target: sys
+        function onUpdateInfo(info) {
+            if (info.error) return
+            root.setSetting("updates.lastCheck", Date.now())
+            root.setSetting("updates.available", info.newer ? info.latest : "")
+        }
+    }
     function has(c) { return sys.fileExists(Qt.resolvedUrl("Settings" + c + ".qml")) }
 
     Item {
@@ -46,6 +58,9 @@ Item {
             }
         }
     }
+
+    Serif { visible: sg.cat === "" && sg.updAvail !== ""; y: hd.height + 10 + 8 * 128 + 10; width: 858; wrapMode: Text.WordWrap
+            font.pixelSize: 26; color: "#444"; text: "Update " + sg.updAvail + " is available. See Data & about." }
 
     // the category page fills the space under the header
     Loader {

@@ -43,6 +43,7 @@ cover sleep, fast CPU, clean screen, sleep now).
 | `games` | `confirmNew`, `liveTimer`, `klondikeDraw` (1/3), `autoHome`, `chess.side` (white/black/random), `chess.theme` (green/brown/grey), `chess.hints`, `chess.thinkTime` (0.5/1/2), `sudoku.highlight`, `sudoku.mistakes`, `sudoku.level` (easy/medium/hard) | off, on, 1, off, white, green, on, 1, on, off, medium |
 | `input` | `layout` (qwerty/azerty/qwertz), `numberRow`, `keyHeight` (normal/large) | qwerty, off, normal |
 | `ai` | `model` (fast/smart), `length` (short/normal/long), `creativity` (precise/balanced/creative), `style` (plain/friendly/concise), `language` (auto or a language name) | fast, normal, balanced, plain, auto |
+| `updates` | `check`: look for a new release once a week when Settings opens and show a notice (never installs by itself) | false |
 | `privacy` | `telemetry`: reMarkable's crash reports and metrics (Memfault); false stops them while OpenMove runs | true |
 
 News sources and the 112 radius are edited from Settings › News too (they live in `feeds.conf`
