@@ -66,6 +66,7 @@ Sys::Sys(QObject *parent) : QObject(parent) {
     }
     refresh();
     watchPowerKey();
+    applyWakeSources();
 }
 
 int Sys::light() const {
@@ -124,7 +125,8 @@ QVariantMap Sys::loadConfig() {
         "home": {"top": "headlines", "bottom": "today"},
         "currency": "eur",
         "holidays": "none",
-        "nl112": false
+        "nl112": false,
+        "power": {"autoSleep": 15, "coverSleep": true, "coverWake": true}
     })").object().toVariantMap();
     const QJsonDocument d = QJsonDocument::fromJson(readAll(QString(HOME) + "/config.json"));
     return mergeMaps(defaults, d.object().toVariantMap());
@@ -140,6 +142,7 @@ void Sys::setConfig(const QVariantMap &c) {
     const QString tz = m_config.value("timezone").toString();
     if (!tz.isEmpty()) env << "TZ=" + tz;
     writeStr(QString(HOME) + "/env", (env.join('\n') + '\n').toUtf8());
+    applyWakeSources();
     emit configChanged();
 }
 
@@ -154,6 +157,7 @@ void Sys::readHeadlines() {
 }
 
 void Sys::openNotebooks() {
+    writeStr("/etc/pm/sleep.wakesrc", "44440000.bbnsm:pwrkey\n");   // stock wake sources for xochitl
     QDir().mkpath("/run/rmshell");
     writeStr("/run/rmshell/allow-xochitl", "1");
     // xochitl.service conflicts with rmshell.service: systemd stops us first
@@ -256,24 +260,95 @@ QVariantMap Sys::systemInfo() const {
 
 // Power button: nobody else listens while xochitl is stopped. Watch every input
 // device that reports KEY_POWER (without grabbing it) and tell QML.
+static bool hasBit(int fd, int type, int bit, int max) {
+    unsigned long b[(KEY_MAX + 1) / (8 * sizeof(long)) + 1] = {};
+    if (ioctl(fd, EVIOCGBIT(type, sizeof b), b) < 0 || bit > max) return false;
+    return b[bit / (8 * sizeof(long))] & (1UL << (bit % (8 * sizeof(long))));
+}
+// One reader per input device, never grabbing (xochitl / the pen code see the same events):
+// the power key, the folio cover switch, and any touch/pen/key activity for auto-sleep.
 void Sys::watchPowerKey() {
+    m_lastInput = QDateTime::currentMSecsSinceEpoch();
     for (const QString &e : QDir("/dev/input").entryList({"event*"}, QDir::System)) {
         int fd = ::open(QFile::encodeName("/dev/input/" + e).constData(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
         if (fd < 0) continue;
-        unsigned long keys[KEY_MAX / (8 * sizeof(long)) + 1] = {};
-        if (ioctl(fd, EVIOCGBIT(EV_KEY, sizeof keys), keys) < 0
-                || !(keys[KEY_POWER / (8 * sizeof(long))] & (1UL << (KEY_POWER % (8 * sizeof(long)))))) {
-            ::close(fd); continue;
+        const bool power = hasBit(fd, EV_KEY, KEY_POWER, KEY_MAX);
+        const bool lid = hasBit(fd, EV_SW, SW_LID, SW_MAX);
+        const bool pointer = hasBit(fd, 0, EV_ABS, EV_MAX);
+        if (!power && !lid && !pointer) { ::close(fd); continue; }
+        if (lid) {
+            unsigned long sw[SW_MAX / (8 * sizeof(long)) + 1] = {};
+            if (ioctl(fd, EVIOCGSW(sizeof sw), sw) >= 0) m_lidClosed = sw[0] & (1UL << SW_LID);
+            fprintf(stderr, "[rmshell] cover switch on /dev/input/%s (%s)\n", qPrintable(e), m_lidClosed ? "closed" : "open");
         }
-        fprintf(stderr, "[rmshell] power key on /dev/input/%s\n", qPrintable(e));
         auto *n = new QSocketNotifier(fd, QSocketNotifier::Read, this);
         connect(n, &QSocketNotifier::activated, this, [this, fd]() {
             input_event ev;
-            while (::read(fd, &ev, sizeof ev) == (ssize_t)sizeof ev)
+            while (::read(fd, &ev, sizeof ev) == (ssize_t)sizeof ev) {
+                if (ev.type == EV_SW && ev.code == SW_LID) {
+                    if (m_lidClosed != (ev.value != 0)) { m_lidClosed = ev.value != 0; emit lidChanged(); }
+                    continue;
+                }
+                if (ev.type == EV_KEY || ev.type == EV_ABS) m_lastInput = QDateTime::currentMSecsSinceEpoch();
                 if (ev.type == EV_KEY && ev.code == KEY_POWER && ev.value == 1) emit powerPressed();
+            }
         });
         m_keyNotifiers << n;
     }
+}
+int Sys::idleSeconds() const { return int((QDateTime::currentMSecsSinceEpoch() - m_lastInput) / 1000); }
+
+// Wake sources while suspended. Stock: power key only. With "coverWake", opening the folio wakes
+// the tablet too (the pen magnet sits on the same sensor; the launcher goes back to sleep if the
+// cover is still shut). /etc is a tmpfs overlay, so this is redone at every start.
+void Sys::applyWakeSources() {
+    const bool cover = m_config.value("power").toMap().value("coverWake").toBool();
+    writeStr("/etc/pm/sleep.wakesrc", cover ? "44440000.bbnsm:pwrkey gpio-hall-sensors\n" : "44440000.bbnsm:pwrkey\n");
+}
+
+static QString configFilePath(const QString &name, bool write) {
+    if (name == "feeds.conf") return "/home/root/rmnews/feeds.conf";
+    if (name == "p2000.conf") return QString(HOME) + "/p2000.conf";
+    if (name == "ai.conf") return QString(HOME) + "/ai.conf";
+    static const QRegularExpression pack("^feeds/[a-z0-9_-]+\\.conf$");
+    if (!write && pack.match(name).hasMatch()) return "/home/root/rmnews/" + name;
+    return QString();
+}
+QString Sys::readConfigFile(const QString &name) const {
+    const QString p = configFilePath(name, false);
+    return p.isEmpty() ? QString() : QString::fromUtf8(readAll(p));
+}
+bool Sys::writeConfigFile(const QString &name, const QString &text) {
+    const QString p = configFilePath(name, true);
+    if (p.isEmpty() || !writeStr(p + ".tmp", text.toUtf8())) return false;
+    return ::rename(QFile::encodeName(p + ".tmp").constData(), QFile::encodeName(p).constData()) == 0;
+}
+void Sys::restartService(const QString &name) {
+    if (name == "rmp2000" || name == "rmnews")
+        QProcess::startDetached("/bin/systemctl", {"--no-block", name == "rmnews" ? "start" : "restart", name + ".service"});
+}
+QVariantList Sys::dataFiles() const {
+    QVariantList out;
+    for (const QFileInfo &f : QDir(QString(HOME) + "/data").entryInfoList({"*.json"}, QDir::Files, QDir::Name))
+        out << QVariantMap{{"name", f.completeBaseName()}, {"size", f.size()}, {"modified", f.lastModified()}};
+    return out;
+}
+bool Sys::removeData(const QString &name) {
+    static const QRegularExpression ok("^[A-Za-z0-9_-]+$");
+    return ok.match(name).hasMatch() && QFile::remove(QString(HOME) + "/data/" + name + ".json");
+}
+bool Sys::wifiEnabled() const {
+    QProcess p; p.start("/usr/bin/nmcli", {"radio", "wifi"}); p.waitForFinished(3000);
+    return p.readAllStandardOutput().trimmed() == "enabled";
+}
+void Sys::setWifi(bool on) {
+    QProcess p; p.start("/usr/bin/nmcli", {"radio", "wifi", on ? "on" : "off"}); p.waitForFinished(5000);
+    refresh();
+}
+QStringList Sys::feedPresets() const {
+    QStringList out;
+    for (const QString &f : QDir("/home/root/rmnews/feeds").entryList({"*.conf"}, QDir::Files, QDir::Name)) out << f.chopped(5);
+    return out;
 }
 
 // ── debugging aid: SIGUSR1 saves what the e-ink engine is showing ────────────

@@ -17,14 +17,49 @@ Rectangle {
     readonly property string sans: "Noto Sans"
 
     function touch() { lastInput = Date.now() }
+    // Settings › Apps & games: hidden apps (page ids) and the page shown at start
+    function appHidden(p) { return setting("apps.hidden", []).indexOf(p) >= 0 }
+    Component.onCompleted: {
+        var sp = setting("apps.startPage", "home")
+        if ((startPage === "" || startPage === "home") && sp !== "home") page = sp
+    }
+
+    // ── settings: sys.config (config.json) read/write by dotted path ─────────
+    //   root.setting("power.autoSleep", 15)      value, or the default if unset
+    //   root.setSetting("power.autoSleep", 30)   merges into config.json (arrays are replaced whole)
+    function setting(path, dflt) {
+        var o = sys.config, ks = path.split(".")
+        for (var i = 0; i < ks.length; i++) { if (o === undefined || o === null) return dflt; o = o[ks[i]] }
+        return o === undefined || o === null ? dflt : o
+    }
+    function setSetting(path, v) {
+        var ks = path.split("."), m = {}, cur = m
+        for (var i = 0; i < ks.length - 1; i++) { cur[ks[i]] = {}; cur = cur[ks[i]] }
+        cur[ks[ks.length - 1]] = v
+        sys.setConfig(m)
+    }
+
+    // ── staying awake ────────────────────────────────────────────────────────
+    // Auto-sleep after power.autoSleep idle minutes (0 = never). These pages keep the tablet awake,
+    // and any app can set root.appKeepAwake = true while it needs to (reset on every page change).
+    readonly property var awakePages: ["timer", "editor", "app:Pomodoro", "app:Stopwatch", "app:DeskClock", "app:ChessClock", "app:Doom"]
+    property bool appKeepAwake: false
+    onPageChanged: appKeepAwake = false
+    function mustStayAwake() {
+        return awakePages.indexOf(page) >= 0 || appKeepAwake || llm.status === "thinking" || engine.busy
+            || (sys.charging && setting("power.awakeCharging", false))
+    }
     function go(p) { touch(); page = p }
     property date sleptAt: new Date()
     function goSleep() {
+        quick.visible = false
         sleptAt = new Date()
         page = "sleep"
         sleepDelay.restart()            // let the sleep screen reach the glass first
     }
     function woke() {
+        // opened by the pen magnet (same sensor) or a stray wake while the cover is shut: sleep on
+        if (sys.lidClosed && setting("power.coverSleep", true)) { sys.suspend(); return }
         sleepDelay.stop(); sys.cancelSuspend()
         wokeAt = Date.now(); lastInput = Date.now()
         now = new Date()
@@ -38,6 +73,8 @@ Rectangle {
             var t = Date.now()
             if (t - root.lastTick > 5000 && root.page === "sleep") root.woke()
             root.lastTick = t
+            var mins = root.setting("power.autoSleep", 15)
+            if (mins > 0 && root.page !== "sleep" && sys.idleSeconds() >= mins * 60 && !root.mustStayAwake()) root.goSleep()
             var d = new Date()
             if (d.getMinutes() !== root.now.getMinutes() || d.getHours() !== root.now.getHours()) root.now = d
         }
@@ -47,6 +84,10 @@ Rectangle {
 
     Connections {
         target: sys
+        function onLidChanged() {
+            if (sys.lidClosed && root.setting("power.coverSleep", true) && root.page !== "sleep") root.goSleep()
+            else if (!sys.lidClosed && root.page === "sleep") root.woke()
+        }
         function onPowerPressed() {
             if (root.page === "sleep") root.woke()
             else if (Date.now() - root.wokeAt > 2500) root.goSleep()
@@ -66,6 +107,7 @@ Rectangle {
         Text {
             anchors.centerIn: parent
             text: b.label; font.family: root.sans; font.pixelSize: b.size; font.weight: Font.DemiBold
+            horizontalAlignment: Text.AlignHCenter
             color: b.filled ? "white" : "black"
         }
         MouseArea { anchors.fill: parent; onClicked: { root.touch(); b.clicked() } }
@@ -127,7 +169,20 @@ Rectangle {
     }
 
     function ago(iso) { var tick = root.now; return live.ago(iso) }   // re-evaluated every minute
-    function clock(d) { return Qt.formatTime(d, "HH:mm") }
+    // ── region formatting (Settings › Location & region). Use these instead of hard-coding units. ──
+    readonly property bool clock24: setting("region.clock24", true)
+    readonly property bool imperial: setting("region.units", "metric") === "imperial"
+    readonly property int weekStart: setting("region.weekStart", 1)          // 0 Sunday, 1 Monday, 6 Saturday
+    function clock(d) { return Qt.formatTime(d, clock24 ? "HH:mm" : "h:mm AP") }
+    function temp(c) { return c === undefined || c === null || isNaN(c) ? "–" : Math.round(imperial ? c * 9 / 5 + 32 : c) + "°" }
+    function tempUnit() { return imperial ? "°F" : "°C" }
+    function dist(km, digits) { var v = imperial ? km * 0.621371 : km; return v.toFixed(digits === undefined ? (v < 10 ? 1 : 0) : digits) + (imperial ? " mi" : " km") }
+    function speed(kmh) { return Math.round(imperial ? kmh * 0.621371 : kmh) + (imperial ? " mph" : " km/h") }
+    function rain(mm) { return imperial ? (mm / 25.4).toFixed(2) + " in" : mm.toFixed(1) + " mm" }
+    function shortDate(d) {
+        var f = setting("region.dateFormat", "dmy")
+        return Qt.formatDate(d, f === "mdy" ? "MMM d, yyyy" : f === "ymd" ? "yyyy-MM-dd" : "d MMM yyyy")
+    }
     function longDate(d) { return Qt.formatDate(d, "dddd d MMMM") }
     function statusLine() {
         var s = sys.battery >= 0 ? "Battery " + sys.battery + "%" + (sys.charging ? " · charging" : "") : ""
@@ -231,7 +286,8 @@ Rectangle {
             Column {
                 anchors.top: apTabs.bottom; anchors.topMargin: 20; spacing: 14
                 Repeater {
-                    model: root.appTabs[root.appsTab][1]
+                    model: root.appTabs[root.appsTab][1].map(function (sec) { return [sec[0], sec[1].filter(function (a) { return !root.appHidden(a[1]) })] })
+                                                      .filter(function (sec) { return sec[1].length > 0 })
                     Column {
                         spacing: 6
                         Row {
@@ -1479,5 +1535,92 @@ Rectangle {
             Item { width: 1; height: 40 }
             Text { text: "Press the power button to wake"; font.family: root.sans; font.pixelSize: 28; color: "#555" }
         }
+    }
+
+    // ── quick settings: swipe down from the top-right corner ────────────────
+    MouseArea {
+        id: quickSwipe
+        z: 900
+        visible: !quick.visible && root.page !== "sleep" && root.page !== "editor" && root.page !== "app:Doom"
+        x: root.width - 360; y: 0; width: 360; height: 46
+        property real y0: 0
+        onPressed: function (m) { y0 = m.y }
+        onReleased: function (m) { if (m.y - y0 > 60) { root.touch(); quick.open() } }
+    }
+    Item {
+        id: quick
+        z: 1000
+        anchors.fill: parent
+        visible: false
+        property bool wifi: true
+        function open() { wifi = sys.wifiEnabled(); sys.refresh(); visible = true }
+        MouseArea { anchors.fill: parent; onClicked: quick.visible = false }   // tap outside closes
+        Rectangle { anchors.fill: parent; color: "black"; opacity: 0.25 }
+        Rectangle {
+            id: qcard
+            x: 24; y: 0; width: root.width - 48; height: qcol.height + 64
+            color: "white"; border.color: "black"; border.width: 3; radius: 0
+            MouseArea { anchors.fill: parent }                                   // swallow taps on the card
+            Column {
+                id: qcol
+                x: 32; y: 32; width: parent.width - 64; spacing: 22
+                Item {
+                    width: parent.width; height: 60
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: root.clock(root.now); font.family: root.serif; font.pixelSize: 54; font.weight: Font.DemiBold }
+                    Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                           text: root.caps((sys.battery >= 0 ? sys.battery + "%" + (sys.charging ? " charging" : "") : "") + "  ·  " + (quick.wifi ? sys.network : "Wi-Fi off"))
+                           font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 2 }
+                }
+                // front light
+                Row {
+                    visible: sys.light >= 0; spacing: 8
+                    Text { width: 110; height: 64; verticalAlignment: Text.AlignVCenter; text: "LIGHT"; font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 2 }
+                    Repeater {
+                        model: 10
+                        Rectangle { width: 52; height: 64; border.color: "black"; border.width: 2; color: sys.light >= (index + 1) * 10 - 5 ? "black" : "white"
+                                    MouseArea { anchors.fill: parent; anchors.margins: -3; onClicked: sys.light = (index + 1) * 10 } }
+                    }
+                    Rectangle { width: 92; height: 64; border.color: "black"; border.width: 2; color: sys.light === 0 ? "black" : "white"
+                                Text { anchors.centerIn: parent; text: "OFF"; font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; color: sys.light === 0 ? "white" : "black" }
+                                MouseArea { anchors.fill: parent; onClicked: sys.light = 0 } }
+                }
+                Grid {
+                    columns: 3; spacing: 14
+                    readonly property real bw: (qcol.width - 28) / 3
+                    Button { width: parent.bw; height: 110; size: 26; filled: quick.wifi; label: "Wi-Fi\n" + (quick.wifi ? "on" : "off")
+                             onClicked: { sys.setWifi(!quick.wifi); quick.wifi = sys.wifiEnabled() } }
+                    Button { width: parent.bw; height: 110; size: 26
+                             readonly property int m: root.setting("power.autoSleep", 15)
+                             filled: m > 0; label: "Auto-sleep\n" + (m > 0 ? m + " min" : "off")
+                             onClicked: { var o = [0, 5, 15, 30, 60], i = o.indexOf(m); root.setSetting("power.autoSleep", o[(i + 1) % o.length]) } }
+                    Button { width: parent.bw; height: 110; size: 26
+                             readonly property bool c: root.setting("power.coverSleep", true)
+                             filled: c; label: "Cover sleep\n" + (c ? "on" : "off")
+                             onClicked: root.setSetting("power.coverSleep", !c) }
+                    Button { width: parent.bw; height: 110; size: 26
+                             property bool f: sys.cpuFast()
+                             filled: f; label: "Fast CPU\n" + (f ? "on" : "off")
+                             onClicked: { sys.setCpuFast(!f); f = sys.cpuFast() } }
+                    Button { width: parent.bw; height: 110; size: 26; label: "Clean\nscreen"
+                             onClicked: { quick.visible = false; cleanFlash.start() } }
+                    Button { width: parent.bw; height: 110; size: 26; label: "Sleep\nnow"; filled: true
+                             onClicked: root.goSleep() }
+                    Button { width: parent.bw; height: 90; size: 26; label: "Home"; onClicked: { quick.visible = false; root.go("home") } }
+                    Button { width: parent.bw; height: 90; size: 26; label: "Settings"; onClicked: { quick.visible = false; root.go("app:Settings") } }
+                    Button { width: parent.bw; height: 90; size: 26; label: "Notebooks"; onClicked: sys.openNotebooks() }
+                }
+                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Tap outside to close"; font.family: root.serif; font.pixelSize: 24; color: "#666" }
+            }
+        }
+    }
+    // "Clean screen": flash black then white so the e-paper does a full refresh (clears ghosting)
+    Rectangle { id: cleanRect; z: 1100; anchors.fill: parent; color: "black"; visible: false }
+    SequentialAnimation {
+        id: cleanFlash
+        ScriptAction { script: { cleanRect.color = "black"; cleanRect.visible = true } }
+        PauseAnimation { duration: 600 }
+        ScriptAction { script: cleanRect.color = "white" }
+        PauseAnimation { duration: 600 }
+        ScriptAction { script: cleanRect.visible = false }
     }
 }

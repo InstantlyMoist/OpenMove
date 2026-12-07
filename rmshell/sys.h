@@ -13,6 +13,7 @@ class Sys : public QObject {
     Q_PROPERTY(int light READ light WRITE setLight NOTIFY lightChanged)
     Q_PROPERTY(QVariantList headlines READ headlines NOTIFY headlinesChanged)
     Q_PROPERTY(QString newsUpdated READ newsUpdated NOTIFY headlinesChanged)
+    Q_PROPERTY(bool lidClosed READ lidClosed NOTIFY lidChanged)       // folio cover closed (hall sensor SW_LID)
     Q_PROPERTY(QVariantMap config READ config NOTIFY configChanged)   // /home/root/rmshell/config.json merged over defaults
 public:
     explicit Sys(QObject *parent = nullptr);
@@ -31,7 +32,19 @@ public:
     Q_INVOKABLE void refresh();         // re-read battery/network/headlines
     Q_INVOKABLE void openNotebooks();   // hand the screen to xochitl
     Q_INVOKABLE void suspend();         // waits for the display PMIC, retries until the tablet really sleeps
-    Q_INVOKABLE void cancelSuspend();   // woke up (or changed our mind) before it happened
+    Q_INVOKABLE void cancelSuspend();
+    Q_INVOKABLE int idleSeconds() const;   // seconds since the last touch, pen or button event
+    bool lidClosed() const { return m_lidClosed; }
+    // Plain-text config files other than config.json, for the Settings app. Only these are allowed:
+    // "feeds.conf" (rmnews sources), "feeds/<pack>.conf" (read only), "p2000.conf", "ai.conf".
+    Q_INVOKABLE QString readConfigFile(const QString &name) const;
+    Q_INVOKABLE bool writeConfigFile(const QString &name, const QString &text);
+    Q_INVOKABLE QStringList feedPresets() const;
+    Q_INVOKABLE void restartService(const QString &name);   // "rmp2000" or "rmnews" only
+    Q_INVOKABLE QVariantList dataFiles() const;              // [{name, size, modified}] in /home/root/rmshell/data
+    Q_INVOKABLE bool removeData(const QString &name);        // delete one app's saved data (data/<name>.json)
+    Q_INVOKABLE bool wifiEnabled() const;   // nmcli radio wifi
+    Q_INVOKABLE void setWifi(bool on);   // pack names in /home/root/rmnews/feeds   // woke up (or changed our mind) before it happened
     Q_INVOKABLE void reboot();
     Q_INVOKABLE void restartLauncher();   // e.g. after a time zone change
     Q_INVOKABLE void poweroff();
@@ -51,6 +64,7 @@ public:
 
 signals:
     void configChanged();
+    void lidChanged();
     void statusChanged();
     void lightChanged();
     void headlinesChanged();
@@ -59,11 +73,14 @@ signals:
 private:
     void readHeadlines();
     void watchPowerKey();
+    void applyWakeSources();
     void scheduleSuspend();
     void trySuspend();
     bool m_sleepWanted = false;
     int m_sleepTries = 0;
     int m_sleepGen = 0;
+    bool m_lidClosed = false;
+    qint64 m_lastInput = 0;
     QString m_lightDir;
     int m_lightMax = 0;
     int m_battery = -1;
