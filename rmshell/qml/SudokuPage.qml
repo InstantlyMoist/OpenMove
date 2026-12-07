@@ -4,7 +4,7 @@ import "Handwriting.js" as HW
 Item {
     id: sp
     function updatePenEcho() {
-        if (root.setting("games.sudoku.pen", true) === false) { sys.setPenEcho(0, 0, 0, 0); return }
+        if (root.setting("games.sudoku.pen", true) === false || root.setting("games.pen", true) === false) { sys.setPenEcho(0, 0, 0, 0); return }
         var p = board.mapToItem(null, 0, 0)
         sys.setPenEcho(p.x, p.y, board.width, board.height)
     }
@@ -112,7 +112,7 @@ Item {
         }
         MouseArea {                                    // the pen arrives as a real mouse; a finger is a touch-synthesised one and falls through to the cells
             anchors.fill: parent
-            enabled: root.setting("games.sudoku.pen", true) !== false
+            enabled: root.setting("games.sudoku.pen", true) !== false && root.setting("games.pen", true) !== false
             preventStealing: true
             onPressed: (m) => {
                 if (m.source !== Qt.MouseEventNotSynthesized) { m.accepted = false; return }

@@ -4,6 +4,7 @@ import "Handwriting.js" as HW
 Item {
     id: kb
     property string text: ""
+    Component.onCompleted: HW.attach(sys)
     property bool shift: true                 // capitalise the next letter
     property bool caps: false
     property bool symbols: false
