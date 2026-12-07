@@ -17,6 +17,9 @@ rmnews/rmnews
 rmnews/*.v1
 rmnews/rmnews.cpp.v1
 rmdoom/rmdoom
+rmgb/rmgb
+rmgb/boot/
+rmgb/LICENSE-SameBoy.txt
 rmllm/
 stockfish/
 *.gguf

@@ -10,6 +10,7 @@ OpenMove's own code is MIT (see [LICENSE](../LICENSE)). It builds on, downloads 
 | [Stockfish](https://stockfishchess.org) | chess engine, built by `scripts/build-stockfish.sh` and included in the release with its licence; source: [sf_17.1](https://github.com/official-stockfish/Stockfish/tree/sf_17.1) | GPL-3.0 |
 | [Chromium](https://www.chromium.org) | optional Full page browsing: Debian's `chromium-headless-shell` in a separate download built by `scripts/build-chromium-rootfs.sh` (Debian trixie packages, with their licences in `/usr/share/doc` of that download) | BSD-3-Clause and others |
 | [doomgeneric](https://github.com/ozkl/doomgeneric) | Doom engine, in `rmdoom/engine` | GPL-2.0 |
+| [SameBoy](https://github.com/LIJI32/SameBoy) | Game Boy / Game Boy Color emulator core and its own boot ROMs, in `rmgb` (fetched and built by `rmgb/build.sh`) | MIT |
 | [Freedoom](https://freedoom.github.io) | Doom game data (downloaded) | BSD-3-Clause |
 | [DejaVu fonts](https://dejavu-fonts.github.io) | chess pieces, card suits and symbols | Bitstream Vera licence |
 | Theme fonts: [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans), [Silkscreen](https://github.com/googlefonts/silkscreen), [VT323](https://github.com/google/fonts/tree/main/ofl/vt323), [Fredoka](https://github.com/hafontia-zz/Fredoka), [Archivo Black](https://github.com/Omnibus-Type/ArchivoBlack), [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand), [Bangers](https://github.com/google/fonts/tree/main/ofl/bangers) | home screen themes, in `rmshell/qml/themes/*/fonts` with their licences | SIL OFL 1.1 |
@@ -40,3 +41,10 @@ life on them**.
 
 reMarkable and Paper Pro are trademarks of reMarkable AS. OpenMove isn't affiliated with or
 endorsed by reMarkable.
+
+### Free Game Boy games (downloaded on request, not bundled)
+
+| Game | Author | Licence | Source |
+|---|---|---|---|
+| Libbet and the Magic Floor | Damian Yerrick | zlib | https://github.com/pinobatch/libbet |
+| µCity | Antonio Niño Díaz | GPL-3.0 (source: the link) | https://github.com/AntonioND/ucity |

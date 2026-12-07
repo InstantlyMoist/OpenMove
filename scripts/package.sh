@@ -1,13 +1,13 @@
 #!/bin/sh
 # Bundle a release: the built binaries plus everything deploy.sh needs, laid out like the repo.
 #   scripts/package.sh            -> dist/openmove-<VERSION>-aarch64.tar.gz (+ .sha256)
-# Build first (rmshell/build.sh, rmnews/build.sh, rmdoom/build.sh, scripts/build-llama.sh,
+# Build first (rmshell/build.sh, rmnews/build.sh, rmdoom/build.sh, rmgb/build.sh, scripts/build-llama.sh,
 # scripts/build-stockfish.sh). The last two are optional: they are bundled when built.
 set -e
 cd "$(dirname "$0")/.."
 V=$(cat VERSION)
 N=openmove-$V-aarch64
-for f in rmshell/rmshell rmshell/rmreturn rmnews/rmnews rmdoom/rmdoom; do
+for f in rmshell/rmshell rmshell/rmreturn rmnews/rmnews rmdoom/rmdoom rmgb/rmgb; do
   [ -x "$f" ] || { echo "missing $f: build it first"; exit 1; }
 done
 rm -rf "dist/$N"; mkdir -p "dist/$N"
@@ -18,6 +18,7 @@ cp -r rmshell/rmshell rmshell/rmreturn rmshell/qml rmshell/units rmshell/install
       rmshell/ai.conf rmshell/config.example.json rmshell/p2000.conf.example "dist/$N/rmshell/"
 cp -r rmnews/rmnews rmnews/units rmnews/install.sh rmnews/uninstall.sh rmnews/feeds rmnews/feeds.conf "dist/$N/rmnews/"
 cp rmdoom/rmdoom "dist/$N/rmdoom/"
+mkdir -p "dist/$N/rmgb/boot"; cp rmgb/rmgb rmgb/LICENSE-SameBoy.txt "dist/$N/rmgb/"; cp rmgb/boot/dmg_boot.bin rmgb/boot/cgb_boot.bin "dist/$N/rmgb/boot/"
 # offline AI runtime (MIT) and Stockfish (GPL-3.0, with its licence and a source pointer), when built
 if [ -x rmllm/llama-server ]; then
   mkdir -p "dist/$N/rmllm"; cp rmllm/llama-server rmllm/llama-bench rmllm/LICENSE-llama.cpp.txt "dist/$N/rmllm/"

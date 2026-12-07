@@ -66,7 +66,7 @@ Rectangle {
     // ── staying awake ────────────────────────────────────────────────────────
     // Auto-sleep after power.autoSleep idle minutes (0 = never). These pages keep the tablet awake,
     // and any app can set root.appKeepAwake = true while it needs to (reset on every page change).
-    readonly property var awakePages: ["timer", "editor", "app:Pomodoro", "app:Stopwatch", "app:DeskClock", "app:ChessClock", "app:Doom"]
+    readonly property var awakePages: ["timer", "editor", "app:Pomodoro", "app:Stopwatch", "app:DeskClock", "app:ChessClock", "app:Doom", "app:Gameboy"]
     property bool appKeepAwake: false
     property string browserGoto: ""        // set before go("app:Browser"): "portal" or an address to open
     function openBrowser(what) { browserGoto = what || ""; go("app:Browser") }
@@ -150,7 +150,7 @@ Rectangle {
 
     Loader {
         anchors.fill: parent
-        anchors.margins: root.page === "editor" || root.page === "app:Doom" || root.themedPage ? 0 : 48
+        anchors.margins: root.page === "editor" || root.page === "app:Doom" || root.page === "app:Gameboy" || root.themedPage ? 0 : 48
         sourceComponent: pageHost
     }
 
@@ -211,7 +211,7 @@ Rectangle {
             ["Survival", [["Survival Guide", "app:SurvivalGuide"], ["First Aid", "app:FirstAid"], ["Wild Edibles", "app:WildEdibles"], ["Field Nav", "app:FieldNav"], ["Knots", "app:KnotBook"], ["Morse Code", "app:MorseTrainer"]]] ]],
         ["Games", [
             ["Board", [["Chess", "app:ChessGame"], ["Draughts", "app:Draughts"], ["Checkers", "app:Checkers"], ["Backgammon", "app:BackgammonGame"], ["Go 9×9", "app:GoNine"], ["Mill", "app:Mill"], ["Mancala", "app:Mancala"], ["Reversi", "app:Reversi"], ["Hex", "app:HexConnect"], ["Walls", "app:Walls"], ["Breakthrough", "app:Breakthrough"], ["Konane", "app:Konane"], ["Four in a Row", "app:FourRow"], ["Gomoku", "app:Gomoku"], ["Fox & Geese", "app:FoxGeese"], ["Nim", "app:Nim"], ["Dots & Boxes", "app:DotsBoxes"], ["Sea Battle", "app:SeaBattle"], ["Noughts 3D", "app:Noughts3D"], ["Ult. Noughts", "app:UltimateNoughts"], ["Noughts", "app:Noughts"]]],
-            ["Action & fun", [["Doom", "app:Doom"], ["Adventure", "app:Adventure"], ["Story Time", "app:StoryTime"], ["Snake", "app:Snake"], ["Colour Echo", "app:ColourEcho"], ["Life", "app:Life"], ["Cell Rules", "app:CellRules"], ["Fractals", "app:Fractals"], ["Gear Draw", "app:GearDraw"], ["Pixel Art", "app:PixelArt"]]] ]],
+            ["Action & fun", [["Doom", "app:Doom"], ["Game Boy", "app:Gameboy"], ["Adventure", "app:Adventure"], ["Story Time", "app:StoryTime"], ["Snake", "app:Snake"], ["Colour Echo", "app:ColourEcho"], ["Life", "app:Life"], ["Cell Rules", "app:CellRules"], ["Fractals", "app:Fractals"], ["Gear Draw", "app:GearDraw"], ["Pixel Art", "app:PixelArt"]]] ]],
         ["Cards", [
             ["Card games", [["Hearts", "app:Hearts"], ["Crazy Eights", "app:CrazyEights"], ["Gin Rummy", "app:GinRummy"]]],
             ["Solitaire", [["Klondike", "app:Solitaire"], ["Spider", "app:Spider"], ["FreeCell", "app:FreeCell"], ["Yukon", "app:Yukon"], ["Forty Thieves", "app:FortyThieves"], ["Canfield", "app:Canfield"], ["Baker's Dozen", "app:BakersDozen"], ["Pyramid", "app:Pyramid"], ["Golf", "app:GolfSolitaire"], ["TriPeaks", "app:TriPeaks"], ["Accordion", "app:Accordion"], ["Clock", "app:ClockSolitaire"]]],
@@ -332,7 +332,7 @@ Rectangle {
     MouseArea {
         id: quickSwipe
         z: 900
-        visible: !quick.visible && root.page !== "sleep" && root.page !== "editor" && root.page !== "app:Doom"
+        visible: !quick.visible && root.page !== "sleep" && root.page !== "editor" && root.page !== "app:Doom" && root.page !== "app:Gameboy"
         x: root.width - 360; y: 0; width: 360; height: 46
         property real y0: 0
         onPressed: function (m) { y0 = m.y }

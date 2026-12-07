@@ -10,6 +10,7 @@
 #   audio-run.sh say <text>...    speak text with espeak-ng (voice: OM_AUDIO_VOICE, default en; speed OM_AUDIO_SPEED wpm)
 #   audio-run.sh remote           mpg123 in remote-control mode on stdin/stdout (the launcher's music player and radio):
 #                                 files from the music folder as /music/<name>, http(s) streams directly
+#   audio-run.sh pcm              play raw 48 kHz stereo S16_LE from stdin (the Game Boy emulator's sound)
 #   audio-run.sh --cleanup        remove leftover mounts
 # play and say need bluealsa running and a connected A2DP sink; they exit 3 with a message when there is none.
 # Pair a sink once with bluetoothctl (scan on / pair XX:.. / trust XX:.. / connect XX:..); after a start, connect it again.
@@ -125,6 +126,12 @@ play)
   *.mp3|*.MP3) outconf; inch /usr/bin/mpg123 -q -o alsa -a omout - < "$F" ;;
   *) outconf; inch /usr/bin/aplay -q -D omout < "$F" ;;
   esac ;;
+
+pcm)
+  need_sink
+  outconf
+  exec chroot "$R" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/tmp LC_ALL=C.UTF-8 \
+    /usr/bin/aplay -q -D omout -t raw -f S16_LE -r 48000 -c 2 ;;
 
 remote)
   # no need_sink here: the player stays up between songs; a missing sink shows as an @E line when a song starts

@@ -26,6 +26,7 @@ scripts/sysroot.sh          # copy the Qt libraries from your tablet into ./sysr
 rmshell/build.sh            # the launcher -> rmshell/rmshell
 rmnews/build.sh             # news fetcher -> rmnews/rmnews (see rmnews/README.md)
 rmdoom/build.sh             # Doom -> rmdoom/rmdoom (static)
+rmgb/build.sh               # Game Boy (SameBoy core) -> rmgb/rmgb (static) + rmgb/boot/
 scripts/build-llama.sh      # offline AI server -> rmllm/ (static, llama.cpp pinned in the script)
 scripts/build-stockfish.sh  # chess engine -> stockfish/ (static, NNUE networks embedded)
 scripts/deploy.sh           # copy to the tablet (also installs rmllm/ and stockfish/ when present)

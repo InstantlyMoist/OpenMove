@@ -3,6 +3,15 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## Unreleased
+
+- Game Boy (Apps › Games, Action & fun): a Game Boy and Game Boy Color emulator (the SameBoy core, MIT) with
+  multi-touch buttons; Bluetooth keyboards and controllers work too. B/W, grey or colour display, sound on Bluetooth
+  headphones, the game's own saves kept automatically plus Save/Load snapshots. "Get free games" downloads two
+  homebrew games their authors share (Libbet and the Magic Floor, µCity); your own .gb/.gbc go in
+  /home/root/rmshell/gb/roms. Config: gb.mode, gb.sound.
+- In-app updates now also update audio-run.sh (0.5.0 updated through the app kept the old one).
+
 ## 0.5.0
 
 - Themes: ten looks for the home screen and the Apps page besides the standard one: Desktop 95, Millennium,

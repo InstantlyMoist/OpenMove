@@ -43,7 +43,7 @@ install_rmshell() {   # $1 = a directory laid out like the bundle's rmshell/
   [ -f "$S/rmreturn" ] && { put "$S/rmreturn" "$D/rmreturn"; chmod +x "$D/rmreturn"; }
   swap_dir "$S/qml" "$D/qml"
   [ -d "$S/units" ] && swap_dir "$S/units" "$D/units"
-  for f in install.sh uninstall.sh self-update.sh etcsync.sh onupdate.sh chromium-run.sh version; do [ -f "$S/$f" ] && put "$S/$f" "$D/$f"; done
+  for f in install.sh uninstall.sh self-update.sh etcsync.sh onupdate.sh chromium-run.sh audio-run.sh version; do [ -f "$S/$f" ] && put "$S/$f" "$D/$f"; done
   # offline AI runtime and Stockfish, when the release has them (next to rmshell/ in the bundle)
   if [ -x "$S/../rmllm/llama-server" ]; then
     mkdir -p "$D/llm"
@@ -52,6 +52,13 @@ install_rmshell() {   # $1 = a directory laid out like the bundle's rmshell/
   if [ -x "$S/../stockfish/stockfish" ]; then
     mkdir -p "$D/stockfish"
     for f in stockfish COPYING.txt SOURCE.txt; do [ -f "$S/../stockfish/$f" ] && put "$S/../stockfish/$f" "$D/stockfish/$f"; done
+  fi
+  # Game Boy emulator (SameBoy core) and its open-source boot ROMs; games and saves in $D/gb/roms, $D/gb/saves stay
+  if [ -x "$S/../rmgb/rmgb" ]; then
+    mkdir -p "$D/gb/boot"
+    put "$S/../rmgb/rmgb" "$D/gb/rmgb"; chmod +x "$D/gb/rmgb"
+    for f in dmg_boot.bin cgb_boot.bin; do [ -f "$S/../rmgb/boot/$f" ] && put "$S/../rmgb/boot/$f" "$D/gb/boot/$f"; done
+    [ -f "$S/../rmgb/LICENSE-SameBoy.txt" ] && put "$S/../rmgb/LICENSE-SameBoy.txt" "$D/gb/LICENSE-SameBoy.txt"
   fi
   # user-editable: only create when missing
   if [ ! -f "$D/ai.conf" ] && [ -f "$S/ai.conf" ]; then cp "$S/ai.conf" "$D/ai.conf"; fi

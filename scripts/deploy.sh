@@ -16,6 +16,10 @@ rm_ssh 'mkdir -p /home/root/rmshell /home/root/rmnews'
 tar czf - -C rmshell qml units install.sh uninstall.sh etcsync.sh onupdate.sh self-update.sh chromium-run.sh audio-run.sh rmreturn ai.conf | rm_ssh 'tar xzf - -C /home/root/rmshell'
 # the running binary is busy: copy next to it and rename
 rm_ssh 'cat > /home/root/rmshell/rmshell.new && chmod +x /home/root/rmshell/rmshell.new && mv /home/root/rmshell/rmshell.new /home/root/rmshell/rmshell' < rmshell/rmshell
+# Game Boy emulator (rmgb/build.sh)
+if [ -x rmgb/rmgb ]; then
+  tar czf - -C rmgb rmgb boot LICENSE-SameBoy.txt | rm_ssh 'G=/home/root/rmshell/gb; T=$(mktemp -d); mkdir -p $G/boot && tar xzf - -C $T && cp $T/boot/* $G/boot/ && cp $T/LICENSE-SameBoy.txt $G/ && cp $T/rmgb $G/rmgb.new && chmod +x $G/rmgb.new && mv $G/rmgb.new $G/rmgb; rm -rf $T'
+fi
 [ -f rmshell/config.json ] && rm_ssh 'cat > /home/root/rmshell/config.json' < rmshell/config.json
 # DejaVu Sans (free licence) has the chess pieces, card suits and symbols the stock fonts lack
 if ! rm_ssh '[ -s /home/root/rmshell/fonts/DejaVuSans.ttf ]'; then
