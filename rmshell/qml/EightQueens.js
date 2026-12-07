@@ -52,3 +52,36 @@ function signature(n, qs) {
     for (var k = 0; k < qs.length; k++) cols[Math.floor(qs[k] / n)] = qs[k] % n
     return cols.join(",")
 }
+
+// Safe squares in a row: those not attacked by any placed queen.
+function safeCells(n, qs, row) {
+    var out = []
+    for (var c = 0; c < n; c++) {
+        var ok = true
+        for (var k = 0; k < qs.length; k++) {
+            var r2 = Math.floor(qs[k] / n), c2 = qs[k] % n
+            if (r2 === row || c2 === c || Math.abs(r2 - row) === Math.abs(c2 - c)) { ok = false; break }
+        }
+        if (ok) out.push(row * n + c)
+    }
+    return out
+}
+
+// A queen to place next: { cell, row, forced, count } or null (queens clash, cannot be completed, or board full).
+// Takes the empty row with the fewest safe squares: when only one is left (forced) that is the move; otherwise
+// the square comes from a full solution that keeps every placed queen, so the board can still be finished.
+function hint(n, qs) {
+    if (qs.length >= n || badCells(n, qs).length > 0) return null
+    var sol = solveWith(n, qs)
+    if (!sol) return null
+    var used = {}, best = -1, bestSafe = null, k
+    for (k = 0; k < qs.length; k++) used[Math.floor(qs[k] / n)] = true
+    for (var r = 0; r < n; r++) {
+        if (used[r]) continue
+        var safe = safeCells(n, qs, r)
+        if (bestSafe === null || safe.length < bestSafe.length) { best = r; bestSafe = safe }
+    }
+    if (best < 0) return null
+    return { cell: best * n + sol[best], row: best, forced: bestSafe.length === 1, count: bestSafe.length }
+}
+if (typeof module !== "undefined") module.exports = { TOTAL: TOTAL, badCells: badCells, solveWith: solveWith, signature: signature, safeCells: safeCells, hint: hint }

@@ -63,3 +63,36 @@ function lit(n, base, rot, src) {
     }
     return out
 }
+
+// Turns (clockwise quarter turns) needed to bring tile mask m to the solution mask want; -1 if it never fits.
+function turnsTo(m, want) {
+    for (var k = 0; k < 4; k++) if (rotated(m, k) === want) return k
+    return -1
+}
+
+// A pipe to turn next: the wrong tile closest to the source along the solution tree, so its neighbour towards the
+// source is already right and turning it links it up. Returns { cell, turns } or null when every tile is already right.
+function hint(n, base, rot, src) {
+    var dist = [], i
+    for (i = 0; i < n * n; i++) dist.push(-1)
+    dist[src] = 0
+    var q = [src], head = 0
+    while (head < q.length) {
+        var c = q[head++], x = c % n, y = Math.floor(c / n)
+        for (var d = 0; d < 4; d++) {
+            if ((base[c] & BIT[d]) === 0) continue
+            var nx = x + DX[d], ny = y + DY[d]
+            if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue
+            var nn = ny * n + nx
+            if (dist[nn] < 0) { dist[nn] = dist[c] + 1; q.push(nn) }
+        }
+    }
+    var best = -1
+    for (i = 0; i < n * n; i++) {
+        if (dist[i] < 0 || rotated(base[i], rot[i]) === base[i]) continue
+        if (best < 0 || dist[i] < dist[best]) best = i
+    }
+    if (best < 0) return null
+    return { cell: best, turns: turnsTo(rotated(base[best], rot[best]), base[best]), dist: dist[best] }
+}
+if (typeof module !== "undefined") module.exports = { rot1: rot1, rotated: rotated, tree: tree, lit: lit, turnsTo: turnsTo, hint: hint }

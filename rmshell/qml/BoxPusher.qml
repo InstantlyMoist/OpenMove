@@ -12,6 +12,11 @@ Item {
     property bool won: false
     property bool picker: false
     property var best: ({})
+    property int hints: 0
+    property int hintBox: -1             // cell of the box to push, -1 = no hint shown
+    property int hintTo: -1
+    property string hintText: ""
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
     readonly property int count: L.levels.length
     // boxes that can never reach a goal (dead square, or frozen in a block); none once solved
     readonly property var alive: L.aliveCells(lvl)
@@ -23,7 +28,18 @@ Item {
         start(lv)
     }
     function save() { sys.writeData("boxpusher", JSON.stringify({ lv: lv, best: best })) }
+    function clearHint() { hintBox = -1; hintTo = -1; hintText = "" }
+    function giveHint() {
+        if (won) return
+        if (deadList.length) { hintBox = -1; hintText = "No hint: a box is stuck. Undo or restart."; hintTimer.restart(); return }
+        var h = L.hint(lvl, boxes, player)
+        if (!h) { hintBox = -1; hintText = "No hint: no safe push from here. Undo a move."; hintTimer.restart(); return }
+        hintBox = h.box; hintTo = h.to
+        hintText = "Push the ringed box " + (h.dx > 0 ? "right" : h.dx < 0 ? "left" : h.dy > 0 ? "down" : "up") + (h.left > 0 ? " (" + h.left + (h.left === 1 ? " push" : " pushes") + " to finish)" : "")
+        hints++; hintTimer.restart()
+    }
     function start(i) {
+        clearHint(); hints = 0
         lv = i; lvl = L.parse(i); boxes = lvl.boxes.slice(); player = lvl.player
         moves = 0; pushes = 0; hist = []; won = false; picker = false; save()
     }
@@ -42,6 +58,7 @@ Item {
             if (lvl.walls[u] || boxes.indexOf(u) >= 0) return
             nb = boxes.slice(); nb[bi] = u; push = 1
         }
+        clearHint()
         var h = hist.slice(); h.push({ p: player, b: boxes, m: moves, s: pushes }); hist = h
         boxes = nb; player = t; moves++; pushes += push
         var done = true
@@ -56,12 +73,13 @@ Item {
     function undo() {
         if (!hist.length || won) return
         var e = hist[hist.length - 1]; hist = hist.slice(0, -1)
-        player = e.p; boxes = e.b; moves = e.m; pushes = e.s
+        player = e.p; boxes = e.b; moves = e.m; pushes = e.s; clearHint()
     }
     function solvedCount() { var c = 0; for (var k in best) c++; return c }
-    Component.onCompleted: load()
+    Timer { id: hintTimer; interval: 8000; onTriggered: bp.clearHint() }
+    Component.onCompleted: { load(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint) }
 
-    AppHeader { id: hd; title: "Box Pusher"; note: bp.stuck ? "BOX STUCK" : bp.solvedCount() + " / " + bp.count + " SOLVED" }
+    AppHeader { id: hd; title: "Box Pusher"; note: bp.stuck ? "BOX STUCK" : bp.won && bp.hints > 0 ? "SOLVED · " + bp.hints + (bp.hints === 1 ? " HINT" : " HINTS") : bp.solvedCount() + " / " + bp.count + " SOLVED" }
     Row { id: nav; anchors.top: hd.bottom; anchors.topMargin: 6; spacing: 10; anchors.horizontalCenter: parent.horizontalCenter
         Btn { width: 130; height: 80; label: "‹"; size: 44; dim: bp.lv === 0; onClicked: if (bp.lv > 0) bp.start(bp.lv - 1) }
         Btn { width: 440; height: 80; size: 32; label: (bp.best[bp.lv] ? "✓ " : "") + "Level " + (bp.lv + 1) + " / " + bp.count; filled: bp.picker; onClicked: bp.picker = !bp.picker }
@@ -87,6 +105,9 @@ Item {
                     Rectangle { anchors.centerIn: parent; width: parent.width * 0.5; height: 4; color: parent.border.color; rotation: 45 }
                     Rectangle { anchors.centerIn: parent; width: parent.width * 0.5; height: 4; color: parent.border.color; rotation: -45 }
                 } }
+            Repeater { model: bp.hintBox >= 0 ? [bp.hintBox, bp.hintTo] : []
+                Rectangle { x: (modelData % bp.lvl.w) * bp.cs + 2; y: Math.floor(modelData / bp.lvl.w) * bp.cs + 2; width: bp.cs - 4; height: bp.cs - 4
+                            radius: 8; color: "transparent"; border.width: 6; border.color: "black" } }
             Rectangle { x: (bp.player % bp.lvl.w) * bp.cs + bp.cs * 0.14; y: Math.floor(bp.player / bp.lvl.w) * bp.cs + bp.cs * 0.14
                 width: bp.cs * 0.72; height: width; radius: width / 2; color: root.blue; border.width: 4; border.color: "black"
                 Rectangle { x: parent.width * 0.28; y: parent.height * 0.32; width: parent.width * 0.12; height: width; radius: width / 2; color: "white" }
@@ -104,7 +125,8 @@ Item {
     }
     Serif { id: st; anchors.top: area.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 34
             color: bp.won ? root.green : bp.stuck ? root.accent : "#555"; font.weight: bp.won ? Font.DemiBold : Font.Normal
-            text: bp.stuck ? "A box is stuck. Undo or restart." : bp.won ? "Solved in " + bp.moves + " moves" + (bp.best[bp.lv] && bp.best[bp.lv].m === bp.moves ? " (best)" : "") :
+            width: 858; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+            text: bp.hintText !== "" ? bp.hintText : bp.stuck ? "A box is stuck. Undo or restart." : bp.won ? "Solved in " + bp.moves + " moves" + (bp.best[bp.lv] && bp.best[bp.lv].m === bp.moves ? " (best)" : "") + (bp.hints > 0 ? " · " + bp.hints + (bp.hints === 1 ? " hint" : " hints") : "") :
                   "Moves " + bp.moves + " · Pushes " + bp.pushes + (bp.best[bp.lv] ? " · Best " + bp.best[bp.lv].m : "") }
     Item { anchors.top: st.bottom; anchors.topMargin: 8; anchors.bottom: parent.bottom; width: 858
         Item { id: pad; width: 3 * 112; height: 2 * 104; anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
@@ -113,8 +135,10 @@ Item {
             Btn { x: 118; y: 104; width: 106; height: 98; label: "↓"; size: 44; onClicked: bp.move(0, 1) }
             Btn { x: 236; y: 104; width: 106; height: 98; label: "→"; size: 44; onClicked: bp.move(1, 0) } }
         Column { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 10
-            Btn { width: 440; height: 98; size: 32; label: bp.won ? (bp.lv < bp.count - 1 ? "Next level ›" : "All done!") : "Undo"; filled: bp.won
-                  dim: !bp.won && !bp.hist.length; onClicked: bp.won ? (bp.lv < bp.count - 1 ? bp.start(bp.lv + 1) : bp.restart()) : bp.undo() }
+            Row { spacing: 10
+                Btn { width: bp.hintsOn && !bp.won ? 215 : 440; height: 98; size: 32; label: bp.won ? (bp.lv < bp.count - 1 ? "Next level ›" : "All done!") : "Undo"; filled: bp.won
+                      dim: !bp.won && !bp.hist.length; onClicked: bp.won ? (bp.lv < bp.count - 1 ? bp.start(bp.lv + 1) : bp.restart()) : bp.undo() }
+                Btn { visible: bp.hintsOn && !bp.won; width: 215; height: 98; size: 32; label: "Hint"; onClicked: bp.giveHint() } }
             NewBtn { width: 440; height: 98; size: 32; caption: "Restart level"; filledWhen: bp.stuck; busy: false; onConfirmed: bp.restart() } }
     }
 }

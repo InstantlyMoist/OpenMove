@@ -13,6 +13,8 @@ Item {
     property int moves: 0
     property int hintF: -1
     property int hintT: -1
+    property int hints: 0
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
     property var best: [-1, -1, -1]     // fewest moves per level, -1 = none yet
     property var wins: [0, 0, 0]
     property int optimal: 0             // a known solution length for this level
@@ -33,7 +35,7 @@ Item {
         if (!g) { msg = "Could not shuffle a level. Try again"; return }
         tb = g.tubes; start = g.tubes.map(function (x) { return x.slice() })
         optimal = g.optimal
-        hist = []; sel = -1; moves = 0; hintF = -1; hintT = -1
+        hist = []; sel = -1; moves = 0; hintF = -1; hintT = -1; hints = 0
         msg = "Tap a tube to lift its top colour, then tap a tube to pour it"
     }
     function commit(nt) {
@@ -44,7 +46,7 @@ Item {
             if (b[lv] < 0 || moves < b[lv]) b[lv] = moves
             w[lv] = w[lv] + 1
             best = b; wins = w; save()
-            msg = "Sorted in " + moves + " moves. Shuffle again or try a harder level"
+            msg = "Sorted in " + moves + " moves" + (hints > 0 ? " and " + hints + (hints === 1 ? " hint" : " hints") : "") + ". Shuffle again or try a harder level"
             sel = -1
         }
     }
@@ -75,13 +77,17 @@ Item {
     }
     function giveHint() {
         if (done) return
-        var plan = W.solve(tb, 30000)
-        if (!plan || plan.length === 0) { msg = "No hint found in time. Try a different pour"; return }
+        if (stuck) { msg = "No hint: no pour can finish the sort. Undo or start again."; return }
+        var plan = W.solve(tb, 12000)
+        if (!plan || plan.length === 0) { msg = "No hint: could not find a way to finish from here. Try undoing."; return }
         hintF = plan[0].f; hintT = plan[0].t; sel = -1
-        msg = "Hint: pour tube " + (hintF + 1) + " into tube " + (hintT + 1)
+        msg = "Pour tube " + (hintF + 1) + " into tube " + (hintT + 1) + " (the ringed tubes)"
+        hints++; hintTimer.restart()
     }
 
+    Timer { id: hintTimer; interval: 8000; onTriggered: { ws.hintF = -1; ws.hintT = -1 } }
     Component.onCompleted: {
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint)
         var lv = 0
         try {
             var d = JSON.parse(sys.readData("watersort") || "{}")
@@ -92,7 +98,7 @@ Item {
         mk(lv)
     }
 
-    AppHeader { id: hd; title: "Water Sort"; note: ws.stuck ? "NO MOVES LEFT" : ws.names[ws.level].toUpperCase() + " · " + ws.wins[ws.level] + " SORTED" }
+    AppHeader { id: hd; title: "Water Sort"; note: ws.stuck ? "NO MOVES LEFT" : ws.names[ws.level].toUpperCase() + " · " + (ws.done && ws.hints > 0 ? ws.hints + (ws.hints === 1 ? " HINT" : " HINTS") : ws.wins[ws.level] + " SORTED") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
             color: ws.done ? root.green : "black"; text: ws.msg }
@@ -116,8 +122,8 @@ Item {
                 y: 60 - (lifted ? 50 : 0)
                 Rectangle {
                     anchors.fill: parent; color: "white"; radius: 16
-                    border.width: tube.lifted ? 10 : ws.hintF === tube.tIdx || ws.hintT === tube.tIdx ? 8 : 5
-                    border.color: tube.lifted ? root.blue : ws.hintF === tube.tIdx ? root.green : ws.hintT === tube.tIdx ? root.amber : "black"
+                    border.width: tube.lifted ? 10 : ws.hintF === tube.tIdx || ws.hintT === tube.tIdx ? 6 : 5
+                    border.color: tube.lifted ? root.blue : "black"
                 }
                 Repeater {
                     model: W.CAP
@@ -129,14 +135,18 @@ Item {
                         color: visible ? ws.cols[tube.content[index]] : "white"
                     }
                 }
+                Rectangle { visible: ws.hintF === tube.tIdx || ws.hintT === tube.tIdx; x: -9; y: -9; width: parent.width + 18; height: parent.height + 18; radius: 22
+                            color: "transparent"; border.width: 6; border.color: ws.hintF === tube.tIdx ? "black" : root.accent }
+                Text { visible: ws.hintF === tube.tIdx || ws.hintT === tube.tIdx; anchors.horizontalCenter: parent.horizontalCenter; y: parent.height + 12
+                       text: ws.hintF === tube.tIdx ? "FROM" : "TO"; font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 2 }
                 MouseArea { anchors.fill: parent; onClicked: ws.tap(tube.tIdx) }
             }
         }
     }
     Row { id: r1; anchors.top: field.bottom; anchors.topMargin: 36; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
-        Btn { width: 274; label: "‹ Undo"; dim: ws.hist.length === 0; onClicked: ws.undo() }
-        Btn { width: 274; label: "Hint"; dim: ws.done; onClicked: ws.giveHint() }
-        Btn { width: 274; label: "Restart"; onClicked: ws.restart() } }
+        Btn { width: ws.hintsOn ? 274 : 417; label: "‹ Undo"; dim: ws.hist.length === 0; onClicked: ws.undo() }
+        Btn { visible: ws.hintsOn; width: 274; label: "Hint"; dim: ws.done; onClicked: ws.giveHint() }
+        Btn { width: ws.hintsOn ? 274 : 417; label: "Restart"; onClicked: ws.restart() } }
     Row { id: r2; anchors.top: r1.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
         Btn { width: 417; label: "Level: " + ws.names[ws.level]; onClicked: ws.mk((ws.level + 1) % 3) }
         NewBtn { width: 417; caption: "New shuffle"; filledWhen: ws.done || ws.stuck; busy: ws.moves > 0 && !ws.done; onConfirmed: ws.mk(ws.level) } }

@@ -5,7 +5,8 @@ Item {
     property int n: 5
     property var path: []                // visited squares in order
     property int hintCell: -1
-    property int hintsUsed: 0            // hints used on the current tour
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
+    property int hints: 0            // hints used on the current tour
     property var tours: [0, 0, 0, 0]     // completed tours for 5x5 .. 8x8
     property var bestHints: [-1, -1, -1, -1]   // fewest hints for a completed tour, -1 = none
     property string msg: "Tap any square to start the tour"
@@ -17,7 +18,7 @@ Item {
 
     function save() { sys.writeData("knightstour", JSON.stringify({ n: n, tours: tours, bestHints: bestHints })) }
     function reset() {
-        path = []; hintCell = -1; hintsUsed = 0
+        path = []; hintCell = -1; hints = 0
         msg = "Tap any square to start the tour"
     }
     function setSize(v) { n = v; reset() }
@@ -34,11 +35,11 @@ Item {
         if (complete) {
             var idx = n - 5
             var t = tours.slice(); t[idx] = t[idx] + 1; tours = t
-            if (bestHints[idx] < 0 || hintsUsed < bestHints[idx]) {
-                var b = bestHints.slice(); b[idx] = hintsUsed; bestHints = b
+            if (bestHints[idx] < 0 || hints < bestHints[idx]) {
+                var b = bestHints.slice(); b[idx] = hints; bestHints = b
             }
             save()
-            msg = "Complete! Every square visited" + (hintsUsed === 0 ? " with no hints" : " with " + hintsUsed + " hint" + (hintsUsed > 1 ? "s" : ""))
+            msg = "Complete! Every square visited" + (hints === 0 ? " with no hints" : " with " + hints + " hint" + (hints > 1 ? "s" : ""))
         } else if (legal.length === 0) {
             msg = "No moves left. Undo or start again."
         } else {
@@ -54,13 +55,15 @@ Item {
     function giveHint() {
         if (complete) return
         if (path.length === 0) { msg = "Start the tour first. Any square will do"; return }
-        var h = K.hint(n, path)
-        if (h < 0) { msg = "No moves left to suggest. Undo a move"; return }
-        hintCell = h; hintsUsed++
-        msg = "Hint: the glowing square has the fewest onward moves (Warnsdorff's rule)"
+        var h = K.hintInfo(n, path, 20000)
+        if (!h) { msg = "No moves left. Undo or start again."; return }
+        hintCell = h.cell; hints++; hintTimer.restart()
+        msg = h.tour ? "Jump to the ringed square: the tour can still finish" : "Jump to the ringed square: it has the fewest onward moves"
     }
 
+    Timer { id: hintTimer; interval: 8000; onTriggered: kt.hintCell = -1 }
     Component.onCompleted: {
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(function() { tap(0); giveHint() })
         try {
             var d = JSON.parse(sys.readData("knightstour") || "{}")
             if (d.tours && d.tours.length === 4) tours = d.tours
@@ -69,14 +72,14 @@ Item {
         } catch (e) {}
     }
 
-    AppHeader { id: hd; title: "Knight's Tour"; note: kt.stuck ? "NO MOVES LEFT" : "TOURS " + kt.tours[kt.n - 5] + " · " + kt.n + "×" + kt.n }
+    AppHeader { id: hd; title: "Knight's Tour"; note: kt.stuck ? "NO MOVES LEFT" : "TOURS " + kt.tours[kt.n - 5] + " · " + kt.n + "×" + kt.n + (kt.complete && kt.hints > 0 ? " · " + kt.hints + (kt.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
             color: kt.complete ? root.green : kt.path.length > 0 && kt.legal.length === 0 && !kt.complete ? root.accent : "black"
             text: kt.msg }
     Serif { id: info; anchors.top: st.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: 28; color: "#444"
-            text: "Visited " + kt.path.length + " of " + (kt.n * kt.n) + "   ·   Hints " + kt.hintsUsed + "   ·   Best " + (kt.bestHints[kt.n - 5] < 0 ? "none" : kt.bestHints[kt.n - 5] + " hints") }
+            text: "Visited " + kt.path.length + " of " + (kt.n * kt.n) + "   ·   Hints " + kt.hints + "   ·   Best " + (kt.bestHints[kt.n - 5] < 0 ? "none" : kt.bestHints[kt.n - 5] + " hints") }
 
     Item {
         id: board
@@ -92,8 +95,8 @@ Item {
                 readonly property bool isCur: kt.current === index
                 x: (index % kt.n) * kt.cs; y: Math.floor(index / kt.n) * kt.cs; width: kt.cs; height: kt.cs
                 color: isCur ? root.blue : ((index % kt.n + Math.floor(index / kt.n)) % 2 === 0 ? "white" : "#e2e2e2")
-                border.width: isHint ? 8 : 2
-                border.color: isHint ? root.green : "#777"
+                border.width: isHint ? 6 : 2
+                border.color: isHint ? "black" : "#777"
                 Text { anchors.centerIn: parent; visible: sq.ord > 0
                        text: sq.ord; font.family: "EB Garamond"; font.pixelSize: Math.max(20, kt.cs * 0.42); font.weight: Font.DemiBold
                        color: sq.isCur ? "white" : "black" }
@@ -104,9 +107,9 @@ Item {
         }
     }
     Row { id: r1; anchors.top: board.bottom; anchors.topMargin: 22; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
-        Btn { width: 274; label: "‹ Undo"; onClicked: kt.undo() }
-        Btn { width: 274; label: "Hint"; dim: kt.complete || kt.path.length === 0; onClicked: kt.giveHint() }
-        Btn { width: 274; label: "Restart"; onClicked: kt.reset() } }
+        Btn { width: kt.hintsOn ? 274 : 417; label: "‹ Undo"; onClicked: kt.undo() }
+        Btn { visible: kt.hintsOn; width: 274; label: "Hint"; dim: kt.complete || kt.path.length === 0; onClicked: kt.giveHint() }
+        Btn { width: kt.hintsOn ? 274 : 417; label: "Restart"; onClicked: kt.reset() } }
     Row { anchors.top: r1.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
         Btn { width: 417; label: "Size " + kt.n + "×" + kt.n; onClicked: kt.setSize(kt.n >= 8 ? 5 : kt.n + 1) }
         NewBtn { width: 417; caption: "New tour"; filledWhen: kt.complete || kt.stuck; busy: kt.path.length > 1 && !kt.complete && !kt.stuck; onConfirmed: kt.reset() } }

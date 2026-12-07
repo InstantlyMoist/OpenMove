@@ -16,6 +16,9 @@ Item {
     property var best: [-1, -1, -1]
     property var wins: [0, 0, 0]
     property string msg: ""
+    property int hints: 0
+    property int hintCell: -1
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
     readonly property var litCells: PF.lit(n, base, rot, src)
     readonly property bool solved: base.length > 0 && litCells.length === n * n
     readonly property int connected: litCells.length
@@ -32,31 +35,40 @@ Item {
             tries++
             var probe = PF.lit(k, base, r, Math.floor(k / 2) * k + Math.floor(k / 2))
         } while (probe.length === k * k && tries < 50)
-        rot = r; start = r.slice(); hist = []; moves = 0
+        rot = r; start = r.slice(); hist = []; moves = 0; hints = 0; hintCell = -1
         msg = "Turn the pipes so every tile connects to the green source"
     }
     function tap(i) {
         if (solved) return
         var h = hist.slice(); h.push(rot.slice()); hist = h.slice(-300)
         var r = rot.slice(); r[i] = (r[i] + 1) % 4; rot = r
-        moves++
+        moves++; hintCell = -1
         if (solved) {
             var b = best.slice(), w = wins.slice()
             if (b[sizeIdx] < 0 || moves < b[sizeIdx]) b[sizeIdx] = moves
             w[sizeIdx] = w[sizeIdx] + 1
             best = b; wins = w; save()
-            msg = "All connected in " + moves + " turns!"
+            msg = "All connected in " + moves + " turns" + (hints > 0 ? " and " + hints + (hints === 1 ? " hint" : " hints") : "") + "!"
         } else msg = "Turn the pipes so every tile connects to the green source"
     }
     function undo() {
         if (hist.length === 0 || solved) return
         var h = hist.slice(); var prev = h.pop()
-        hist = h; rot = prev; moves = Math.max(0, moves - 1)
+        hist = h; rot = prev; moves = Math.max(0, moves - 1); hintCell = -1
         msg = "Undone"
     }
-    function restart() { rot = start.slice(); hist = []; moves = 0; msg = "Back to the starting pipes" }
+    function giveHint() {
+        if (solved) return
+        var h = PF.hint(n, base, rot, src)
+        if (!h) { msg = "No hint: every pipe is already in place"; return }
+        hintCell = h.cell; hints++; hintTimer.restart()
+        msg = "Turn the ringed pipe " + h.turns + (h.turns === 1 ? " time" : " times") + " to link it towards the source"
+    }
+    function restart() { hintCell = -1; rot = start.slice(); hist = []; moves = 0; msg = "Back to the starting pipes" }
 
+    Timer { id: hintTimer; interval: 8000; onTriggered: pf.hintCell = -1 }
     Component.onCompleted: {
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(function() { giveHint() })
         var si = 0
         try {
             var d = JSON.parse(sys.readData("pipeflow") || "{}")
@@ -67,7 +79,7 @@ Item {
         newGame(si)
     }
 
-    AppHeader { id: hd; title: "Pipes"; note: pf.n + "×" + pf.n + " · " + pf.wins[pf.sizeIdx] + " CONNECTED" }
+    AppHeader { id: hd; title: "Pipes"; note: pf.n + "×" + pf.n + " · " + (pf.solved && pf.hints > 0 ? pf.hints + (pf.hints === 1 ? " HINT" : " HINTS") : pf.wins[pf.sizeIdx] + " CONNECTED") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
             color: pf.solved ? root.green : "black"; text: pf.msg }
@@ -100,14 +112,16 @@ Item {
                             color: tile.isLit ? root.blue : "#333" }
                 Rectangle { x: tile.half - pf.pw * 0.65; y: tile.half - pf.pw * 0.65; width: pf.pw * 1.3; height: width; radius: width / 2
                             color: tile.tIdx === pf.src ? root.green : tile.isLit ? root.blue : "#333" }
+                Rectangle { visible: pf.hintCell === tile.tIdx; anchors.fill: parent; anchors.margins: 3; color: "transparent"; border.width: 6; border.color: "black" }
                 MouseArea { anchors.fill: parent; onClicked: pf.tap(tile.tIdx) }
             }
         }
     }
     Row { id: r1; anchors.top: board.bottom; anchors.topMargin: 22; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
-        Btn { width: 274; label: "‹ Undo"; dim: pf.hist.length === 0 || pf.solved; onClicked: pf.undo() }
-        Btn { width: 274; label: "Restart"; onClicked: pf.restart() }
-        Btn { width: 274; label: "New puzzle"; filled: pf.solved; onClicked: pf.newGame(pf.sizeIdx) } }
+        Btn { width: pf.hintsOn ? 204 : 274; label: "‹ Undo"; dim: pf.hist.length === 0 || pf.solved; onClicked: pf.undo() }
+        Btn { visible: pf.hintsOn; width: 204; label: "Hint"; dim: pf.solved; onClicked: pf.giveHint() }
+        Btn { width: pf.hintsOn ? 204 : 274; label: "Restart"; onClicked: pf.restart() }
+        Btn { width: pf.hintsOn ? 204 : 274; label: "New"; filled: pf.solved; onClicked: pf.newGame(pf.sizeIdx) } }
     Btn { anchors.top: r1.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; width: 858
           label: "Board " + pf.n + "×" + pf.n + "  (tap to change size)"
           onClicked: { pf.newGame((pf.sizeIdx + 1) % 3); pf.save() } }

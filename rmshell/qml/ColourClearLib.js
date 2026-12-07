@@ -66,3 +66,32 @@ function hasMoves(g, cols, rows) {
 
 // Points for removing n blocks at once.
 function scoreFor(n) { return n * (n - 1); }
+
+// Blocks with no same-coloured neighbour (they can only be cleared if a later move brings a partner next to them).
+function singles(g, cols, rows) {
+    var n = 0;
+    for (var i = 0; i < g.length; i++) {
+        if (!g[i]) continue;
+        var r = Math.floor(i / cols), c = i % cols;
+        if (!((c < cols - 1 && g[i + 1] === g[i]) || (c > 0 && g[i - 1] === g[i]) || (r < rows - 1 && g[i + cols] === g[i]) || (r > 0 && g[i - cols] === g[i]))) n++;
+    }
+    return n;
+}
+
+// A group worth clearing next: of every group of two or more, the one whose removal scores best while leaving the
+// fewest stranded single blocks (and a move still available). Returns the group's cell indices, or null if no group exists.
+function hint(g, cols, rows) {
+    var seen = {}, best = null, bestV = -1e9;
+    for (var i = 0; i < g.length; i++) {
+        if (!g[i] || seen[i]) continue;
+        var grp = group(g, cols, rows, i);
+        grp.forEach(function (k) { seen[k] = true; });
+        if (grp.length < 2) continue;
+        var after = removeGroup(g, cols, rows, grp);
+        var left = count(after);
+        var v = scoreFor(grp.length) * 0.5 - 12 * singles(after, cols, rows) + (left === 0 ? 1000 : hasMoves(after, cols, rows) ? 0 : -60);
+        if (v > bestV) { bestV = v; best = grp; }
+    }
+    return best;
+}
+if (typeof module !== "undefined") module.exports = { newBoard: newBoard, group: group, removeGroup: removeGroup, count: count, hasMoves: hasMoves, scoreFor: scoreFor, singles: singles, hint: hint };
