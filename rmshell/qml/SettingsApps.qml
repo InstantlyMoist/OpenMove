@@ -113,6 +113,8 @@ Item {
                     note: "Mines, Slide Puzzle and Maze count seconds on screen. Off saves refreshes; the final time still shows." }
         SetToggle { label: "USE THE PEN IN GAMES"; path: "games.pen"; dflt: true
                     note: "Write digits and letters, or draw crosses and fills, straight into puzzle grids with the pen (Killer Sudoku, Calcudoku, Futoshiki, Kakuro, Skyscrapers, Nonograms, Hitori, Star Battle, Light Up, Tents, Cryptogram, Hangman, Five Letters, Word Ladder). Fingers still tap." }
+        SetToggle { label: "HINT BUTTON IN GAMES"; path: "games.hints"; dflt: true
+                    note: "A Hint button in puzzles, card and board games marks one good next move. Off hides it." }
         SetToggle { label: "SUDOKU: HIGHLIGHT SAME NUMBERS"; path: "games.sudoku.highlight"; dflt: true
                     note: "Highlight same numbers" }
         SetToggle { label: "SUDOKU: SHOW MISTAKES"; path: "games.sudoku.mistakes"; dflt: false
