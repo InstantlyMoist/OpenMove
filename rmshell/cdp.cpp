@@ -419,7 +419,7 @@ void Cdp::key(const QString &name) {
 
 void Cdp::focusedIsInput() {
     if (m_state != Ready) return;
-    evalValue("(function(){var a=document.activeElement;if(!a||a===document.body)return null;var t=a.tagName,k='',ty=(a.type||'text').toLowerCase();"
+    evalValue("(function(){var a=document.activeElement;while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;if(!a||a===document.body)return null;var t=a.tagName,k='',ty=(a.type||'text').toLowerCase();"
               "if(t==='INPUT'){if(['button','submit','checkbox','radio','reset','image','file','range','color','hidden'].indexOf(ty)<0)k='input'}"
               "else if(t==='TEXTAREA')k='textarea';else if(a.isContentEditable)k='editable';"
               "if(!k)return null;return {kind:k,type:ty,value:String(a.value!==undefined?a.value:a.innerText||''),"
@@ -429,7 +429,7 @@ void Cdp::focusedIsInput() {
 
 void Cdp::setFocusedText(const QString &text, bool submit) {
     if (!needReady(false)) return;
-    call("Runtime.evaluate", {{"expression", "(function(){var a=document.activeElement;if(!a)return;if(a.select)a.select();else if(a.isContentEditable)document.execCommand('selectAll')})()"}});
+    call("Runtime.evaluate", {{"expression", "(function(){var a=document.activeElement;while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;if(!a)return;if(a.select)a.select();else if(a.isContentEditable)document.execCommand('selectAll')})()"}});
     if (text.isEmpty()) key("Backspace"); else call("Input.insertText", {{"text", text}});
     if (submit) key("Enter");
     afterInput(submit ? 800 : 500, false);
