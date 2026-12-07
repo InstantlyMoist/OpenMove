@@ -11,7 +11,7 @@ V=${SYSROOT:-$R/../sysroot/usr/lib}; [ "$V" = system ] || [ -d "$V" ] || V=/srv/
 VER=$(cat "$R/../VERSION" 2>/dev/null || echo dev)
 RUN="limactl shell ${BUILD_VM:-rmbuild} bash -c"; [ "${BUILD_VM:-rmbuild}" = none ] && RUN="bash -c"
 $RUN 'set -eo pipefail; V='"$V"'; Q=/usr/include/aarch64-linux-gnu/qt6; INC="-I. -I$Q -I$Q/QtCore -I$Q/QtGui -I$Q/QtQuick -I$Q/QtQml -I$Q/QtNetwork"
-rm -rf /tmp/rmshell; mkdir -p /tmp/rmshell; cd /tmp/rmshell; cp "'$R'"/{main.cpp,sys.h,live.h,live.cpp,ink.h,ink.cpp,epfb.h,pen.h,pen.cpp,doom.h,doom.cpp,llm.h,llm.cpp,engine.h,engine.cpp} .
+B=$(mktemp -d); cd $B; cp "'$R'"/{main.cpp,sys.h,live.h,live.cpp,ink.h,ink.cpp,epfb.h,pen.h,pen.cpp,doom.h,doom.cpp,llm.h,llm.cpp,engine.h,engine.cpp} .
 if [ "$V" = system ]; then
   mkdir -p stubs; cp "'$R'"/stubs/qsgepaper.cpp stubs/
   g++ -O2 -fPIC -shared -std=c++17 $INC stubs/qsgepaper.cpp -o libqsgepaper.so -Wl,-soname,libqsgepaper.so -lQt6Core
@@ -25,4 +25,4 @@ test -s rmshell
 patchelf --set-interpreter /lib/ld-linux-aarch64.so.1 --force-rpath --set-rpath /usr/lib/plugins/scenegraph rmshell
 cp rmshell "'$R'/"
 gcc -O2 -static -Wall "'$R'"/rmreturn.c -o "'$R'"/rmreturn   # three-finger hold watcher (plain C, static)
-echo BUILD_OK'
+rm -rf $B; echo BUILD_OK'
