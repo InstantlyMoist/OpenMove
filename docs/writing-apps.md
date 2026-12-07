@@ -3,6 +3,16 @@
 An app is one QML file in `rmshell/qml/<Name>.qml`, optionally with logic in `<Name>.js`.
 It opens as page `app:<Name>`. Add it to `appTabs` in `Main.qml` to put it on the All apps screen.
 
+The files in `rmshell/qml/` fall into three kinds:
+
+- Pages are `<Name>Page.qml` files (`HomePage.qml`, `WeatherPage.qml`...). `Main.qml` holds the router
+  that picks the page to show for the current name.
+- Apps and games are `<Name>.qml`, each with its logic in `<Name>.js` when it has any.
+- Pure logic lives in `.js` libraries with no Qt or root references (`Format.js`, `Holidays.js`,
+  `Sudoku.js`, `Astro.js`, `Chess.js`, `Handwriting.js`). They start with `.pragma library` and end with
+  a `typeof module !== "undefined"` line that exports their functions. That line does nothing in QML and
+  lets Node load the file. The tests in `tests/` load them this way (see [building.md](building.md#tests)).
+
 Start by reading a few existing ones: `Farkle.qml` (dice game), `Mill.qml` + `MillAI.js` (board game
 with AI), `Markets.qml` (network), `Chat.qml` (keyboard + local AI), `Sensors.qml` (hardware).
 
@@ -67,5 +77,5 @@ The ? button shows up by itself.
   `readonly property` first.
 - Changing an array or object in place doesn't update bindings. Copy, change, reassign.
 
-Test on the device (see [building.md](building.md)), and unit-test game logic in `node` by
-loading the `.js` file.
+Test on the device (see [building.md](building.md)). Game logic that is pure JavaScript can get a
+unit test in `tests/`, loaded with `tests/run.js`, and `node --test tests/` runs them.

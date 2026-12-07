@@ -77,6 +77,19 @@ RMSHELL_PAGE=app:ChessGame QT_QPA_PLATFORM=offscreen timeout 6 /home/root/rmshel
 Screenshot of what the screen shows: `kill -USR1 $(systemctl show -p MainPID --value rmshell)`,
 then read `/tmp/rmshell.png`.
 
+## Tests
+
+The pure JavaScript libraries in `rmshell/qml/` (dates, holidays, Sudoku, chess, handwriting...)
+have unit tests in `tests/`. They use Node's built-in test runner, so there are no packages to
+install; CI runs Node 20:
+
+```sh
+node --test tests/
+```
+
+`tests/run.js` loads each library by dropping its `.pragma library` line and compiling the rest as a
+CommonJS module. The GitHub workflow runs the same command before the build.
+
 ## Layout
 
 ```

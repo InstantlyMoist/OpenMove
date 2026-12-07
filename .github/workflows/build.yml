@@ -30,6 +30,11 @@ jobs:
             ~/llama.cpp
             ~/Stockfish
           key: engines-${{ runner.arch }}-${{ hashFiles('scripts/build-llama.sh', 'scripts/build-stockfish.sh') }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Unit tests
+        run: node --test tests/
       - name: Build
         run: |
           rmshell/build.sh

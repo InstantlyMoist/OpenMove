@@ -164,3 +164,5 @@ function recognize(strokes, padW, digits) {
     var ranked = Object.keys(best).map(function (c) { return { ch: c, d: best[c] } }).sort(function (a, b) { return a.d - b.d })
     return { ch: ranked[0].d < 6 ? ranked[0].ch : "", score: ranked[0].d, ranked: ranked.slice(0, 3) }
 }
+
+if (typeof module !== "undefined") module.exports = { recognize: recognize, DEFS: DEFS, TEMPLATES: TEMPLATES, resample: resample, normalize: normalize }

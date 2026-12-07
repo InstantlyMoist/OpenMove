@@ -24,7 +24,7 @@ function distM(m, imperial) {       // metres: short distances in m / ft, long o
 }
 function caps(t) { return String(t === undefined || t === null ? "" : t).toUpperCase() }
 function tempColor(t) { return t <= 0 ? "#1f5fbf" : t <= 8 ? "#3f8fd0" : t <= 15 ? "#178a3c" : t <= 22 ? "#e09a00" : "#d4141c" }
-function dayOfYear(d) { return Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000) }
+function dayOfYear(d) { return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000) }
 function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate() }
 function isoWeek(d) {
     var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))

@@ -153,3 +153,5 @@ function status(st) {
 
 // Cell shown at display index d (0 = top-left) for the board square; flip = black at the bottom.
 function viewIndex(d, flip) { return flip ? 63 - d : d }
+
+if (typeof module !== "undefined") module.exports = { start: start, legal: legal, make: make, status: status, viewIndex: viewIndex, white: white }
