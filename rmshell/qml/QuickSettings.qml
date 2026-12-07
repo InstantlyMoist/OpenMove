@@ -42,6 +42,11 @@ Item {
                 readonly property real bw: (qcol.width - 28) / 3
                 Button { width: parent.bw; height: 110; size: 26; filled: quick.wifi; label: "Wi-Fi\n" + (quick.wifi ? "on" : "off")
                          onClicked: { sys.setWifi(!quick.wifi); quick.wifi = sys.wifiEnabled() } }
+                Button { visible: bt.available; width: parent.bw; height: visible ? 110 : 0; size: 26
+                         readonly property int conn: bt.devices.filter(function (d) { return d.connected }).length
+                         filled: bt.state === "on" || bt.state === "starting"
+                         label: "Bluetooth\n" + (bt.state === "starting" ? "starting…" : bt.state === "stopping" ? "stopping…" : bt.state === "on" ? (conn ? conn + " connected" : "on") : "off")
+                         onClicked: { var on = !(bt.state === "on" || bt.state === "starting"); root.setSetting("bt.on", on); bt.setOn(on) } }
                 Button { width: parent.bw; height: 110; size: 26
                          readonly property int m: root.setting("power.autoSleep", 15)
                          filled: m > 0; label: "Auto-sleep\n" + (m > 0 ? m + " min" : "off")

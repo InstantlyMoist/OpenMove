@@ -54,7 +54,7 @@ What's in it:
 - Offline reference: survival and first aid, countries, the periodic table, books
 - A newspaper PDF in your reMarkable library every hour
 - Sleep that actually works, cover sleep and wake, quick settings, and settings for everything
-- A phone page over Wi‑Fi to add feeds, shopping items and books
+- A phone page over Wi‑Fi to add feeds, shopping items, books and sleep screen pictures
 - Updates from the tablet itself
 
 </td>
@@ -260,8 +260,8 @@ Headlines on the home screen, a News app with a reader, and every hour a 4-page 
 the presets (world, UK, US, Canada, Australia, tech, science, sport, Dutch, German, French) or
 add your own RSS feeds. See [docs/news.md](docs/news.md).
 
-Settings › Phone page (off by default, PIN protected) lets you add feeds, shopping items, notes and
-books from a phone on the same Wi-Fi. See [docs/configuration.md](docs/configuration.md#phone-page).
+Settings › Phone page (off by default, PIN protected) lets you add feeds, shopping items, notes,
+books and sleep screen pictures from a phone on the same Wi-Fi. See [docs/configuration.md](docs/configuration.md#phone-page).
 
 ## How it works
 

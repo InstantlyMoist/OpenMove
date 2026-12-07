@@ -89,6 +89,7 @@ Item {
         pg = Math.max(0, Math.min(pages.length - 1, e.page || 0))
         mode = "reader"
     }
+    Connections { target: root; function onPageTurn(d) { if (bk.mode === "reader") bk.turn(d) } }   // page turners and keyboards (Main.qml)
     function turn(d) {
         if (!cur) return
         pg = Math.max(0, Math.min(pages.length - 1, pg + d))

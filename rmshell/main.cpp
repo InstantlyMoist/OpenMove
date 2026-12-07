@@ -55,6 +55,8 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <linux/input.h>
+#include "bt.h"
+#include "keys.h"
 #include <sys/ioctl.h>
 
 #ifndef OPENMOVE_VERSION
@@ -708,6 +710,8 @@ int main(int argc, char **argv) {
     Browser browser(&sys);
     auto *cdpFrames = new CdpFrames;                  // owned by the QML engine below
     Cdp cdp(HOME, cdpFrames);
+    Bt bt(HOME);                                      // before the view: QML bindings use them until the view is gone
+    Keys keys;
     QQuickView view;
     view.engine()->addImageProvider("cdp", cdpFrames);
     view.rootContext()->setContextProperty("sys", &sys);
@@ -718,6 +722,15 @@ int main(int argc, char **argv) {
     view.rootContext()->setContextProperty("web", &web);
     view.rootContext()->setContextProperty("browser", &browser);
     view.rootContext()->setContextProperty("cdp", &cdp);
+    {
+        const QVariantMap in = sys.config().value("input").toMap();
+        keys.setLayout(in.value("hwLayout", in.value("layout", "qwerty")).toString());
+    }
+    view.rootContext()->setContextProperty("bt", &bt);
+    view.rootContext()->setContextProperty("keys", &keys);
+    // Bluetooth stays off unless the user turned it on (bt.on); never in screenshot mode
+    if (qEnvironmentVariableIsEmpty("RMSHELL_SHOT") && sys.config().value("bt").toMap().value("on").toBool())
+        QTimer::singleShot(4000, &bt, [&bt]() { bt.setOn(true); });
     // captive portal check: when the network state changes (Wi-Fi comes up, a new address), at most once a minute; also once at start
     if (qEnvironmentVariableIsEmpty("RMSHELL_SHOT")) {
         auto lastNet = std::make_shared<QString>();

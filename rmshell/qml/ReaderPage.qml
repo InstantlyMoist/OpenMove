@@ -4,6 +4,7 @@ Item {
     property string body: root.reader.summary
     property string state2: root.reader.link ? "loading" : "summary"
     property int pageNo: 0
+    Connections { target: root; function onPageTurn(d) { rp.pageNo = Math.max(0, Math.min(rp.pages - 1, rp.pageNo + d)) } }   // page turners and keyboards (Main.qml)
     readonly property int lineH: 46
     // whole lines per page, measured as on page 1 (which has the title above it) so every page has the same size
     property real top0: 0

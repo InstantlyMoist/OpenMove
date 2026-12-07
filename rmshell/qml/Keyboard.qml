@@ -4,7 +4,7 @@ import "Handwriting.js" as HW
 Item {
     id: kb
     property string text: ""
-    Component.onCompleted: HW.attach(sys)
+    Component.onCompleted: { HW.attach(sys); if (visible) root.activeKeyboard = kb }
     property bool shift: true                 // capitalise the next letter
     property bool caps: false
     property bool symbols: false
@@ -31,6 +31,10 @@ Item {
         if (symbols && (ch === "." || ch === "?" || ch === "!")) { symbols = false; shift = true }
     }
     function back() { text = text.slice(0, -1); if (!text.length) shift = true }
+    // a hardware keyboard (Bluetooth/USB, keys.cpp) types into the keyboard that is showing; it does its own Shift
+    function insertRaw(ch) { text += ch; shift = false }
+    onVisibleChanged: if (visible) root.activeKeyboard = kb; else if (root.activeKeyboard === kb) root.activeKeyboard = null
+    Component.onDestruction: if (root.activeKeyboard === kb) root.activeKeyboard = null
     Timer { id: rep; interval: 120; repeat: true; onTriggered: kb.back() }
     Column {
         spacing: 10

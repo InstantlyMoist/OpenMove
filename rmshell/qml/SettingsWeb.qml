@@ -4,7 +4,7 @@ Column {
     id: sw
     width: 858; spacing: 24
     SetToggle { label: "PHONE PAGE"; path: "web.enabled"; dflt: false
-                note: "Add news feeds, shopping items, a journal note or a book from a phone on the same Wi-Fi. Switches itself off after 15 minutes without use." }
+                note: "Add news feeds, shopping items, a journal note, a book or pictures for the sleep screen from a phone on the same Wi-Fi. Switches itself off after 15 minutes without use." }
     Serif { visible: web.running; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 36; font.weight: Font.DemiBold; text: web.url }
     Serif { visible: web.running; width: 858; font.pixelSize: 64; font.weight: Font.DemiBold; text: "PIN  " + web.pin }
     Serif { visible: !web.running && web.message !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 26; color: "#a00"; text: web.message }

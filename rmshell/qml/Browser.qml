@@ -309,6 +309,7 @@ Item {
         } else if (wantPg > 0) { pg = Math.min(wantPg, p.length - 1); wantPg = 0 }
         else pg = Math.min(pg, p.length - 1)
     }
+    Connections { target: root; function onPageTurn(d) { br.turn(d) } }   // page turners and keyboards (Main.qml)
     function turn(d) {
         if (onFull) { root.touch(); cdp.scrollPage(d); return }
         if (onPage) { var np = Math.max(0, Math.min(pages.length - 1, pg + d)); if (np !== pg) { pg = np; nav = B.navSet(nav, { pg: np }) } }

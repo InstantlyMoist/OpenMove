@@ -10,6 +10,7 @@ Item {
         ["Region", "Location & region", "City, time zone, units, holidays, currency"],
         ["Apps", "Apps & games", "Start page, hidden apps, game options"],
         ["Input", "Keyboard & input", "Keyboard layout and touch options"],
+        ["Bluetooth", "Bluetooth", "Keyboards, page turners, phones, headphones"],
         ["News", "News", "Sources, headlines, 112 Nearby"],
         ["Web", "Phone page", "Add feeds, list items, notes and books from a phone"],
         ["AI", "Offline AI", "Model, answer length, style"],
@@ -18,7 +19,7 @@ Item {
     property string cat: ""
     Component.onCompleted: {
         var h = root.page.split("#")[1] || ""
-        for (var i = 0; i < cats.length; i++) if (cats[i][0].toLowerCase() === h.toLowerCase()) cat = cats[i][0]
+        for (var i = 0; i < cats.length; i++) if (cats[i][0].toLowerCase() === h.toLowerCase().split("+")[0]) cat = cats[i][0]
         if (root.setting("updates.check", false) && Date.now() - root.setting("updates.lastCheck", 0) > 7 * 86400000) sys.checkUpdate()
     }
     function title() { for (var i = 0; i < cats.length; i++) if (cats[i][0] === cat) return cats[i][1]; return "Settings" }

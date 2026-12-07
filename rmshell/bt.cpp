@@ -1,0 +1,393 @@
+#include "bt.h"
+#include <QDBusConnection>
+#include <QDBusInterface>
+#include <QDBusReply>
+#include <QDBusMetaType>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QDBusArgument>
+#include <QDir>
+#include <QFileInfo>
+#include <QFileSystemWatcher>
+#include <QRandomGenerator>
+#include <algorithm>
+
+typedef QMap<QString, QVariantMap> BtIfaces;
+typedef QMap<QDBusObjectPath, BtIfaces> BtObjects;
+Q_DECLARE_METATYPE(BtIfaces)
+Q_DECLARE_METATYPE(BtObjects)
+
+static const char *BLUEZ = "org.bluez";
+static const char *AGENT_PATH = "/org/openmove/agent";
+
+// Turning it on: load the driver (blacklisted on the stock system, so only on request), let bluetoothd
+// handle classic keyboards in userspace (the kernel has uhid but no hidp), and start bluetoothd.
+// /etc is a tmpfs overlay, so input.conf is written each time.
+static const char *START_SH = R"SH(
+modprobe btnxpuart || exit 3
+for p in $(pidof obexd); do kill $p; done   # a stale one (crash) holds the bus name
+mkdir -p /etc/bluetooth
+want="$(printf '[General]\nUserspaceHID=true\nIdleTimeout=0')"
+if [ "$(cat /etc/bluetooth/input.conf 2>/dev/null)" != "$want" ]; then
+  printf '%s\n' "$want" > /etc/bluetooth/input.conf
+  systemctl restart bluetooth
+else
+  systemctl start bluetooth
+fi
+)SH";
+static const char *STOP_SH = "systemctl stop bluetooth; sleep 1; modprobe -r btnxpuart 2>/dev/null; true";
+
+static bool radioPresent() {
+    if (QDir("/sys/class/bluetooth").exists() && !QDir("/sys/class/bluetooth").entryList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::System).isEmpty()) return true;
+    // device tree: a serial port with a bluetooth child (soc@0/bus@*/serial@*/bluetooth)
+    QDir soc("/sys/firmware/devicetree/base/soc@0");
+    for (const QString &bus : soc.entryList({"bus@*"}, QDir::Dirs))
+        for (const QString &ser : QDir(soc.filePath(bus)).entryList({"serial@*"}, QDir::Dirs))
+            if (QFileInfo::exists(soc.filePath(bus + "/" + ser + "/bluetooth/compatible"))) return true;
+    return false;
+}
+
+Bt::Bt(const QString &home, QObject *parent) : QObject(parent), m_home(home) {
+    qDBusRegisterMetaType<BtIfaces>();
+    qDBusRegisterMetaType<BtObjects>();
+    m_available = radioPresent();
+    m_refresh.setSingleShot(true);
+    m_refresh.setInterval(400);
+    connect(&m_refresh, &QTimer::timeout, this, &Bt::refresh);
+    m_wait.setInterval(500);
+    connect(&m_wait, &QTimer::timeout, this, [this]() {
+        refresh();
+        if (!m_adapter.isEmpty()) { m_wait.stop(); afterStart(); return; }
+        if (++m_waitTries > 40) { m_wait.stop(); setState("error"); setMessage("Bluetooth didn't start (no adapter after 20 s)"); }
+    });
+    QDir().mkpath(pictures());
+    auto *w = new QFileSystemWatcher(QStringList{pictures()}, this);
+    m_seenFiles = QDir(pictures()).entryList(QDir::Files);
+    connect(w, &QFileSystemWatcher::directoryChanged, this, [this]() {
+        const QStringList now = QDir(pictures()).entryList(QDir::Files);
+        for (const QString &f : now)
+            if (!m_seenFiles.contains(f) && m_state == "on" && m_obex) { m_lastFile = f; emit fileReceived(pictures() + "/" + f); }
+        m_seenFiles = now;
+    });
+}
+
+Bt::~Bt() { stopObex(); }
+
+void Bt::setState(const QString &s) { if (m_state != s) { m_state = s; emit stateChanged(); } }
+void Bt::setMessage(const QString &m) { m_message = m; emit messageChanged(); }
+
+void Bt::setOn(bool on) {
+    if (!m_available) { setMessage("This tablet has no Bluetooth radio"); return; }
+    if (on && (m_state == "on" || m_state == "starting")) return;
+    if (!on && (m_state == "off" || m_state == "stopping")) return;
+    if (on) {
+        setState("starting");
+        setMessage("");
+        auto *p = new QProcess(this);
+        connect(p, &QProcess::finished, this, [this, p](int code) {
+            p->deleteLater();
+            if (code != 0) { setState("error"); setMessage("Couldn't load the Bluetooth driver"); return; }
+            m_waitTries = 0;
+            m_wait.start();
+        });
+        p->start("/bin/sh", {"-c", START_SH});
+    } else {
+        setState("stopping");
+        if (!m_adapter.isEmpty()) setProp(m_adapter, "org.bluez.Adapter1", "Powered", false);
+        stopObex();
+        if (audio()) audioCmd({"stop"});
+        auto *p = new QProcess(this);
+        connect(p, &QProcess::finished, this, [this, p]() {
+            p->deleteLater();
+            m_adapter.clear(); m_agentRegistered = false; m_scanning = m_discoverable = false;
+            m_devices.clear(); emit devicesChanged();
+            setState("off");
+        });
+        p->start("/bin/sh", {"-c", STOP_SH});
+    }
+}
+
+void Bt::afterStart() {
+    QDBusConnection bus = QDBusConnection::systemBus();
+    if (!m_signalsHooked) {
+        // any change below org.bluez: re-read the object tree (debounced)
+        bus.connect(BLUEZ, QString(), "org.freedesktop.DBus.Properties", "PropertiesChanged", this, SLOT(onBusSignal()));
+        bus.connect(BLUEZ, "/", "org.freedesktop.DBus.ObjectManager", "InterfacesAdded", this, SLOT(onBusSignal()));
+        bus.connect(BLUEZ, "/", "org.freedesktop.DBus.ObjectManager", "InterfacesRemoved", this, SLOT(onBusSignal()));
+        auto *obj = new QObject(this);
+        new BtAgent(obj, this);
+        bus.registerObject(AGENT_PATH, obj);
+        m_signalsHooked = true;
+    }
+    {   // power on and wait for it, so Search works right away
+        QDBusMessage m = QDBusMessage::createMethodCall(BLUEZ, m_adapter, "org.freedesktop.DBus.Properties", "Set");
+        m << QString("org.bluez.Adapter1") << QString("Powered") << QVariant::fromValue(QDBusVariant(true));
+        QDBusMessage r = bus.call(m, QDBus::Block, 8000);
+        if (r.type() == QDBusMessage::ErrorMessage) fprintf(stderr, "[rmshell] bt: power on: %s\n", qPrintable(r.errorMessage()));
+    }
+    setProp(m_adapter, "org.bluez.Adapter1", "Alias", QString("reMarkable Move"));
+    setProp(m_adapter, "org.bluez.Adapter1", "Pairable", true);
+    QDBusInterface am(BLUEZ, "/org/bluez", "org.bluez.AgentManager1", bus);
+    am.call("UnregisterAgent", QVariant::fromValue(QDBusObjectPath(AGENT_PATH)));
+    QDBusMessage r = am.call("RegisterAgent", QVariant::fromValue(QDBusObjectPath(AGENT_PATH)), QString("KeyboardDisplay"));
+    if (r.type() == QDBusMessage::ErrorMessage) fprintf(stderr, "[rmshell] bt: agent: %s\n", qPrintable(r.errorMessage()));
+    am.call("RequestDefaultAgent", QVariant::fromValue(QDBusObjectPath(AGENT_PATH)));
+    m_agentRegistered = true;
+    startObex();
+    if (audio()) audioCmd({"start"});   // bluealsa: must be up before headphones connect
+    setState("on");
+    refresh();
+    // paired devices that were connected before (keyboards, page turners) reconnect by themselves when they wake up;
+    // nudge the ones that don't
+    for (const QVariant &v : m_devices) {
+        const QVariantMap d = v.toMap();
+        if (d.value("paired").toBool() && !d.value("connected").toBool() && d.value("kind") != "phone")
+            QDBusConnection::systemBus().asyncCall(QDBusMessage::createMethodCall(BLUEZ, pathOf(d.value("address").toString()), "org.bluez.Device1", "Connect"), 15000);
+    }
+}
+
+// Receiving files from a phone (OBEX Object Push): obexd on the system bus saves into the pictures folder.
+void Bt::startObex() {
+    if (m_obex) return;
+    m_obex = new QProcess(this);
+    m_obex->setProcessChannelMode(QProcess::ForwardedErrorChannel);
+    connect(m_obex, &QProcess::finished, this, [this](int code) {
+        fprintf(stderr, "[rmshell] bt: obexd ended (%d)\n", code);
+        if (m_obex) { m_obex->deleteLater(); m_obex = nullptr; }
+    });
+    m_obex->start("/usr/libexec/bluetooth/obexd", {"-s", "-n", "-a", "-r", pictures()});
+}
+void Bt::stopObex() {
+    if (!m_obex) return;
+    QProcess *p = m_obex; m_obex = nullptr;
+    p->disconnect(this);
+    p->terminate();
+    if (!p->waitForFinished(2000)) p->kill();
+    p->deleteLater();
+}
+
+// Bluetooth audio add-on: a small Debian rootfs with bluealsa + espeak-ng (scripts/build-audio-rootfs.sh),
+// run by audio-run.sh. Installed in <home>/audio; /home/root/omaudio-test is a development copy.
+QString Bt::audioDir() const {
+    for (const QString &d : {m_home + "/audio", QString("/home/root/omaudio-test")})
+        if (QFileInfo::exists(d + "/rootfs/usr/bin/bluealsa") || QFileInfo::exists(d + "/rootfs/usr/bin/bluealsad")) return d;
+    return QString();
+}
+void Bt::audioCmd(const QStringList &args, std::function<void(int, QString)> done) {
+    const QString d = audioDir();
+    if (d.isEmpty()) return;
+    const QString script = QFileInfo::exists(d + "/audio-run.sh") ? d + "/audio-run.sh" : m_home + "/audio-run.sh";
+    auto *p = new QProcess(this);
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert("OM_AUDIO", d);
+    p->setProcessEnvironment(env);
+    p->setProcessChannelMode(QProcess::MergedChannels);
+    connect(p, &QProcess::finished, this, [p, done](int code) {
+        const QString out = QString::fromUtf8(p->readAll()).trimmed();
+        p->deleteLater();
+        if (done) done(code, out);
+    });
+    p->start("/bin/sh", QStringList{script} + args);
+}
+void Bt::say(const QString &text) {
+    if (!audio()) { setMessage("The audio add-on isn't installed"); return; }
+    setMessage("Playing…");
+    audioCmd({"say", text}, [this](int code, const QString &out) {
+        if (code == 0) setMessage("Played. Did you hear it?");
+        else if (code == 3) setMessage(out.contains("not running") ? "Couldn't play: audio didn't start; turn Bluetooth off and on" : "Couldn't play: connect headphones or a speaker first");
+        else setMessage("Couldn't play: " + out.section('\n', -1));
+    });
+}
+
+void Bt::onBusSignal() { if (!m_refresh.isActive()) m_refresh.start(); }
+
+static QString kindOf(const QVariantMap &d) {
+    const QString icon = d.value("Icon").toString();
+    if (icon.startsWith("input-keyboard")) return "keyboard";
+    if (icon.startsWith("input-mouse") || icon.startsWith("input-tablet")) return "mouse";
+    if (icon.startsWith("input-gaming")) return "gamepad";
+    if (icon.startsWith("audio") || icon.startsWith("multimedia")) return "audio";
+    if (icon.startsWith("phone")) return "phone";
+    if (icon.startsWith("computer")) return "computer";
+    const uint cls = d.value("Class").toUInt(), major = (cls >> 8) & 0x1f;
+    if (major == 5) return "keyboard";      // peripheral (keyboards, remotes, page turners)
+    if (major == 4) return "audio";
+    if (major == 2) return "phone";
+    if (major == 1) return "computer";
+    const QStringList uuids = d.value("UUIDs").toStringList();
+    for (const QString &u : uuids) {
+        if (u.startsWith("00001812") || u.startsWith("00001124")) return "keyboard";   // HID over GATT / HID
+        if (u.startsWith("0000110b") || u.startsWith("0000111e")) return "audio";      // A2DP sink / handsfree
+    }
+    return "other";
+}
+
+void Bt::refresh() {
+    QDBusMessage m = QDBusMessage::createMethodCall(BLUEZ, "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects");
+    QDBusReply<BtObjects> r = QDBusConnection::systemBus().call(m, QDBus::Block, 3000);
+    if (!r.isValid()) { m_adapter.clear(); return; }
+    const BtObjects objs = r.value();
+    QVariantList list;
+    QString adapter;
+    for (auto it = objs.constBegin(); it != objs.constEnd(); ++it) {
+        if (it.value().contains("org.bluez.Adapter1") && adapter.isEmpty()) {
+            adapter = it.key().path();
+            const QVariantMap a = it.value().value("org.bluez.Adapter1");
+            m_scanning = a.value("Discovering").toBool();
+            m_discoverable = a.value("Discoverable").toBool();
+        }
+        if (!it.value().contains("org.bluez.Device1")) continue;
+        const QVariantMap d = it.value().value("org.bluez.Device1");
+        const bool paired = d.value("Paired").toBool() || d.value("Bonded").toBool();
+        const QString addr = d.value("Address").toString();
+        QString name = d.value("Name").toString();
+        if (name.isEmpty() && !paired) continue;          // nameless beacons nearby: not useful to show
+        if (name.isEmpty()) name = d.value("Alias").toString();
+        list << QVariantMap{{"address", addr}, {"name", name}, {"kind", kindOf(d)}, {"paired", paired},
+                            {"connected", d.value("Connected").toBool()},
+                            {"rssi", d.contains("RSSI") ? d.value("RSSI").toInt() : -999}};
+    }
+    std::sort(list.begin(), list.end(), [](const QVariant &a, const QVariant &b) {
+        const QVariantMap x = a.toMap(), y = b.toMap();
+        auto rank = [](const QVariantMap &d) { return d.value("connected").toBool() ? 0 : d.value("paired").toBool() ? 1 : 2; };
+        if (rank(x) != rank(y)) return rank(x) < rank(y);
+        if (rank(x) == 2 && x.value("rssi") != y.value("rssi")) return x.value("rssi").toInt() > y.value("rssi").toInt();
+        return x.value("name").toString().compare(y.value("name").toString(), Qt::CaseInsensitive) < 0;
+    });
+    m_adapter = adapter;
+    if (list != m_devices) m_devices = list;
+    emit devicesChanged();
+}
+
+QString Bt::pathOf(const QString &address) const {
+    return m_adapter + "/dev_" + QString(address).replace(':', '_');
+}
+QString Bt::nameOf(const QString &devPath) const {
+    for (const QVariant &v : m_devices) {
+        const QVariantMap d = v.toMap();
+        if (pathOf(d.value("address").toString()) == devPath) return d.value("name").toString();
+    }
+    return "the device";
+}
+
+void Bt::setProp(const QString &path, const QString &iface, const QString &name, const QVariant &v) {
+    QDBusMessage m = QDBusMessage::createMethodCall(BLUEZ, path, "org.freedesktop.DBus.Properties", "Set");
+    m << iface << name << QVariant::fromValue(QDBusVariant(v));
+    QDBusConnection::systemBus().asyncCall(m, 5000);
+}
+
+static QString shortError(const QString &name, const QString &text) {
+    if (name.endsWith("AuthenticationFailed") || name.endsWith("AuthenticationRejected")) return "the code was wrong or refused";
+    if (name.endsWith("AuthenticationTimeout") || name.endsWith("AuthenticationCanceled")) return "it timed out; try again";
+    if (name.endsWith("ConnectionAttemptFailed") || (name.endsWith("Failed") && text.contains("Page Timeout"))) return "it didn't answer; is it on and in pairing mode?";
+    if (name.endsWith("InProgress")) return "already busy";
+    if (name.endsWith("NotReady")) return "Bluetooth isn't ready yet";
+    return text.isEmpty() ? name.section('.', -1) : text;
+}
+
+void Bt::call(const QString &path, const QString &iface, const QString &method, const QString &okText,
+              std::function<void()> then, int timeoutMs) {
+    QDBusMessage m = QDBusMessage::createMethodCall(BLUEZ, path, iface, method);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, timeoutMs), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, w, okText, then, method]() {
+        w->deleteLater();
+        QDBusPendingReply<> r = *w;
+        const bool already = r.isError() && r.error().name().endsWith("AlreadyExists");
+        if (r.isError() && !already) {
+            m_pairing.clear(); clearPrompt();
+            setMessage((method == "Pair" ? "Couldn't pair: " : method == "Connect" ? "Couldn't connect: " : "Failed: ")
+                       + shortError(r.error().name(), r.error().message()));
+            return;
+        }
+        if (!okText.isEmpty()) setMessage(okText);
+        if (then) then(); else { m_pairing.clear(); clearPrompt(); }
+        refresh();
+    });
+}
+
+void Bt::scan(bool on) {
+    if (m_adapter.isEmpty()) return;
+    if (on) {
+        QDBusMessage f = QDBusMessage::createMethodCall(BLUEZ, m_adapter, "org.bluez.Adapter1", "SetDiscoveryFilter");
+        f << QVariantMap{{"Transport", QString("auto")}, {"DuplicateData", false}};
+        QDBusConnection::systemBus().call(f, QDBus::Block, 2000);
+    }
+    call(m_adapter, "org.bluez.Adapter1", on ? "StartDiscovery" : "StopDiscovery", QString(), nullptr, 5000);
+}
+
+void Bt::setDiscoverable(bool on) {
+    if (m_adapter.isEmpty()) return;
+    setProp(m_adapter, "org.bluez.Adapter1", "DiscoverableTimeout", uint(180));
+    setProp(m_adapter, "org.bluez.Adapter1", "Discoverable", on);
+}
+
+void Bt::pair(const QString &address) {
+    if (m_adapter.isEmpty() || !m_pairing.isEmpty()) return;
+    m_pairing = address; emit pairingChanged();
+    setMessage("Pairing with " + nameOf(pathOf(address)) + "…");
+    const QString path = pathOf(address);
+    call(path, "org.bluez.Device1", "Pair", QString(), [this, path, address]() {
+        setProp(path, "org.bluez.Device1", "Trusted", true);
+        clearPrompt();
+        setMessage("Paired. Connecting…");
+        call(path, "org.bluez.Device1", "Connect", "Connected to " + nameOf(path));
+    }, 60000);
+    if (m_scanning) scan(false);   // discovery slows pairing down
+}
+
+void Bt::connectDevice(const QString &address) {
+    if (m_adapter.isEmpty()) return;
+    m_pairing = address; emit pairingChanged();
+    setMessage("Connecting to " + nameOf(pathOf(address)) + "…");
+    call(pathOf(address), "org.bluez.Device1", "Connect", "Connected to " + nameOf(pathOf(address)));
+}
+void Bt::disconnectDevice(const QString &address) {
+    if (m_adapter.isEmpty()) return;
+    call(pathOf(address), "org.bluez.Device1", "Disconnect", "Disconnected", nullptr, 10000);
+}
+void Bt::forget(const QString &address) {
+    if (m_adapter.isEmpty()) return;
+    QDBusMessage m = QDBusMessage::createMethodCall(BLUEZ, m_adapter, "org.bluez.Adapter1", "RemoveDevice");
+    m << QVariant::fromValue(QDBusObjectPath(pathOf(address)));
+    QDBusConnection::systemBus().call(m, QDBus::Block, 5000);
+    setMessage("Forgot it");
+    refresh();
+}
+
+void Bt::showPrompt(const QString &, const QString &text) { m_prompt = text; emit pairingChanged(); }
+void Bt::clearPrompt() { if (!m_prompt.isEmpty()) { m_prompt.clear(); } emit pairingChanged(); }
+
+// ── agent ───────────────────────────────────────────────────────────────────
+static void reject(const QDBusMessage &msg) {
+    msg.setDelayedReply(true);
+    QDBusConnection::systemBus().send(msg.createErrorReply("org.bluez.Error.Rejected", "Rejected"));
+}
+
+QString BtAgent::RequestPinCode(const QDBusObjectPath &dev, const QDBusMessage &msg) {
+    // older keyboards: we choose a PIN and the user types it on the keyboard
+    if (!m_bt->acceptsPairing()) { reject(msg); return QString(); }
+    const QString pin = QString::number(QRandomGenerator::global()->bounded(100000, 999999));
+    m_bt->showPrompt(dev.path(), "Type " + pin + " on " + m_bt->nameOf(dev.path()) + ", then press Enter");
+    return pin;
+}
+void BtAgent::DisplayPinCode(const QDBusObjectPath &dev, const QString &pin) {
+    m_bt->showPrompt(dev.path(), "Type " + pin + " on " + m_bt->nameOf(dev.path()) + ", then press Enter");
+}
+uint BtAgent::RequestPasskey(const QDBusObjectPath &dev, const QDBusMessage &msg) {
+    // the other side shows a code we would have to type: rare (we pair as the side with the display), refuse
+    Q_UNUSED(dev); reject(msg); return 0;
+}
+void BtAgent::DisplayPasskey(const QDBusObjectPath &dev, uint passkey, ushort entered) {
+    m_bt->showPrompt(dev.path(), "Type " + QString("%1").arg(passkey, 6, 10, QChar('0')) + " on " + m_bt->nameOf(dev.path())
+                                 + ", then press Enter" + (entered ? QString("  (%1 typed)").arg(entered) : QString()));
+}
+void BtAgent::RequestConfirmation(const QDBusObjectPath &dev, uint passkey, const QDBusMessage &msg) {
+    // phones: both sides show the same number; we accept while pairing or visible, the phone asks its user
+    if (!m_bt->acceptsPairing()) { reject(msg); return; }
+    m_bt->showPrompt(dev.path(), "Check that " + m_bt->nameOf(dev.path()) + " shows " + QString("%1").arg(passkey, 6, 10, QChar('0')) + " and accept it there");
+}
+void BtAgent::RequestAuthorization(const QDBusObjectPath &, const QDBusMessage &msg) {
+    if (!m_bt->acceptsPairing()) reject(msg);
+}
+void BtAgent::AuthorizeService(const QDBusObjectPath &, const QString &, const QDBusMessage &) {}   // paired devices only reach this
+void BtAgent::Cancel() { m_bt->clearPrompt(); }

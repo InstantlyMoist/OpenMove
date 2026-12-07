@@ -9,6 +9,23 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
   Pocket, Sakura, Whiskers, Terminal, One-Bit, Bauhaus, Field Notes and Tiles. Pick one in the new Themes app
   (Apps › Calm, or Settings › Home screen › Theme). Stored as "theme" in config.json; a theme that fails to
   load falls back to the standard look. Make your own: docs/themes.md.
+- Sleep screen pictures: send photos from your phone (Settings › Phone page, new Pictures section, several at
+  once) or over Bluetooth, then pick Settings › Home screen › Sleep › One picture, or All, in turn for a
+  different one each time the tablet sleeps. The picture fills the screen in colour, with a small time, date and
+  battery label. Big photos are shrunk on the tablet; HEIC and WebP are turned into JPEG by the phone first.
+  New config values: home.sleepScreen "picture" / "pictures" and home.sleepPicture.
+- Bluetooth (unofficial: the Move has a Bluetooth radio that the stock software leaves off). Turn it on in Quick
+  settings or Settings › Bluetooth (bt.on, off by default). Search, pair (the pairing code is shown big), connect,
+  disconnect and forget devices.
+  - Keyboards type into every text field that has the on-screen keyboard (Shift, Caps Lock, Backspace, Enter;
+    the layout follows Keyboard & input, or input.hwLayout).
+  - Page turners, camera shutters and media remotes turn pages in Books, the Browser, News and the reader
+    (arrows, Page Up/Down, Space, volume and next/previous keys).
+  - Make visible (3 min) lets a phone pair and send pictures; they land in the sleep screen pictures. iPhones can't
+    send files over Bluetooth: use the Phone page.
+  - Experimental audio: with the audio add-on (scripts/build-audio-rootfs.sh, a small Debian rootfs with bluealsa and
+    espeak-ng, run by rmshell/audio-run.sh) the tablet streams to Bluetooth headphones and speakers; Settings ›
+    Bluetooth › Test sound. Not in the release bundle yet.
 
 ## 0.4.1
 

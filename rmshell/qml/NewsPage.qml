@@ -2,6 +2,7 @@ import QtQuick
 Item {
     id: np
     property int pageNo: 0
+    Connections { target: root; function onPageTurn(d) { np.pageNo = Math.max(0, Math.min(np.pages - 1, np.pageNo + d)) } }   // page turners and keyboards (Main.qml)
     readonly property int perPage: 5
     readonly property int pages: Math.max(1, Math.ceil(root.newsData.length / perPage))
     Header { id: hdr; title: "News" }

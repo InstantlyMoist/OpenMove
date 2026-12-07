@@ -240,6 +240,34 @@ Rectangle {
     readonly property string theme: { var t = envTheme || setting("theme", "newspaper"); return Th.byId(t) ? t : "newspaper" }
     readonly property var themeInfo: Th.byId(theme) || ({})
     readonly property bool themedPage: pageFile(page).indexOf("themes/") === 0 && !themeFailed
+    // ── hardware keys (Bluetooth/USB keyboards, page turners; keys.cpp) ──
+    // text goes to the on-screen keyboard that is showing; otherwise arrows, Page Up/Down, Space and remote
+    // buttons turn pages: apps that page listen with  Connections { target: root; function onPageTurn(d) {…} }
+    property var activeKeyboard: null
+    signal pageTurn(int dir)              // +1 next, -1 previous
+    signal hardKey(string name)           // every named key, for apps that want more (games)
+    Connections {
+        target: keys
+        function onText(ch) {
+            root.touch()
+            var k = root.activeKeyboard
+            if (k && k.visible) k.insertRaw(ch)
+            else if (ch === " ") root.pageTurn(1)
+        }
+        function onKey(name) {
+            root.touch()
+            var k = root.activeKeyboard
+            if (k && k.visible) {
+                if (name === "backspace") { k.back(); return }
+                if (name === "enter") { k.enter(); return }
+                if (name === "escape") { k.hide(); return }
+            }
+            root.hardKey(name)
+            if (["next", "right", "down", "pagedown"].indexOf(name) >= 0) root.pageTurn(1)
+            else if (["prev", "left", "up", "pageup"].indexOf(name) >= 0) root.pageTurn(-1)
+            else if (name === "escape" && root.page !== "home") root.go("home")
+        }
+    }
     property bool themeFailed: false
     function setTheme(id) { themeFailed = false; setSetting("theme", id) }
     Component {
@@ -303,6 +331,17 @@ Rectangle {
         property real y0: 0
         onPressed: function (m) { y0 = m.y }
         onReleased: function (m) { if (m.y - y0 > 60) { root.touch(); quick.open() } }
+    }
+    // a file arrived over Bluetooth (a phone shared a picture): a short note at the top
+    Rectangle {
+        id: btNote; z: 900; visible: false
+        anchors.horizontalCenter: parent.horizontalCenter; y: 24; width: 860; height: 88; radius: 16; color: "black"
+        property string file: ""
+        Text { anchors.centerIn: parent; width: 820; elide: Text.ElideMiddle; horizontalAlignment: Text.AlignHCenter; color: "white"
+               font.family: root.sans; font.pixelSize: 28; font.weight: Font.DemiBold; text: "Received over Bluetooth: " + btNote.file }
+        MouseArea { anchors.fill: parent; onClicked: btNote.visible = false }
+        Timer { id: btNoteT; interval: 6000; onTriggered: btNote.visible = false }
+        Connections { target: bt; function onFileReceived(path) { btNote.file = path.split("/").pop(); btNote.visible = true; btNoteT.restart() } }
     }
     Loader { id: quickL; z: 1000; anchors.fill: parent; source: "QuickSettings.qml" }   // the swipe-down overlay (opened with quick.open())
     readonly property var quick: quickL.item

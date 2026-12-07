@@ -10,10 +10,19 @@
 #include <QDir>
 #include <QUrl>
 #include <QMap>
+#include <QBuffer>
+#include <QFile>
+#include <QFileInfo>
+#include <QImage>
+#include <QImageReader>
+#include <QImageWriter>
+#include <QPainter>
+#include <QSaveFile>
 #include <zlib.h>
 
 static const qint64 MAX_UPLOAD = 50LL * 1024 * 1024;
 static const qint64 MAX_FORM = 64 * 1024;
+static const qint64 MAX_PICTURE = 25LL * 1024 * 1024;
 static const int IDLE_MINUTES = 15;
 static const int MAX_CONNS = 4;
 
@@ -235,6 +244,11 @@ WebServer::WebServer(Sys *sys, QObject *parent) : QObject(parent), m_sys(sys) {
     m_idle.setInterval(20000);
     connect(&m_idle, &QTimer::timeout, this, &WebServer::checkIdle);
     connect(sys, &Sys::configChanged, this, &WebServer::sync);
+    QDir().mkpath(picturesDir());
+    m_picScan.setSingleShot(true); m_picScan.setInterval(700);         // a file arriving over Bluetooth changes many times
+    connect(&m_picScan, &QTimer::timeout, this, &WebServer::scanPictures);
+    connect(&m_picWatch, &QFileSystemWatcher::directoryChanged, this, [this] { m_picScan.start(); });
+    scanPictures();
     // never start a launcher with the page already on: a stale "enabled" means nothing
     if (sys->config().value("web").toMap().value("enabled").toBool()) turnOffSetting();
 }
@@ -330,7 +344,7 @@ void WebServer::onReadyRead(QTcpSocket *s) {
         if (c.headers.contains("transfer-encoding")) { reply(s, 411, "text/plain", "Length required"); m_conns.remove(s); return; }
         c.length = c.headers.value("content-length").toLongLong();
         const QString path = c.path.section('?', 0, 0);
-        const qint64 limit = path == "/upload" ? MAX_UPLOAD + 64 * 1024 : MAX_FORM;
+        const qint64 limit = path == "/upload" ? MAX_UPLOAD + 64 * 1024 : path == "/pictures" ? MAX_PICTURE + 64 * 1024 : MAX_FORM;
         if (c.length < 0 || c.length > limit) { reply(s, 413, "text/plain", "Too large"); m_conns.remove(s); return; }
         if (c.method == "POST" && !c.headers.contains("content-length")) { reply(s, 411, "text/plain", "Length required"); m_conns.remove(s); return; }
         // unauthenticated posts are refused before any body is read
@@ -361,7 +375,7 @@ void WebServer::reply(QTcpSocket *s, int code, const QByteArray &type, const QBy
     QByteArray h = "HTTP/1.1 " + QByteArray::number(code) + " " + names.value(code, "OK") + "\r\nContent-Type: " + type +
         "\r\nContent-Length: " + QByteArray::number(body.size()) +
         "\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n"
-        "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'self'\r\n" + extra + "\r\n";
+        "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; form-action 'self'\r\n" + extra + "\r\n";
     s->write(h + body);
     s->disconnectFromHost();
 }
@@ -418,15 +432,13 @@ void WebServer::note(QTcpSocket *s, const QHash<QString, QString> &f) {
     json(s, 200, QJsonObject{{"ok", true}, {"note", "Added to today's Journal entry."}});
 }
 
-void WebServer::upload(QTcpSocket *s, const Conn &c) {
-    const QString ct = c.headers.value("content-type");
+// The first file of a multipart/form-data body. False if there is none (or it is not multipart).
+static bool multipartFile(const QString &ct, const QByteArray &body, QByteArray *fileData, QString *filename) {
     const auto bm = QRegularExpression("boundary=\"?([^\";]+)\"?").match(ct);
-    if (!ct.startsWith("multipart/form-data") || !bm.hasMatch() || bm.captured(1).size() > 200) { json(s, 400, QJsonObject{{"error", "Expected a file upload."}}); return; }
-    const QByteArray body = c.buf.mid(c.bodyStart, int(c.length));
+    if (!ct.startsWith("multipart/form-data") || !bm.hasMatch() || bm.captured(1).size() > 200) return false;
     const QByteArray delim = "--" + bm.captured(1).toLatin1();
     int p = body.indexOf(delim);
-    QByteArray fileData; QString filename; bool found = false;
-    while (p >= 0 && !found) {
+    while (p >= 0) {
         int hs = p + delim.size();
         if (body.mid(hs, 2) == "--") break;
         hs += 2;                                                   // CRLF after the boundary
@@ -436,9 +448,15 @@ void WebServer::upload(QTcpSocket *s, const Conn &c) {
         const int next = body.indexOf("\r\n" + delim, he + 4);
         if (next < 0) break;
         const auto fm = QRegularExpression("filename=\"([^\"]*)\"").match(QString::fromUtf8(head));
-        if (fm.hasMatch()) { filename = fm.captured(1); fileData = body.mid(he + 4, next - (he + 4)); found = true; }
+        if (fm.hasMatch()) { *filename = fm.captured(1); *fileData = body.mid(he + 4, next - (he + 4)); return !fileData->isEmpty(); }
         p = next + 2;
     }
+    return false;
+}
+
+void WebServer::upload(QTcpSocket *s, const Conn &c) {
+    QByteArray fileData; QString filename;
+    const bool found = multipartFile(c.headers.value("content-type"), c.buf.mid(c.bodyStart, int(c.length)), &fileData, &filename);
     if (!found || fileData.isEmpty()) { json(s, 400, QJsonObject{{"error", "No file received."}}); return; }
     // The client's file name only gives the title and the type; no file is ever created under it.
     const QString base = filename.section('/', -1).section('\\', -1);
@@ -470,6 +488,107 @@ void WebServer::upload(QTcpSocket *s, const Conn &c) {
     m_sys->writeData("books_lib", QString::fromUtf8(QJsonDocument(out).toJson(QJsonDocument::Compact)));
     emit dataChanged("books_lib");
     json(s, 200, QJsonObject{{"ok", true}, {"note", "Added to Books: " + title}});
+}
+
+// ── pictures (sleep screen) ──────────────────────────────────────────────────
+// <RMSHELL_HOME>/pictures holds .jpg/.jpeg/.png files. The phone page writes there, and so does Bluetooth
+// (another part of the launcher), so anything with a picture extension counts, whoever wrote it.
+// The tablet's Qt decodes JPEG, PNG and GIF only; the phone page turns HEIC/WebP into JPEG before sending.
+static const QStringList PIC_EXT = {"jpg", "jpeg", "png"};
+QString WebServer::picturesDir() {
+    static const QString dir = (qEnvironmentVariableIsEmpty("RMSHELL_HOME") ? QString("/home/root/rmshell")
+                                                                             : QString::fromLocal8Bit(qgetenv("RMSHELL_HOME"))) + "/pictures";
+    return dir;
+}
+static bool isPictureName(const QString &n) {
+    return !n.isEmpty() && n.size() <= 200 && !n.startsWith('.') && !n.contains('/') && !n.contains('\\') &&
+           PIC_EXT.contains(QFileInfo(n).suffix().toLower());
+}
+void WebServer::scanPictures() {
+    QStringList out;
+    const QFileInfoList files = QDir(picturesDir()).entryInfoList(QDir::Files | QDir::Readable, QDir::Time);   // newest first
+    for (const QFileInfo &f : files)
+        if (isPictureName(f.fileName()) && f.size() > 0) out << f.fileName();
+    if (m_picWatch.directories().isEmpty() && QFileInfo(picturesDir()).isDir()) m_picWatch.addPath(picturesDir());
+    if (out != m_pictures) { m_pictures = out; emit picturesChanged(); }
+}
+QUrl WebServer::pictureUrl(const QString &name) const {
+    return isPictureName(name) && m_pictures.contains(name) ? QUrl::fromLocalFile(picturesDir() + "/" + name) : QUrl();
+}
+bool WebServer::removePicture(const QString &name) {
+    if (!isPictureName(name) || !QFile::exists(picturesDir() + "/" + name)) return false;
+    const bool ok = QFile::remove(picturesDir() + "/" + name);
+    scanPictures();
+    return ok;
+}
+// A file name of our own: letters, digits, space, dot, dash and underscore; never an existing one (photo-1.jpg, -2 ...)
+static QString freePictureName(const QString &clientName, const QString &ext) {
+    QString stem = clientName.section('/', -1).section('\\', -1);
+    const int dot = stem.lastIndexOf('.');
+    if (dot > 0) stem = stem.left(dot);
+    QString safe;
+    for (QChar ch : stem) safe += (ch.isLetterOrNumber() && ch.unicode() < 128) || ch == '-' || ch == '_' || ch == ' ' ? ch : QChar('_');
+    safe = safe.simplified().left(60);
+    while (safe.startsWith('.') || safe.startsWith('-')) safe.remove(0, 1);
+    if (safe.isEmpty()) safe = "picture";
+    const QDir dir(WebServer::picturesDir());
+    QString name = safe + "." + ext;
+    for (int i = 1; dir.exists(name) || dir.exists(name.toLower()); ++i) name = safe + "-" + QString::number(i) + "." + ext;
+    return name;
+}
+void WebServer::uploadPicture(QTcpSocket *s, const Conn &c) {
+    QByteArray data; QString filename;
+    if (!multipartFile(c.headers.value("content-type"), c.buf.mid(c.bodyStart, int(c.length)), &data, &filename)) { json(s, 400, QJsonObject{{"error", "No file received."}}); return; }
+    if (data.size() > MAX_PICTURE) { json(s, 413, QJsonObject{{"error", "That picture is over 25 MB."}}); return; }
+    QBuffer in(&data); in.open(QIODevice::ReadOnly);
+    QImageReader r(&in);
+    r.setAutoTransform(true);
+    const QByteArray fmt = r.format();
+    QSize sz = r.size();
+    if ((fmt != "jpeg" && fmt != "png" && fmt != "gif") || !sz.isValid() || sz.isEmpty()) { json(s, 400, QJsonObject{{"error", "Not a picture the tablet can show (JPEG or PNG)."}}); return; }
+    const bool turned = r.transformation() & QImageIOHandler::TransformationRotate90;
+    const QSize shown = turned ? sz.transposed() : sz;
+    // just big enough to cover the 954 x 1696 screen, never more than 4096 on a side
+    double f = qMin(1.0, qMax(954.0 / shown.width(), 1696.0 / shown.height()));
+    f = qMin(f, 4096.0 / qMax(shown.width(), shown.height()));
+    const bool resize = f < 0.999, rotate = r.transformation() != QImageIOHandler::TransformationNone;
+    QString name; QByteArray out;
+    if (!resize && !rotate && fmt != "gif" && data.size() <= 3 * 1024 * 1024) {   // already fine: keep the bytes as they are
+        name = freePictureName(filename, fmt == "png" ? "png" : "jpg");
+        out = data;
+    } else {
+        if (resize) r.setScaledSize(QSize(qMax(1, qRound(sz.width() * f)), qMax(1, qRound(sz.height() * f))));
+        QImage img = r.read();
+        if (img.isNull()) { json(s, 400, QJsonObject{{"error", "Could not read that picture."}}); return; }
+        if (img.hasAlphaChannel()) {                                     // JPEG has no transparency: put it on white
+            QImage flat(img.size(), QImage::Format_RGB32); flat.fill(Qt::white);
+            QPainter(&flat).drawImage(0, 0, img);
+            img = flat;
+        }
+        QBuffer ob(&out); ob.open(QIODevice::WriteOnly);
+        QImageWriter w(&ob, "jpeg"); w.setQuality(90);
+        if (!w.write(img)) { json(s, 500, QJsonObject{{"error", "Could not convert that picture."}}); return; }
+        name = freePictureName(filename, "jpg");
+    }
+    QDir().mkpath(picturesDir());
+    QSaveFile f2(picturesDir() + "/" + name);
+    if (!f2.open(QIODevice::WriteOnly) || f2.write(out) != out.size() || !f2.commit()) { json(s, 500, QJsonObject{{"error", "Could not save (is the tablet full?)."}}); return; }
+    scanPictures();
+    json(s, 200, QJsonObject{{"ok", true}, {"name", name}, {"note", "Saved " + name}});
+}
+QByteArray WebServer::picturesJson() const {
+    QJsonArray a;
+    for (const QString &n : m_pictures) a << QJsonObject{{"name", n}, {"size", QFileInfo(picturesDir() + "/" + n).size()}};
+    return QJsonDocument(QJsonObject{{"items", a}}).toJson(QJsonDocument::Compact);
+}
+void WebServer::servePicture(QTcpSocket *s, const QString &query) {
+    QString name;
+    for (const QString &kv : query.split('&'))
+        if (kv.startsWith("name=")) { QByteArray v = kv.mid(5).toUtf8(); v.replace('+', ' '); name = QUrl::fromPercentEncoding(v); }
+    if (!isPictureName(name) || !m_pictures.contains(name)) { reply(s, 404, "text/plain", "Not found"); return; }
+    QFile f(picturesDir() + "/" + name);
+    if (f.size() > 40LL * 1024 * 1024 || !f.open(QIODevice::ReadOnly)) { reply(s, 404, "text/plain", "Not found"); return; }
+    reply(s, 200, QFileInfo(name).suffix().toLower() == "png" ? "image/png" : "image/jpeg", f.readAll());
 }
 
 void WebServer::handle(QTcpSocket *s, Conn &c) {
@@ -504,10 +623,17 @@ void WebServer::handle(QTcpSocket *s, Conn &c) {
         else reply(s, 405, "text/plain", "Method not allowed");
         return;
     }
-    if (c.method != "POST") { reply(s, path == "/feeds" || path == "/note" || path == "/upload" ? 405 : 404, "text/plain", "Not found"); return; }
+    if (path == "/pictures" && c.method == "GET") { reply(s, 200, "application/json; charset=utf-8", picturesJson()); return; }
+    if (path == "/picture" && c.method == "GET") { servePicture(s, c.path.section('?', 1)); return; }
+    if (c.method != "POST") { reply(s, path == "/feeds" || path == "/note" || path == "/upload" || path == "/pictures/delete" ? 405 : 404, "text/plain", "Not found"); return; }
     if (path == "/feeds") feeds(s, parseForm(body));
     else if (path == "/note") note(s, parseForm(body));
     else if (path == "/upload") upload(s, c);
+    else if (path == "/pictures") uploadPicture(s, c);
+    else if (path == "/pictures/delete") {
+        if (removePicture(parseForm(body).value("name"))) reply(s, 200, "application/json; charset=utf-8", picturesJson());
+        else json(s, 404, QJsonObject{{"error", "No such picture."}});
+    }
     else reply(s, 404, "text/plain", "Not found");
 }
 
@@ -530,6 +656,8 @@ input,textarea,button{font:inherit;font-size:18px;padding:10px;width:100%;box-si
 button{background:#111;color:#fff;border:0}ul{list-style:none;padding:0;margin:0}
 li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:6px 0}
 li button{width:auto;margin:0;padding:6px 12px;background:#eee;color:#111}.m{color:#555;min-height:1.2em;margin:6px 0 0}
+#pl li{gap:10px}#pl img{width:64px;height:96px;object-fit:cover;border:1px solid #ccc;border-radius:4px;flex:none}
+#pl span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style></head><body><h1>OpenMove</h1>
 <section><h2>Shopping list</h2><ul id="sl"></ul>
 <input id="si" placeholder="Add an item" maxlength="60"><button id="sb">Add</button><p class="m" id="sm"></p></section>
@@ -538,6 +666,9 @@ li button{width:auto;margin:0;padding:6px 12px;background:#eee;color:#111}.m{col
 <section><h2>Note</h2><textarea id="nt" rows="4" placeholder="Added to today's Journal entry"></textarea>
 <button id="nb">Add note</button><p class="m" id="nm"></p></section>
 <section><h2>Book</h2><input id="bf" type="file" accept=".epub,.pdf,.txt"><button id="bb">Upload (epub, pdf, txt, max 50 MB)</button><p class="m" id="bm"></p></section>
+<section><h2>Pictures</h2><p class="m">For the sleep screen (Settings, Home screen, Sleep on the tablet).</p>
+<input id="pf" type="file" accept="image/*" multiple><button id="pb">Upload pictures (max 25 MB each)</button><p class="m" id="pm"></p>
+<ul id="pl"></ul></section>
 <script>
 function $(i){return document.getElementById(i)}
 function enc(o){return Object.keys(o).map(function(k){return encodeURIComponent(k)+"="+encodeURIComponent(o[k])}).join("&")}
@@ -556,5 +687,23 @@ var d=new FormData();d.append("file",f);var x=new XMLHttpRequest();x.open("POST"
 x.upload.onprogress=function(e){if(e.lengthComputable)$("bm").textContent="Uploading "+Math.round(e.loaded/e.total*100)+"%"};
 x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}say("bm",x.status,j);if(x.status==200)$("bf").value=""};
 x.onerror=function(){$("bm").textContent="Upload failed."};x.send(d)};
-load();
+// Pictures: one request per file. Anything the tablet can't decode (HEIC, WebP) or that is big is turned into a
+// JPEG here first, at most 1696 px tall, so uploads are quick; the tablet checks and shrinks again anyway.
+function plist(j){var u=$("pl");u.textContent="";(j.items||[]).forEach(function(p){var l=document.createElement("li"),i=document.createElement("img"),s=document.createElement("span"),b=document.createElement("button");
+i.src="/picture?name="+encodeURIComponent(p.name);i.loading="lazy";i.alt="";s.textContent=p.name;b.textContent="Delete";
+b.onclick=function(){if(confirm("Delete "+p.name+"?"))post("/pictures/delete",{name:p.name},function(c,r){if(c==200)plist(r);else say("pm",c,r)})};
+l.appendChild(i);l.appendChild(s);l.appendChild(b);u.appendChild(l)});if(!(j.items||[]).length)u.innerHTML="<li><span>No pictures yet.</span></li>"}
+function pload(){var x=new XMLHttpRequest();x.open("GET","/pictures");x.onload=function(){if(x.status==200)plist(JSON.parse(x.responseText))};x.send()}
+function shrink(f,cb){var ok=/^image\/(jpeg|png)$/.test(f.type);if(ok&&f.size<3*1024*1024||!window.createImageBitmap){cb(f);return}
+createImageBitmap(f).then(function(b){var k=Math.min(1,Math.max(954/b.width,1696/b.height)),c=document.createElement("canvas");c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);
+var g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(b,0,0,c.width,c.height);c.toBlob(function(o){cb(o||f)},"image/jpeg",0.9)},function(){cb(f)})}
+function pup(fs,i,done){if(i>=fs.length){$("pm").textContent=done+" of "+fs.length+" saved.";pload();$("pf").value="";return}
+var f=fs[i],pre=(fs.length>1?(i+1)+"/"+fs.length+": ":"");$("pm").textContent=pre+"Preparing "+f.name;
+shrink(f,function(b){if(b.size>25*1024*1024){$("pm").textContent=pre+f.name+" is over 25 MB.";setTimeout(function(){pup(fs,i+1,done)},1200);return}
+var n=b===f?f.name:f.name.replace(/\.[^.]*$/,"")+".jpg",d=new FormData();d.append("file",b,n);
+var x=new XMLHttpRequest();x.open("POST","/pictures");x.upload.onprogress=function(e){if(e.lengthComputable)$("pm").textContent=pre+"Uploading "+Math.round(e.loaded/e.total*100)+"%"};
+x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status==200){pup(fs,i+1,done+1)}else{$("pm").textContent=pre+f.name+": "+(j.error||"failed");setTimeout(function(){pup(fs,i+1,done)},1500)}};
+x.onerror=function(){$("pm").textContent="Upload failed.";pload()};x.send(d)})}
+$("pb").onclick=function(){var fs=$("pf").files;if(!fs.length){$("pm").textContent="Pick pictures first.";return}pup(fs,0,0)};
+load();pload();
 </script></body></html>)HTML";

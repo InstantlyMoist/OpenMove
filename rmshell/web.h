@@ -9,6 +9,9 @@
 #include <QTimer>
 #include <QHostAddress>
 #include <QJsonValue>
+#include <QStringList>
+#include <QUrl>
+#include <QFileSystemWatcher>
 
 class Sys;
 
@@ -18,14 +21,21 @@ class WebServer : public QObject {
     Q_PROPERTY(QString url READ url NOTIFY changed)
     Q_PROPERTY(QString pin READ pin NOTIFY changed)
     Q_PROPERTY(QString message READ message NOTIFY changed)
+    // Pictures (sleep screen): <RMSHELL_HOME>/pictures, filled by the phone page and by Bluetooth. Newest first.
+    Q_PROPERTY(QStringList pictures READ pictures NOTIFY picturesChanged)
 public:
     explicit WebServer(Sys *sys, QObject *parent = nullptr);
     bool running() const { return m_server.isListening(); }
     QString url() const { return m_url; }
     QString pin() const { return m_pin; }
     QString message() const { return m_message; }
+    QStringList pictures() const { return m_pictures; }
+    Q_INVOKABLE QUrl pictureUrl(const QString &name) const;   // file:// URL of one picture ("" if the name is not a picture)
+    Q_INVOKABLE bool removePicture(const QString &name);
+    static QString picturesDir();
 signals:
     void changed();
+    void picturesChanged();
     void dataChanged(const QString &name);   // app data written by a request ("shopping", "journal", "books_lib")
 private:
     struct Conn {
@@ -55,6 +65,13 @@ private:
     void feeds(QTcpSocket *s, const QHash<QString, QString> &form);
     void note(QTcpSocket *s, const QHash<QString, QString> &form);
     void upload(QTcpSocket *s, const Conn &c);
+    void uploadPicture(QTcpSocket *s, const Conn &c);
+    void servePicture(QTcpSocket *s, const QString &query);
+    void scanPictures();
+    QByteArray picturesJson() const;
+    QStringList m_pictures;
+    QFileSystemWatcher m_picWatch;
+    QTimer m_picScan;
 
     Sys *m_sys;
     QTcpServer m_server;

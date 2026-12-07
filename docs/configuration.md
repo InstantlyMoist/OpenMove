@@ -39,11 +39,12 @@ cover sleep, fast CPU, clean screen, sleep now).
 |---|---|---|
 | `power` | `autoSleep` (minutes, 0 = never), `coverSleep`, `coverWake`, `awakeCharging` (no auto-sleep while charging with the cover open) | 15, true, true, false |
 | `display` | `fastRefresh`: quickest e-ink waveform (Animation) during touch/key input, then one clean UI refresh of the whole panel 1 s after the last input. Experimental. `RMSHELL_FASTREFRESH=1` (or `0`) in the service environment overrides it | false |
-| `home` | `top`, `bottom`, `headlineCount`, `favourites` (9 × `[label, page]`), `clockStyle` (big/compact), `showWeather`, `showSun`, `showDaylight`, `showBattery`, `showNetwork`, `showDayOfYear`, `showMoon`, `showLight`, `tileNumbers`, `todayHoliday`/`todayShopping`/`todayHabits`/`todayQuote`, `sleepScreen` (headlines/clock/quote/minimal/today; `today` = date, weather, next holiday, top headlines, battery; preview with `RMSHELL_PAGE=sleep#today`), `sleepCount` | today's look |
+| `home` | `top`, `bottom`, `headlineCount`, `favourites` (9 × `[label, page]`), `clockStyle` (big/compact), `showWeather`, `showSun`, `showDaylight`, `showBattery`, `showNetwork`, `showDayOfYear`, `showMoon`, `showLight`, `tileNumbers`, `todayHoliday`/`todayShopping`/`todayHabits`/`todayQuote`, `sleepScreen` (headlines/clock/quote/minimal/today/picture/pictures; `today` = date, weather, next holiday, top headlines, battery; `picture` = the picture named in `sleepPicture`, full screen in colour with a small time and battery label; `pictures` = a different picture from the pictures folder each time it sleeps; preview with `RMSHELL_PAGE=sleep#today`), `sleepCount`, `sleepPicture` (a file name in `/home/root/rmshell/pictures`; the newest picture if empty or gone) | today's look |
 | `region` | `clock24`, `units` (metric/imperial), `weekStart` (1 Mon, 0 Sun, 6 Sat), `dateFormat` (dmy/mdy/ymd) | true, metric, 1, dmy |
 | `apps` | `startPage` (page id), `hidden` (page ids) | home, none |
 | `games` | `confirmNew`, `liveTimer`, `klondikeDraw` (1/3), `autoHome`, `chess.side` (white/black/random), `chess.theme` (green/brown/grey), `chess.hints`, `chess.thinkTime` (0.5/1/2), `sudoku.highlight`, `sudoku.mistakes`, `sudoku.pen`, `pen`, `hints` (Hint button), `sudoku.level` (easy/medium/hard) | off, on, 1, off, white, green, on, 1, on, off, on, on, on, medium |
-| `input` | `layout` (qwerty/azerty/qwertz), `numberRow`, `keyHeight` (normal/large), `handwriting` | qwerty, off, normal, off |
+| `input` | `layout` (qwerty/azerty/qwertz), `numberRow`, `keyHeight` (normal/large), `handwriting`, `hwLayout` (a Bluetooth/USB keyboard's layout, read at start) | qwerty, off, normal, off, same as layout |
+| `bt` | `on`: Bluetooth radio on at start (Quick settings and Settings › Bluetooth set it) | off |
 | `ai` | `model` (fast/smart), `length` (short/normal/long), `creativity` (precise/balanced/creative), `style` (plain/friendly/concise), `language` (auto or a language name) | fast, normal, balanced, plain, auto |
 | `updates` | `check`: look for a new release once a week when Settings opens and show a notice (never installs by itself) | false |
 | `privacy` | `telemetry`: reMarkable's crash reports and metrics (Memfault); false stops them while OpenMove runs | true |
@@ -129,10 +130,15 @@ address on a phone on the same Wi-Fi and enter the PIN. A new PIN is made each t
 - Add a news feed (appended to `feeds.conf`), add or remove shopping items, add a note (appended to
   today's Journal entry), and upload a book (`.epub`, `.pdf` or `.txt`, up to 50 MB). Books are converted
   to plain text and appear in the Books app. PDFs only work if they contain real text, not scans.
+- Upload pictures for the sleep screen (several at once, up to 25 MB each), see them as thumbnails and
+  delete them. The phone turns HEIC and WebP photos into JPEG before sending; the tablet shrinks big
+  pictures to just cover the 954 × 1696 screen and saves them as JPEG (quality 90) in
+  `/home/root/rmshell/pictures`, under a cleaned-up file name (never overwriting: `photo-1.jpg`, `photo-2.jpg`).
+  Pick one in Settings › Home screen › Sleep.
 - It listens on the Wi-Fi address only (not the USB network), is off by default, and switches
   itself off after 15 minutes without a request or when Wi-Fi goes away. Five wrong PINs lock logins
   for a while. There is no encryption (plain HTTP), so anyone on your network who has the PIN can use it.
-  It can only touch the shopping list, Journal, Books library and `feeds.conf`; nothing else on the
+  It can only touch the shopping list, Journal, Books library, the pictures folder and `feeds.conf`; nothing else on the
   tablet can be read or written through it.
 - `RMSHELL_WEB_PORT` changes the port (default 8080). For testing, `RMSHELL_HOME` and `RMNEWS_HOME`
   point the launcher at other data folders than `/home/root/rmshell` and `/home/root/rmnews`.
@@ -144,6 +150,7 @@ address on a phone on the same Wi-Fi and enter the PIN. A new PIN is made each t
 | `/home/root/rmshell/env` | environment for the launcher service (locale, `TZ`). Written by the installer and Settings. |
 | `/home/root/rmshell/ai.conf` | sources for the *New models* panel: `name|url|openrouter, hf or rss|items` |
 | `/home/root/rmshell/data/*.json` | per-app saved data (notes, scores, journal...). Back this up if you care about it. |
+| `/home/root/rmshell/pictures/` | pictures for the sleep screen (`.jpg`, `.jpeg`, `.png`), from the phone page or Bluetooth. Any picture file copied here shows up in Settings › Home screen › Sleep. Big ones copied in by hand are shrunk when shown, not on disk. |
 | `/home/root/rmshell/enabled` | if present, OpenMove is the startup screen |
 | `/home/root/rmshell/cpu-fast` | if present, the CPU runs at full speed (snappier, slightly more battery) |
 | `/home/root/rmnews/feeds.conf` | news sources, see [news.md](news.md) |

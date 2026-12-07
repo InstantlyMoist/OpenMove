@@ -1,10 +1,12 @@
 import QtQuick
 // Settings › Home screen. Four sub-tabs: Panels, Masthead, Apps (the nine favourite tiles), Sleep screen.
 // Everything lives under "home." in config.json; the defaults reproduce the stock home screen.
+// Screenshot hook: "app:Settings#Home#sleep" opens a sub-tab directly.
+import "Pictures.js" as Pic
 Column {
     id: sh
     width: 858; spacing: 22
-    property string tab: "panels"
+    property string tab: ["panels", "mast", "apps", "sleep"].indexOf(root.page.split("#")[2]) >= 0 ? root.page.split("#")[2] : "panels"
 
     Button { width: 858; size: 30; label: "Theme: " + (root.themeInfo.name || "Newspaper") + "  ›"; onClicked: root.go("app:Themes") }
     Row {
@@ -126,10 +128,69 @@ Column {
     Column {
         visible: sh.tab === "sleep"
         width: 858; spacing: 26
+        id: slp
+        readonly property string mode: root.setting("home.sleepScreen", "headlines")
+        readonly property bool picMode: mode === "picture" || mode === "pictures"
         SetChoice { label: "SLEEP SCREEN SHOWS"; path: "home.sleepScreen"; dflt: "headlines"
                     options: [["headlines", "Headlines"], ["clock", "Big clock"], ["quote", "Quote"], ["minimal", "Minimal"], ["today", "Today"]]
-                    note: "What stays on the glass while the tablet sleeps. It is drawn once, so the time shown is the time you went to sleep." }
-        SetChoice { label: "HEADLINES ON THE SLEEP SCREEN"; path: "home.sleepCount"; dflt: 5
+                    note: slp.picMode ? "" : "What stays on the glass while the tablet sleeps. It is drawn once, so the time shown is the time you went to sleep." }
+        SetChoice { label: "OR A PICTURE"; path: "home.sleepScreen"; dflt: "headlines"
+                    options: [["picture", "One picture"], ["pictures", "All, in turn"]]
+                    note: slp.picMode ? "One picture: the one with the tick below. All, in turn: a different picture each time the tablet sleeps. It fills the screen, in colour, with the time and battery in a small label." : "" }
+        SetChoice { visible: slp.mode === "headlines"; label: "HEADLINES ON THE SLEEP SCREEN"; path: "home.sleepCount"; dflt: 5
                     options: [[3, "3"], [5, "5"], [8, "8"]] }
+
+        // ── the pictures: tap one to use it; Delete removes the one with the heavy border ──
+        Column {
+            id: pk
+            width: 858; spacing: 14
+            readonly property var all: web.pictures
+            readonly property int perPage: 8
+            property int pg: 0
+            readonly property int pages: Pic.pageCount(all.length, perPage)
+            readonly property var shown: Pic.pageOf(all, pg, perPage)
+            readonly property string chosen: Pic.choose("picture", all, root.setting("home.sleepPicture", ""), "")
+            property bool confirm: false
+            onAllChanged: { if (pg > pages - 1) pg = pages - 1; confirm = false }
+            Component.onCompleted: pg = Math.max(0, Math.floor(all.indexOf(chosen) / perPage))   // open on the page with the tick
+            Caps { text: "PICTURES" + (pk.all.length ? "  ·  " + pk.all.length : ""); color: "#777"; font.pixelSize: 18 }
+            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 24; color: "#555"
+                    text: (pk.all.length ? "" : "No pictures yet. ") + "Send pictures from your phone: Settings › Phone page, or over Bluetooth." }
+            Grid {
+                visible: pk.all.length > 0
+                columns: 4; spacing: 12
+                Repeater {
+                    model: pk.shown
+                    Rectangle {
+                        width: (858 - 3 * 12) / 4; height: 240
+                        readonly property bool cur: modelData === pk.chosen
+                        color: "#eee"; border.color: "black"; border.width: cur ? 7 : 1
+                        Image { anchors.fill: parent; anchors.margins: parent.border.width; fillMode: Image.PreserveAspectCrop
+                                asynchronous: false; autoTransform: true; sourceSize: Qt.size(200, 240); source: web.pictureUrl(modelData) }
+                        Rectangle { visible: parent.cur; x: 7; y: 7; width: 48; height: 48; radius: 24; color: "black"
+                                    Text { anchors.centerIn: parent; text: "✓"; color: "white"; font.pixelSize: 30; font.weight: Font.Bold } }
+                        MouseArea { anchors.fill: parent
+                                    onClicked: { root.touch(); pk.confirm = false; root.setSetting("home.sleepPicture", modelData)
+                                                 if (!slp.picMode) root.setSetting("home.sleepScreen", "picture") } }
+                    }
+                }
+            }
+            Row {
+                visible: pk.pages > 1
+                spacing: 12
+                Btn { width: 200; height: 76; size: 26; label: "‹ Prev"; dim: pk.pg === 0
+                      onClicked: if (pk.pg > 0) { root.touch(); pk.pg-- } }
+                Text { width: 234; height: 76; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                       text: (pk.pg + 1) + " / " + pk.pages; font.family: root.serif; font.pixelSize: 30 }
+                Btn { width: 200; height: 76; size: 26; label: "Next ›"; dim: pk.pg >= pk.pages - 1
+                      onClicked: if (pk.pg < pk.pages - 1) { root.touch(); pk.pg++ } }
+            }
+            Btn { visible: pk.chosen !== ""; width: 858; height: 76; size: 24
+                  filled: pk.confirm
+                  label: pk.confirm ? "Tap again to delete it" : "Delete the picked picture"
+                  onClicked: { root.touch()
+                               if (!pk.confirm) { pk.confirm = true; return }
+                               pk.confirm = false; web.removePicture(pk.chosen) } }
+        }
     }
 }
