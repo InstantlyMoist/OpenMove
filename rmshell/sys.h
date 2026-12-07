@@ -28,6 +28,7 @@ public:
     QVariantList headlines() const { return m_headlines; }
     QVariantMap config() const { return m_config; }
     Q_INVOKABLE void setPenEcho(qreal x, qreal y, qreal w, qreal h);   // fast pen ink area (0 size = off)
+    Q_INVOKABLE void releasePenEcho(qreal x, qreal y, qreal w, qreal h); // turn it off only if it's still this area
     Q_INVOKABLE void setConfig(const QVariantMap &c);   // save config.json (and TZ for the next start)
     static QVariantMap loadConfig();
     QString newsUpdated() const { return m_newsUpdated; }
