@@ -34,4 +34,4 @@ if [ -x rmnews/rmnews ]; then
   rm_ssh '[ -f /home/root/rmnews/feeds.conf ]' || rm_ssh 'cat > /home/root/rmnews/feeds.conf' < rmnews/feeds.conf
   rm_ssh 'cd /home/root/rmnews && sh install.sh'
 fi
-echo "done. Optional extras: scripts/fetch-models.sh (offline AI), scripts/build-stockfish.sh, scripts/fetch-freedoom.sh"
+echo "done. Optional extras: scripts/fetch-freedoom.sh (Doom); offline AI and Stockfish: see docs/install.md"

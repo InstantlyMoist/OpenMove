@@ -24,18 +24,20 @@ Add an SSH key (`ssh-copy-id root@10.11.99.1`) so the scripts don't ask for the 
 
 ## 2. Get the files
 
-There are no prebuilt releases yet, so you build it yourself. It takes a few minutes; the
-build environment is in [building.md](building.md).
+Download the latest `openmove-<version>-aarch64.tar.gz` from
+[Releases](https://github.com/InstantlyMoist/OpenMove/releases), unpack it and run the deploy
+script from that folder (macOS or Linux, with the tablet on USB):
 
 ```sh
-git clone https://github.com/InstantlyMoist/OpenMove && cd OpenMove
-scripts/sysroot.sh            # copy the Qt libraries from your tablet (needs the USB connection)
-rmshell/build.sh && rmnews/build.sh
+tar xzf openmove-0.1.0-aarch64.tar.gz && cd openmove-0.1.0-aarch64
 scripts/deploy.sh             # copy everything and install the services
 scripts/deploy.sh --default   # same, and make OpenMove the startup screen
 ```
 
-Over Wi-Fi instead of USB: `RM_HOST=root@192.168.1.23 scripts/deploy.sh`.
+Over Wi-Fi instead of USB: `RM_HOST=root@192.168.1.23 scripts/deploy.sh`. Updating later is the
+same: unpack the new release and run `scripts/deploy.sh` again. Your settings and data stay.
+
+To build it yourself instead, see [building.md](building.md).
 
 ## 3. First start
 
@@ -59,10 +61,11 @@ These are separate because they're big or have their own licences:
 |---|---|---|
 | Offline AI (chat, summaries, stories) | `scripts/build-llama.sh` then `scripts/fetch-models.sh` | ~1.4 GB |
 | Stockfish chess engine | `scripts/build-stockfish.sh` | ~80 MB |
-| Doom (Freedoom data) | `rmdoom/build.sh` then `scripts/fetch-freedoom.sh` | ~30 MB |
+| Doom (Freedoom data) | `scripts/fetch-freedoom.sh` (from source: `rmdoom/build.sh` first) | ~30 MB |
 | News sources | `scripts/news.sh world tech` | tiny |
 
-Building llama.cpp and Stockfish needs the build environment from [building.md](building.md).
+The release includes Doom. llama.cpp and Stockfish still have to be built, with the environment
+from [building.md](building.md).
 
 ## After a reMarkable OS update
 

@@ -33,7 +33,6 @@ sync; umount /tmp/rmroot; mount -o remount,ro / 2>/dev/null || echo "note: / sta
 
 systemctl daemon-reload
 systemctl restart rmreturn.service rmp2000.service
-[ -e $D/cpu-fast.unset ] || { [ -e $D/cpu-fast ] || touch $D/cpu-fast; }   # full speed by default
 systemctl start rm-cpu-perf.service
 [ "$1" = "--default" ] && touch $D/enabled
 echo "rmshell installed. Start it: systemctl start rmshell   (three-finger hold in reMarkable also works)"

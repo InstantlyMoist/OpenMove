@@ -21,7 +21,7 @@ and restart the launcher (`systemctl restart rmshell`).
 | `timezone` | IANA name, e.g. `Europe/Berlin` | the clock. Takes effect after a launcher restart. |
 | `home.top` | `headlines`, `forecast`, `models` | upper home panel |
 | `home.bottom` | `today`, `nearby112` | lower (black) home panel |
-| `holidays` | `none`, `uk`, `us`, `nl`, `de` | Calendar, the Today panel |
+| `holidays` | `none`, `uk`, `us`, `nl`, `de`, `fr`, `be`, `ca`, `au`, `ie`, `es`, `it`, `at`, `ch` | Calendar, the Today panel |
 | `currency` | `eur`, `usd`, `gbp`, ... | Markets |
 | `nl112` | `true` / `false` | shows the Netherlands-only 112 Nearby app and panel |
 
@@ -40,9 +40,10 @@ cover sleep, fast CPU, clean screen, sleep now).
 | `home` | `top`, `bottom`, `headlineCount`, `favourites` (9 × `[label, page]`), `clockStyle` (big/compact), `showWeather`, `showSun`, `showDaylight`, `showBattery`, `showNetwork`, `showDayOfYear`, `showMoon`, `showLight`, `tileNumbers`, `todayHoliday`/`todayShopping`/`todayHabits`/`todayQuote`, `sleepScreen` (headlines/clock/quote/minimal), `sleepCount` | today's look |
 | `region` | `clock24`, `units` (metric/imperial), `weekStart` (1 Mon, 0 Sun, 6 Sat), `dateFormat` (dmy/mdy/ymd) | true, metric, 1, dmy |
 | `apps` | `startPage` (page id), `hidden` (page ids) | home, none |
-| `games` | `confirmNew`, `liveTimer`, `klondikeDraw` (1/3), `autoHome`, `chess.theme` (green/brown/grey), `chess.hints`, `chess.thinkTime` (0.5/1/2) | off, on, 1, off, green, on, 1 |
+| `games` | `confirmNew`, `liveTimer`, `klondikeDraw` (1/3), `autoHome`, `chess.side` (white/black/random), `chess.theme` (green/brown/grey), `chess.hints`, `chess.thinkTime` (0.5/1/2), `sudoku.highlight`, `sudoku.mistakes`, `sudoku.level` (easy/medium/hard) | off, on, 1, off, white, green, on, 1, on, off, medium |
 | `input` | `layout` (qwerty/azerty/qwertz), `numberRow`, `keyHeight` (normal/large) | qwerty, off, normal |
 | `ai` | `model` (fast/smart), `length` (short/normal/long), `creativity` (precise/balanced/creative), `style` (plain/friendly/concise), `language` (auto or a language name) | fast, normal, balanced, plain, auto |
+| `privacy` | `telemetry`: reMarkable's crash reports and metrics (Memfault); false stops them while OpenMove runs | true |
 
 News sources and the 112 radius are edited from Settings › News too (they live in `feeds.conf`
 and `p2000.conf`).

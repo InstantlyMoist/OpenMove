@@ -45,6 +45,9 @@
 #include <linux/input.h>
 #include <sys/ioctl.h>
 
+#ifndef OPENMOVE_VERSION
+#define OPENMOVE_VERSION "dev"
+#endif
 static const char *HOME = "/home/root/rmshell";
 static const char *NEWS_JSON = "/home/root/rmnews/headlines.json";
 
@@ -67,6 +70,7 @@ Sys::Sys(QObject *parent) : QObject(parent) {
     refresh();
     watchPowerKey();
     applyWakeSources();
+    applyTelemetry();
 }
 
 int Sys::light() const {
@@ -143,6 +147,7 @@ void Sys::setConfig(const QVariantMap &c) {
     if (!tz.isEmpty()) env << "TZ=" + tz;
     writeStr(QString(HOME) + "/env", (env.join('\n') + '\n').toUtf8());
     applyWakeSources();
+    applyTelemetry();
     emit configChanged();
 }
 
@@ -257,7 +262,11 @@ QVariantMap Sys::systemInfo() const {
                        .arg(home.bytesAvailable() / 1e9, 0, 'f', 1).arg(home.bytesTotal() / 1e9, 0, 'f', 1);
     double up = readAll("/proc/uptime").split(' ').value(0).toDouble();
     m["uptime"] = QString("%1 h %2 min").arg(int(up / 3600)).arg(int(up / 60) % 60);
-    m["os"] = QString::fromUtf8(readAll("/etc/version"));
+    // reMarkable OS version (e.g. 3.29.1.0) from os-release; /etc/version is only a build timestamp
+    static const QRegularExpression img("IMG_VERSION=\"?([0-9.]+)");
+    const auto mo = img.match(QString::fromUtf8(readAll("/etc/os-release")));
+    m["os"] = mo.hasMatch() ? mo.captured(1) : QString::fromUtf8(readAll("/etc/version"));
+    m["openmove"] = QStringLiteral(OPENMOVE_VERSION);
     m["kernel"] = QSysInfo::kernelVersion();
     int t = 0;
     for (const QString &d : QDir("/sys/class/hwmon").entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
@@ -314,6 +323,20 @@ int Sys::idleSeconds() const { return int((QDateTime::currentMSecsSinceEpoch() -
 void Sys::applyWakeSources() {
     const bool cover = m_config.value("power").toMap().value("coverWake").toBool();
     writeStr("/etc/pm/sleep.wakesrc", cover ? "44440000.bbnsm:pwrkey gpio-hall-sensors\n" : "44440000.bbnsm:pwrkey\n");
+}
+
+// reMarkable's crash reporting and metrics (Memfault). privacy.telemetry = false stops and
+// runtime-masks them (until reboot; re-applied at every launcher start). Default: stock (on).
+void Sys::applyTelemetry() {
+    const int on = m_config.value("privacy").toMap().value("telemetry", true).toBool() ? 1 : 0;
+    if (on == m_telemetryApplied) return;
+    const QStringList units = {"memfaultd.service", "crashuploader.service", "battery-status-metrics.timer",
+                               "memfault-project-key-monitor.path"};
+    if (!on) QProcess::startDetached("/bin/systemctl", QStringList{"mask", "--runtime", "--now"} + units);
+    else if (m_telemetryApplied == 0) {   // only undo what we did; never touch them on a stock start
+        QProcess::startDetached("/bin/sh", {"-c", "systemctl unmask --runtime " + units.join(' ') + " && systemctl start " + units.join(' ')});
+    }
+    m_telemetryApplied = on;
 }
 
 static QString configFilePath(const QString &name, bool write) {

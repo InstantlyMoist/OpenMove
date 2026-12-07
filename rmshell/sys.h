@@ -74,6 +74,8 @@ private:
     void readHeadlines();
     void watchPowerKey();
     void applyWakeSources();
+    void applyTelemetry();
+    int m_telemetryApplied = -1;
     void scheduleSuspend();
     void trySuspend();
     bool m_sleepWanted = false;

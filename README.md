@@ -109,18 +109,20 @@ Full list: [docs/apps.md](docs/apps.md).
 ## Install
 
 You need developer mode (SSH). On the Paper Pro family, **turning on developer mode
-factory-resets the tablet**, so sync your notebooks first. There are no prebuilt releases yet, so
-you build it yourself. Full guide: [docs/install.md](docs/install.md).
+factory-resets the tablet**, so sync your notebooks first. Full guide: [docs/install.md](docs/install.md).
+
+Download the latest bundle from [Releases](https://github.com/InstantlyMoist/OpenMove/releases),
+then with the tablet on USB:
 
 ```sh
-scripts/sysroot.sh                 # grab the tablet's Qt libraries (build setup: docs/building.md)
-rmshell/build.sh && rmnews/build.sh
-scripts/deploy.sh --default        # copy OpenMove over USB and make it the startup screen
-scripts/news.sh world tech         # pick your news sources
-scripts/build-llama.sh && scripts/fetch-models.sh   # optional: the offline AI (~1.4 GB)
-scripts/build-stockfish.sh         # optional: Stockfish
-rmdoom/build.sh && scripts/fetch-freedoom.sh   # optional: Doom
+tar xzf openmove-*-aarch64.tar.gz && cd openmove-*-aarch64
+scripts/deploy.sh --default        # install and make OpenMove the startup screen
+scripts/news.sh world tech         # pick news sources (or do it in Settings › News)
+scripts/fetch-freedoom.sh          # optional: Doom data
 ```
+
+The offline AI and Stockfish need building for now (`scripts/build-llama.sh`, `scripts/fetch-models.sh`,
+`scripts/build-stockfish.sh`, see [docs/building.md](docs/building.md)).
 
 To switch, hold three fingers on the screen in the reMarkable interface to get to OpenMove. Go to
 quick settings → Notebooks (or System → Open the reMarkable app) to get back.

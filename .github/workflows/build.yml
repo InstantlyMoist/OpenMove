@@ -1,0 +1,45 @@
+# Builds OpenMove on a native arm64 runner on every push and pull request.
+# Pushing a tag like v0.2.0 (matching the VERSION file) also publishes a GitHub release with the
+# bundle from scripts/package.sh. The launcher links against Ubuntu's Qt 6 plus a stand-in for the
+# tablet-only libqsgepaper.so (rmshell/stubs), so no reMarkable files are needed or shipped.
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    env:
+      BUILD_VM: none
+      SYSROOT: system
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q g++ patchelf qt6-base-dev qt6-base-dev-tools qt6-declarative-dev
+      - name: Build
+        run: |
+          rmshell/build.sh
+          rmnews/build.sh
+          rmdoom/build.sh
+          file rmshell/rmshell rmshell/rmreturn rmnews/rmnews rmdoom/rmdoom
+      - name: Package
+        run: scripts/package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openmove
+          path: dist/*.tar.gz*
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(cat VERSION)
+          [ "v$V" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME does not match VERSION $V"; exit 1; }
+          # release notes: this version's section of CHANGELOG.md
+          awk -v v="$V" '/^## /{p = ($2 == v)} p' CHANGELOG.md | tail -n +2 > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.sha256 --title "OpenMove $V" --notes-file notes.md

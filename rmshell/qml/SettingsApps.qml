@@ -3,7 +3,7 @@ import QtQuick
 Item {
     id: sa
     width: 858; height: 1450
-    property string tab: "start"                 // start | hidden | games
+    property string tab: "start"                 // start | hidden | chess | games
     property int ti: 0                           // category shown in the hidden-apps list
     property int pg: 0
     property var hiddenList: root.setting("apps.hidden", [])
@@ -29,8 +29,8 @@ Item {
     Row {
         id: tabs; spacing: 10
         Repeater {
-            model: [["start", "Start page"], ["hidden", "Hidden apps"], ["games", "Games"]]
-            Btn { width: 279; height: 76; size: 26; label: modelData[1]; filled: sa.tab === modelData[0]
+            model: [["start", "Start page"], ["hidden", "Hidden apps"], ["chess", "Chess"], ["games", "Cards & puzzles"]]
+            Btn { width: 207; height: 76; size: 22; label: modelData[1]; filled: sa.tab === modelData[0]
                   onClicked: { sa.tab = modelData[0]; sa.pg = 0 } }
         }
     }
@@ -87,6 +87,22 @@ Item {
         }
     }
 
+    // ── chess options ──
+    Column {
+        visible: sa.tab === "chess"
+        y: tabs.height + 22; width: 858; spacing: 20
+        SetChoice { label: "PLAY AS"; path: "games.chess.side"; dflt: "white"
+                    options: [["white", "White"], ["black", "Black"], ["random", "Random"]]
+                    note: "Used for each new chess game. Black means the computer moves first." }
+        SetChoice { label: "CHESS BOARD"; path: "games.chess.theme"; dflt: "green"
+                    options: [["green", "Green"], ["brown", "Wood"], ["grey", "Grey"]] }
+        SetToggle { label: "CHESS MOVE DOTS"; path: "games.chess.hints"; dflt: true
+                    note: "Show where the selected piece can go." }
+        SetChoice { label: "CHESS THINKING TIME"; path: "games.chess.thinkTime"; dflt: 1
+                    options: [[0.5, "Faster"], [1, "Normal"], [2, "Longer"]]
+                    note: "Scales how long the computer thinks at every level." }
+    }
+
     // ── game options ──
     Column {
         visible: sa.tab === "games"
@@ -95,13 +111,13 @@ Item {
                     note: "Solitaire games and chess ask “Sure?” if a game is in progress." }
         SetToggle { label: "LIVE PUZZLE TIMERS"; path: "games.liveTimer"; dflt: true
                     note: "Mines, Slide Puzzle and Maze count seconds on screen. Off saves refreshes; the final time still shows." }
-        SetChoice { label: "CHESS BOARD"; path: "games.chess.theme"; dflt: "green"
-                    options: [["green", "Green"], ["brown", "Wood"], ["grey", "Grey"]] }
-        SetToggle { label: "CHESS MOVE DOTS"; path: "games.chess.hints"; dflt: true
-                    note: "Show where the selected piece can go." }
-        SetChoice { label: "CHESS THINKING TIME"; path: "games.chess.thinkTime"; dflt: 1
-                    options: [[0.5, "Faster"], [1, "Normal"], [2, "Longer"]]
-                    note: "Scales how long the computer thinks at every level." }
+        SetToggle { label: "SUDOKU: HIGHLIGHT SAME NUMBERS"; path: "games.sudoku.highlight"; dflt: true
+                    note: "Highlight same numbers" }
+        SetToggle { label: "SUDOKU: SHOW MISTAKES"; path: "games.sudoku.mistakes"; dflt: false
+                    note: "Show mistakes right away" }
+        SetChoice { label: "SUDOKU DIFFICULTY"; path: "games.sudoku.level"; dflt: "medium"
+                    options: [["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]]
+                    note: "Difficulty for a new sudoku" }
         SetChoice { label: "KLONDIKE DRAWS"; path: "games.klondikeDraw"; dflt: 1
                     options: [[1, "1 card"], [3, "3 cards"]] }
         SetToggle { label: "KLONDIKE AUTO-HOME"; path: "games.autoHome"; dflt: false

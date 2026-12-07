@@ -33,6 +33,21 @@ The headers come from Ubuntu's Qt 6.4 while the libraries are the tablet's 6.10.
 because the launcher only uses stable API and links with `--allow-shlib-undefined`, and the
 binary's interpreter and rpath are patched to the tablet's.
 
+## Without the tablet's libraries
+
+`SYSROOT=system rmshell/build.sh` links against the build machine's own Qt 6 and a two-function
+stand-in for reMarkable's `libqsgepaper.so` (`rmshell/stubs/`). The result runs on the tablet,
+where the real library is loaded. This is how the GitHub workflow builds releases.
+
+## Releases
+
+1. Bump `VERSION` and add a section for it at the top of `CHANGELOG.md`.
+2. Commit, then tag and push: `git tag v0.2.0 && git push origin main v0.2.0`.
+3. The `build` workflow builds on an arm64 runner, runs `scripts/package.sh` and publishes the
+   release with that version's changelog section as notes.
+
+Every push to `main` also builds and keeps the bundle as a workflow artifact.
+
 ## Iterating on apps
 
 QML doesn't need a rebuild:

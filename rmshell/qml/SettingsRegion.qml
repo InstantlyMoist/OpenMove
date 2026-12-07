@@ -83,7 +83,7 @@ Item {
         y: locBox.y + locBox.height + 6; width: 858; spacing: 22
         Repeater {
             model: [
-                { label: "PUBLIC HOLIDAYS", key: "holidays", opts: [["none", "None"], ["uk", "UK"], ["us", "US"], ["nl", "NL"], ["de", "DE"]] },
+                { label: "PUBLIC HOLIDAYS", key: "holidays", opts: [["none", "None"], ["uk", "UK"], ["us", "US"], ["nl", "NL"], ["de", "DE"], ["fr", "FR"], ["be", "BE"], ["ca", "CA"], ["au", "AU"], ["ie", "IE"], ["es", "ES"], ["it", "IT"], ["at", "AT"], ["ch", "CH"]] },
                 { label: "CURRENCY (MARKETS)", key: "currency", opts: [["eur", "€ EUR"], ["usd", "$ USD"], ["gbp", "£ GBP"]] }
             ]
             Column {
@@ -91,13 +91,13 @@ Item {
                 readonly property var row: modelData
                 readonly property string cur: row.key === "top" || row.key === "bottom" ? (st.cfg.home ? st.cfg.home[row.key] : "") : st.cfg[row.key]
                 Caps { text: parent.row.label; color: "#777"; font.pixelSize: 18 }
-                Row {
-                    spacing: 10
+                Flow {
+                    width: 858; spacing: 10
                     Repeater {
                         model: parent.parent.row.opts
                         Btn {
                             readonly property var r: parent.parent.row
-                            width: Math.min(274, (858 - 10 * (r.opts.length - 1)) / r.opts.length); height: 80; size: 26
+                            width: { var n = r.opts.length > 4 ? 4 : r.opts.length; return Math.min(274, (858 - 10 * (n - 1)) / n) } height: 80; size: 26
                             label: modelData[1]; filled: parent.parent.cur === modelData[0]
                             onClicked: {
                                 var part = {}

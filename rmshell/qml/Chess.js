@@ -150,3 +150,6 @@ function status(st) {
     if (ms.length) return inCheck(st) ? "check" : ""
     return inCheck(st) ? "mate" : "stalemate"
 }
+
+// Cell shown at display index d (0 = top-left) for the board square; flip = black at the bottom.
+function viewIndex(d, flip) { return flip ? 63 - d : d }

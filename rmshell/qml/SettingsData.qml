@@ -57,8 +57,10 @@ Item {
         Serif { text: "OpenMove"; font.pixelSize: 64; font.weight: Font.DemiBold }
         Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#444"; text: "A calm launcher with apps, games, news and an offline AI for the reMarkable Paper Pro Move." }
         Serif { text: "github.com/InstantlyMoist/OpenMove"; font.pixelSize: 32; color: root.blue }
+        SetToggle { label: "SEND CRASH REPORTS AND METRICS TO REMARKABLE"; path: "privacy.telemetry"; dflt: true
+                    note: "reMarkable's Memfault service. Off stops it while OpenMove is in use (until the next reboot without OpenMove)." }
         Rectangle { width: 858; height: 2; color: "black" }
-        Repeater { model: [["OS VERSION", (sd.info.os || "n/a").trim()], ["KERNEL", sd.info.kernel || "n/a"], ["STORAGE", sd.info.storage || "n/a"],
+        Repeater { model: [["OPENMOVE", sd.info.openmove || "dev"], ["OS VERSION", (sd.info.os || "n/a").trim()], ["KERNEL", sd.info.kernel || "n/a"], ["STORAGE", sd.info.storage || "n/a"],
                            ["UPTIME", sd.info.uptime || "n/a"], ["TEMPERATURE", sd.info.temperature || "n/a"], ["BATTERY", sys.battery >= 0 ? sys.battery + " %" + (sys.charging ? " (charging)" : "") : "n/a"]]
             Column { width: 858; spacing: 2
                 Caps { text: modelData[0]; color: "#777"; font.pixelSize: 16 }
