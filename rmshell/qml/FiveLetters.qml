@@ -81,6 +81,11 @@ Item {
                 Text { anchors.centerIn: parent; text: parent.ch.toUpperCase(); font.family: "Noto Sans"; font.pixelSize: 64; font.weight: Font.Bold
                        color: parent.r < fl.guesses.length ? "white" : "black" }
             } } }
+    PenCells {                                 // write a letter on the board to type it; scribble or swipe left = backspace
+        mode: "letter"; x: grid.x; y: grid.y; cellW: grid.width; cellH: grid.height; classSize: 600; testChar: "t"
+        onWritten: (c, ch) => fl.press(ch)
+        onCleared: (c) => fl.back()
+    }
     Text { id: status; anchors.top: grid.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; height: 50
            font.family: "EB Garamond"; font.pixelSize: 38; font.weight: Font.DemiBold
            color: fl.won ? root.green : fl.lost ? root.accent : "#555"

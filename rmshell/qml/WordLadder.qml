@@ -140,6 +140,12 @@ Item {
         }
     }
 
+    PenCells {                                 // write a letter in an input box; scribble over a box to clear it
+        mode: "letter"; x: inputRow.x; y: inputRow.y - 22; cellsX: wl.len; cellW: wl.boxW + 12; cellH: 120; classSize: 90; testChar: "t"
+        onWritten: (c, ch) => { var t = kb.text, i = Math.min(c, t.length); kb.text = t.slice(0, i) + ch + t.slice(i + 1) }
+        onCleared: (c) => { var t = kb.text; if (c < t.length) kb.text = t.slice(0, c) + t.slice(c + 1) }
+    }
+
     Serif {
         id: info
         anchors.bottom: btns.top; anchors.bottomMargin: 8; width: 820; x: 19; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap

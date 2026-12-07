@@ -64,6 +64,10 @@ Item {
                            font.family: ks.given[index] ? "Noto Sans" : "EB Garamond"; font.weight: ks.given[index] ? Font.Bold : Font.DemiBold; font.pixelSize: ks.given[index] ? 44 : 54
                            color: ks.bad.indexOf(index) >= 0 ? root.accent : ks.given[index] ? "black" : root.blue }
                     MouseArea { anchors.fill: parent; onClicked: ks.sel = index } } } }
+        PenCells { cellsX: 9; cellsY: 9; cellW: 94; cellH: 94; originX: 3; originY: 3; testPick: function () { return [ks.given.indexOf(false)] }
+                   onTapped: (c) => ks.sel = c
+                   onWritten: (c, v) => { ks.sel = c; ks.setVal(v) }
+                   onCleared: (c) => { ks.sel = c; ks.setVal(0) } }
         Repeater { model: 4; Rectangle { x: index * 282; width: 6; height: 852; color: "black" } }
         Repeater { model: 4; Rectangle { y: index * 282; height: 6; width: 852; color: "black" } }
     }

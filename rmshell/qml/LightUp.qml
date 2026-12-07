@@ -108,6 +108,11 @@ Item {
                 MouseArea { anchors.fill: parent; onClicked: lw.tap(index) }
             }
         }
+        PenCells { mode: "mark"; cellsX: lw.n; cellsY: lw.n; cellW: lw.cs; cellH: lw.cs
+                   testPick: function () { var o = []; for (var i = 0; i < lw.n * lw.n && o.length < 3; i++) if (!lw.black[i]) o.push(i); return o }
+                   onMarked: (c, kind) => {                // bulb (dot or scribble), cross = known dark dot; the same mark again clears
+                       if (lw.solved || lw.black[c]) return
+                       var want = kind === "cross" ? 2 : 1, a = lw.st.slice(); a[c] = a[c] === want ? 0 : want; lw.st = a; lw.refresh() } }
     }
     Row {
         anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10

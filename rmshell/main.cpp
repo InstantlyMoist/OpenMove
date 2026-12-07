@@ -166,9 +166,11 @@ void Sys::readHeadlines() {
     QJsonDocument d = QJsonDocument::fromJson(readAll(NEWS_JSON));
     QVariantList list;
     for (const QJsonValue &v : d.object().value("items").toArray()) list << v.toObject().toVariantMap();
-    m_headlines = list;
     QDateTime up = QDateTime::fromString(d.object().value("updated").toString(), Qt::ISODate);
-    m_newsUpdated = up.isValid() ? up.toLocalTime().toString("HH:mm") : QString();
+    const QString upd = up.isValid() ? up.toLocalTime().toString("HH:mm") : QString();
+    if (list == m_headlines && upd == m_newsUpdated) return;   // unchanged: no signal, so nothing on screen redraws
+    m_headlines = list;
+    m_newsUpdated = upd;
     emit headlinesChanged();
 }
 

@@ -1,7 +1,7 @@
 import QtQuick
 Item {
     id: wp
-    property var w: live.weather
+    property var w: root.wxData
     Header { id: wh; title: "Weather" }
     Row {
         id: nowRow

@@ -38,6 +38,8 @@ Everything on the All apps screen, by tab. Every game has a ? button with the fu
 
 **Number & grid**: Sudoku (tap a cell then a number, or write the number in the cell with the pen; scribble to clear) · Killer Sudoku · Kakuro · Calcudoku · Futoshiki · Skyscrapers · Nonograms · Binary · Hitori · Star Battle · Tents · Light Up · Bridges · Mines
 
+**Pen in puzzles** (Settings > Apps & games > Use the pen in games, `games.pen`; fingers always tap as usual, ink appears instantly): Killer Sudoku, Kakuro, Calcudoku, Futoshiki and Skyscrapers take a digit written in a cell (scribble or strike-through clears it; a dot selects; Calcudoku writes a note while Notes is on). Nonograms: a dot or filled-in scribble fills, a cross or line marks ×, the same mark again clears. Hitori: dot or scribble shades, cross circles. Star Battle: dot or scribble places a star, cross marks empty. Light Up: dot or scribble places a bulb, cross a dot. Tents: dot or scribble places a tent, cross a grass dot. Cryptogram: write the plain letter over a code letter (scribble clears). Hangman: write a letter anywhere on the gallows to guess it. Five Letters: write a letter on the board to type it (scribble or swipe left = backspace). Word Ladder: write letters into the input boxes (scribble clears a box).
+
 **Spatial & colour**: Box Pusher · Traffic Jam · Pipes · Water Sort · Maze · Lights Out · 2048 · Colour Clear · Flood Fill · Knight's Tour · Eight Queens · Hanoi · Slide Puzzle · Peg Solitaire · Mahjong · Code Breaker · Memory
 
 ## Words
