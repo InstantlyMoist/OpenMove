@@ -48,7 +48,7 @@ Item {
             text: ox.result === "X" ? "You win!" : ox.result === "O" ? "Tablet wins" : ox.result === "draw" ? "Draw" : "You are ×" }
     Row {
         anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: 420; label: ox.hard ? "Level: unbeatable" : "Level: easy"; size: 28; onClicked: { ox.hard = !ox.hard; ox.reset() } }
+        Btn { width: 420; label: ox.hard ? "Level: Unbeatable" : "Level: Easy"; size: 28; onClicked: { ox.hard = !ox.hard; ox.reset() } }
         Btn { width: 420; label: "New game"; filled: ox.result !== ""; onClicked: ox.reset() }
     }
 }

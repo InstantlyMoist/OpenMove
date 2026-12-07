@@ -82,7 +82,7 @@ Item {
                     Card { y: yk.yOf(colBox.c, index); rank: modelData.r; suit: modelData.s; up: modelData.up; s: 0.92
                            picked: yk.sel !== null && yk.sel.col === colBox.c && index >= yk.sel.idx
                            MouseArea { anchors.fill: parent; onClicked: yk.tapCol(colBox.c, index) } } } } } }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: yk.hint.toUpperCase(); color: root.accent; font.pixelSize: 17 }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: yk.hint.toUpperCase(); color: root.accent; font.pixelSize: 18 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
         NewBtn { width: 274; caption: "New deal"; filledWhen: yk.isWon(); busy: yk.moves > 0 && !yk.isWon(); onConfirmed: yk.newGame() }
         Btn { width: 274; label: "Undo"; dim: !yk.undoStack.length; onClicked: yk.undo() } }

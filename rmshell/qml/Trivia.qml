@@ -64,37 +64,37 @@ Item {
                 text: tv.score + " / " + tv.qs.length
                 Serif { anchors.top: parent.bottom; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 36; color: "#555"
                         text: (tv.score === tv.qs.length ? "Perfect round!" : tv.score >= 7 ? "Great knowledge" : tv.score >= 4 ? "Not bad" : "Keep learning") + " · best streak " + tv.roundBest } }
-        Column { y: tv.screen === "end" ? 170 : 20; spacing: 14; anchors.horizontalCenter: parent.horizontalCenter
+        Column { y: tv.screen === "end" ? 170 : 20; spacing: 14; x: 0
             Caps { text: "CATEGORY"; color: "#777" }
-            Flow { width: 800; spacing: 12
+            Flow { width: 858; spacing: 12
                 Repeater { model: T.cats
-                    Btn { width: 250; height: 90; size: 30; label: modelData; filled: tv.cat === modelData; onClicked: tv.cat = modelData } } }
+                    Btn { width: 278; height: 90; size: 30; label: modelData; filled: tv.cat === modelData; onClicked: tv.cat = modelData } } }
             Caps { text: "QUESTIONS FROM"; color: "#777" }
             Row { spacing: 12
-                Btn { width: 394; height: 90; size: 28; label: "Online (fresh)"; filled: tv.online; onClicked: tv.online = true }
-                Btn { width: 394; height: 90; size: 28; label: "Offline bank (" + T.bank.length + ")"; filled: !tv.online; onClicked: tv.online = false } }
-            Btn { width: 800; height: 110; size: 38; label: tv.screen === "loading" ? "Fetching questions…" : tv.screen === "end" ? "Play another round" : "Start round"; filled: true; onClicked: if (tv.screen !== "loading") tv.start() }
+                Btn { width: 423; height: 90; size: 28; label: "Online (fresh)"; filled: tv.online; onClicked: tv.online = true }
+                Btn { width: 423; height: 90; size: 28; label: "Offline bank (" + T.bank.length + ")"; filled: !tv.online; onClicked: tv.online = false } }
+            Btn { width: 858; height: 110; size: 38; label: tv.screen === "loading" ? "Fetching questions…" : tv.screen === "end" ? "Play another round" : "Start round"; filled: true; onClicked: if (tv.screen !== "loading") tv.start() }
             Item { width: 1; height: 20 }
             Caps { text: "YOUR RECORD"; color: "#777" }
-            Serif { width: 800; wrapMode: Text.WordWrap; font.pixelSize: 38; lineHeight: 1.2
+            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 38; lineHeight: 1.2
                     text: "Rounds played: " + tv.st.rounds + "\nBest round: " + tv.st.bestRound + " / 10\nBest streak: " + tv.st.bestStreak + "\nAnswered correctly: " + tv.st.correct + " of " + tv.st.asked }
-            Serif { width: 800; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#777"; text: "Online rounds use the Open Trivia Database; if the tablet is offline the built-in bank is used automatically." }
+            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#777"; text: "Online rounds use the Open Trivia Database; if the tablet is offline the built-in bank is used automatically." }
         }
     }
 
     // ---- play ----
     Item { visible: tv.screen === "play"; anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: 1300
-        Row { id: info; spacing: 24; x: 8
+        Row { id: info; spacing: 24; x: 0
             Caps { text: tv.q ? tv.q.cat.toUpperCase() : ""; color: root.blue }
             Caps { text: "STREAK " + tv.streak; color: tv.streak >= 3 ? root.amber : "#777" } }
-        Serif { id: qt; anchors.top: info.bottom; anchors.topMargin: 14; x: 8; width: 842; height: 250; wrapMode: Text.WordWrap; font.pixelSize: 46; font.weight: Font.DemiBold; lineHeight: 1.1
+        Serif { id: qt; anchors.top: info.bottom; anchors.topMargin: 14; x: 0; width: 858; height: 250; wrapMode: Text.WordWrap; font.pixelSize: 46; font.weight: Font.DemiBold; lineHeight: 1.1
                 verticalAlignment: Text.AlignVCenter; fontSizeMode: Text.Fit; minimumPixelSize: 30; text: tv.q ? tv.q.q : "" }
         Column { anchors.top: qt.bottom; anchors.topMargin: 14; spacing: 14
             Repeater { model: tv.q ? tv.q.opts : []
                 Rectangle {
                     readonly property bool isAns: tv.answered && index === tv.q.ans
                     readonly property bool isBad: tv.answered && index === tv.picked && index !== tv.q.ans
-                    width: 842; x: 8; height: 128; radius: 14
+                    width: 858; x: 0; height: 128; radius: 14
                     color: isAns ? "#d6eedc" : isBad ? "#f7d0d2" : "white"
                     border.width: isAns || isBad ? 5 : 3; border.color: isAns ? root.green : isBad ? root.accent : "black"
                     Text { x: 24; anchors.verticalCenter: parent.verticalCenter; text: String.fromCharCode(65 + index); font.family: "Noto Sans"; font.pixelSize: 40; font.weight: Font.Bold; color: "#777" }
@@ -105,7 +105,7 @@ Item {
                     MouseArea { anchors.fill: parent; onClicked: tv.pick(index) } } } }
     }
     Row { visible: tv.screen === "play"; anchors.bottom: parent.bottom; spacing: 14
-        Btn { width: 250; height: 100; size: 28; label: "Quit round"; onClicked: tv.screen = "menu" }
-        Btn { width: 594; height: 100; size: 36; label: tv.qi >= tv.qs.length - 1 ? "Finish ›" : "Next question ›"; filled: tv.answered; dim: !tv.answered; onClicked: if (tv.answered) tv.next() } }
-    Serif { visible: tv.screen === "play"; anchors.bottom: parent.bottom; anchors.bottomMargin: 112; x: 8; font.pixelSize: 26; color: "#999"; text: tv.source }
+        Btn { width: 264; height: 100; size: 28; label: "Quit round"; onClicked: tv.screen = "menu" }
+        Btn { width: 580; height: 100; size: 36; label: tv.qi >= tv.qs.length - 1 ? "Finish ›" : "Next question ›"; filled: tv.answered; dim: !tv.answered; onClicked: if (tv.answered) tv.next() } }
+    Serif { visible: tv.screen === "play"; anchors.bottom: parent.bottom; anchors.bottomMargin: 112; x: 0; font.pixelSize: 26; color: "#999"; text: tv.source }
 }

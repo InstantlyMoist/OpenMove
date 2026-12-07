@@ -82,7 +82,7 @@ Item {
         Repeater { model: rl.hist.slice(0, 10)
             Rectangle { width: 40; height: 40; radius: 20; border.width: 2; border.color: "black"
                         color: rl.colOf(RL.colour(modelData))
-                        Text { anchors.centerIn: parent; text: modelData; font.family: "Noto Sans"; font.pixelSize: 17; font.weight: Font.Bold; color: "white" } } } }
+                        Text { anchors.centerIn: parent; text: modelData; font.family: "Noto Sans"; font.pixelSize: 20; font.weight: Font.Bold; color: "white" } } } }
 
     // Table: zero + 3 x 12 numbers
     Rectangle {

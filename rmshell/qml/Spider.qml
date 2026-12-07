@@ -74,7 +74,7 @@ Item {
             }
         }
     }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: sp.hint.toUpperCase(); color: root.accent; font.pixelSize: 17 }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: sp.hint.toUpperCase(); color: root.accent; font.pixelSize: 18 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 14
         Btn { width: 250; size: 28; label: "Deal row (" + Math.floor(sp.stock.length / 10) + ")"; dim: !sp.stock.length; filled: sp.stock.length > 0; onClicked: sp.dealRow() }
         Btn { width: 190; size: 28; label: "Undo"; dim: !sp.undoStack.length; onClicked: if (sp.undoStack.length) { var u = sp.undoStack.slice(), o = JSON.parse(u.pop()); sp.tab = o.tab; sp.stock = o.stock; sp.done = o.done; sp.moves = o.moves; sp.undoStack = u; sp.sel = null; sp.save() } }

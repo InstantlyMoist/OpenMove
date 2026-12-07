@@ -50,7 +50,7 @@ Item {
             Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border.color: "#bbb"; border.width: 3
                 Text { anchors.centerIn: parent; text: py.passes < 2 ? "↻" : "×"; font.family: "DejaVu Sans"; font.pixelSize: 70; color: "#bbb" } }
             Card { visible: py.stock.length > 0; up: false; s: 1.33 }
-            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: py.stock.length + " · " + (2 - py.passes) + " REDEALS"; color: "#777"; font.pixelSize: 15 }
+            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: py.stock.length + " · " + (2 - py.passes) + " REDEALS"; color: "#777"; font.pixelSize: 18 }
             MouseArea { anchors.fill: parent; onClicked: py.drawCard() } }
         Item { width: 160; height: 224
             Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border.color: "#ddd"; border.width: 3 }

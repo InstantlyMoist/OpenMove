@@ -77,6 +77,29 @@ Item {
                 var p = ns.pos(st), r = Math.max(1.8, Math.min(10, 2.2 + (3.6 - st.mag) * 1.45))
                 c.beginPath(); c.arc(p.x, p.y, r, 0, 2 * Math.PI); c.fill()
             })
+            var lbls = [], marks = []   // object labels: flip to the left near the rim, nudge down while they collide with each other or another body
+            if (s.sun.alt > -1) marks.push(ns.pos(s.sun))
+            if (s.moon.alt > -1) marks.push(ns.pos(s.moon))
+            s.planets.forEach(function (p) { if (p.alt >= -1) marks.push(ns.pos(p)) })
+            function lab(t, x, y, off, col) {
+                c.font = "bold 20px 'Noto Sans'"; c.textAlign = "left"; c.textBaseline = "alphabetic"
+                var w = c.measureText(t).width, lx = x + off, ly = y + 7
+                if (lx + w > cx + R - 6) lx = x - off - w
+                var dir = y > cy + R * 0.6 ? -22 : 22   // near the bottom rim nudge upwards so the label stays inside
+                for (var n = 0; n < 8; n++) {
+                    var hit = false
+                    for (var q = 0; q < lbls.length; q++) if (Math.abs(ly - lbls[q].y) < 22 && lx < lbls[q].x + lbls[q].w && lx + w > lbls[q].x) { hit = true; break }
+                    for (var m = 0; m < marks.length && !hit; m++) {
+                        var mx = marks[m]
+                        if (Math.abs(mx.x - x) < 1 && Math.abs(mx.y - y) < 1) continue   // its own marker
+                        if (lx < mx.x + 24 && lx + w > mx.x - 24 && ly - 18 < mx.y + 24 && ly + 4 > mx.y - 24) hit = true
+                    }
+                    if (!hit) break
+                    ly += dir
+                }
+                lbls.push({ x: lx, y: ly, w: w })
+                c.fillStyle = col; c.fillText(t, lx, ly)
+            }
             c.font = "18px 'Noto Sans'"; c.fillStyle = "#333"
             s.stars.forEach(function (st) {
                 if (st.alt < 3 || st.mag > 1.95) return
@@ -87,7 +110,7 @@ Item {
                 var ps = ns.pos(s.sun)
                 c.fillStyle = "#e09a00"; c.beginPath(); c.arc(ps.x, ps.y, 20, 0, 2 * Math.PI); c.fill()
                 c.strokeStyle = "black"; c.lineWidth = 3; c.stroke()
-                c.fillStyle = "black"; c.font = "bold 20px 'Noto Sans'"; c.fillText("Sun", ps.x + 26, ps.y + 7)
+                lab("Sun", ps.x, ps.y, 26, "black")
             }
             if (s.moon.alt > -1) {
                 var pm = ns.pos(s.moon), mr = 20
@@ -100,7 +123,7 @@ Item {
                     for (var u = -Math.PI / 2; u <= Math.PI / 2; u += 0.1) c.lineTo(pm.x - kk * mr * Math.cos(u), pm.y + mr * Math.sin(u)) }
                 c.closePath(); c.fill()
                 c.strokeStyle = "black"; c.lineWidth = 3; c.beginPath(); c.arc(pm.x, pm.y, mr, 0, 2 * Math.PI); c.stroke()
-                c.fillStyle = "black"; c.font = "bold 20px 'Noto Sans'"; c.fillText("Moon", pm.x + 26, pm.y + 7)
+                lab("Moon", pm.x, pm.y, 26, "black")
             }
             s.planets.forEach(function (p) {
                 if (p.alt < -1) return
@@ -108,7 +131,7 @@ Item {
                 c.strokeStyle = p.col; c.fillStyle = p.col; c.lineWidth = 3
                 c.beginPath(); c.arc(pp.x, pp.y, 9, 0, 2 * Math.PI); c.fill()
                 c.beginPath(); c.arc(pp.x, pp.y, 15, 0, 2 * Math.PI); c.stroke()
-                c.font = "bold 20px 'Noto Sans'"; c.fillText(p.name, pp.x + 20, pp.y + 7)
+                lab(p.name, pp.x, pp.y, 20, p.col)
             })
             if (ns.selObj && ns.selObj.alt > -1) {
                 var q = ns.pos(ns.selObj)

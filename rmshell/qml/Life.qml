@@ -26,7 +26,7 @@ Item {
             onPaint: {
                 var ctx = getContext("2d"), s = lf.cs
                 ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, width, height)
-                ctx.fillStyle = "#e4e4e4"
+                ctx.fillStyle = "#b4b4b4"
                 for (var i = 1; i < Core.COLS; i++) ctx.fillRect(i * s, 0, 1, height)
                 for (var j = 1; j < Core.ROWS; j++) ctx.fillRect(0, j * s, width, 1)
                 ctx.fillStyle = "#000000"

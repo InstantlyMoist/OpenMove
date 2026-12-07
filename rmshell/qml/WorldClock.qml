@@ -19,17 +19,17 @@ Item {
                 readonly property int shift: sys.dayShift(modelData[1]) + t * 0
                 readonly property int hour: parseInt(sys.timeIn(modelData[1], "H")) + t * 0
                 readonly property bool night: hour < 7 || hour >= 20
-                Rectangle { x: -16; width: parent.width + 32; height: parent.height - 6; y: 3; radius: 14; color: "black"; visible: parent.night }
+                Rectangle { x: 0; width: parent.width; height: parent.height - 6; y: 3; radius: 14; color: "black"; visible: parent.night }
                 Rectangle { width: parent.width; height: index === 0 ? 3 : 1; color: index === 0 ? "black" : "#ccc"; visible: !parent.night }
                 Column {
-                    anchors.verticalCenter: parent.verticalCenter; spacing: 4
+                    anchors.verticalCenter: parent.verticalCenter; spacing: 4; x: night ? 14 : 0
                     Serif { text: modelData[0]; font.pixelSize: 46; font.weight: Font.DemiBold; color: parent.parent.night ? "white" : "black" }
-                    Caps { color: parent.parent.night ? "#aaa" : "#777"; font.pixelSize: 16
+                    Caps { color: parent.parent.night ? "#bbb" : "#777"; font.pixelSize: 18; font.letterSpacing: 2
                            text: (shift > 0 ? "TOMORROW" : shift < 0 ? "YESTERDAY" : "TODAY") + "  ·  "
                                  + (off === 0 ? "SAME TIME" : (off > 0 ? "+" : "−") + Math.floor(Math.abs(off) / 60) + (Math.abs(off) % 60 ? ":" + Math.abs(off) % 60 : "") + " H")
                                  + "  ·  " + (night ? "NIGHT" : "DAY") + "  ·  UTC" + wc.utc(off - root.now.getTimezoneOffset()) }
                 }
-                Serif { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                Serif { anchors.right: parent.right; anchors.rightMargin: night ? 14 : 0; anchors.verticalCenter: parent.verticalCenter
                         text: sys.timeIn(modelData[1], root.clock24 ? "HH:mm" : "h:mm AP") + (t * 0 ? "" : ""); font.pixelSize: root.clock24 ? 92 : 66; font.weight: Font.DemiBold; color: parent.night ? "white" : "black" }
             }
         }

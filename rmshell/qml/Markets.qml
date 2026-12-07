@@ -55,7 +55,7 @@ Item {
                     readonly property real ch: modelData.price_change_percentage_24h || 0
                     readonly property real ch7: modelData.price_change_percentage_7d_in_currency || 0
                     Rectangle { width: parent.width; height: index === 0 ? 3 : 1; color: index === 0 ? "black" : "#ccc" }
-                    Caps { y: 22; text: modelData.market_cap_rank; color: "#999"; font.pixelSize: 16 }
+                    Caps { y: 22; text: modelData.market_cap_rank; color: "#777"; font.pixelSize: 18 }
                     Column { x: 46; y: 18; spacing: 0
                         Serif { text: modelData.name; font.pixelSize: 40; font.weight: Font.DemiBold; width: 280; elide: Text.ElideRight }
                         Serif { text: mk[mk.cur](modelData.current_price); font.pixelSize: 34; color: "#333" } }
@@ -77,12 +77,12 @@ Item {
                     Column { anchors.right: parent.right; y: 24; spacing: 8
                         Rectangle { anchors.right: parent.right; width: chT.width + 24; height: 50; radius: 10; color: mk.tone(parent.parent.ch)
                             Text { id: chT; anchors.centerIn: parent; text: mk.pct(parent.parent.parent.ch); color: "white"; font.family: "Noto Sans"; font.pixelSize: 28; font.weight: Font.Bold } }
-                        Caps { anchors.right: parent.right; text: "7D " + mk.pct(parent.parent.ch7); color: mk.tone(parent.parent.ch7); font.pixelSize: 15 } }
+                        Caps { anchors.right: parent.right; text: "7D " + mk.pct(parent.parent.ch7); color: mk.tone(parent.parent.ch7); font.pixelSize: 18; font.letterSpacing: 1.5 } }
                     MouseArea { anchors.fill: parent; onClicked: mk.open(modelData) }
                 }
             }
         }
-        Caps { anchors.bottom: parent.bottom; text: "TAP A COIN TO ZOOM IN · COINGECKO · EVERY 5 MIN"; color: "#999"; font.pixelSize: 14 }
+        Caps { anchors.bottom: parent.bottom; text: "TAP A COIN TO ZOOM IN · COINGECKO · EVERY 5 MIN"; color: "#777"; font.pixelSize: 18; font.letterSpacing: 2 }
     }
 
     // ── detail ──
@@ -108,7 +108,7 @@ Item {
             Text { text: mk[mk.cur](det.last); font.family: "EB Garamond"; font.pixelSize: 100; font.weight: Font.DemiBold }
             Column { anchors.verticalCenter: parent.verticalCenter; spacing: 4
                 Text { text: mk.pct(det.change); font.family: "Noto Sans"; font.pixelSize: 38; font.weight: Font.Bold; color: det.col }
-                Caps { text: "OVER " + ["24 HOURS", "7 DAYS", "30 DAYS", "90 DAYS", "1 YEAR"][mk.range]; color: "#777"; font.pixelSize: 15 } }
+                Caps { text: "OVER " + ["24 HOURS", "7 DAYS", "30 DAYS", "90 DAYS", "1 YEAR"][mk.range]; color: "#777"; font.pixelSize: 18 } }
         }
         Row {
             id: rangeRow; anchors.top: priceRow.bottom; anchors.topMargin: 12; spacing: 10
@@ -180,7 +180,7 @@ Item {
                                 ["Supply", det.m.circulating_supply ? Math.round(det.m.circulating_supply).toLocaleString(Qt.locale(), "f", 0) : "–"]] : []
                 Item { width: 409; height: 58
                        Rectangle { width: parent.width; height: 1; color: "#ddd" }
-                       Caps { anchors.verticalCenter: parent.verticalCenter; text: modelData[0].toUpperCase(); color: "#777"; font.pixelSize: 15 }
+                       Caps { anchors.verticalCenter: parent.verticalCenter; text: modelData[0].toUpperCase(); color: "#777"; font.pixelSize: 18 }
                        Serif { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: modelData[1]; font.pixelSize: 32
                                color: modelData[1].charAt(0) === "+" ? mk.up : modelData[1].charAt(0) === "−" ? mk.down : "black" } }
             }

@@ -30,15 +30,15 @@ Item {
                     color: PT.CATS[el.cat].col
                     border.color: "black"; border.width: (pt.filt === "" || pt.filt === el.cat) ? 2 : 0
                     opacity: (pt.filt === "" || pt.filt === el.cat) ? 1 : 0.35
-                    Text { x: 3; y: 1; text: el.z; font.family: "Noto Sans"; font.pixelSize: 11; color: "#333" }
+                    Text { x: 3; y: 1; text: el.z; font.family: "Noto Sans"; font.pixelSize: 13; color: "#333" }
                     Text { anchors.centerIn: parent; anchors.verticalCenterOffset: 4; text: el.sym; font.family: "EB Garamond"; font.pixelSize: 26; font.weight: Font.Bold; color: "black" }
                     MouseArea { anchors.fill: parent; onClicked: pt.cur = el.z }
                 }
             }
             Text { x: pt.cellX({col: 3}); y: pt.cellY({row: 6}); width: pt.cw - 2; height: pt.ch; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   text: "57–71"; font.family: "Noto Sans"; font.pixelSize: 11; color: "#666" }
+                   text: "57–71"; font.family: "Noto Sans"; font.pixelSize: 13; color: "#555" }
             Text { x: pt.cellX({col: 3}); y: pt.cellY({row: 7}); width: pt.cw - 2; height: pt.ch; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   text: "89–103"; font.family: "Noto Sans"; font.pixelSize: 11; color: "#666" }
+                   text: "89–103"; font.family: "Noto Sans"; font.pixelSize: 13; color: "#555" }
             Text { x: pt.cellX({col: 3}); y: pt.cellY({row: 1}); width: 6 * pt.cw; height: 3 * pt.ch + 10; wrapMode: Text.WordWrap; lineHeight: 1.1
                    text: "Tap an element for details. Tap a colour below to highlight a family."; font.family: "EB Garamond"; font.pixelSize: 26; color: "#444" }
         }
@@ -59,8 +59,8 @@ Item {
         }
         Row {
             anchors.top: legend.bottom; anchors.topMargin: 14; spacing: 14
-            Btn { width: 270; label: "Random element"; onClicked: pt.cur = 1 + Math.floor(Math.random() * 118) }
-            Btn { width: 270; label: "Clear highlight"; dim: pt.filt === ""; onClicked: pt.filt = "" }
+            Btn { width: 330; size: 28; label: "Random element"; onClicked: pt.cur = 1 + Math.floor(Math.random() * 118) }
+            Btn { width: 330; size: 28; label: "Clear highlight"; dim: pt.filt === ""; onClicked: pt.filt = "" }
         }
     }
 
@@ -86,7 +86,7 @@ Item {
             Repeater {
                 model: pt.e ? [["ATOMIC NUMBER", "" + pt.e.z], ["ATOMIC MASS", pt.e.mass + " u"], ["PERIOD", "" + pt.e.period], ["GROUP", pt.e.groupText.replace("Group ", "")], ["STATE AT 20 °C", pt.e.phase]] : []
                 Row { spacing: 12
-                    Caps { width: 230; text: modelData[0]; color: "#777"; font.pixelSize: 16; }
+                    Caps { width: 230; text: modelData[0]; color: "#777"; font.pixelSize: 18; }
                     Serif { id: vv; text: modelData[1]; font.pixelSize: 32; width: 280; elide: Text.ElideRight }
                 }
             }

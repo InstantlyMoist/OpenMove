@@ -97,7 +97,7 @@ Item {
                     Rectangle { width: parent.width; height: 1; color: "#ccc" }
                     Column { x: 40; y: 20; width: 600; spacing: 8
                         Serif { width: parent.width; elide: Text.ElideRight; font.pixelSize: 38; font.weight: Font.DemiBold; text: parent.parent.f.title }
-                        Caps { width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: 17; text: parent.parent.f.description.toUpperCase() } }
+                        Caps { width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18; text: parent.parent.f.description.toUpperCase() } }
                     Btn { x: 668; y: 40; width: 170; height: 72; size: 24; label: "Remove"; dim: true; onClicked: ra.removeFav(parent.fi) }
                     MouseArea { x: 0; y: 0; width: 640; height: parent.height; onClicked: { ra.art = parent.f; ra.mode = "read" } }
                 }
