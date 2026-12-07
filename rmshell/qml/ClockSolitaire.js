@@ -24,3 +24,11 @@ function turn(g) {
     else if (!n.piles[n.cur - 1].down.length) n.status = "lost"
     return n
 }
+// "play" | "won" | "lost". The pile to turn from is empty only once the 4th king has shown up (the centre pile holds
+// 4 cards and every king turned lands face up on it), so that ends the game unless all 52 cards are already turned.
+function evaluate(g) {
+    if (g.turned >= 52) return "won"
+    var p = g.piles[g.cur - 1]
+    return p && p.down.length === 0 ? "lost" : "play"
+}
+if (typeof module !== "undefined") module.exports = { newGame: newGame, turn: turn, evaluate: evaluate }

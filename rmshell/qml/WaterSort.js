@@ -89,6 +89,35 @@ function solve(start, limit) {
     return dfs(start, [])
 }
 
+// Can the position still be sorted? true / false, or null when the node budget ran out (then nothing is claimed).
+// Only allowed pours count, and a visited set stops pouring back and forth from counting as progress, so false
+// means every reachable position was seen and none is sorted (which includes having no legal pour at all).
+function solvable(start, limit) {
+    var seen = {}, count = 0, over = false
+    function dfs(state) {
+        if (solved(state)) return true
+        var k = key(state)
+        if (seen[k]) return false
+        seen[k] = true
+        if (++count > limit) { over = true; return false }
+        var ms = legalMoves(state)
+        for (var i = 0; i < ms.length; i++) {
+            if (dfs(pour(state, ms[i].f, ms[i].t))) return true
+            if (over) return false
+        }
+        return false
+    }
+    var ok = dfs(start)
+    return ok ? true : (over ? null : false)
+}
+// "won" | "stuck" (can no longer be sorted: no pour, or only pointless ones) | "play"
+function status(tubes, limit) {
+    if (solved(tubes)) return "won"
+    if (legalMoves(tubes).length === 0) return "stuck"
+    return solvable(tubes, limit === undefined ? 15000 : limit) === false ? "stuck" : "play"
+}
+if (typeof module !== "undefined") module.exports = { CAP: CAP, solved: solved, amount: amount, pour: pour, legalMoves: legalMoves, solve: solve, solvable: solvable, status: status, generate: generate }
+
 // Random level with `colours` colours: every colour has CAP layers spread over the
 // colours' tubes, two tubes start empty. Only levels proven solvable are returned.
 function generate(colours) {

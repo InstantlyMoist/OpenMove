@@ -1,5 +1,6 @@
 import QtQuick
 import "Cards.js" as C
+import "Pyramid.js" as P
 Item {
     id: py
     property var pyr: []                      // 28 cards or null when removed
@@ -9,8 +10,9 @@ Item {
     property int passes: 0
     property int score: 0
     readonly property int remaining: pyr.filter(function(c) { return c }).length
-    function rowOf(i) { var r = 0, n = 0; while (n + r + 1 <= i) { n += r + 1; r++ } return r }
-    function free(i) { var r = rowOf(i); if (r === 6) return true; var a = i + r + 1, b = a + 1; return !pyr[a] && !pyr[b] }
+    readonly property bool stuck: pyr.length > 0 && P.status(pyr, stock, waste, passes) === "stuck"
+    function rowOf(i) { return P.rowOf(i) }
+    function free(i) { return P.free(pyr, i) }
     function val(c) { return c.r }
     function newGame() { var d = C.deck(1); pyr = d.splice(0, 28); stock = d; waste = []; sel = null; passes = 0; score = 0 }
     function card(s) { return s.src === "p" ? pyr[s.i] : waste[waste.length - 1] }
@@ -31,9 +33,9 @@ Item {
         if (stock.length) { var s = stock.slice(), w = waste.slice(); w.push(s.pop()); stock = s; waste = w }
         else if (passes < 2 && waste.length) { stock = waste.slice().reverse(); waste = []; passes++ } }
     Component.onCompleted: newGame()
-    AppHeader { id: hd; title: "Pyramid"; note: py.remaining === 0 ? "CLEARED · " + py.score : py.score + " PTS · " + py.remaining + " LEFT" }
-    Serif { id: hint; anchors.top: hd.bottom; anchors.topMargin: 4; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 28; color: "#777"
-            text: "Pair uncovered cards that add up to 13 · J 11, Q 12, K alone" }
+    AppHeader { id: hd; title: "Pyramid"; note: py.remaining === 0 ? "CLEARED · " + py.score : py.stuck ? "NO MOVES LEFT" : py.score + " PTS · " + py.remaining + " LEFT" }
+    Serif { id: hint; anchors.top: hd.bottom; anchors.topMargin: 4; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 28; color: py.stuck ? root.accent : "#777"
+            text: py.stuck ? "No moves left. Start again." : "Pair uncovered cards that add up to 13 · J 11, Q 12, K alone" }
     Item {
         id: pyrBox; anchors.top: hint.bottom; anchors.topMargin: 20; width: 858; height: 760
         Repeater { model: 28
@@ -58,5 +60,5 @@ Item {
                    picked: py.sel !== null && py.sel.src === "w" }
             MouseArea { anchors.fill: parent; onClicked: if (py.waste.length) py.pick({ src: "w" }) } }
     }
-    Btn { anchors.bottom: parent.bottom; width: 858; label: "New game"; filled: py.remaining === 0; onClicked: py.newGame() }
+    NewBtn { anchors.bottom: parent.bottom; width: 858; caption: "New game"; filledWhen: py.remaining === 0 || py.stuck; busy: py.remaining < 28 && py.remaining > 0; onConfirmed: py.newGame() }
 }

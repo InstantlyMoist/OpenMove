@@ -13,3 +13,24 @@ function layout() {
     return cards
 }
 function adjacent(a, b) { var d = Math.abs(a - b); return d === 1 || d === 12 }
+function isFree(tab, geo, i) {
+    if (!tab[i]) return false
+    var cv = geo[i].covers
+    for (var k = 0; k < cv.length; k++) if (tab[cv[k]]) return false
+    return true
+}
+// Is a board card playable on the waste top card? (tab entries are {r,s} or null)
+function anyMove(tab, geo, wtop) {
+    if (!wtop) return false
+    for (var i = 0; i < tab.length; i++) if (isFree(tab, geo, i) && adjacent(tab[i].r, wtop.r)) return true
+    return false
+}
+// "play" | "won" | "stuck". Stuck needs an empty stock (a draw is always a legal move) and no card to play.
+function status(tab, geo, stock, waste) {
+    var left = 0
+    for (var i = 0; i < tab.length; i++) if (tab[i]) left++
+    if (left === 0) return "won"
+    if (stock.length > 0) return "play"
+    return anyMove(tab, geo, waste.length ? waste[waste.length - 1] : null) ? "play" : "stuck"
+}
+if (typeof module !== "undefined") module.exports = { layout: layout, adjacent: adjacent, isFree: isFree, anyMove: anyMove, status: status }

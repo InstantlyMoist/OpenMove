@@ -1,4 +1,5 @@
 import QtQuick
+import "Mahjong.js" as M
 Item {
     id: mj
     // 20 tile faces, 4 of each: three coloured number suits 1–6 + two symbol rows
@@ -12,15 +13,8 @@ Item {
     property int pairs: 0
     readonly property real tw: 136
     readonly property real th: 150
-    function layout() { var p = []
-        for (var r = 0; r < 8; r++) for (var c = 0; c < 6; c++) p.push({ l: 0, r: r, c: c })
-        for (r = 1; r < 7; r++) for (c = 1; c < 5; c++) p.push({ l: 1, r: r, c: c })
-        for (r = 2; r < 6; r++) for (c = 2; c < 4; c++) p.push({ l: 2, r: r, c: c })
-        return p }                             // 48 + 24 + 8 = 80
-    function covered(t, list) { return list.some(function(o) { return !o.gone && o.l === t.l + 1 && o.r === t.r && o.c === t.c }) }
-    function sideFree(t, list) { var remaining = list.some(function(o) { return !o.gone && o.l === t.l && o.r === t.r && o.c === t.c - 1 }),
-                                     right = list.some(function(o) { return !o.gone && o.l === t.l && o.r === t.r && o.c === t.c + 1 }); return !remaining || !right }
-    function free(t, list) { return !t.gone && !covered(t, list) && sideFree(t, list) }
+    function layout() { return M.layout() }
+    function free(t, list) { return M.free(t, list) }
     function deal(positions) {                // assign faces by reverse-removing free pairs, so a solution exists
         for (var tries = 0; tries < 50; tries++) {
             var ps = positions.map(function(p) { return { l: p.l, r: p.r, c: p.c, f: -1, gone: false } })
@@ -50,10 +44,9 @@ Item {
     function hint() { var fr = []; tiles.forEach(function(t, i) { if (mj.free(t, mj.tiles)) fr.push(i) })
         for (var a = 0; a < fr.length; a++) for (var b = a + 1; b < fr.length; b++) if (tiles[fr[a]].f === tiles[fr[b]].f) { hintA = fr[a]; hintB = fr[b]; return } hintA = hintB = -2 }
     readonly property int remaining: tiles.filter(function(t) { return !t.gone }).length
-    readonly property bool stuck: { if (!remaining) return false; var fr = tiles.filter(function(t) { return mj.free(t, mj.tiles) }), seen = {}
-        for (var i = 0; i < fr.length; i++) { if (seen[fr[i].f]) return false; seen[fr[i].f] = true } return true }
+    readonly property bool stuck: tiles.length > 0 && M.status(tiles) === "stuck"
     Component.onCompleted: newGame()
-    AppHeader { id: hd; title: "Mahjong Solitaire"; note: mj.remaining + " TILES LEFT" }
+    AppHeader { id: hd; title: "Mahjong Solitaire"; note: mj.stuck ? "NO PAIRS LEFT" : mj.remaining + " TILES LEFT" }
     Item {
         id: board; anchors.top: hd.bottom; anchors.topMargin: 20; width: 858; height: 8 * mj.th + 30
         Repeater { model: mj.tiles
@@ -74,9 +67,9 @@ Item {
     }
     Serif { anchors.bottom: ctl.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 40; font.weight: Font.DemiBold
             color: mj.remaining === 0 ? root.green : mj.stuck || mj.hintA === -2 ? root.accent : "#777"
-            text: mj.remaining === 0 ? "Cleared!" : mj.stuck ? "No pairs remaining · shuffle" : "Match free tiles (nothing on top, a free side)" }
+            text: mj.remaining === 0 ? "Cleared!" : mj.stuck ? "No pairs left. Shuffle or start again." : "Match free tiles (nothing on top, a free side)" }
     Row { id: ctl; anchors.bottom: parent.bottom; spacing: 18
         Btn { width: 274; label: "Hint"; onClicked: mj.hint() }
         Btn { width: 274; label: "Shuffle"; filled: mj.stuck; onClicked: mj.shuffleLeft() }
-        Btn { width: 274; label: "New game"; filled: mj.remaining === 0; onClicked: mj.newGame() } }
+        NewBtn { width: 274; caption: "New game"; filledWhen: mj.remaining === 0; busy: mj.pairs > 0 && mj.remaining > 0; onConfirmed: mj.newGame() } }
 }

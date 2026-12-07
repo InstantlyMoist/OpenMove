@@ -27,7 +27,7 @@ Item {
     }
     function tileColor(v) { return v === 0 ? "#e4e4e4" : v === 2 ? "#ffffff" : v === 4 ? "#eeeeee" : v === 8 ? "#fbe8bf" : v === 16 ? "#f6d58a"
         : v === 32 ? "#f7d0d2" : v === 64 ? "#ee9a9e" : v === 128 ? "#cfe0f7" : v === 256 ? "#9fc2ee" : v === 512 ? "#d6eedc" : v === 1024 ? "#9fd8ae" : "#f2c230" }
-    AppHeader { id: hd; title: "Merge 2048"; note: "SCORE " + g.score + " · BEST " + g.best }
+    AppHeader { id: hd; title: "Merge 2048"; note: g.over ? "NO MOVES LEFT · " + g.score : "SCORE " + g.score + " · BEST " + g.best }
     Rectangle {
         id: box; anchors.top: hd.bottom; anchors.topMargin: 30; width: 858; height: 858; radius: 20; color: "black"
         Repeater { model: g.b
@@ -60,6 +60,6 @@ Item {
         Btn { x: 0; y: 102; width: 280; height: 96; label: "←"; size: 52; onClicked: g.mv(0) }
         Btn { x: 578; y: 102; width: 280; height: 96; label: "→"; size: 52; onClicked: g.mv(2) }
         Btn { x: 289; y: 204; width: 280; height: 96; label: "↓"; size: 52; onClicked: g.mv(3) }
-        Btn { x: 289; y: 102; width: 280; height: 96; label: "New"; size: 32; onClicked: g.fresh() }
+        Btn { x: 289; y: 102; width: 280; height: 96; label: "New"; size: 32; filled: g.over; onClicked: g.fresh() }
     }
 }

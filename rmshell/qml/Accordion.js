@@ -21,3 +21,10 @@ function anyMove(piles) {
         if (canMove(piles, i, i - 1) || canMove(piles, i, i - 3)) return true
     return false
 }
+// "won" (one pile) | "stuck" (all 52 dealt, no pile can move) | "play" (a deal or a move is still possible)
+function status(piles, dealt) {
+    if (dealt >= 52 && piles.length === 1) return "won"
+    if (dealt < 52) return "play"
+    return anyMove(piles) ? "play" : "stuck"
+}
+if (typeof module !== "undefined") module.exports = { canMove: canMove, move: move, anyMove: anyMove, status: status }

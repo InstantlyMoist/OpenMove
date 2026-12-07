@@ -13,6 +13,10 @@ Item {
     property bool picker: false
     property var best: ({})
     readonly property int count: L.levels.length
+    // boxes that can never reach a goal (dead square, or frozen in a block); none once solved
+    readonly property var alive: L.aliveCells(lvl)
+    readonly property var deadList: won ? [] : L.deadBoxes(lvl, boxes, alive)
+    readonly property bool stuck: deadList.length > 0
     readonly property real cs: Math.min(858 / lvl.w, 760 / lvl.h, 104)
     function load() {
         try { var o = JSON.parse(sys.readData("boxpusher") || "null"); if (o) { best = o.best || {}; lv = Math.min(o.lv || 0, count - 1) } } catch (e) {}
@@ -57,7 +61,7 @@ Item {
     function solvedCount() { var c = 0; for (var k in best) c++; return c }
     Component.onCompleted: load()
 
-    AppHeader { id: hd; title: "Box Pusher"; note: bp.solvedCount() + " / " + bp.count + " SOLVED" }
+    AppHeader { id: hd; title: "Box Pusher"; note: bp.stuck ? "BOX STUCK" : bp.solvedCount() + " / " + bp.count + " SOLVED" }
     Row { id: nav; anchors.top: hd.bottom; anchors.topMargin: 6; spacing: 10; anchors.horizontalCenter: parent.horizontalCenter
         Btn { width: 130; height: 80; label: "‹"; size: 44; dim: bp.lv === 0; onClicked: if (bp.lv > 0) bp.start(bp.lv - 1) }
         Btn { width: 440; height: 80; size: 32; label: (bp.best[bp.lv] ? "✓ " : "") + "Level " + (bp.lv + 1) + " / " + bp.count; filled: bp.picker; onClicked: bp.picker = !bp.picker }
@@ -79,7 +83,7 @@ Item {
                     readonly property int pos: bp.boxes[index]
                     readonly property bool onGoal: bp.lvl.goals[pos] === true
                     x: (pos % bp.lvl.w) * bp.cs + 5; y: Math.floor(pos / bp.lvl.w) * bp.cs + 5; width: bp.cs - 10; height: bp.cs - 10; radius: 8
-                    color: onGoal ? "#d6eedc" : "#fbe8bf"; border.width: 5; border.color: onGoal ? root.green : root.amber
+                    color: onGoal ? "#d6eedc" : "#fbe8bf"; border.width: 5; border.color: bp.deadList.indexOf(pos) >= 0 ? root.accent : onGoal ? root.green : root.amber
                     Rectangle { anchors.centerIn: parent; width: parent.width * 0.5; height: 4; color: parent.border.color; rotation: 45 }
                     Rectangle { anchors.centerIn: parent; width: parent.width * 0.5; height: 4; color: parent.border.color; rotation: -45 }
                 } }
@@ -99,8 +103,8 @@ Item {
                 Btn { width: 150; height: 120; size: 38; label: (index + 1) + (bp.best[index] ? " ✓" : ""); filled: index === bp.lv; onClicked: bp.start(index) } } }
     }
     Serif { id: st; anchors.top: area.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 34
-            color: bp.won ? root.green : "#555"; font.weight: bp.won ? Font.DemiBold : Font.Normal
-            text: bp.won ? "Solved in " + bp.moves + " moves" + (bp.best[bp.lv] && bp.best[bp.lv].m === bp.moves ? " (best)" : "") :
+            color: bp.won ? root.green : bp.stuck ? root.accent : "#555"; font.weight: bp.won ? Font.DemiBold : Font.Normal
+            text: bp.stuck ? "A box is stuck. Undo or restart." : bp.won ? "Solved in " + bp.moves + " moves" + (bp.best[bp.lv] && bp.best[bp.lv].m === bp.moves ? " (best)" : "") :
                   "Moves " + bp.moves + " · Pushes " + bp.pushes + (bp.best[bp.lv] ? " · Best " + bp.best[bp.lv].m : "") }
     Item { anchors.top: st.bottom; anchors.topMargin: 8; anchors.bottom: parent.bottom; width: 858
         Item { id: pad; width: 3 * 112; height: 2 * 104; anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
@@ -111,6 +115,6 @@ Item {
         Column { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 10
             Btn { width: 440; height: 98; size: 32; label: bp.won ? (bp.lv < bp.count - 1 ? "Next level ›" : "All done!") : "Undo"; filled: bp.won
                   dim: !bp.won && !bp.hist.length; onClicked: bp.won ? (bp.lv < bp.count - 1 ? bp.start(bp.lv + 1) : bp.restart()) : bp.undo() }
-            Btn { width: 440; height: 98; size: 32; label: "Restart level"; onClicked: bp.restart() } }
+            NewBtn { width: 440; height: 98; size: 32; caption: "Restart level"; filledWhen: bp.stuck; busy: false; onConfirmed: bp.restart() } }
     }
 }

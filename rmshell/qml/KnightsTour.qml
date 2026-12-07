@@ -12,6 +12,7 @@ Item {
     readonly property real cs: 858 / n
     readonly property var legal: K.legal(n, path)
     readonly property bool complete: path.length === n * n
+    readonly property bool stuck: path.length > 0 && !complete && legal.length === 0
     readonly property int current: path.length ? path[path.length - 1] : -1
 
     function save() { sys.writeData("knightstour", JSON.stringify({ n: n, tours: tours, bestHints: bestHints })) }
@@ -39,7 +40,7 @@ Item {
             save()
             msg = "Complete! Every square visited" + (hintsUsed === 0 ? " with no hints" : " with " + hintsUsed + " hint" + (hintsUsed > 1 ? "s" : ""))
         } else if (legal.length === 0) {
-            msg = "Stuck. Undo a move or restart"
+            msg = "No moves left. Undo or start again."
         } else {
             msg = (n * n - path.length) + " squares left"
         }
@@ -68,7 +69,7 @@ Item {
         } catch (e) {}
     }
 
-    AppHeader { id: hd; title: "Knight's Tour"; note: "TOURS " + kt.tours[kt.n - 5] + " · " + kt.n + "×" + kt.n }
+    AppHeader { id: hd; title: "Knight's Tour"; note: kt.stuck ? "NO MOVES LEFT" : "TOURS " + kt.tours[kt.n - 5] + " · " + kt.n + "×" + kt.n }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
             color: kt.complete ? root.green : kt.path.length > 0 && kt.legal.length === 0 && !kt.complete ? root.accent : "black"
@@ -108,5 +109,5 @@ Item {
         Btn { width: 274; label: "Restart"; onClicked: kt.reset() } }
     Row { anchors.top: r1.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
         Btn { width: 417; label: "Size " + kt.n + "×" + kt.n; onClicked: kt.setSize(kt.n >= 8 ? 5 : kt.n + 1) }
-        Btn { width: 417; label: "New tour"; filled: kt.complete; onClicked: kt.reset() } }
+        NewBtn { width: 417; caption: "New tour"; filledWhen: kt.complete || kt.stuck; busy: kt.path.length > 1 && !kt.complete && !kt.stuck; onConfirmed: kt.reset() } }
 }

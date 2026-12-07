@@ -1,5 +1,6 @@
 import QtQuick
 import "Cards.js" as C
+import "GolfSolitaire.js" as G
 Item {
     id: gf
     property var cols: []                      // 7 columns of cards, last = available
@@ -19,7 +20,7 @@ Item {
     readonly property bool roundOver: recorded && holes.length >= 9
     function adj(a, b) { return Math.abs(a - b) === 1 }
     function playable(i) { var c = cols[i]; return !done && wtop !== null && c && c.length > 0 && adj(c[c.length - 1].r, wtop.r) }
-    function anyMove() { for (var i = 0; i < 7; i++) if (playable(i)) return true; return false }
+    readonly property bool stuck: G.status(cols, stock, waste) === "stuck"
     function snap() { var h = hist.slice(); h.push(JSON.stringify({ c: cols, s: stock, w: waste })); if (h.length > 80) h.shift(); hist = h }
     function undo() { if (done || !hist.length) return; var h = hist.slice(), o = JSON.parse(h.pop()); hist = h; cols = o.c; stock = o.s; waste = o.w }
     function save() { sys.writeData("golfsol", JSON.stringify({ best: best, rounds: rounds, bestHole: bestHole, holes: holes })) }
@@ -45,7 +46,7 @@ Item {
         check()
     }
     function check() {
-        if (rem === 0 || (stock.length === 0 && !anyMove())) {
+        if (rem === 0 || stuck) {
             done = true; recorded = true
             holes = holes.concat([rem])
             if (bestHole < 0 || rem < bestHole) bestHole = rem
@@ -59,7 +60,7 @@ Item {
                      if (holes.length >= 9) holes = [] } } catch (e) {}
         deal()
     }
-    AppHeader { id: hd; title: "Golf Solitaire"; note: "HOLE " + Math.min(gf.holeNo, 9) + "/9 · " + gf.rem + " LEFT" }
+    AppHeader { id: hd; title: "Golf Solitaire"; note: gf.stuck ? "NO MOVES LEFT" : "HOLE " + Math.min(gf.holeNo, 9) + "/9 · " + gf.rem + " LEFT" }
     Caps { id: cap; anchors.top: hd.bottom; anchors.topMargin: 16; x: 24; font.pixelSize: 16; color: "#777"; text: "BOTTOM CARD OF A COLUMN · ONE HIGHER OR LOWER THAN THE WASTE" }
     Item { id: board; anchors.top: cap.bottom; anchors.topMargin: 26; width: 858; height: 430
         Repeater { model: 7
@@ -88,10 +89,11 @@ Item {
     Serif { id: info; anchors.top: piles.bottom; anchors.topMargin: 56; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 32; wrapMode: Text.WordWrap
             color: gf.done ? (gf.rem === 0 ? root.green : root.accent) : "#333"
             text: gf.roundOver ? "Round over: " + gf.total + " strokes" + (gf.best === gf.total ? " · new best!" : "")
-                : gf.done ? (gf.rem === 0 ? "Hole cleared! Score 0" : "Stuck · score " + gf.rem) : "Strokes this hole = cards left" }
+                : gf.done ? (gf.rem === 0 ? "Hole cleared! Score 0" : "No moves left · score " + gf.rem) : "Strokes this hole = cards left" }
     Serif { anchors.top: info.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 27; color: "#666"; wrapMode: Text.WordWrap
             text: "Holes: " + (gf.holes.length ? gf.holes.join(" · ") : "–") + "  (total " + gf.total + ")\nBest round " + (gf.best ? gf.best : "–") + " · best hole " + (gf.bestHole >= 0 ? gf.bestHole : "–") + " · rounds " + gf.rounds }
-    Row { anchors.bottom: parent.bottom; spacing: 12
+    Caps { anchors.bottom: btnRow.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; visible: gf.stuck && !gf.roundOver; text: "NO MOVES LEFT. ON TO THE NEXT HOLE."; color: root.accent; font.pixelSize: 18 }
+    Row { id: btnRow; anchors.bottom: parent.bottom; spacing: 12
         Btn { width: 274; label: "Undo"; dim: gf.done || gf.hist.length === 0; onClicked: gf.undo() }
         Btn { width: 274; label: "New round"; size: 30; onClicked: gf.newRound() }
         Btn { width: 274; label: gf.roundOver ? "New round" : "Next hole"; filled: gf.done; dim: !gf.done; size: 30

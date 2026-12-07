@@ -21,7 +21,7 @@ Item {
         save()
     }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("clocksolitaire") || "null"); if (o && o.piles) { piles = o.piles; cur = o.cur; turned = o.turned; status = o.status; wins = o.wins || 0; best = o.best || 0 } else newGame() } catch (e) { newGame() } }
-    AppHeader { id: hd; title: "Clock Solitaire"; note: ck.status === "won" ? "WON · " + ck.wins + " WINS" : ck.turned + "/52 TURNED · BEST " + ck.best }
+    AppHeader { id: hd; title: "Clock Solitaire"; note: ck.status === "won" ? "WON · " + ck.wins + " WINS" : ck.status === "lost" ? "NO MOVES LEFT · " + ck.turned + "/52" : ck.turned + "/52 TURNED · BEST " + ck.best }
     // the thirteen piles laid out like a clock, with the Kings in the centre
     Item { id: face; anchors.top: hd.bottom; width: 858; height: 1130
         Repeater { model: 13
@@ -41,9 +41,9 @@ Item {
                        text: ck.rankNames[pl.rk - 1] + "  ·  " + pl.pd.down.length + " hidden"; font.family: "Noto Sans"; font.pixelSize: 17
                        font.weight: Font.DemiBold; color: pl.pd.down.length ? "black" : "#999" } } } }
     Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter
-           text: ck.status === "won" ? "All 52 cards turned: you win" : ck.status === "lost" ? "The pile you needed was empty: game over" : "Turn the next card from the highlighted pile"
+           text: ck.status === "won" ? "All 52 cards turned: you win" : ck.status === "lost" ? "No moves left: the 4th king is out. Start again." : "Turn the next card from the highlighted pile"
            color: ck.status === "won" ? root.green : ck.status === "lost" ? root.accent : "#555"; font.pixelSize: 17 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
         Btn { width: 480; label: "Turn card"; filled: ck.status === "play"; dim: ck.status !== "play"; onClicked: ck.turnCard() }
-        Btn { width: 360; label: "New game"; onClicked: ck.newGame() } }
+        NewBtn { width: 360; caption: "New game"; filledWhen: ck.status !== "play"; busy: ck.turned > 0 && ck.status === "play"; onConfirmed: ck.newGame() } }
 }

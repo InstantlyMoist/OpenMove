@@ -41,13 +41,13 @@ Item {
         else newGame()
     }
 
-    AppHeader { id: hd; title: "Colour Clear"; note: "BEST " + cc.best }
+    AppHeader { id: hd; title: "Colour Clear"; note: cc.over && L.count(cc.g) > 0 ? "NO MOVES LEFT" : "BEST " + cc.best }
     Serif { id: sc; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: 56; font.weight: Font.DemiBold; color: cc.over ? root.accent : "black"
             text: "Score " + cc.score }
     Serif { id: st; anchors.top: sc.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 30; color: "#555"
-            text: cc.over ? "Game over. " + cc.msg : cc.msg }
+            text: cc.over ? (L.count(cc.g) > 0 ? "No moves left. " + cc.msg + ". Start again." : cc.msg) : cc.msg }
     Item {
         id: board; anchors.top: st.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter
         width: cc.cols * cc.pitch - 3; height: cc.rows * cc.pitch - 3

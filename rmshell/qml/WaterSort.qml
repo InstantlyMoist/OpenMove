@@ -23,6 +23,8 @@ Item {
     readonly property real layer: 110
     readonly property real tubeH: W.CAP * layer + 24
     readonly property bool done: tb.length > 0 && W.solved(tb)
+    // stuck: no pour left, or only pointless ones (a bounded search finds no way to sort it; when its cap is hit we say nothing)
+    readonly property bool stuck: tb.length > 0 && !done && W.status(tb) === "stuck"
 
     function save() { sys.writeData("watersort", JSON.stringify({ level: level, best: best, wins: wins })) }
     function mk(lv) {
@@ -90,7 +92,7 @@ Item {
         mk(lv)
     }
 
-    AppHeader { id: hd; title: "Water Sort"; note: ws.names[ws.level].toUpperCase() + " · " + ws.wins[ws.level] + " SORTED" }
+    AppHeader { id: hd; title: "Water Sort"; note: ws.stuck ? "NO MOVES LEFT" : ws.names[ws.level].toUpperCase() + " · " + ws.wins[ws.level] + " SORTED" }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
             color: ws.done ? root.green : "black"; text: ws.msg }
@@ -135,7 +137,8 @@ Item {
         Btn { width: 274; label: "‹ Undo"; dim: ws.hist.length === 0; onClicked: ws.undo() }
         Btn { width: 274; label: "Hint"; dim: ws.done; onClicked: ws.giveHint() }
         Btn { width: 274; label: "Restart"; onClicked: ws.restart() } }
-    Row { anchors.top: r1.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
+    Row { id: r2; anchors.top: r1.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
         Btn { width: 417; label: "Level: " + ws.names[ws.level]; onClicked: ws.mk((ws.level + 1) % 3) }
-        Btn { width: 417; label: "New shuffle"; filled: ws.done; onClicked: ws.mk(ws.level) } }
+        NewBtn { width: 417; caption: "New shuffle"; filledWhen: ws.done || ws.stuck; busy: ws.moves > 0 && !ws.done; onConfirmed: ws.mk(ws.level) } }
+    Caps { visible: ws.stuck; anchors.top: r2.bottom; anchors.topMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: "NO MOVES LEFT. UNDO OR START AGAIN."; color: root.accent; font.pixelSize: 18 }
 }

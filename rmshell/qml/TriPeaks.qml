@@ -25,7 +25,7 @@ Item {
         return true
     }
     function playable(i) { return !done && wtop !== null && avail(i) && TP.adjacent(tab[i].r, wtop.r) }
-    function anyMove() { for (var i = 0; i < 28; i++) if (playable(i)) return true; return false }
+    readonly property bool stuck: TP.status(tab, geo, stock, waste) === "stuck"
     function snap() { var h = hist.slice(); h.push(JSON.stringify({ t: tab, s: stock, w: waste, k: streak, sc: score, p: peaks, m: msg })); if (h.length > 80) h.shift(); hist = h }
     function undo() {
         if (done || !hist.length) return
@@ -58,7 +58,7 @@ Item {
     function after() {
         var cleared = rem === 0
         if (cleared) { var b = 10 * stock.length; score += b; msg = "Board cleared! Stock bonus +" + b }
-        if (cleared || (stock.length === 0 && !anyMove())) {
+        if (cleared || stuck) {
             done = true; games++
             if (cleared) clears++
             if (score > best) best = score
@@ -70,7 +70,7 @@ Item {
         try { var o = JSON.parse(sys.readData("tripeaks") || "null"); if (o) { best = o.best || 0; games = o.games || 0; clears = o.clears || 0 } } catch (e) {}
         deal()
     }
-    AppHeader { id: hd; title: "TriPeaks"; note: tp.score + " PTS · BEST " + tp.best }
+    AppHeader { id: hd; title: "TriPeaks"; note: tp.stuck ? "NO MOVES LEFT" : tp.score + " PTS · BEST " + tp.best }
     Caps { id: cap; anchors.top: hd.bottom; anchors.topMargin: 16; x: 24; font.pixelSize: 16; color: "#777"; text: "CLEAR THE THREE PEAKS · ±1 · A AND K TOUCH" }
     Item { id: board; x: 0; anchors.top: cap.bottom; anchors.topMargin: 26; width: 858; height: 360
         Repeater { model: 28
@@ -98,8 +98,9 @@ Item {
             color: tp.done ? (tp.rem === 0 ? root.green : root.accent) : "#333"; text: tp.msg }
     Serif { anchors.top: info.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 27; color: "#666"
             text: "Streak " + tp.streak + " · peaks " + tp.peaks + "/3 · cards left " + tp.rem + "\nGames " + tp.games + " · boards cleared " + tp.clears }
-    Row { anchors.bottom: parent.bottom; spacing: 12
+    Caps { anchors.bottom: btnRow.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; visible: tp.stuck; text: "NO MOVES LEFT. DEAL AGAIN."; color: root.accent; font.pixelSize: 18 }
+    Row { id: btnRow; anchors.bottom: parent.bottom; spacing: 12
         Btn { width: 274; label: "Undo"; dim: tp.done || tp.hist.length === 0; onClicked: tp.undo() }
-        Btn { width: 560; label: tp.done ? "Deal again" : "New game"; filled: tp.done; onClicked: tp.deal() }
+        NewBtn { width: 560; caption: tp.done ? "Deal again" : "New game"; filledWhen: tp.done; busy: tp.hist.length > 0 && !tp.done; onConfirmed: tp.deal() }
     }
 }
