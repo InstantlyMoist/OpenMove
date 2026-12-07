@@ -19,8 +19,8 @@ and restart the launcher (`systemctl restart rmshell`).
 |---|---|---|
 | `location` | name + latitude/longitude (2 decimals is plenty) | weather, rain radar, Night Sky, Air Quality, Earth Live, World Clock |
 | `timezone` | IANA name, e.g. `Europe/Berlin` | the clock. Takes effect after a launcher restart. |
-| `home.top` | `headlines`, `forecast`, `models` | upper home panel |
-| `home.bottom` | `today`, `nearby112` | lower (black) home panel |
+| `home.top` | `headlines`, `forecast`, `models`, `notebooks` | upper home panel |
+| `home.bottom` | `today`, `notebooks`, `nearby112` | lower (black) home panel |
 | `holidays` | `none`, `uk`, `us`, `nl`, `de`, `fr`, `be`, `ca`, `au`, `ie`, `es`, `it`, `at`, `ch` | Calendar, the Today panel |
 | `currency` | `eur`, `usd`, `gbp`, ... | Markets |
 | `nl112` | `true` / `false` | shows the Netherlands-only 112 Nearby app and panel |
@@ -66,6 +66,7 @@ kernel confirms. Open the cover or press power to wake.
 - `forecast`: seven days of highs, lows and chance of rain.
 - `models`: newly released AI models from Hugging Face and OpenRouter (edit sources in `ai.conf`).
 - `today`: next public holiday, your shopping list, habits done today and a quote of the day.
+- `notebooks`: your four most recent reMarkable notebooks and documents, with a thumbnail of the first page. Tap one to open it in the reMarkable app (the launcher sets xochitl's `LastOpen` before handing over the screen; if your OS version ignores that, the app opens where it usually does). Tap the heading to open the library.
 - `nearby112`: Dutch emergency service alerts near home (see below).
 - `none`: leave that part of the home screen empty.
 

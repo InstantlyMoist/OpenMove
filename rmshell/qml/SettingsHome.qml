@@ -20,12 +20,12 @@ Column {
         visible: sh.tab === "panels"
         width: 858; spacing: 22
         SetChoice { label: "TOP PANEL"; path: "home.top"; dflt: "headlines"
-                    options: [["headlines", "Headlines"], ["forecast", "Forecast"], ["models", "AI models"], ["none", "None"]] }
+                    options: [["headlines", "Headlines"], ["forecast", "Forecast"], ["models", "AI models"], ["notebooks", "Notebooks"], ["none", "None"]] }
         SetChoice { label: "HEADLINES SHOWN"; path: "home.headlineCount"; dflt: 4
                     options: [[1, "1"], [2, "2"], [3, "3"], [4, "4"]]
                     note: "In the Headlines panel. Fewer leaves more room for the panel below." }
         SetChoice { label: "BOTTOM PANEL"; path: "home.bottom"; dflt: "today"
-                    options: [["today", "Today"]].concat(root.setting("nl112", false) ? [["nearby112", "112 Nearby"]] : []).concat([["none", "None"]]) }
+                    options: [["today", "Today"], ["notebooks", "Notebooks"]].concat(root.setting("nl112", false) ? [["nearby112", "112 Nearby"]] : []).concat([["none", "None"]]) }
         Caps { text: "TODAY PANEL SHOWS"; color: "#777"; font.pixelSize: 18 }
         SetToggle { label: "NEXT HOLIDAY"; path: "home.todayHoliday"; dflt: true }
         SetToggle { label: "SHOPPING LIST"; path: "home.todayShopping"; dflt: true }

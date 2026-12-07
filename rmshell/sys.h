@@ -31,6 +31,9 @@ public:
 
     Q_INVOKABLE void refresh();         // re-read battery/network/headlines
     Q_INVOKABLE void openNotebooks();   // hand the screen to xochitl
+    // newest xochitl documents (not folders, not trashed): [{id, name, lastOpened (ms), pages, type, thumb}]
+    Q_INVOKABLE QVariantList recentDocuments(int n) const;
+    Q_INVOKABLE void openDocument(const QString &id);   // set xochitl's LastOpen to id, then hand over the screen
     Q_INVOKABLE void suspend();         // waits for the display PMIC, retries until the tablet really sleeps
     Q_INVOKABLE void cancelSuspend();
     Q_INVOKABLE int idleSeconds() const;   // seconds since the last touch, pen or button event

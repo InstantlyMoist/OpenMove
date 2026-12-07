@@ -6,7 +6,7 @@ Everything on the All apps screen, by tab. Every game has a ? button with the fu
 
 ## Apps
 
-**Everyday**: Notes · Chat (AI) 🤖 · Shopping · Habits · Tally · Calculator · Sensors · Converter · Tip & Split · Currency 🌐 · Graph · Flashcards · Typing
+**Everyday**: Notes · Notebooks (recent reMarkable documents, tap to open) · Chat (AI) 🤖 · Shopping · Habits · Tally · Calculator · Sensors · Converter · Tip & Split · Currency 🌐 · Graph · Flashcards · Typing
 
 **Time**: Calendar · Timer · Stopwatch · Pomodoro · World Clock · Countdowns · Desk Clock · Chess Clock
 

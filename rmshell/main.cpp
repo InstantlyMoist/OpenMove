@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <ctime>
+#include <cstdlib>
 // rmshell — a small launcher for reMarkable OS (Paper Pro Move).
 //
 // Runs on the stock e-ink engine through the vendor epaper QPA/scenegraph (the
@@ -49,7 +50,7 @@
 #ifndef OPENMOVE_VERSION
 #define OPENMOVE_VERSION "dev"
 #endif
-static const char *HOME = "/home/root/rmshell";
+static const char *HOME = std::getenv("RMSHELL_HOME") ? std::getenv("RMSHELL_HOME") : "/home/root/rmshell";   // override: testing only
 static const char *NEWS_JSON = "/home/root/rmnews/headlines.json";
 
 static QByteArray readAll(const QString &p) {
@@ -168,6 +169,56 @@ void Sys::openNotebooks() {
     writeStr("/run/rmshell/allow-xochitl", "1");
     // xochitl.service conflicts with rmshell.service: systemd stops us first
     QProcess::startDetached("/bin/systemctl", {"--no-block", "start", "xochitl.service"});
+}
+
+// ── xochitl's library (read only): <uuid>.metadata / .content / .thumbnails/<page uuid>.png ──
+static QString xochitlDir() {
+    const QByteArray e = qgetenv("RMSHELL_XOCHITL");   // testing aid
+    return e.isEmpty() ? QStringLiteral("/home/root/.local/share/remarkable/xochitl") : QString::fromLocal8Bit(e);
+}
+QVariantList Sys::recentDocuments(int n) const {
+    const QString dir = xochitlDir();
+    struct Doc { qint64 key; QVariantMap m; };
+    QList<Doc> docs;
+    for (const QString &f : QDir(dir).entryList({"*.metadata"}, QDir::Files)) {
+        const QString id = f.chopped(9);
+        const QJsonObject o = QJsonDocument::fromJson(readAll(dir + "/" + f)).object();
+        if (o.value("type").toString() != "DocumentType" || o.value("deleted").toBool()) continue;
+        if (o.value("parent").toString() == "trash") continue;
+        const qint64 opened = o.value("lastOpened").toString().toLongLong();
+        const qint64 modified = o.value("lastModified").toString().toLongLong();
+        const QJsonObject c = QJsonDocument::fromJson(readAll(dir + "/" + id + ".content")).object();
+        QString first;                                      // first page id, for the thumbnail
+        const QJsonArray cp = c.value("cPages").toObject().value("pages").toArray();
+        const QJsonArray op = c.value("pages").toArray();
+        if (!cp.isEmpty()) first = cp.first().toObject().value("id").toString();
+        else if (!op.isEmpty()) first = op.first().toString();
+        int pages = c.value("pageCount").toInt();
+        if (!pages) pages = cp.isEmpty() ? op.size() : cp.size();
+        QString thumb;
+        if (!first.isEmpty() && QFile::exists(dir + "/" + id + ".thumbnails/" + first + ".png"))
+            thumb = dir + "/" + id + ".thumbnails/" + first + ".png";
+        const qint64 key = opened ? opened : modified;
+        docs.append({key, QVariantMap{{"id", id}, {"name", o.value("visibleName").toString()}, {"lastOpened", key},
+                                      {"pages", pages}, {"type", c.value("fileType").toString()}, {"thumb", thumb}}});
+    }
+    std::sort(docs.begin(), docs.end(), [](const Doc &a, const Doc &b) { return a.key > b.key; });
+    QVariantList out;
+    for (const Doc &d : docs) { if (out.size() >= n) break; out << d.m; }
+    return out;
+}
+void Sys::openDocument(const QString &id) {
+    // xochitl restores LastOpen (a document id) from its config when it starts; best effort: if it
+    // doesn't take, xochitl just opens as usual
+    static const QRegularExpression uuid("^[0-9a-f-]{36}$");
+    const QString p = "/home/root/.config/remarkable/xochitl.conf";
+    if (uuid.match(id).hasMatch() && QFile::exists(p)) {
+        QStringList lines = QString::fromUtf8(readAll(p)).split('\n');
+        bool done = false;
+        for (QString &l : lines) if (l.startsWith("LastOpen=")) { l = "LastOpen=@ByteArray(" + id + ")"; done = true; }
+        if (done) writeStr(p, lines.join('\n').toUtf8());
+    }
+    openNotebooks();
 }
 
 // Suspend has to wait for the e-paper PMIC (g2194): it keeps the panel powered for ~30 s after
