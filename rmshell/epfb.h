@@ -10,6 +10,8 @@ public:
     enum UpdateFlag { NoFlag = 0 };
     static EPFramebuffer *instance();
     void swapBuffers(QRect, EPScreenMode, QFlags<UpdateFlag>);
+    void pushGlobalScreenMode(EPScreenMode);   // whole-panel mode override for scene graph updates (a stack)
+    void popGlobalScreenMode();
 };
 // what the engine shows: RGB32, 960×1696 (954 visible columns)
 inline QImage *epTarget() {

@@ -15,6 +15,7 @@
 #include "llm.h"
 #include "engine.h"
 #include "epfb.h"
+#include "fastrefresh.h"
 #include <QtQml>
 #include <QGuiApplication>
 #include <QQuickView>
@@ -432,6 +433,7 @@ int main(int argc, char **argv) {
     }
     view.showFullScreen();
     PenPointer pen(&view);
+    FastRefresh fast(&sys, &app);   // display.fastRefresh or RMSHELL_FASTREFRESH=1
 
     if (pipe2(g_sigpipe, O_CLOEXEC | O_NONBLOCK) == 0) {
         signal(SIGUSR1, on_usr1);

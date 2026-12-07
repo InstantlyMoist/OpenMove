@@ -17,6 +17,8 @@ Column {
     SetToggle { label: "FAST CPU"; on: sp.fast
                 note: "Locks the CPU at full speed. A bit snappier, uses more battery while awake."
                 onToggled: function (v) { sys.setCpuFast(v); sp.fast = sys.cpuFast() } }
+    SetToggle { label: "FAST SCREEN UPDATES (EXPERIMENTAL)"; path: "display.fastRefresh"; dflt: false
+                note: "Uses the quickest e-ink waveform while you scroll, turn pages or type, then redraws the screen cleanly about a second after you stop (one flash). Less flicker per tap, some grey smearing until then." }
     SetToggle { label: "WI-FI"; on: sp.wifi
                 note: "News, weather and downloads need it. Off saves a little battery."
                 onToggled: function (v) { sys.setWifi(v); sp.wifi = sys.wifiEnabled() } }

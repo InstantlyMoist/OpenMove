@@ -37,6 +37,7 @@ cover sleep, fast CPU, clean screen, sleep now).
 | Section | Keys | Defaults |
 |---|---|---|
 | `power` | `autoSleep` (minutes, 0 = never), `coverSleep`, `coverWake`, `awakeCharging` (no auto-sleep while charging with the cover open) | 15, true, true, false |
+| `display` | `fastRefresh`: quickest e-ink waveform (Animation) during touch/key input, then one clean UI refresh of the whole panel 1 s after the last input. Experimental. `RMSHELL_FASTREFRESH=1` (or `0`) in the service environment overrides it | false |
 | `home` | `top`, `bottom`, `headlineCount`, `favourites` (9 × `[label, page]`), `clockStyle` (big/compact), `showWeather`, `showSun`, `showDaylight`, `showBattery`, `showNetwork`, `showDayOfYear`, `showMoon`, `showLight`, `tileNumbers`, `todayHoliday`/`todayShopping`/`todayHabits`/`todayQuote`, `sleepScreen` (headlines/clock/quote/minimal), `sleepCount` | today's look |
 | `region` | `clock24`, `units` (metric/imperial), `weekStart` (1 Mon, 0 Sun, 6 Sat), `dateFormat` (dmy/mdy/ymd) | true, metric, 1, dmy |
 | `apps` | `startPage` (page id), `hidden` (page ids) | home, none |
