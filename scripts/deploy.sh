@@ -13,7 +13,7 @@ fi
 [ -x rmshell/rmshell ] || { echo "build first: rmshell/build.sh"; exit 1; }
 echo "launcher -> $RM_HOST:/home/root/rmshell"
 rm_ssh 'mkdir -p /home/root/rmshell /home/root/rmnews'
-tar czf - -C rmshell qml units install.sh uninstall.sh rmreturn ai.conf | rm_ssh 'tar xzf - -C /home/root/rmshell'
+tar czf - -C rmshell qml units install.sh uninstall.sh etcsync.sh onupdate.sh rmreturn ai.conf | rm_ssh 'tar xzf - -C /home/root/rmshell'
 # the running binary is busy: copy next to it and rename
 rm_ssh 'cat > /home/root/rmshell/rmshell.new && chmod +x /home/root/rmshell/rmshell.new && mv /home/root/rmshell/rmshell.new /home/root/rmshell/rmshell' < rmshell/rmshell
 [ -f rmshell/config.json ] && rm_ssh 'cat > /home/root/rmshell/config.json' < rmshell/config.json

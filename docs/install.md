@@ -69,19 +69,46 @@ from [building.md](building.md).
 
 ## After a reMarkable OS update
 
-An OS update installs a fresh system partition, which removes OpenMove's systemd services.
-Your apps, settings and data in `/home/root` stay. To get the launcher back:
+An update is written to the other system partition and the tablet boots from it after the
+restart. That partition has a fresh `/etc`, so OpenMove's systemd services would be gone. Only
+`/home` carries over, and nothing in the stock system runs anything from `/home` by itself
+(the services, `xochitl` and the SSH login are the only things that could, and none of them looks
+there at boot).
+
+OpenMove handles this itself. `openmove-keep.service` is active while the tablet runs. At
+shutdown it checks whether an update has been installed (`swu_status` is 1). If so, it mounts the
+new system partition, copies OpenMove's units into its `/etc` and unmounts it. After the restart
+the launcher, the three-finger hold and the news are all there. Nothing for you to do.
+
+If the launcher is missing anyway (the update was installed another way, or from an OpenMove
+version without this service), reinstall from the files in `/home`. Over USB, from the unpacked
+release:
 
 ```sh
-ssh root@10.11.99.1 'sh /home/root/rmshell/install.sh && sh /home/root/rmnews/install.sh'
+scripts/repair.sh
 ```
 
-To avoid surprises, turn off automatic updates (Settings → General → Software in the
-reMarkable interface).
+or directly on the tablet (`ssh root@10.11.99.1`):
+
+```sh
+sh /home/root/rmshell/install.sh; sh /home/root/rmnews/install.sh
+```
+
+On a tablet that was installed with this version, `sh /home/root/openmove-repair.sh` does the same.
+You need SSH for it. If an update ever asks you to
+turn developer mode on again, that is a factory reset and `/home` is gone too: start from step 1.
+
+Notes:
+
+- The service only touches the partition the update was just written to, and only when it
+  looks like a reMarkable system (it has `/usr/bin/xochitl`). Check what it did with
+  `journalctl -b -1 -u openmove-keep` after the restart.
+- Running `deploy.sh` or `install.sh` again also re-installs the service.
+- To avoid surprises you can still turn off automatic updates (Settings → General → Software).
 
 ## Uninstall
 
 ```sh
 ssh root@10.11.99.1 'sh /home/root/rmshell/uninstall.sh; sh /home/root/rmnews/uninstall.sh'
-ssh root@10.11.99.1 'rm -rf /home/root/rmshell /home/root/rmnews'   # also remove the files and your app data
+ssh root@10.11.99.1 'rm -rf /home/root/rmshell /home/root/rmnews /home/root/openmove-repair.sh'   # also remove the files and your app data
 ```
