@@ -33,6 +33,7 @@ Player::Player(const QString &home, Bt *bt, QObject *parent) : QObject(parent), 
         }
     };
     connect(m_bt, &Bt::devicesChanged, this, updateHp);
+    connect(m_bt, &Bt::audioChanged, this, &Player::availableChanged);
     connect(m_bt, &Bt::stateChanged, this, [this]() { if (m_bt->state() != "on" && m_proc) stop(); });
 }
 

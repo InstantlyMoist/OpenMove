@@ -141,7 +141,7 @@ Item {
             visible: !ra.ok || !ra.btOn || !ra.pl.headphones; width: 858; height: 96; radius: 14; color: "black"
             Text { x: 24; width: ra.ok ? 530 : 810; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap; color: "white"
                    font.family: root.sans; font.pixelSize: 24; font.weight: Font.DemiBold; maximumLineCount: 2; elide: Text.ElideRight
-                   text: !ra.ok ? "Bluetooth audio isn't installed. Install the audio add-on from the OpenMove release to listen."
+                   text: !ra.ok ? "Headphone audio isn't installed: open Music, or Settings › Bluetooth, to install it."
                         : !ra.btOn ? "Bluetooth is off. Turn it on to listen on headphones or a speaker."
                         : "Connect Bluetooth headphones or a speaker: Settings › Bluetooth" }
             Rectangle { visible: ra.ok; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter

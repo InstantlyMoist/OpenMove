@@ -37,7 +37,10 @@ Item {
         Text { width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 48; font.weight: Font.DemiBold
                text: "Bluetooth audio isn't installed" }
         Text { width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 28; color: "#444"; lineHeight: 1.15
-               text: "Music plays on Bluetooth headphones or a speaker through OpenMove's audio add-on, a separate download. Install the add-on from the OpenMove release (see the install guide), then open Music again." }
+               text: "Music plays on Bluetooth headphones or a speaker. That needs a separate download: about 55 MB over Wi-Fi, 165 MB on the tablet." }
+        Btn { width: 520; height: 96; size: 30; filled: true; dim: bt.audioBusy
+              label: bt.audioBusy ? "Installing…" : "Install headphone audio"; onClicked: if (!bt.audioBusy) bt.installAudio() }
+        Text { visible: bt.audioProgress !== ""; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; text: bt.audioProgress }
     }
 
     Column {

@@ -14,6 +14,18 @@
 #include <QThread>
 #include <QDateTime>
 #include <QDBusServiceWatcher>
+#include <QNetworkReply>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonArray>
+#include <QCryptographicHash>
+#include <QStorageInfo>
+#include <QProcess>
+#include <memory>
+#include <QRegularExpression>
+#ifndef OPENMOVE_VERSION
+#define OPENMOVE_VERSION "dev"
+#endif
 
 typedef QMap<QString, QVariantMap> BtIfaces;
 typedef QMap<QDBusObjectPath, BtIfaces> BtObjects;
@@ -460,3 +472,117 @@ void BtAgent::RequestAuthorization(const QDBusObjectPath &, const QDBusMessage &
 }
 void BtAgent::AuthorizeService(const QDBusObjectPath &, const QString &, const QDBusMessage &) {}   // paired devices only reach this
 void BtAgent::Cancel() { m_bt->clearPrompt(); }
+
+// ── the audio add-on: an optional download (like Full-page browsing), from the release's openmove-audio-*.tar.gz ──
+static QNetworkRequest dlReq(const QString &u, int timeout = 60000) {
+    QNetworkRequest rq{QUrl(u)};
+    rq.setRawHeader("User-Agent", "OpenMove");
+    rq.setTransferTimeout(timeout);
+    rq.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    return rq;
+}
+
+void Bt::audioFail(const QString &msg) {
+    QDir(m_home + "/audio-dl").removeRecursively();
+    QDir(m_home + "/audio.new").removeRecursively();
+    m_audioBusy = false;
+    audioSay(msg);
+}
+
+void Bt::installAudio() {
+    if (m_audioBusy) return;
+    if (!m_nam) m_nam = new QNetworkAccessManager(this);
+    m_audioBusy = true;
+    audioSay("Looking for the download…");
+    const QString api = "https://api.github.com/repos/InstantlyMoist/OpenMove/releases/";
+    QStringList urls;
+    const QString v = QStringLiteral(OPENMOVE_VERSION);
+    if (v != "dev") urls << api + "tags/v" + v;
+    urls << api + "latest";
+    audioLookup(urls);
+}
+
+void Bt::audioLookup(const QStringList &urls) {
+    if (urls.isEmpty()) { audioFail("No audio download found for this version of OpenMove."); return; }
+    QNetworkRequest rq = dlReq(urls.first(), 20000);
+    rq.setRawHeader("Accept", "application/vnd.github+json");
+    QNetworkReply *r = m_nam->get(rq);
+    connect(r, &QNetworkReply::finished, this, [this, r, urls] {
+        r->deleteLater();
+        QString url, sum, sumName;
+        if (r->error() == QNetworkReply::NoError) {
+            const QJsonArray assets = QJsonDocument::fromJson(r->readAll()).object()["assets"].toArray();
+            for (const QJsonValue &a : assets) {
+                const QString n = a["name"].toString();
+                if (n.startsWith("openmove-audio-") && n.endsWith("-aarch64.tar.gz")) { url = a["browser_download_url"].toString(); sumName = n + ".sha256"; }
+            }
+            for (const QJsonValue &a : assets) if (a["name"].toString() == sumName) sum = a["browser_download_url"].toString();
+        } else if (urls.size() == 1) { audioFail("Couldn't reach GitHub: " + r->errorString()); return; }
+        if (url.isEmpty() || sum.isEmpty()) audioLookup(urls.mid(1)); else audioDownload(url, sum);
+    });
+}
+
+void Bt::audioDownload(const QString &url, const QString &sumUrl) {
+    QDir(m_home + "/audio-dl").removeRecursively();
+    QDir().mkpath(m_home + "/audio-dl");
+    QNetworkReply *sr = m_nam->get(dlReq(sumUrl));
+    connect(sr, &QNetworkReply::finished, this, [this, sr, url] {
+        sr->deleteLater();
+        if (sr->error() != QNetworkReply::NoError) { audioFail("Couldn't fetch the checksum: " + sr->errorString()); return; }
+        const QString want = QString::fromUtf8(sr->readAll()).trimmed().split(QRegularExpression("\\s+")).value(0).toLower();
+        if (want.size() != 64) { audioFail("The release has a broken checksum file."); return; }
+        const QString file = m_home + "/audio-dl/audio.tar.gz";
+        QNetworkReply *r = m_nam->get(dlReq(url));
+        auto *f = new QFile(file, r);
+        if (!f->open(QIODevice::WriteOnly)) { r->abort(); audioFail("Can't write to " + m_home); return; }
+        auto hash = std::make_shared<QCryptographicHash>(QCryptographicHash::Sha256);
+        auto failed = std::make_shared<QString>();
+        connect(r, &QNetworkReply::readyRead, this, [r, f, hash] { const QByteArray b = r->readAll(); hash->addData(b); f->write(b); });
+        connect(r, &QNetworkReply::downloadProgress, this, [this, r, failed](qint64 got, qint64 total) {
+            if (total > 0 && failed->isEmpty() && QStorageInfo(m_home).bytesAvailable() < total * 5) {
+                *failed = "Not enough free space on the tablet (about 300 MB is needed).";
+                r->abort();
+                return;
+            }
+            audioSay(total > 0 ? QString("Downloading %1 of %2 MB").arg(got / 1048576).arg(total / 1048576) : QString("Downloading %1 MB").arg(got / 1048576));
+        });
+        connect(r, &QNetworkReply::finished, this, [this, r, f, hash, want, file, failed] {
+            r->deleteLater();
+            const QByteArray b = r->readAll(); hash->addData(b); f->write(b); f->close();
+            if (!failed->isEmpty()) { audioFail(*failed); return; }
+            if (r->error() != QNetworkReply::NoError) { audioFail("Download failed: " + r->errorString()); return; }
+            if (QString::fromLatin1(hash->result().toHex()) != want) { audioFail("The download is damaged (checksum mismatch). Nothing was installed. Try again."); return; }
+            audioSay("Unpacking…");
+            const QString sh = QString("set -e; cd '%1'; rm -rf audio.new; mkdir audio.new; tar xzf '%2' -C audio.new; rm -f '%2'; "
+                                       "[ -x audio.new/rootfs/usr/bin/bluealsa ] || { echo 'the download has no bluealsa in it' >&2; exit 1; }; "
+                                       "rm -rf audio; mv audio.new audio; rm -rf audio-dl; sync").arg(m_home, file);
+            auto *p = new QProcess(this);
+            connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus st) {
+                const QString err = QString::fromUtf8(p->readAllStandardError()).trimmed();
+                p->deleteLater();
+                if (st != QProcess::NormalExit || code != 0) { audioFail("Couldn't unpack the download: " + err); return; }
+                m_audioBusy = false;
+                audioSay("Headphone audio is installed.");
+                if (m_state == "on") audioCmd({"start"});
+            });
+            p->start("/bin/sh", {"-c", sh});
+        });
+    });
+}
+
+void Bt::removeAudio() {
+    if (m_audioBusy || audioDir() != m_home + "/audio") return;
+    m_audioBusy = true;
+    audioSay("Removing…");
+    audioCmd({"stop"}, [this](int, const QString &) {
+        auto *p = new QProcess(this);
+        connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus) {
+            p->deleteLater();
+            m_audioBusy = false;
+            audioSay(code == 0 ? "Headphone audio is removed." : "Couldn't remove it: audio is still in use. Try again in a moment.");
+        });
+        // nothing may still be mounted inside it
+        p->start("/bin/sh", {"-c", QString("cd '%1'; OM_AUDIO='%1/audio' sh '%2' --cleanup 2>/dev/null; grep -q '%1/audio/rootfs' /proc/mounts && exit 1; "
+                                           "rm -rf audio audio-dl audio.new; sync").arg(m_home, audioScript())});
+    });
+}

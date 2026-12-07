@@ -12,6 +12,7 @@
 #include <QDBusMessage>
 #include <functional>
 #include <QMap>
+#include <QNetworkAccessManager>
 
 class Bt;
 
@@ -46,7 +47,9 @@ class Bt : public QObject {
     Q_PROPERTY(QString prompt READ prompt NOTIFY pairingChanged)         // e.g. "Type 123456 on the keyboard, then Enter"
     Q_PROPERTY(QString message READ message NOTIFY messageChanged)       // last result or error, one line
     Q_PROPERTY(QString lastFile READ lastFile NOTIFY fileReceived)       // last file received from a phone
-    Q_PROPERTY(bool audio READ audio CONSTANT)                           // the audio add-on is installed (audio-run.sh, bluealsa)
+    Q_PROPERTY(bool audio READ audio NOTIFY audioChanged)                // the audio add-on is installed (audio-run.sh, bluealsa)
+    Q_PROPERTY(bool audioBusy READ audioBusy NOTIFY audioChanged)        // downloading / removing it
+    Q_PROPERTY(QString audioProgress READ audioProgress NOTIFY audioChanged)
 public:
     explicit Bt(const QString &home, QObject *parent = nullptr);
     ~Bt() override;
@@ -61,7 +64,11 @@ public:
     QString lastFile() const { return m_lastFile; }
     bool audio() const { return !audioDir().isEmpty(); }
     Q_INVOKABLE void say(const QString &text);
-    QString audioScript() const;   // audio-run.sh of the installed add-on   // speak through the connected headphones/speaker (audio add-on)
+    QString audioScript() const;
+    bool audioBusy() const { return m_audioBusy; }
+    QString audioProgress() const { return m_audioProgress; }
+    Q_INVOKABLE void installAudio();   // download the add-on from the OpenMove release (~55 MB) into <home>/audio
+    Q_INVOKABLE void removeAudio();   // audio-run.sh of the installed add-on   // speak through the connected headphones/speaker (audio add-on)
 
     Q_INVOKABLE void setOn(bool on);
     Q_INVOKABLE void scan(bool on);
@@ -79,6 +86,7 @@ public:
     QString pictures() const { return m_home + "/pictures"; }
 
 signals:
+    void audioChanged();
     void stateChanged();
     void devicesChanged();
     void pairingChanged();
@@ -114,6 +122,13 @@ private:
     int m_waitTries = 0;
     bool m_retried = false;
     int m_audioLinked = -1;
+    bool m_audioBusy = false;
+    QString m_audioProgress;
+    QNetworkAccessManager *m_nam = nullptr;
+    void audioLookup(const QStringList &urls);
+    void audioDownload(const QString &url, const QString &sumUrl);
+    void audioFail(const QString &msg);
+    void audioSay(const QString &msg) { m_audioProgress = msg; emit audioChanged(); }
     QStringList m_audioConnected;          // headphones connected right now
     QMap<QString, qint64> m_audioRepaired; // when we last reconnected them (at most once a minute)
     void checkAudioLink(const QString &address);        // headphones connected: the chip's power saving is off meanwhile

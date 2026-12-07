@@ -3,7 +3,7 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
-## Unreleased
+## 0.5.0
 
 - Themes: ten looks for the home screen and the Apps page besides the standard one: Desktop 95, Millennium,
   Pocket, Sakura, Whiskers, Terminal, One-Bit, Bauhaus, Field Notes and Tiles. Pick one in the new Themes app
@@ -25,14 +25,17 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
   - Make visible (3 min) lets a phone pair and send pictures; they land in the sleep screen pictures. Experimental:
     the tablet's kernel has no RFCOMM, so only phones that send over L2CAP (recent Android) can. iPhones can't send
     files over Bluetooth: use the Phone page.
-  - Experimental audio: with the audio add-on (scripts/build-audio-rootfs.sh, a small Debian rootfs with bluealsa and
-    espeak-ng, run by rmshell/audio-run.sh) the tablet streams to Bluetooth headphones and speakers; Settings ›
-    Bluetooth › Test sound. Not in the release bundle yet.
+  - Headphone audio: an optional download (about 55 MB, 165 MB installed; Settings › Bluetooth or Music › Install
+    headphone audio), a small Debian rootfs with bluealsa, mpg123 and espeak-ng (scripts/build-audio-rootfs.sh, run by
+    rmshell/audio-run.sh). The tablet streams to Bluetooth headphones and speakers. All sound is converted to the
+    rate the headphones chose, so the codec is never renegotiated mid-connection (Sony WF-1000XM6 and others close
+    the audio channel when asked); headphones that come up without an audio channel are reconnected once.
 - Music (Apps › Everyday): an MP3 player for Bluetooth headphones: play/pause, previous/next, seek, volume, shuffle,
   repeat; songs from the music folder, plus a "Get free songs" button (9 public domain / CC0 / CC BY tracks, ~44 MB,
   downloaded on request). Keeps playing in the background; Quick settings has a play/pause button.
 - Radio (Apps › Everyday): internet radio from the open Radio Browser directory (MP3 stations): popular, search,
   favourites, with the stream's "now playing" title.
+- Browser sound: with headphone audio installed, web pages (YouTube and the like) play on the headphones.
 - Bluetooth headphones no longer drop: the controller's power saving (which lost audio start requests) is off while
   headphones are connected, and the tablet doesn't auto-sleep while music plays.
 

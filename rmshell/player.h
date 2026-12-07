@@ -12,7 +12,7 @@ class Bt;
 
 class Player : public QObject {
     Q_OBJECT
-    Q_PROPERTY(bool available READ available CONSTANT)
+    Q_PROPERTY(bool available READ available NOTIFY availableChanged)
     Q_PROPERTY(bool headphones READ headphones NOTIFY headphonesChanged)
     Q_PROPERTY(QString state READ state NOTIFY stateChanged)          // stopped, loading, playing, paused, error
     Q_PROPERTY(QString error READ error NOTIFY stateChanged)
@@ -62,6 +62,7 @@ public:
     Q_INVOKABLE void downloadSamples(const QVariantList &list);   // [{url, file, title, artist, licence}]
 
 signals:
+    void availableChanged();
     void headphonesChanged();
     void stateChanged();
     void trackChanged();

@@ -95,8 +95,21 @@ Column {
               onClicked: if ((sb.nearPage + 1) * sb.perPage < sb.nearby.length) sb.nearPage++ }
     }
 
-    Btn { visible: sb.on && bt.audio; width: 858; height: 80; size: 26; label: "♫  Test sound on headphones"
-          onClicked: bt.say("Hello. This is your reMarkable, speaking over Bluetooth.") }
+    // headphone audio is an optional download (music, radio, browser sound)
+    Caps { visible: bt.available; text: "HEADPHONE AUDIO"; color: "#777"; font.pixelSize: 18 }
+    Text { visible: bt.available; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 22; color: "#444"
+           text: (bt.audio ? "Installed. Music, Radio and the browser play on Bluetooth headphones or a speaker."
+                           : "Music, Radio and browser sound on Bluetooth headphones or a speaker need a separate download (about 55 MB, 165 MB on the tablet).")
+                 + (bt.audioProgress !== "" ? "\n" + bt.audioProgress : "") }
+    Row {
+        visible: bt.available; spacing: 18
+        Btn { visible: !bt.audio; width: 420; height: 80; size: 26; filled: true; dim: bt.audioBusy
+              label: bt.audioBusy ? "Installing…" : "Install headphone audio"; onClicked: if (!bt.audioBusy) bt.installAudio() }
+        Btn { visible: bt.audio && sb.on; width: 420; height: 80; size: 24; label: "♫  Test sound"
+              onClicked: bt.say("Hello. This is your reMarkable, speaking over Bluetooth.") }
+        Btn { visible: bt.audio; width: 420; height: 80; size: 24; dim: bt.audioBusy; label: "Remove headphone audio"
+              onClicked: if (!bt.audioBusy) bt.removeAudio() }
+    }
     Rectangle { visible: sb.on; width: 858; height: 2; color: "black" }
     Text {
         visible: sb.on; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 21; color: "#444"; lineHeight: 1.1
