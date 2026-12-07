@@ -13,6 +13,46 @@ Item {
     property string hint: ""
     readonly property bool won: found.every(function(f) { return f.length === 13 })
     readonly property real cw: 122
+    // stuck: no move left that gets the game anywhere (checked after every change)
+    readonly property bool stuck: !won && !hasProgress(stock, waste, tab, found, anyToEmpty)
+    function reachable(st, wa) {               // deck cards you can get to by cycling the stock
+        if (root.setting("games.klondikeDraw", 1) !== 3) return wa.concat(st)
+        var s = st.slice(), w = wa.slice(), out = [], seen = {}
+        function add(c) { var k = c.r + "-" + c.s; if (!seen[k]) { seen[k] = true; out.push(c) } }
+        if (w.length) add(w[w.length - 1])
+        for (var guard = 0; guard < 2 * (s.length + w.length) + 4; guard++) {
+            if (s.length) { for (var n = 0; n < 3 && s.length; n++) w.push(s.pop()); add(w[w.length - 1]) }
+            else if (w.length) { s = w.reverse(); w = [] }
+            else break
+        }
+        return out
+    }
+    function hasProgress(st, wa, tb, fd, anyEmpty) {
+        function fits(card, f) { var t = fd[f][fd[f].length - 1]; return t ? (t.s === card.s && card.r === t.r + 1) : card.r === 1 }
+        function home(card) { for (var f = 0; f < 4; f++) if (fits(card, f)) return true; return false }
+        function onTab(card, c, from) {
+            if (c === from) return false
+            var t = tb[c][tb[c].length - 1]
+            return t ? (t.up && red(t) !== red(card) && t.r === card.r + 1) : (anyEmpty || card.r === 13)
+        }
+        for (var c = 0; c < 7; c++) { var col = tb[c]; if (col.length && col[col.length - 1].up && home(col[col.length - 1])) return true }
+        var deck = reachable(st, wa)
+        for (var i = 0; i < deck.length; i++) {
+            if (home(deck[i])) return true
+            for (c = 0; c < 7; c++) if (onTab(deck[i], c, -1)) return true
+        }
+        for (c = 0; c < 7; c++) {
+            col = tb[c]
+            for (var k = 0; k < col.length; k++) {
+                if (!col[k].up) continue
+                var revealsHidden = k > 0 && !col[k - 1].up
+                var freesHome = k > 0 && col[k - 1].up && home(col[k - 1])
+                if (!revealsHidden && !freesHome) continue      // moving it would change nothing (e.g. a whole column to an empty one)
+                for (var d = 0; d < 7; d++) if (onTab(col[k], d, c)) return true
+            }
+        }
+        return false
+    }
     function red(c) { return c.s === 1 || c.s === 2 }
     function snapshot() { var u = undoStack.slice(); u.push(JSON.stringify({ stock: stock, waste: waste, found: found, tab: tab, moves: moves })); undoStack = u.slice(-60) }
     function restore(j) { var o = JSON.parse(j); stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; moves = o.moves; sel = null }
@@ -81,7 +121,7 @@ Item {
         sel = null; inAuto = false
     }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("solitaire") || "null"); if (o && o.tab) { stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; moves = o.moves; if (o.anyToEmpty !== undefined) anyToEmpty = o.anyToEmpty } else newGame() } catch (e) { newGame() } }
-    AppHeader { id: hd; title: "Solitaire"; note: so.won ? "SOLVED IN " + so.moves : so.moves + " MOVES" }
+    AppHeader { id: hd; title: "Solitaire"; note: so.won ? "SOLVED IN " + so.moves : so.stuck ? "NO MOVES LEFT" : so.moves + " MOVES" }
     Item {
         id: top; anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: 172
         // stock
@@ -123,9 +163,9 @@ Item {
             }
         }
     }
-    Caps { anchors.bottom: btnRow.top; anchors.bottomMargin: 16; width: 858; horizontalAlignment: Text.AlignHCenter; text: so.hint.toUpperCase(); color: root.accent; font.pixelSize: 17 }
+    Caps { anchors.bottom: btnRow.top; anchors.bottomMargin: 16; width: 858; horizontalAlignment: Text.AlignHCenter; text: (so.hint || (so.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 18 }
     Row { id: btnRow; anchors.bottom: parent.bottom; spacing: 18
-        NewBtn { width: 201; size: 28; caption: "New deal"; filledWhen: so.won; busy: so.moves > 0 && !so.won; onConfirmed: { var keep = so.anyToEmpty; so.newGame(); so.anyToEmpty = keep; so.save() } }
+        NewBtn { width: 201; size: 28; caption: "New deal"; filledWhen: so.won || so.stuck; busy: so.moves > 0 && !so.won; onConfirmed: { var keep = so.anyToEmpty; so.newGame(); so.anyToEmpty = keep; so.save() } }
         Btn { width: 201; size: 28; label: "Rule: " + (so.anyToEmpty ? "any" : "Kings"); onClicked: { so.anyToEmpty = !so.anyToEmpty; so.save() } }
         Btn { width: 201; size: 28; label: "Undo"; dim: !so.undoStack.length; onClicked: if (so.undoStack.length) { var u = so.undoStack.slice(); so.restore(u.pop()); so.undoStack = u; so.save() } }
         Btn { width: 201; size: 28; label: "Auto home"; onClicked: so.autoAll() } }
