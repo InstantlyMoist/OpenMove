@@ -4,11 +4,14 @@ import "Handwriting.js" as HW
 Item {
     id: sp
     function updatePenEcho() {
-        if (root.setting("games.sudoku.pen", true) === false || root.setting("games.pen", true) === false) { sys.setPenEcho(0, 0, 0, 0); return }
+        if (echoRect) sys.releasePenEcho(echoRect[0], echoRect[1], echoRect[2], echoRect[3]); echoRect = null
+        if (root.setting("games.sudoku.pen", true) === false || root.setting("games.pen", true) === false) return
         var p = board.mapToItem(null, 0, 0)
+        echoRect = [p.x, p.y, board.width, board.height]
         sys.setPenEcho(p.x, p.y, board.width, board.height)
     }
-    Component.onDestruction: sys.setPenEcho(0, 0, 0, 0)
+    property var echoRect: null
+    Component.onDestruction: if (echoRect) sys.releasePenEcho(echoRect[0], echoRect[1], echoRect[2], echoRect[3])
     Component.onCompleted: {
         HW.attach(sys)
         Qt.callLater(updatePenEcho)

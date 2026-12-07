@@ -18,10 +18,12 @@ Item {
 
     function updateEcho() {
         var p = pad.mapToItem(null, 0, 0)
+        echoRect = [p.x, p.y, pad.width, pad.height]
         sys.setPenEcho(p.x, p.y, pad.width, pad.height)
     }
     Component.onCompleted: { HW.attach(sys); store = HW.getPersonal(); Qt.callLater(updateEcho) }
-    Component.onDestruction: sys.setPenEcho(0, 0, 0, 0)
+    property var echoRect: null
+    Component.onDestruction: if (echoRect) sys.releasePenEcho(echoRect[0], echoRect[1], echoRect[2], echoRect[3])
 
     function commit() {
         settle.stop()

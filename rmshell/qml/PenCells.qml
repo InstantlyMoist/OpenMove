@@ -64,6 +64,7 @@ Item {
     onYChanged: Qt.callLater(updatePenEcho)
     Component.onDestruction: releaseEcho()
     Component.onCompleted: {
+        HW.attach(sys)                                   // load the user's own handwriting samples
         Qt.callLater(updatePenEcho)
         if (startPage.indexOf("#peninput") >= 0) Qt.callLater(runHook)
     }
