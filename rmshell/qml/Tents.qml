@@ -1,4 +1,5 @@
 import QtQuick
+import "HintsLogic.js" as HL
 import "TentsLib.js" as L
 Item {
     id: tw
@@ -18,6 +19,20 @@ Item {
     readonly property int bx: 90 + Math.floor((768 - cs * n) / 2)
     readonly property int by: 330
 
+    property var hintCells: []
+    property var hintRefs: []
+    property string hintText: ""
+    property int hints: 0
+    function clearHint() { hintCells = []; hintRefs = []; hintText = ""; hintTimer.stop() }
+    function showHint() {
+        var h = HL.tents(tw.n, tw.trees, tw.rows, tw.cols, tw.st)
+        if (!hintText && h.kind !== "none") hints++
+        hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text
+        hintTimer.restart()
+    }
+    Timer { id: hintTimer; interval: 8000; onTriggered: tw.clearHint() }
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    onStChanged: clearHint()
     function save() { sys.writeData("tents", JSON.stringify(rec)) }
     function secText(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2) }
     function tentArr() { var a = []; for (var i = 0; i < n * n; i++) a.push(st[i] === 1 ? 1 : 0); return a }
@@ -40,7 +55,7 @@ Item {
     }
     function newPuzzle() {
         var p = L.generate(n)
-        trees = p.trees; rows = p.rows; cols = p.cols
+        trees = p.trees; rows = p.rows; cols = p.cols; hints = 0; clearHint()
         st = L.zeros(n * n)
         solved = false
         startT = Date.now()
@@ -57,16 +72,18 @@ Item {
     Component.onCompleted: {
         try { rec = JSON.parse(sys.readData("tents") || "{}") } catch (e) { rec = {} }
         newPuzzle()
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)
     }
 
     AppHeader {
         id: hd; title: "Tents"
-        note: "BEST " + (rec[tw.n] ? tw.secText(rec[tw.n].best) : "–")
+        note: (tw.solved && tw.hints ? tw.hints + " HINT" + (tw.hints > 1 ? "S" : "") + " · " : "") + "BEST " + (rec[tw.n] ? tw.secText(rec[tw.n].best) : "–")
     }
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-        font.pixelSize: 34; color: tw.solved ? root.green : (tw.msg === "Keep going" ? "#777" : root.accent)
-        text: tw.msg
+        width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
+        font.pixelSize: 34; color: tw.solved ? root.green : tw.hintText ? "black" : (tw.msg === "Keep going" ? "#777" : root.accent)
+        text: tw.hintText ? tw.hintText : tw.msg
     }
     Serif {
         anchors.top: sub.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
@@ -126,6 +143,8 @@ Item {
                     anchors.centerIn: parent; width: 14; height: 14; radius: 7; color: "#777"
                 }
                 MouseArea { anchors.fill: parent; onClicked: tw.tap(index) }
+            Rectangle { visible: tw.hintCells.indexOf(index) >= 0; anchors.fill: parent; color: "transparent"; border.width: 8; border.color: "black" }
+            Rectangle { visible: tw.hintRefs.indexOf(index) >= 0; anchors.fill: parent; color: "transparent"; border.width: 5; border.color: root.blue }
             }
         }
         PenCells { mode: "mark"; cellsX: tw.n; cellsY: tw.n; cellW: tw.cs; cellH: tw.cs
@@ -136,8 +155,9 @@ Item {
     }
     Row {
         anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
-        Btn { width: 274; label: "New puzzle"; filled: tw.solved; onClicked: tw.newPuzzle() }
-        Btn { width: 274; label: tw.n + " × " + tw.n; onClicked: tw.setSize() }
-        Btn { width: 274; label: tw.showErr ? "Mistakes: on" : "Mistakes: off"; onClicked: tw.showErr = !tw.showErr }
+        Btn { width: 207; label: "New puzzle"; size: 24; filled: tw.solved; onClicked: tw.newPuzzle() }
+        Btn { width: 207; label: tw.n + " × " + tw.n; size: 24; onClicked: tw.setSize() }
+        Btn { width: 207; label: tw.showErr ? "Mistakes: on" : "Mistakes: off"; size: 24; onClicked: tw.showErr = !tw.showErr }
+        Btn { width: 207; label: "Hint"; size: 24; visible: tw.hintOn && !tw.solved; onClicked: tw.showHint() }
     }
 }

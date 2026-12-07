@@ -1,10 +1,27 @@
 import QtQuick
 import "SkyscrapersLib.js" as L
+import "HintsGrid.js" as HG
 Item {
     id: kw
     property int n: 5
     property var clues: []
     property var vals: []
+    property var solV: []
+    property var hintCells: []
+    property var hintRefs: []
+    property string hintText: ""
+    property int hints: 0
+    function clearHint() { hintCells = []; hintRefs = []; hintText = ""; hintTimer.stop() }
+    function showHint() {
+        var h = HG.skyscrapers(kw.n, kw.clues, kw.vals, kw.solV, kw.sel)
+        if (!hintText && h.kind !== "none") hints++
+        hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text
+        hintTimer.restart()
+    }
+    Timer { id: hintTimer; interval: 8000; onTriggered: kw.clearHint() }
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    onValsChanged: clearHint()
+    onSelChanged: clearHint()
     property var bad: []
     property int sel: -1
     property string msg: ""
@@ -38,7 +55,7 @@ Item {
     }
     function newPuzzle() {
         var p = L.generate(n)
-        clues = p.clues
+        clues = p.clues; solV = p.sol; hints = 0; clearHint()
         vals = L.zeros(n * n)
         sel = -1
         solved = false
@@ -60,16 +77,18 @@ Item {
     Component.onCompleted: {
         try { rec = JSON.parse(sys.readData("skyscrapers") || "{}") } catch (e) { rec = {} }
         newPuzzle()
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)
     }
 
     AppHeader {
         id: hd; title: "Skyscrapers"
-        note: "SOLVED " + (rec[kw.n] ? rec[kw.n].solved : 0)
+        note: (kw.solved && kw.hints ? kw.hints + " HINT" + (kw.hints > 1 ? "S" : "") + " · " : "") + "SOLVED " + (rec[kw.n] ? rec[kw.n].solved : 0)
     }
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-        font.pixelSize: 34; color: kw.solved ? root.green : (kw.msg === "Keep going" ? "#777" : root.accent)
-        text: kw.msg
+        width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
+        font.pixelSize: 34; color: kw.solved ? root.green : kw.hintText ? "black" : (kw.msg === "Keep going" ? "#777" : root.accent)
+        text: kw.hintText ? kw.hintText : kw.msg
     }
     Serif {
         anchors.top: sub.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
@@ -121,6 +140,7 @@ Item {
                     color: parent.err ? root.accent : root.blue
                 }
                 MouseArea { anchors.fill: parent; onClicked: kw.tap(index) }
+                    Rectangle { visible: kw.hintCells.indexOf(index) >= 0; anchors.fill: parent; color: "transparent"; border.width: 8; border.color: "black" }
             }
         }
     }
@@ -150,8 +170,9 @@ Item {
     }
     Row {
         anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
-        Btn { width: 274; label: "New puzzle"; filled: kw.solved; onClicked: kw.newPuzzle() }
-        Btn { width: 274; label: kw.n + " × " + kw.n; onClicked: kw.setSize() }
-        Btn { width: 274; label: kw.showErr ? "Mistakes: on" : "Mistakes: off"; onClicked: kw.showErr = !kw.showErr }
+        Btn { width: 207; label: "New puzzle"; size: 24; filled: kw.solved; onClicked: kw.newPuzzle() }
+        Btn { width: 207; label: kw.n + " × " + kw.n; size: 24; onClicked: kw.setSize() }
+        Btn { width: 207; label: kw.showErr ? "Mistakes: on" : "Mistakes: off"; size: 24; onClicked: kw.showErr = !kw.showErr }
+        Btn { width: 207; label: "Hint"; size: 24; visible: kw.hintOn && !kw.solved; onClicked: kw.showHint() }
     }
 }

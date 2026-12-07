@@ -1,4 +1,5 @@
 import QtQuick
+import "HintsLogic.js" as HL
 import "StarBattleLib.js" as L
 Item {
     id: sw
@@ -17,6 +18,20 @@ Item {
     readonly property int cs: Math.floor(846 / n)
     readonly property int ox: Math.floor((858 - cs * n) / 2)
 
+    property var hintCells: []
+    property var hintRefs: []
+    property string hintText: ""
+    property int hints: 0
+    function clearHint() { hintCells = []; hintRefs = []; hintText = ""; hintTimer.stop() }
+    function showHint() {
+        var h = HL.starBattle(sw.n, sw.reg, sw.st)
+        if (!hintText && h.kind !== "none") hints++
+        hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text
+        hintTimer.restart()
+    }
+    Timer { id: hintTimer; interval: 8000; onTriggered: sw.clearHint() }
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    onStChanged: clearHint()
     function save() { sys.writeData("starbattle", JSON.stringify(rec)) }
     function secText(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2) }
     function starArr() { var a = []; for (var i = 0; i < n * n; i++) a.push(st[i] === 1 ? 1 : 0); return a }
@@ -45,7 +60,7 @@ Item {
     }
     function newPuzzle() {
         var p = L.generate(n)
-        reg = p.reg
+        reg = p.reg; hints = 0; clearHint()
         st = L.zeros(n * n)
         solved = false
         startT = Date.now()
@@ -62,16 +77,18 @@ Item {
     Component.onCompleted: {
         try { rec = JSON.parse(sys.readData("starbattle") || "{}") } catch (e) { rec = {} }
         newPuzzle()
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)
     }
 
     AppHeader {
         id: hd; title: "Star Battle"
-        note: "BEST " + (rec[sw.n] ? sw.secText(rec[sw.n].best) : "–")
+        note: (sw.solved && sw.hints ? sw.hints + " HINT" + (sw.hints > 1 ? "S" : "") + " · " : "") + "BEST " + (rec[sw.n] ? sw.secText(rec[sw.n].best) : "–")
     }
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-        font.pixelSize: 34; color: sw.solved ? root.green : (sw.msg === "Keep going" ? "#777" : root.accent)
-        text: sw.msg
+        width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
+        font.pixelSize: 34; color: sw.solved ? root.green : sw.hintText ? "black" : (sw.msg === "Keep going" ? "#777" : root.accent)
+        text: sw.hintText ? sw.hintText : sw.msg
     }
     Serif {
         anchors.top: sub.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
@@ -109,6 +126,7 @@ Item {
                 Rectangle { visible: sw.edge(index, 0, -1); x: 0; y: 0; width: 5; height: parent.height; color: "black" }
                 Rectangle { visible: sw.edge(index, 0, 1); x: parent.width - 5; y: 0; width: 5; height: parent.height; color: "black" }
                 MouseArea { anchors.fill: parent; onClicked: sw.tap(index) }
+            Rectangle { visible: sw.hintCells.indexOf(index) >= 0; anchors.fill: parent; color: "transparent"; border.width: 8; border.color: "black" }
             }
         }
         PenCells { mode: "mark"; cellsX: sw.n; cellsY: sw.n; cellW: sw.cs; cellH: sw.cs
@@ -119,8 +137,9 @@ Item {
     }
     Row {
         anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
-        Btn { width: 274; label: "New puzzle"; filled: sw.solved; onClicked: sw.newPuzzle() }
-        Btn { width: 274; label: sw.n + " × " + sw.n; onClicked: sw.setSize() }
-        Btn { width: 274; label: sw.showErr ? "Mistakes: on" : "Mistakes: off"; onClicked: sw.showErr = !sw.showErr }
+        Btn { width: 207; label: "New puzzle"; size: 24; filled: sw.solved; onClicked: sw.newPuzzle() }
+        Btn { width: 207; label: sw.n + " × " + sw.n; size: 24; onClicked: sw.setSize() }
+        Btn { width: 207; label: sw.showErr ? "Mistakes: on" : "Mistakes: off"; size: 24; onClicked: sw.showErr = !sw.showErr }
+        Btn { width: 207; label: "Hint"; size: 24; visible: sw.hintOn && !sw.solved; onClicked: sw.showHint() }
     }
 }

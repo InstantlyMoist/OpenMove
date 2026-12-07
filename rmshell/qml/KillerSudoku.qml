@@ -1,4 +1,5 @@
 import QtQuick
+import "HintsGrid.js" as HG
 Item {
     id: ks
     property var sol: []
@@ -37,8 +38,23 @@ Item {
             for (var t = 0; t < 6; t++) if (!used[t]) { cg.color = t; break } })
         var g = []; for (i = 0; i < 81; i++) g.push(false)
         shuffled([...Array(81).keys()]).slice(0, 10).forEach(function(x) { g[x] = true })
-        sol = s; cage = id; cages = list; given = g; vals = s.map(function(v, x) { return g[x] ? v : 0 }); sel = -1; bad = []; solved = false
+        hints = 0; sol = s; cage = id; cages = list; given = g; vals = s.map(function(v, x) { return g[x] ? v : 0 }); sel = -1; bad = []; solved = false
     }
+    property var hintCells: []
+    property var hintRefs: []
+    property string hintText: ""
+    property int hints: 0
+    function clearHint() { hintCells = []; hintRefs = []; hintText = ""; hintTimer.stop() }
+    function showHint() {
+        var h = HG.killer(ks.vals, ks.sol, ks.given, ks.cages, ks.cage, ks.sel)
+        if (!hintText && h.kind !== "none") hints++
+        hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text
+        hintTimer.restart()
+    }
+    Timer { id: hintTimer; interval: 8000; onTriggered: ks.clearHint() }
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    onValsChanged: clearHint()
+    onSelChanged: clearHint()
     function setVal(d) { if (sel < 0 || given[sel] || solved) return; var a = vals.slice(); a[sel] = d; vals = a; check() }
     function check() {
         var b = []
@@ -49,8 +65,8 @@ Item {
             if (sum > cg.sum || (vs.every(function(x) { return x }) && sum !== cg.sum)) cg.cells.forEach(function(x) { if (ks.vals[x] && b.indexOf(x) < 0) b.push(x) }) })
         bad = b; solved = vals.indexOf(0) < 0 && !b.length
     }
-    Component.onCompleted: newGame()
-    AppHeader { id: hd; title: "Killer Sudoku"; note: ks.solved ? "SOLVED" : "" }
+    Component.onCompleted: { newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
+    AppHeader { id: hd; title: "Killer Sudoku"; note: ks.solved ? "SOLVED" + (ks.hints ? " · " + ks.hints + " HINT" + (ks.hints > 1 ? "S" : "") : "") : "" }
     Item {
         id: board; anchors.top: hd.bottom; anchors.topMargin: 14; width: 858; height: 858
         Grid { x: 3; y: 3; columns: 9
@@ -63,7 +79,8 @@ Item {
                     Text { anchors.centerIn: parent; anchors.verticalCenterOffset: 4; visible: ks.vals[index] > 0; text: ks.vals[index] || ""
                            font.family: ks.given[index] ? "Noto Sans" : "EB Garamond"; font.weight: ks.given[index] ? Font.Bold : Font.DemiBold; font.pixelSize: ks.given[index] ? 44 : 54
                            color: ks.bad.indexOf(index) >= 0 ? root.accent : ks.given[index] ? "black" : root.blue }
-                    MouseArea { anchors.fill: parent; onClicked: ks.sel = index } } } }
+                    MouseArea { anchors.fill: parent; onClicked: ks.sel = index }
+    Rectangle { visible: ks.hintCells.indexOf(index) >= 0; anchors.fill: parent; color: "transparent"; border.width: 6; border.color: root.accent } } } }
         PenCells { cellsX: 9; cellsY: 9; cellW: 94; cellH: 94; originX: 3; originY: 3; testPick: function () { return [ks.given.indexOf(false)] }
                    onTapped: (c) => ks.sel = c
                    onWritten: (c, v) => { ks.sel = c; ks.setVal(v) }
@@ -71,11 +88,12 @@ Item {
         Repeater { model: 4; Rectangle { x: index * 282; width: 6; height: 852; color: "black" } }
         Repeater { model: 4; Rectangle { y: index * 282; height: 6; width: 852; color: "black" } }
     }
-    Serif { anchors.top: board.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 30; color: ks.solved ? root.green : "#777"
-            text: ks.solved ? "Solved!" : "Sudoku rules · each coloured cage adds up to its number · no repeats in a cage" }
+    Serif { anchors.top: board.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 30; color: ks.solved ? root.green : ks.hintText ? "black" : "#777"
+            text: ks.solved ? "Solved!" : ks.hintText ? ks.hintText : "Sudoku rules · each coloured cage adds up to its number · no repeats in a cage" }
     Row { id: pad; anchors.bottom: ctl.top; anchors.bottomMargin: 14; spacing: 8
         Repeater { model: 9; Btn { width: 78; height: 100; size: 40; label: index + 1; onClicked: ks.setVal(index + 1) } }
         Btn { width: 78; height: 100; size: 24; label: "Del"; onClicked: ks.setVal(0) } }
     Row { id: ctl; anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: 858; label: "New puzzle"; filled: ks.solved; onClicked: ks.newGame() } }
+        Btn { width: 570; label: "New puzzle"; filled: ks.solved; onClicked: ks.newGame() }
+        Btn { width: 270; label: "Hint"; visible: ks.hintOn && !ks.solved; onClicked: ks.showHint() } }
 }

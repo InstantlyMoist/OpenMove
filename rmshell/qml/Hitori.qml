@@ -1,10 +1,12 @@
 import QtQuick
+import "HintsLogic.js" as HL
 import "HitoriLib.js" as L
 Item {
     id: hw
     property int n: 5
     property var nums: []
     property var st: []              // per cell: 0 blank, 1 shaded (black), 2 circled (known white)
+    property var solShade: []
     property var bad: []
     property string msg: ""
     property bool solved: false
@@ -15,6 +17,20 @@ Item {
     readonly property int cs: Math.floor(846 / n)
     readonly property int ox: Math.floor((858 - cs * n) / 2)
 
+    property var hintCells: []
+    property var hintRefs: []
+    property string hintText: ""
+    property int hints: 0
+    function clearHint() { hintCells = []; hintRefs = []; hintText = ""; hintTimer.stop() }
+    function showHint() {
+        var h = HL.hitori(hw.n, hw.nums, hw.st, hw.solShade)
+        if (!hintText && h.kind !== "none") hints++
+        hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text
+        hintTimer.restart()
+    }
+    Timer { id: hintTimer; interval: 8000; onTriggered: hw.clearHint() }
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    onStChanged: clearHint()
     function save() { sys.writeData("hitori", JSON.stringify(rec)) }
     function secText(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2) }
     function shadeArr() { var a = []; for (var i = 0; i < n * n; i++) a.push(st[i] === 1 ? 1 : 0); return a }
@@ -37,7 +53,7 @@ Item {
     }
     function newPuzzle() {
         var p = L.generate(n)
-        nums = p.nums
+        nums = p.nums; solShade = p.shade; hints = 0; clearHint()
         st = L.zeros(n * n)
         solved = false
         startT = Date.now()
@@ -54,16 +70,18 @@ Item {
     Component.onCompleted: {
         try { rec = JSON.parse(sys.readData("hitori") || "{}") } catch (e) { rec = {} }
         newPuzzle()
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)
     }
 
     AppHeader {
         id: hd; title: "Hitori"
-        note: "BEST " + (rec[hw.n] ? hw.secText(rec[hw.n].best) : "–")
+        note: (hw.solved && hw.hints ? hw.hints + " HINT" + (hw.hints > 1 ? "S" : "") + " · " : "") + "BEST " + (rec[hw.n] ? hw.secText(rec[hw.n].best) : "–")
     }
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-        font.pixelSize: 34; color: hw.solved ? root.green : (hw.msg === "Keep going" ? "#777" : root.accent)
-        text: hw.msg
+        width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
+        font.pixelSize: 34; color: hw.solved ? root.green : hw.hintText ? "black" : (hw.msg === "Keep going" ? "#777" : root.accent)
+        text: hw.hintText ? hw.hintText : hw.msg
     }
     Serif {
         id: hint; anchors.top: sub.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
@@ -96,6 +114,8 @@ Item {
                     color: "transparent"; border.width: 4; border.color: root.blue
                 }
                 MouseArea { anchors.fill: parent; onClicked: hw.tap(index) }
+            Rectangle { visible: hw.hintCells.indexOf(index) >= 0; anchors.fill: parent; color: "transparent"; border.width: 8; border.color: "black" }
+            Rectangle { visible: hw.hintCells.indexOf(index) >= 0 && parent.sv === 1; anchors.fill: parent; anchors.margins: 9; color: "transparent"; border.width: 4; border.color: "white" }
             }
         }
         PenCells { mode: "mark"; cellsX: hw.n; cellsY: hw.n; cellW: hw.cs; cellH: hw.cs
@@ -106,8 +126,9 @@ Item {
     }
     Row {
         anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
-        Btn { width: 274; label: "New puzzle"; filled: hw.solved; onClicked: hw.newPuzzle() }
-        Btn { width: 274; label: hw.n + " × " + hw.n; onClicked: hw.setSize() }
-        Btn { width: 274; label: hw.showErr ? "Mistakes: on" : "Mistakes: off"; onClicked: hw.showErr = !hw.showErr }
+        Btn { width: 207; label: "New puzzle"; size: 24; filled: hw.solved; onClicked: hw.newPuzzle() }
+        Btn { width: 207; label: hw.n + " × " + hw.n; size: 24; onClicked: hw.setSize() }
+        Btn { width: 207; label: hw.showErr ? "Mistakes: on" : "Mistakes: off"; size: 24; onClicked: hw.showErr = !hw.showErr }
+        Btn { width: 207; label: "Hint"; size: 24; visible: hw.hintOn && !hw.solved; onClicked: hw.showHint() }
     }
 }

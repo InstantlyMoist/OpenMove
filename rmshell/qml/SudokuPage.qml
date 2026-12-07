@@ -1,6 +1,7 @@
 import QtQuick
 import "SudokuPen.js" as Pen
 import "Handwriting.js" as HW
+import "HintsGrid.js" as HG
 Item {
     id: sp
     function updatePenEcho() {
@@ -11,6 +12,19 @@ Item {
         sys.setPenEcho(p.x, p.y, board.width, board.height)
     }
     property var echoRect: null
+    // ── hint: marks one cell and says why ──
+    property var hintCells: []
+    property string hintText: ""
+    property int hints: 0
+    function clearHint() { hintCells = []; hintText = ""; hintTimer.stop() }
+    function showHint() {
+        var h = HG.sudoku(root.sdkVal, root.sdkSol, root.sdkGiven, root.sdkSel)
+        if (!hintText) hints++
+        hintCells = h.cells; hintText = h.text
+        hintTimer.restart()
+    }
+    Timer { id: hintTimer; interval: 8000; onTriggered: sp.clearHint() }
+    Connections { target: root; function onSdkValChanged() { sp.clearHint() } function onSdkSelChanged() { sp.clearHint() } }
     Component.onDestruction: if (echoRect) sys.releasePenEcho(echoRect[0], echoRect[1], echoRect[2], echoRect[3])
     Component.onCompleted: {
         HW.attach(sys)
@@ -20,6 +34,7 @@ Item {
             root.sdkLevel = lv >= 0 ? lv : 1
             root.sdkNew()
         }
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook: "sudoku#hint"
         if (startPage.indexOf("#peninput") >= 0) {      // screenshot hook: "sudoku#peninput" writes a 7 into the first empty cell
             var c = 0
             while (c < 80 && root.sdkGiven[c]) c++
@@ -83,7 +98,7 @@ Item {
         settle.restart()
     }
     Timer { id: settle; interval: 350; onTriggered: sp.finishPen() }
-    AppHeader { id: sdh; title: "Sudoku"; back: "home"; note: root.sdkSolved() ? "SOLVED" : root.caps(root.sdkLevels[root.sdkLevel][0]) }
+    AppHeader { id: sdh; title: "Sudoku"; back: "home"; note: root.sdkSolved() ? "SOLVED" + (sp.hints ? " · " + sp.hints + " HINT" + (sp.hints > 1 ? "S" : "") : "") : root.caps(root.sdkLevels[root.sdkLevel][0]) }
     Item {
         id: board
         anchors.top: sdh.bottom; anchors.topMargin: 20; width: 858; height: 858
@@ -106,6 +121,7 @@ Item {
                         color: parent.sel ? "white" : (root.sdkWrong.indexOf(index) >= 0 || (root.setting("games.sudoku.mistakes", false) && !parent.given && parent.v !== 0 && parent.v !== root.sdkSol[index])) ? root.accent : (parent.given ? "black" : root.blue)
                     }
                     MouseArea { anchors.fill: parent; onClicked: { root.touch(); root.sdkSel = index } }
+                    Rectangle { visible: sp.hintCells.indexOf(index) >= 0; anchors.fill: parent; color: "transparent"; border.width: 6; border.color: root.accent }
                 }
             }
         }
@@ -153,10 +169,16 @@ Item {
         Button { width: (858 - 8 * 9) / 10; height: 100; size: 30; label: "Del"; onClicked: sp.press(0) }
     }
     Row {
-        anchors.top: pad.bottom; anchors.topMargin: 18; spacing: 18
-        Button { width: 274; label: "New · " + root.sdkLevels[root.sdkLevel][0]; size: 28; filled: true; onClicked: root.sdkNew() }
-        Button { width: 274; label: "Level"; size: 28; onClicked: root.sdkLevel = (root.sdkLevel + 1) % 3 }
-        Button { width: 274; label: "Check"; size: 28
+        id: btnRow
+        anchors.top: pad.bottom; anchors.topMargin: 18; spacing: 12
+        Button { width: (858 - 36) / 4; label: "New · " + root.sdkLevels[root.sdkLevel][0]; size: 24; filled: true; onClicked: { sp.hints = 0; root.sdkNew() } }
+        Button { width: (858 - 36) / 4; label: "Level"; size: 26; onClicked: root.sdkLevel = (root.sdkLevel + 1) % 3 }
+        Button { width: (858 - 36) / 4; label: "Check"; size: 26
                  onClicked: { var w = []; for (var i = 0; i < 81; i++) if (root.sdkVal[i] && root.sdkVal[i] !== root.sdkSol[i]) w.push(i); root.sdkWrong = w } }
+        Button { width: (858 - 36) / 4; label: "Hint"; size: 26; visible: root.setting("games.hints", true) !== false && !root.sdkSolved(); onClicked: sp.showHint() }
+    }
+    Text {
+        anchors.top: btnRow.bottom; anchors.topMargin: 22; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+        font.family: root.serif; font.pixelSize: 32; color: "black"; text: sp.hintText
     }
 }
