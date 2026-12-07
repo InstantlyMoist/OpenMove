@@ -5,7 +5,7 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 
 ## Unreleased
 
-- Installing from Windows: docs/install-windows.md (Command Prompt and the built-in ssh, no scp/SFTP; the tablet unpacks and installs the
+- Installing from Windows: docs/install-windows.md (Command Prompt and the built-in ssh; the tablet unpacks and installs the
   release itself). self-update.sh can now do a complete first install: `--default` makes OpenMove the startup screen,
   and a first install also sets up the news service and the DejaVu font (now in the release bundle).
 

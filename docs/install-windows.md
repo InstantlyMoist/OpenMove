@@ -4,8 +4,8 @@ You don't need WSL, Git Bash or anything else extra. Windows 10 and 11 come with
 to the tablet over that connection, and the tablet installs it itself. It takes about five minutes.
 
 Use **Command Prompt**, not PowerShell. Command Prompt's `<` sends a file to the tablet byte for byte; Windows
-PowerShell can damage files sent this way. We don't use `scp`: on newer Windows it needs SFTP, which the tablet's SSH
-server doesn't have ("Connection closed").
+PowerShell can damage files sent this way. (`scp` works too, `scp file root@10.11.99.1:/home/root/`, but the commands
+below need nothing else and work on every Windows version.)
 
 OpenMove runs next to the stock reMarkable software and can be removed again (see the end).
 
