@@ -11,6 +11,7 @@
 #include <QFileSystemWatcher>
 #include <QRandomGenerator>
 #include <algorithm>
+#include <QThread>
 
 typedef QMap<QString, QVariantMap> BtIfaces;
 typedef QMap<QDBusObjectPath, BtIfaces> BtObjects;
@@ -24,7 +25,7 @@ static const char *AGENT_PATH = "/org/openmove/agent";
 // handle classic keyboards in userspace (the kernel has uhid but no hidp), and start bluetoothd.
 // /etc is a tmpfs overlay, so input.conf is written each time.
 static const char *START_SH = R"SH(
-modprobe btnxpuart || exit 3
+lsmod | grep -q '^btnxpuart' || { modprobe btnxpuart || exit 3; sleep 3; }   # firmware download takes ~2 s
 for p in $(pidof obexd); do kill $p; done   # a stale one (crash) holds the bus name
 mkdir -p /etc/bluetooth
 want="$(printf '[General]\nUserspaceHID=true\nIdleTimeout=0')"
@@ -35,7 +36,8 @@ else
   systemctl start bluetooth
 fi
 )SH";
-static const char *STOP_SH = "systemctl stop bluetooth; sleep 1; modprobe -r btnxpuart 2>/dev/null; true";
+// Off only powers the radio down: unloading the driver and loading it again races with bluetoothd
+// ("Invalid Index", adapter stuck unpowered). The driver stays loaded until the next reboot.
 
 static bool radioPresent() {
     if (QDir("/sys/class/bluetooth").exists() && !QDir("/sys/class/bluetooth").entryList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::System).isEmpty()) return true;
@@ -79,6 +81,7 @@ void Bt::setMessage(const QString &m) { m_message = m; emit messageChanged(); }
 void Bt::setOn(bool on) {
     if (!m_available) { setMessage("This tablet has no Bluetooth radio"); return; }
     if (on && (m_state == "on" || m_state == "starting")) return;
+    if (on && m_state == "error") m_state = "off";
     if (!on && (m_state == "off" || m_state == "stopping")) return;
     if (on) {
         setState("starting");
@@ -93,17 +96,17 @@ void Bt::setOn(bool on) {
         p->start("/bin/sh", {"-c", START_SH});
     } else {
         setState("stopping");
-        if (!m_adapter.isEmpty()) setProp(m_adapter, "org.bluez.Adapter1", "Powered", false);
         stopObex();
         if (audio()) audioCmd({"stop"});
-        auto *p = new QProcess(this);
-        connect(p, &QProcess::finished, this, [this, p]() {
-            p->deleteLater();
-            m_adapter.clear(); m_agentRegistered = false; m_scanning = m_discoverable = false;
-            m_devices.clear(); emit devicesChanged();
-            setState("off");
-        });
-        p->start("/bin/sh", {"-c", STOP_SH});
+        if (!m_adapter.isEmpty()) {
+            if (m_scanning) call(m_adapter, "org.bluez.Adapter1", "StopDiscovery", QString(), nullptr, 3000);
+            QDBusMessage m = QDBusMessage::createMethodCall(BLUEZ, m_adapter, "org.freedesktop.DBus.Properties", "Set");
+            m << QString("org.bluez.Adapter1") << QString("Powered") << QVariant::fromValue(QDBusVariant(false));
+            QDBusConnection::systemBus().call(m, QDBus::Block, 8000);
+        }
+        m_scanning = m_discoverable = false;
+        m_devices.clear(); emit devicesChanged();
+        setState("off");
     }
 }
 
@@ -119,12 +122,28 @@ void Bt::afterStart() {
         bus.registerObject(AGENT_PATH, obj);
         m_signalsHooked = true;
     }
-    {   // power on and wait for it, so Search works right away
+    // power on and wait for it, so Search works right away; a controller still busy with its firmware
+    // answers "Invalid Index": try a few times, and as a last resort restart bluetoothd once
+    bool powered = false;
+    for (int i = 0; i < 6 && !powered; i++) {
         QDBusMessage m = QDBusMessage::createMethodCall(BLUEZ, m_adapter, "org.freedesktop.DBus.Properties", "Set");
         m << QString("org.bluez.Adapter1") << QString("Powered") << QVariant::fromValue(QDBusVariant(true));
         QDBusMessage r = bus.call(m, QDBus::Block, 8000);
-        if (r.type() == QDBusMessage::ErrorMessage) fprintf(stderr, "[rmshell] bt: power on: %s\n", qPrintable(r.errorMessage()));
+        powered = r.type() != QDBusMessage::ErrorMessage;
+        if (!powered) { fprintf(stderr, "[rmshell] bt: power on: %s\n", qPrintable(r.errorMessage())); QThread::msleep(1500); }
     }
+    if (!powered) {
+        if (!m_retried) {
+            m_retried = true;
+            fprintf(stderr, "[rmshell] bt: restarting bluetoothd\n");
+            QProcess::execute("/bin/systemctl", {"restart", "bluetooth"});
+            m_adapter.clear(); m_waitTries = 0; m_wait.start();
+            return;
+        }
+        setState("error"); setMessage("Bluetooth didn't switch on. Turn it off and on again, or restart the tablet.");
+        return;
+    }
+    m_retried = false;
     setProp(m_adapter, "org.bluez.Adapter1", "Alias", QString("reMarkable Move"));
     setProp(m_adapter, "org.bluez.Adapter1", "Pairable", true);
     QDBusInterface am(BLUEZ, "/org/bluez", "org.bluez.AgentManager1", bus);

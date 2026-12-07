@@ -2,11 +2,15 @@
 #include <QDir>
 #include <QFile>
 #include <QFileSystemWatcher>
+#include <QGuiApplication>
+#include <QMouseEvent>
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/ioctl.h>
 #include <linux/input.h>
 #include <cerrno>
+#include <cmath>
+#include <cstdlib>
 
 static bool bit(int fd, int type, int code, int max) {
     unsigned long b[(KEY_MAX + 1) / (8 * sizeof(long)) + 1] = {};
@@ -21,6 +25,11 @@ Keys::Keys(QObject *parent) : QObject(parent) {
     m_rescan.setInterval(600);
     connect(&m_rescan, &QTimer::timeout, this, &Keys::scan);
     connect(w, &QFileSystemWatcher::directoryChanged, this, [this]() { m_rescan.start(); });
+    // the cursor redraws at most ~12 times a second (e-ink), and hides after 10 s without the mouse
+    m_cursorTick.setSingleShot(true); m_cursorTick.setInterval(80);
+    connect(&m_cursorTick, &QTimer::timeout, this, &Keys::cursorChanged);
+    m_cursorHide.setSingleShot(true); m_cursorHide.setInterval(10000);
+    connect(&m_cursorHide, &QTimer::timeout, this, [this]() { if (!m_held) { m_cursorShown = false; emit cursorChanged(); } });
     scan();
 }
 
@@ -41,9 +50,10 @@ void Keys::scan() {
         ioctl(fd, EVIOCGID, &id);
         // built-in: power key and hall sensor (host bus 0x19), pen and touch (I2C 0x18 / 0x1c)
         const bool builtin = id.bustype == BUS_HOST || id.bustype == BUS_I2C || id.bustype == 0x1c;
-        const bool keys = bit(fd, 0, EV_KEY, EV_MAX) &&
+        const bool mouse = bit(fd, 0, EV_REL, EV_MAX) && bit(fd, EV_REL, REL_X, REL_MAX) && bit(fd, EV_REL, REL_Y, REL_MAX);
+        const bool keys = mouse || (bit(fd, 0, EV_KEY, EV_MAX) &&
             (bit(fd, EV_KEY, KEY_A, KEY_MAX) || bit(fd, EV_KEY, KEY_PAGEDOWN, KEY_MAX) || bit(fd, EV_KEY, KEY_RIGHT, KEY_MAX)
-             || bit(fd, EV_KEY, KEY_VOLUMEUP, KEY_MAX) || bit(fd, EV_KEY, KEY_NEXTSONG, KEY_MAX) || bit(fd, EV_KEY, KEY_SPACE, KEY_MAX));
+             || bit(fd, EV_KEY, KEY_VOLUMEUP, KEY_MAX) || bit(fd, EV_KEY, KEY_NEXTSONG, KEY_MAX) || bit(fd, EV_KEY, KEY_SPACE, KEY_MAX)));
         if (builtin || !keys) { ::close(fd); continue; }
         char name[128] = {};
         ioctl(fd, EVIOCGNAME(sizeof name - 1), name);
@@ -56,6 +66,15 @@ void Keys::scan() {
             ssize_t r;
             while ((r = ::read(it->fd, &ev, sizeof ev)) == (ssize_t)sizeof ev)
                 if (ev.type == EV_KEY) handle(*it, ev.code, ev.value);
+                else if (ev.type == EV_REL) {
+                    if (ev.code == REL_X) move(ev.value, 0);
+                    else if (ev.code == REL_Y) move(0, ev.value);
+                    else if (ev.code == REL_WHEEL) {           // scroll: a page per notch (both directions add up)
+                        it->wheel += ev.value;
+                        if (it->wheel >= 1) { it->wheel = 0; emit activity(); emit key("prev"); }
+                        else if (it->wheel <= -1) { it->wheel = 0; emit activity(); emit key("next"); }
+                    }
+                }
             if (r < 0 && errno != EAGAIN) {          // gone (disconnected)
                 fprintf(stderr, "[rmshell] keys: %s disconnected\n", qPrintable(it->name));
                 it->n->setEnabled(false); it->n->deleteLater(); ::close(it->fd);
@@ -100,7 +119,35 @@ QString Keys::translate(int code, bool shift, bool caps, bool altgr) const {
     return shift ? it->second : it->first;
 }
 
+void Keys::move(int dx, int dy) {
+    // a little acceleration: slow moves stay precise, fast ones cross the 954 x 1696 screen quickly
+    const qreal f = (std::abs(dx) + std::abs(dy)) > 8 ? 2.4 : 1.4;
+    const qreal w = m_window ? m_window->width() : 954, h = m_window ? m_window->height() : 1696;
+    m_cx = qBound(0.0, m_cx + dx * f, w - 1);
+    m_cy = qBound(0.0, m_cy + dy * f, h - 1);
+    m_cursorShown = true;
+    m_cursorHide.start();
+    if (!m_cursorTick.isActive()) m_cursorTick.start();
+    if (m_held && m_window) {
+        QMouseEvent e(QEvent::MouseMove, QPointF(m_cx, m_cy), m_window->mapToGlobal(QPointF(m_cx, m_cy)), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QGuiApplication::sendEvent(m_window, &e);
+    }
+}
+void Keys::button(bool down) {
+    m_cursorShown = true; m_cursorHide.start(); emit cursorChanged();
+    emit activity();
+    if (!m_window || down == m_held) return;
+    m_held = down;
+    QMouseEvent e(down ? QEvent::MouseButtonPress : QEvent::MouseButtonRelease, QPointF(m_cx, m_cy),
+                  m_window->mapToGlobal(QPointF(m_cx, m_cy)), Qt::LeftButton, down ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
+    QGuiApplication::sendEvent(m_window, &e);
+}
+
 void Keys::handle(Dev &d, int code, int value) {
+    if (code == BTN_LEFT) { button(value != 0); return; }
+    if (code == BTN_RIGHT || code == BTN_SIDE || code == BTN_BACK) { if (value == 1) { emit activity(); emit key("back"); } return; }
+    if (code == BTN_MIDDLE || code == BTN_EXTRA || code == BTN_FORWARD) { if (value == 1) { emit activity(); emit key("next"); } return; }
+    if (value != 0) emit activity();
     switch (code) {
     case KEY_LEFTSHIFT: case KEY_RIGHTSHIFT: d.shift = value != 0; return;
     case KEY_LEFTCTRL: case KEY_RIGHTCTRL: d.ctrl = value != 0; return;

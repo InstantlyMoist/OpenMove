@@ -19,10 +19,12 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
   disconnect and forget devices.
   - Keyboards type into every text field that has the on-screen keyboard (Shift, Caps Lock, Backspace, Enter;
     the layout follows Keyboard & input, or input.hwLayout).
+  - Mice: a cursor appears; click to tap (drag works too), scroll to turn pages, right button goes back.
   - Page turners, camera shutters and media remotes turn pages in Books, the Browser, News and the reader
     (arrows, Page Up/Down, Space, volume and next/previous keys).
-  - Make visible (3 min) lets a phone pair and send pictures; they land in the sleep screen pictures. iPhones can't
-    send files over Bluetooth: use the Phone page.
+  - Make visible (3 min) lets a phone pair and send pictures; they land in the sleep screen pictures. Experimental:
+    the tablet's kernel has no RFCOMM, so only phones that send over L2CAP (recent Android) can. iPhones can't send
+    files over Bluetooth: use the Phone page.
   - Experimental audio: with the audio add-on (scripts/build-audio-rootfs.sh, a small Debian rootfs with bluealsa and
     espeak-ng, run by rmshell/audio-run.sh) the tablet streams to Bluetooth headphones and speakers; Settings ›
     Bluetooth › Test sound. Not in the release bundle yet.

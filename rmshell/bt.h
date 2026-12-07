@@ -110,6 +110,7 @@ private:
     bool m_signalsHooked = false, m_agentRegistered = false;
     QTimer m_refresh, m_wait;
     int m_waitTries = 0;
+    bool m_retried = false;
     QProcess *m_obex = nullptr;
     QStringList m_seenFiles;
 };

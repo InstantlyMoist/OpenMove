@@ -728,6 +728,7 @@ int main(int argc, char **argv) {
     }
     view.rootContext()->setContextProperty("bt", &bt);
     view.rootContext()->setContextProperty("keys", &keys);
+    keys.setWindow(&view);
     // Bluetooth stays off unless the user turned it on (bt.on); never in screenshot mode
     if (qEnvironmentVariableIsEmpty("RMSHELL_SHOT") && sys.config().value("bt").toMap().value("on").toBool())
         QTimer::singleShot(4000, &bt, [&bt]() { bt.setOn(true); });

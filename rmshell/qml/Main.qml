@@ -254,8 +254,14 @@ Rectangle {
             if (k && k.visible) k.insertRaw(ch)
             else if (ch === " ") root.pageTurn(1)
         }
+        function onActivity() { root.touch() }
         function onKey(name) {
             root.touch()
+            if (name === "back") {                // right mouse button / remote back: close the keyboard, else go home
+                var kb = root.activeKeyboard
+                if (kb && kb.visible) kb.hide(); else if (quick.visible) quick.visible = false; else if (root.page !== "home") root.go("home")
+                return
+            }
             var k = root.activeKeyboard
             if (k && k.visible) {
                 if (name === "backspace") { k.back(); return }
@@ -342,6 +348,16 @@ Rectangle {
         MouseArea { anchors.fill: parent; onClicked: btNote.visible = false }
         Timer { id: btNoteT; interval: 6000; onTriggered: btNote.visible = false }
         Connections { target: bt; function onFileReceived(path) { btNote.file = path.split("/").pop(); btNote.visible = true; btNoteT.restart() } }
+    }
+    // mouse cursor (keys.cpp): an arrow with a white edge so it shows on black and on white
+    Canvas {
+        z: 2000; width: 30; height: 44; visible: keys.cursorShown
+        x: keys.cursorX; y: keys.cursorY
+        onPaint: {
+            var c = getContext("2d"); c.reset()
+            c.beginPath(); c.moveTo(2, 2); c.lineTo(2, 36); c.lineTo(11, 28); c.lineTo(17, 41); c.lineTo(23, 38); c.lineTo(17, 26); c.lineTo(28, 26); c.closePath()
+            c.fillStyle = "black"; c.fill(); c.lineWidth = 3; c.strokeStyle = "white"; c.stroke()
+        }
     }
     Loader { id: quickL; z: 1000; anchors.fill: parent; source: "QuickSettings.qml" }   // the swipe-down overlay (opened with quick.open())
     readonly property var quick: quickL.item
