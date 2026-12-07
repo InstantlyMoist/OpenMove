@@ -29,6 +29,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
+#include <QTimer>
 #include <QStorageInfo>
 #include <QNetworkInterface>
 #include <QSysInfo>
@@ -159,7 +160,35 @@ void Sys::openNotebooks() {
     QProcess::startDetached("/bin/systemctl", {"--no-block", "start", "xochitl.service"});
 }
 
-void Sys::suspend() { QProcess::startDetached("/bin/systemctl", {"suspend"}); }
+// Suspend has to wait for the e-paper PMIC (g2194): it keeps the panel powered for ~30 s after
+// every refresh and refuses to suspend while that "vpdd" timer runs (-EAGAIN). The remaining time
+// is in vpdd_timeout_ms. If suspend still fails, try again instead of leaving the tablet awake.
+static const char *VPDD = "/sys/bus/i2c/devices/0-0048/vpdd_timeout_ms";
+void Sys::suspend() { m_sleepWanted = true; m_sleepTries = 0; ++m_sleepGen; scheduleSuspend(); }
+void Sys::cancelSuspend() { m_sleepWanted = false; ++m_sleepGen; }
+void Sys::scheduleSuspend() {
+    QFile f(VPDD);
+    int left = f.open(QIODevice::ReadOnly) ? QString(f.readAll()).trimmed().toInt() : 0;
+    int gen = m_sleepGen;
+    QTimer::singleShot(std::max(left, 0) + 2500, this, [this, gen] { if (gen == m_sleepGen) trySuspend(); });
+}
+static int suspendCount() {
+    QFile f("/sys/power/suspend_stats/success");
+    return f.open(QIODevice::ReadOnly) ? QString(f.readAll()).trimmed().toInt() : -1;
+}
+void Sys::trySuspend() {
+    if (!m_sleepWanted) return;
+    // systemctl suspend returns as soon as logind accepts the request, not when (or whether) the
+    // kernel actually slept, so check the kernel's own success counter a few seconds later.
+    // Timers stand still while suspended, so after a real sleep this check runs right after waking.
+    int before = suspendCount(), gen = m_sleepGen;
+    QProcess::startDetached("/bin/systemctl", {"suspend"});
+    QTimer::singleShot(6000, this, [this, before, gen] {
+        if (gen != m_sleepGen || !m_sleepWanted) return;
+        if (suspendCount() > before) { m_sleepWanted = false; return; }
+        if (++m_sleepTries < 30) scheduleSuspend(); else m_sleepWanted = false;
+    });
+}
 void Sys::restartLauncher() { QProcess::startDetached("/bin/systemctl", {"--no-block", "restart", "rmshell.service"}); }
 void Sys::reboot() { QProcess::startDetached("/bin/systemctl", {"reboot"}); }
 void Sys::poweroff() { QProcess::startDetached("/bin/systemctl", {"poweroff"}); }

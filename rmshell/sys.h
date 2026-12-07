@@ -30,7 +30,8 @@ public:
 
     Q_INVOKABLE void refresh();         // re-read battery/network/headlines
     Q_INVOKABLE void openNotebooks();   // hand the screen to xochitl
-    Q_INVOKABLE void suspend();
+    Q_INVOKABLE void suspend();         // waits for the display PMIC, retries until the tablet really sleeps
+    Q_INVOKABLE void cancelSuspend();   // woke up (or changed our mind) before it happened
     Q_INVOKABLE void reboot();
     Q_INVOKABLE void restartLauncher();   // e.g. after a time zone change
     Q_INVOKABLE void poweroff();
@@ -58,6 +59,11 @@ signals:
 private:
     void readHeadlines();
     void watchPowerKey();
+    void scheduleSuspend();
+    void trySuspend();
+    bool m_sleepWanted = false;
+    int m_sleepTries = 0;
+    int m_sleepGen = 0;
     QString m_lightDir;
     int m_lightMax = 0;
     int m_battery = -1;

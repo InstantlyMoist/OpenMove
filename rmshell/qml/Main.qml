@@ -18,12 +18,14 @@ Rectangle {
 
     function touch() { lastInput = Date.now() }
     function go(p) { touch(); page = p }
+    property date sleptAt: new Date()
     function goSleep() {
+        sleptAt = new Date()
         page = "sleep"
         sleepDelay.restart()            // let the sleep screen reach the glass first
     }
     function woke() {
-        sleepDelay.stop()
+        sleepDelay.stop(); sys.cancelSuspend()
         wokeAt = Date.now(); lastInput = Date.now()
         now = new Date()
         sys.refresh()
@@ -1463,7 +1465,7 @@ Rectangle {
             spacing: 30
             Item { width: 1; height: 120 }
             Text { text: "Sleeping"; font.family: root.serif; font.pixelSize: 120; font.weight: Font.DemiBold }
-            Text { text: root.longDate(root.now) + " · " + root.clock(root.now); font.family: root.serif; font.pixelSize: 44 }
+            Text { text: root.longDate(root.sleptAt) + " · " + root.clock(root.sleptAt); font.family: root.serif; font.pixelSize: 44 }   // frozen: a redraw would restart the PMIC timer
             Rectangle { width: 858; height: 3; color: "black" }
             Repeater {
                 model: sys.headlines.slice(0, 5)
