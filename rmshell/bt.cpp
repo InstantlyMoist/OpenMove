@@ -29,7 +29,7 @@ static const char *AGENT_PATH = "/org/openmove/agent";
 static const char *START_SH = R"SH(
 lsmod | grep -q '^btnxpuart' || { modprobe btnxpuart || exit 3; sleep 3; }   # firmware download takes ~2 s
 for p in $(pidof obexd); do kill $p; done   # a stale one (crash) holds the bus name
-mkdir -p /etc/bluetooth
+mkdir -p /etc/bluetooth && chmod 555 /etc/bluetooth   # bluetoothd wants 555, else "Failed to set default system config"
 want="$(printf '[General]\nUserspaceHID=true\nIdleTimeout=0')"
 [ "$(cat /etc/bluetooth/input.conf 2>/dev/null)" != "$want" ] && printf '%s\n' "$want" > /etc/bluetooth/input.conf
 # always a fresh bluetoothd: one that saw the controller while it was still loading firmware keeps a
@@ -206,15 +206,20 @@ void Bt::checkAudioLink(const QString &address) {
     audioCmd({"status"}, [this, address](int, const QString &out) {
         if (out.contains(address, Qt::CaseInsensitive) || !m_audioConnected.contains(address)) return;
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
-        if (now - m_audioRepaired.value(address) < 60000) return;
+        if (now - m_audioRepaired.value(address) < 20000) return;
         m_audioRepaired[address] = now;
         fprintf(stderr, "[rmshell] bt: %s has no audio channel, reconnecting\n", qPrintable(address));
+        // only the audio profile: a full disconnect/connect hits the same race again, the profile alone works
         const QString path = pathOf(address);
-        call(path, "org.bluez.Device1", "Disconnect", QString(), [this, path]() {
-            QTimer::singleShot(3000, this, [this, path]() {
-                QDBusConnection::systemBus().asyncCall(QDBusMessage::createMethodCall(BLUEZ, path, "org.bluez.Device1", "Connect"), 20000);
-            });
-        }, 10000);
+        const QString sink = "0000110b-0000-1000-8000-00805f9b34fb";
+        QDBusMessage off = QDBusMessage::createMethodCall(BLUEZ, path, "org.bluez.Device1", "DisconnectProfile");
+        off << sink;
+        QDBusConnection::systemBus().asyncCall(off, 10000);
+        QTimer::singleShot(3000, this, [path, sink]() {
+            QDBusMessage on = QDBusMessage::createMethodCall(BLUEZ, path, "org.bluez.Device1", "ConnectProfile");
+            on << sink;
+            QDBusConnection::systemBus().asyncCall(on, 20000);
+        });
     });
 }
 
@@ -312,7 +317,8 @@ void Bt::refresh() {
     QStringList audioNow;
     for (const QVariant &v : list) { const QVariantMap d = v.toMap(); if (d.value("connected").toBool() && d.value("kind") == "audio") { linked = 1; audioNow << d.value("address").toString(); } }
     for (const QString &a : audioNow)
-        if (!m_audioConnected.contains(a) && audio()) QTimer::singleShot(7000, this, [this, a]() { checkAudioLink(a); });
+        if (!m_audioConnected.contains(a) && audio())      // the broken channel collapses ~8 s after connecting: look twice
+            for (int ms : {15000, 30000}) QTimer::singleShot(ms, this, [this, a]() { checkAudioLink(a); });
     m_audioConnected = audioNow;
     if (!adapter.isEmpty() && linked != m_audioLinked) {
         m_audioLinked = linked;
