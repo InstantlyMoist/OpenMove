@@ -126,7 +126,7 @@ Column {
         visible: sh.tab === "sleep"
         width: 858; spacing: 26
         SetChoice { label: "SLEEP SCREEN SHOWS"; path: "home.sleepScreen"; dflt: "headlines"
-                    options: [["headlines", "Headlines"], ["clock", "Big clock"], ["quote", "Quote"], ["minimal", "Minimal"]]
+                    options: [["headlines", "Headlines"], ["clock", "Big clock"], ["quote", "Quote"], ["minimal", "Minimal"], ["today", "Today"]]
                     note: "What stays on the glass while the tablet sleeps. It is drawn once, so the time shown is the time you went to sleep." }
         SetChoice { label: "HEADLINES ON THE SLEEP SCREEN"; path: "home.sleepCount"; dflt: 5
                     options: [[3, "3"], [5, "5"], [8, "8"]] }

@@ -37,7 +37,7 @@ cover sleep, fast CPU, clean screen, sleep now).
 | Section | Keys | Defaults |
 |---|---|---|
 | `power` | `autoSleep` (minutes, 0 = never), `coverSleep`, `coverWake`, `awakeCharging` (no auto-sleep while charging with the cover open) | 15, true, true, false |
-| `home` | `top`, `bottom`, `headlineCount`, `favourites` (9 × `[label, page]`), `clockStyle` (big/compact), `showWeather`, `showSun`, `showDaylight`, `showBattery`, `showNetwork`, `showDayOfYear`, `showMoon`, `showLight`, `tileNumbers`, `todayHoliday`/`todayShopping`/`todayHabits`/`todayQuote`, `sleepScreen` (headlines/clock/quote/minimal), `sleepCount` | today's look |
+| `home` | `top`, `bottom`, `headlineCount`, `favourites` (9 × `[label, page]`), `clockStyle` (big/compact), `showWeather`, `showSun`, `showDaylight`, `showBattery`, `showNetwork`, `showDayOfYear`, `showMoon`, `showLight`, `tileNumbers`, `todayHoliday`/`todayShopping`/`todayHabits`/`todayQuote`, `sleepScreen` (headlines/clock/quote/minimal/today; `today` = date, weather, next holiday, top headlines, battery; preview with `RMSHELL_PAGE=sleep#today`), `sleepCount` | today's look |
 | `region` | `clock24`, `units` (metric/imperial), `weekStart` (1 Mon, 0 Sun, 6 Sat), `dateFormat` (dmy/mdy/ymd) | true, metric, 1, dmy |
 | `apps` | `startPage` (page id), `hidden` (page ids) | home, none |
 | `games` | `confirmNew`, `liveTimer`, `klondikeDraw` (1/3), `autoHome`, `chess.side` (white/black/random), `chess.theme` (green/brown/grey), `chess.hints`, `chess.thinkTime` (0.5/1/2), `sudoku.highlight`, `sudoku.mistakes`, `sudoku.level` (easy/medium/hard) | off, on, 1, off, white, green, on, 1, on, off, medium |
