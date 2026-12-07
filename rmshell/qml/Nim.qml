@@ -8,7 +8,11 @@ Item {
     property string turn: "you"         // "you" or "tablet"
     property var pend: null             // pending {heap, take} chosen by tapping a stone
     property var last: null             // last move {heap, take, who}
-    property var hint: null
+    property var hint: null             // marked move {heap, take}; heap -1 = no winning move exists
+    property string hintText: ""
+    property int hints: 0
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    function clearHint() { hint = null; hintText = ""; hintT.stop() }
     property string winner: ""          // "you", "tablet" or ""
     property var rec: [0, 0]            // wins, losses against the tablet
     property bool thinking: false
@@ -19,7 +23,7 @@ Item {
     function commit(m, who) {
         heaps = N.apply(heaps, m)
         last = { heap: m.heap, take: m.take, who: who }
-        pend = null; hint = null
+        pend = null; clearHint()
         if (N.total(heaps) === 0) {
             // whoever took the last object wins in normal play and loses in misere play
             var youWin = misere ? who === "tablet" : who === "you"
@@ -34,6 +38,7 @@ Item {
     }
     function tapStone(i, k) {
         if (winner !== "" || turn !== "you" || thinking) return
+        clearHint()
         var take = heaps[i] - k
         if (pend && pend.heap === i && pend.take === take) commit(pend, "you")
         else pend = { heap: i, take: take }
@@ -49,18 +54,23 @@ Item {
     function newGame() {
         var h = [], n = 3 + Math.floor(Math.random() * 2)
         for (var i = 0; i < n; i++) h.push(1 + Math.floor(Math.random() * 7))
-        heaps = h; pend = null; last = null; hint = null; winner = ""; thinking = false
+        heaps = h; pend = null; last = null; clearHint(); hints = 0; winner = ""; thinking = false
         turn = Math.random() < 0.5 ? "you" : "tablet"
         if (turn === "tablet") { thinking = true; ai.start() }
         save()
     }
     function showHint() {
         if (winner !== "" || turn !== "you") return
-        var m = N.perfectMove(heaps, misere)
-        hint = m ? m : { heap: -1, take: 0 }
+        var r = N.hint(heaps, misere)
+        if (!hint) hints++
+        hint = r.m ? r.m : { heap: -1, take: 0 }
+        hintText = r.m ? "Hint: take " + r.m.take + " from heap " + (r.m.heap + 1) + ". " + r.why : r.why
+        hintT.restart()
     }
+    Timer { id: hintT; interval: 8000; onTriggered: nm.clearHint() }
     Timer { id: ai; interval: 900; onTriggered: nm.aiMove() }
     Component.onCompleted: {
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
         try {
             var o = JSON.parse(sys.readData("nim") || "null")
             if (o && o.heaps) {
@@ -71,7 +81,7 @@ Item {
     }
     Component.onDestruction: ai.stop()
 
-    AppHeader { id: hd; title: "Nim"; note: "W " + nm.rec[0] + " · L " + nm.rec[1] }
+    AppHeader { id: hd; title: "Nim"; note: "W " + nm.rec[0] + " · L " + nm.rec[1] + (nm.hints > 0 && nm.winner === "you" ? " · " + nm.hints + (nm.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: 28; color: "#777"
             text: nm.misere ? "Misère: taking the last object LOSES" : "Normal: taking the last object WINS" }
@@ -85,7 +95,7 @@ Item {
                 readonly property int cnt: nm.heaps[hi] || 0
                 visible: hi < nm.heaps.length
                 width: 858; spacing: 6
-                Caps { text: "HEAP " + (row.hi + 1) + " · " + row.cnt; color: nm.pend && nm.pend.heap === row.hi ? root.accent : "#777" }
+                Caps { text: "HEAP " + (row.hi + 1) + " · " + row.cnt; color: (nm.pend && nm.pend.heap === row.hi) || (nm.hint && nm.hint.heap === row.hi) ? root.accent : "#777" }
                 Item {
                     width: 858; height: 96
                     Repeater {
@@ -95,10 +105,11 @@ Item {
                             readonly property int k: index
                             readonly property bool here: k < row.cnt
                             readonly property bool doomed: nm.pend !== null && nm.pend.heap === row.hi && k >= row.cnt - nm.pend.take
+                            readonly property bool hinted: nm.hint !== null && nm.hint.heap === row.hi && k >= row.cnt - nm.hint.take
                             visible: here
                             x: k * 95; y: 6; width: 84; height: 84; radius: 42
-                            color: doomed ? "#f7d0d2" : "#1c1c1c"
-                            border.width: doomed ? 5 : 2; border.color: doomed ? root.accent : "black"
+                            color: doomed ? "#f7d0d2" : hinted ? "#fbe8bf" : "#1c1c1c"
+                            border.width: doomed || hinted ? 7 : 2; border.color: doomed || hinted ? root.accent : "black"
                             MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: nm.tapStone(row.hi, stone.k) }
                         }
                     }
@@ -114,16 +125,16 @@ Item {
     Serif { anchors.top: st.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: 30; color: "#666"
             text: (nm.last ? (nm.last.who === "you" ? "You" : "Tablet") + " took " + nm.last.take + " from heap " + (nm.last.heap + 1) : "")
-                  + (nm.hint ? (nm.last ? "\n" : "") + (nm.hint.heap < 0 ? "Hint: every move loses against perfect play" : "Hint: take " + nm.hint.take + " from heap " + (nm.hint.heap + 1)) : "") }
+                  + (nm.hintText ? (nm.last ? "\n" : "") + nm.hintText : "") }
     Column {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 24; width: 858; spacing: 14
         Btn { width: 858; label: nm.pend ? "Take " + nm.pend.take : "Take"; filled: nm.pend !== null && nm.winner === "" && nm.turn === "you"
               dim: !(nm.pend !== null && nm.winner === "" && nm.turn === "you"); onClicked: nm.confirm() }
         Row {
             spacing: 0
-            Btn { width: 286; label: "Hint"; dim: nm.winner !== "" || nm.turn !== "you"; onClicked: nm.showHint() }
-            Btn { width: 286; label: "New game"; filled: nm.winner !== ""; onClicked: nm.newGame() }
-            Btn { width: 286; label: nm.misere ? "Misère" : "Normal"; onClicked: { nm.misere = !nm.misere; nm.newGame() } }
+            Btn { width: 286; visible: nm.hintOn; label: "Hint"; dim: nm.winner !== "" || nm.turn !== "you"; onClicked: nm.showHint() }
+            Btn { width: nm.hintOn ? 286 : 429; label: "New game"; filled: nm.winner !== ""; onClicked: nm.newGame() }
+            Btn { width: nm.hintOn ? 286 : 429; label: nm.misere ? "Misère" : "Normal"; onClicked: { nm.misere = !nm.misere; nm.newGame() } }
         }
         Btn { width: 858; label: "Level: " + ["Easy", "Medium", "Hard"][nm.level]; onClicked: { nm.level = (nm.level + 1) % 3; nm.save() } }
     }

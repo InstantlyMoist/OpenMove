@@ -115,3 +115,17 @@ function shouldSwap(i) {
 }
 function randomOpening(rnd) { var r = 4 + Math.floor(rnd() * 3), c = 4 + Math.floor(rnd() * 3); return r * N + c }
 function balancedOpening(rnd) { var cs = [1, 2]; return (2 + Math.floor(rnd() * 7)) * N + cs[Math.floor(rnd() * 2)] }
+
+// ---- Hint: the stone the AI would play for colour c. { cell, why } ----
+function hint(b, c, ms, rnd) {
+    var cell = genMove(b.slice(), c, ms, rnd || Math.random); if (cell < 0) return null
+    var t = b.slice(); t[cell] = c
+    var d0 = dist(b, c), d1 = dist(t, c), o0 = dist(b, 3 - c), o1 = dist(t, 3 - c), why
+    if (d1 === 0) why = "Completes your chain and wins"
+    else if (d1 < d0 && o1 > o0) why = "Shortens your chain to " + d1 + " and blocks the tablet"
+    else if (d1 < d0) why = "Shortens your chain to " + d1 + " stones"
+    else if (o1 > o0) why = "Blocks the tablet's shortest route"
+    else why = "A strong point near the middle"
+    return { cell: cell, why: why }
+}
+if (typeof module !== "undefined") module.exports = { newBoard: newBoard, dist: dist, won: won, hint: hint }

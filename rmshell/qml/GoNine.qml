@@ -18,6 +18,23 @@ Item {
     property int moveNo: 0
     property string msg: ""
     property var rec: ({ w: 0, l: 0 })
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    property int hints: 0
+    property int hintPt: -1
+    property string hintText: ""
+    function clearHint() { hintPt = -1; hintText = ""; hintT.stop(); hintGo.stop() }
+    function showHint() {
+        if (over || turn !== me) return
+        if (hintText !== "") { hintT.restart(); return }
+        hints++; hintText = "Hint: thinking…"; hintGo.start()
+    }
+    Timer { id: hintGo; interval: 60; onTriggered: {
+        if (go.over || go.turn !== go.me) { go.clearHint(); return }
+        var r = G.hint(go.b, go.me, go.ko, go.moveNo)
+        go.hintPt = r.mv; go.hintText = "Hint: " + (r.mv >= 0 ? "play on the ringed point. " : "") + r.why; hintT.restart() } }
+    Timer { id: hintT; interval: 8000; onTriggered: go.clearHint() }
+    onBChanged: clearHint()
+    onTurnChanged: clearHint()
     readonly property var sc: over ? G.scoreWithDead(b, dead) : null
     readonly property string who: me === 1 ? "Black" : "White"
 
@@ -28,7 +45,7 @@ Item {
     function snap() { var h = hist.slice(); h.push({ b: b, turn: turn, ko: ko, passes: passes, caps: caps, last: last, moveNo: moveNo }); if (h.length > 40) h.shift(); hist = h }
     function reset(side) {
         me = side; b = G.newBoard(); turn = 1; ko = -1; passes = 0; caps = [0, 0]; last = -1; over = false; resigned = false; dead = []; est = null
-        hist = []; moveNo = 0; msg = ""; save()
+        hist = []; moveNo = 0; msg = ""; hints = 0; clearHint(); save()
         if (turn !== me) ai.start()
     }
     function play(i) {
@@ -91,6 +108,7 @@ Item {
     }
     Timer { id: ai; interval: 450; onTriggered: go.aiTurn() }
     Component.onCompleted: {
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
         try {
             var o = JSON.parse(sys.readData("gonine") || "null")
             if (o && o.b && o.b.length === 81) {
@@ -101,7 +119,7 @@ Item {
         } catch (e) {}
     }
 
-    AppHeader { id: hd; title: "Go 9×9"; note: "WON " + go.rec.w + " · LOST " + go.rec.l }
+    AppHeader { id: hd; title: "Go 9×9"; note: "WON " + go.rec.w + " · LOST " + go.rec.l + (go.hints > 0 && go.over && !go.resigned && go.sc && (go.me === 1 ? go.sc.margin > 0 : go.sc.margin < 0) ? " · " + go.hints + (go.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 30; color: "#777"
             text: "You are " + go.who + " · area scoring · komi 6.5" }
     Rectangle {
@@ -124,6 +142,7 @@ Item {
                             anchors.centerIn: parent; width: 28; height: 28
                             color: cell.ownV > 0 ? "#111" : "white"; border.width: 3; border.color: "#111"; opacity: go.over ? 1 : 0.7 }
                 Rectangle { visible: cell.v === 0 && go.ko === index && !go.over; anchors.centerIn: parent; width: 36; height: 36; color: "transparent"; border.width: 4; border.color: root.accent }
+                Rectangle { visible: go.hintPt === index; anchors.centerIn: parent; width: 78; height: 78; radius: 39; color: "transparent"; border.width: 8; border.color: root.accent }
                 Rectangle { visible: go.last === index && !cell.isDead; anchors.centerIn: parent; width: 22; height: 22; radius: 11; color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: go.tap(index) }
             } }
@@ -132,15 +151,16 @@ Item {
             color: go.over ? ((go.resigned || !go.sc || (go.me === 1 ? go.sc.margin < 0 : go.sc.margin > 0)) ? root.accent : root.green) : "black"
             text: go.over ? (go.resigned ? "You resigned" : (go.sc.margin > 0 ? "Black wins by " : "White wins by ") + Math.abs(go.sc.margin))
                           : go.turn === go.me ? "Your move" : "Tablet is thinking…" }
-    Serif { id: st2; anchors.top: st.bottom; anchors.topMargin: 2; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 30; color: go.msg ? root.accent : "#555"
-            text: go.msg ? go.msg : go.over && go.sc ? "Black " + go.sc.b + "  ·  White " + go.sc.w + " + 6.5  ·  tap a group to mark dead/alive"
+    Serif { id: st2; anchors.top: st.bottom; anchors.topMargin: 2; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 30; color: go.msg ? root.accent : "#555"
+            text: go.msg ? go.msg : go.hintText ? go.hintText : go.over && go.sc ? "Black " + go.sc.b + "  ·  White " + go.sc.w + " + 6.5  ·  tap a group to mark dead/alive"
                           : "Captured: by Black " + go.caps[0] + " · by White " + go.caps[1] + (go.est ? "   · faint squares = estimate" : "") }
     Column {
         anchors.bottom: parent.bottom; spacing: 14
-        Row { spacing: 18
-            Btn { width: 274; label: "Pass"; dim: go.over || go.turn !== go.me; onClicked: if (!go.over && go.turn === go.me) go.doPass() }
-            Btn { width: 274; label: "Territory"; dim: go.over; onClicked: go.estimate() }
-            Btn { width: 274; label: "Undo"; dim: go.hist.length === 0; onClicked: go.undo() } }
+        Row { spacing: go.hintOn ? 12 : 18
+            Btn { width: go.hintOn ? 205 : 274; label: "Pass"; dim: go.over || go.turn !== go.me; onClicked: if (!go.over && go.turn === go.me) go.doPass() }
+            Btn { width: 205; visible: go.hintOn; label: "Hint"; dim: go.over || go.turn !== go.me; onClicked: go.showHint() }
+            Btn { width: go.hintOn ? 205 : 274; label: "Territory"; size: go.hintOn ? 28 : 32; dim: go.over; onClicked: go.estimate() }
+            Btn { width: go.hintOn ? 205 : 274; label: "Undo"; dim: go.hist.length === 0; onClicked: go.undo() } }
         Row { spacing: 18
             Btn { width: 274; label: "Resign"; dim: go.over; onClicked: go.resign() }
             Btn { width: 274; label: "New: Black"; onClicked: go.reset(1) }

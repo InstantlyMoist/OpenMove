@@ -11,6 +11,28 @@ Item {
     property var rec: [0, 0]            // wins, losses
     property bool thinking: false
     property string result: ""
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    property int hints: 0
+    property var hintMv: null
+    property string hintText: ""
+    function clearHint() { hintMv = null; hintText = ""; hintT.stop() }
+    Timer { id: hintT; interval: 8000; onTriggered: kn.clearHint() }
+    function showHint() {
+        if (thinking || result !== "") return
+        var h = null, t = ""
+        if (phase === "open") {
+            var o = K.openingBlack(b); if (!o.length || b.filter(function(x) { return x === "" }).length) return
+            h = { from: o[0], over: -1, to: -1 }
+            t = "Hint: remove the marked centre stone. The other one is just as good."
+        } else if (phase === "play" && turn === "b") {
+            var r = K.hint(b); if (!r) return
+            h = r.m; t = "Hint: jump the dark-ringed stone over the red-ringed stone. " + r.why
+        } else return
+        if (!hintMv) hints++
+        hintMv = h; hintText = t; hintT.restart()
+    }
+    onBChanged: clearHint()
+    onSelChanged: clearHint()
     readonly property var legal: result === "" && phase === "play" && turn === "b" ? K.moves(b, "b") : []
     readonly property var targets: sel < 0 ? [] : legal.filter(function(m) { return m.from === sel })
     readonly property var openSquares: result === "" && phase === "open" ? K.openingBlack(b) : []
@@ -63,11 +85,12 @@ Item {
         turn = "b"; save()
     }
     function reset() {
-        b = K.start(); phase = "open"; turn = "b"; sel = -1; last = null; result = ""; thinking = false
+        b = K.start(); phase = "open"; turn = "b"; sel = -1; last = null; result = ""; thinking = false; hints = 0; clearHint()
         save()
     }
     Timer { id: ai; interval: 500; onTriggered: kn.aiStep() }
     Component.onCompleted: {
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
         try {
             var o = JSON.parse(sys.readData("konane") || "null")
             if (o && o.b && o.b.length === 64) {
@@ -78,7 +101,7 @@ Item {
     }
     Component.onDestruction: ai.stop()
 
-    AppHeader { id: hd; title: "Konane"; note: "W " + kn.rec[0] + " · L " + kn.rec[1] }
+    AppHeader { id: hd; title: "Konane"; note: "W " + kn.rec[0] + " · L " + kn.rec[1] + (kn.hints > 0 && kn.result === "You win!" ? " · " + kn.hints + (kn.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: 28; color: "#777"; text: "Hawaiian checkers · you are black and move first" }
     Item {
@@ -107,6 +130,9 @@ Item {
                 }
                 Rectangle { visible: cell.isOver; anchors.centerIn: parent; width: 84; height: 84; radius: 42; color: "transparent"; border.width: 6; border.color: root.accent }
                 Rectangle { visible: cell.isTarget && cell.p === ""; anchors.centerIn: parent; width: 30; height: 30; radius: 15; color: root.green }
+                Rectangle { visible: kn.hintMv !== null && (kn.hintMv.from === index || kn.hintMv.to === index); anchors.fill: parent; anchors.margins: 3; color: "transparent"; border.width: 8
+                            border.color: kn.hintMv !== null && kn.hintMv.from === index ? (kn.hintMv.to < 0 ? root.accent : "black") : root.accent }
+                Rectangle { visible: kn.hintMv !== null && kn.hintMv.over === index; anchors.centerIn: parent; width: 92; height: 92; radius: 46; color: "transparent"; border.width: 8; border.color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: kn.tapStone(index) }
             }
         }
@@ -119,12 +145,13 @@ Item {
                   : kn.thinking ? "Tablet is thinking…"
                   : kn.sel >= 0 ? "Tap a green dot to jump there" : "Your jump: tap one of your black stones" }
     Serif { anchors.top: st.bottom; anchors.topMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: 26; color: "#777"
-            text: "Black " + K.moves(kn.b, "b").length + " jumps · White " + K.moves(kn.b, "w").length + " jumps · red ring = stone taken" }
+            font.pixelSize: kn.hintText ? 32 : 26; color: kn.hintText ? "black" : "#777"; wrapMode: Text.WordWrap
+            text: kn.hintText ? kn.hintText : "Black " + K.moves(kn.b, "b").length + " jumps · White " + K.moves(kn.b, "w").length + " jumps · red ring = stone taken" }
     Row {
-        anchors.bottom: parent.bottom; width: 858; spacing: 12
-        Btn { width: 423; label: "New game"; filled: kn.result !== ""; onClicked: kn.reset() }
-        Btn { width: 423; label: "Level: " + ["Easy", "Medium", "Hard"][kn.level]
+        anchors.bottom: parent.bottom; width: 858; spacing: kn.hintOn ? 9 : 12
+        Btn { width: kn.hintOn ? 280 : 423; label: "New game"; filled: kn.result !== ""; onClicked: kn.reset() }
+        Btn { width: 280; visible: kn.hintOn; label: "Hint"; dim: kn.thinking || kn.result !== "" || !(kn.phase === "open" || (kn.phase === "play" && kn.turn === "b")); onClicked: kn.showHint() }
+        Btn { width: kn.hintOn ? 280 : 423; size: kn.hintOn ? 28 : 32; label: "Level: " + ["Easy", "Medium", "Hard"][kn.level]
               onClicked: { kn.level = (kn.level + 1) % 3; kn.save() } }
     }
 }

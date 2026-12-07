@@ -98,3 +98,16 @@ function bestMove(s, maxDepth, ms) {
         if (bv > 90000) break }
     return best
 }
+
+// ---- Hint: the move the AI would play for the side to move (you, player 0). { m: {f, to, rem}, why } ----
+function hint(s) {
+    var ms = moves(s); if (!ms.length) return null
+    var m = bestMove(s, 5, 900), p = s.t, why
+    if (m.rem >= 0) why = "Makes a mill and takes a piece"
+    else {
+        var g = s.g.slice(); g[m.to] = 2 - p
+        why = s.h[p] > 0 && inMill(g, m.to) ? "Blocks a mill the tablet was building" : s.h[p] > 0 ? "A strong point to place on" : "The best move after looking ahead"
+    }
+    return { m: m, why: why }
+}
+if (typeof module !== "undefined") module.exports = { newState: newState, moves: moves, apply: apply, hint: hint, inMill: inMill }

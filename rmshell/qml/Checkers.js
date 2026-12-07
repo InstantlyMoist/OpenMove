@@ -134,3 +134,16 @@ function choose(b, side, depth, noise, rnd) {
     }
     return best;
 }
+
+// ---- Hint: the move the AI would play for white (same search, sides swapped) ----
+function numWord(n) { return ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] || String(n) }
+// { m: move, why } for the human (white), or null when white has no move
+function hint(b) {
+    var m = choose(b, "w", 5, 0); if (!m) return null
+    var end = m.path[m.path.length - 1], why
+    if (m.caps.length) why = "Takes " + numWord(m.caps.length) + (m.caps.length === 1 ? " piece" : " pieces")
+    else if (!isKing(b[m.from]) && rowOf(end) === 0) why = "Becomes a king"
+    else why = "The best move after looking ahead"
+    return { m: m, why: why }
+}
+if (typeof module !== "undefined") module.exports = { start: start, legal: legal, apply: apply, hint: hint }

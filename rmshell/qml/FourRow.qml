@@ -1,4 +1,5 @@
 import QtQuick
+import "GameHints.js" as GH
 Item {
     id: fr
     readonly property int nc: 7
@@ -9,7 +10,19 @@ Item {
     property var score: [0, 0, 0]
     property int depth: 5
     property bool thinking: false
-    function reset() { var z = []; for (var i = 0; i < nr * nc; i++) z.push(0); g = z; winner = 0; line = [] }
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    property int hints: 0
+    property int hintCol: -1
+    property string hintText: ""
+    function clearHint() { hintCol = -1; hintText = ""; hintT.stop() }
+    function showHint() {
+        if (winner || thinking) return
+        var h = GH.c4Hint(g, 5); if (!h) return
+        if (hintCol < 0) hints++
+        hintCol = h.col; hintText = "Hint: " + h.why; hintT.restart()
+    }
+    Timer { id: hintT; interval: 8000; onTriggered: fr.clearHint() }
+    function reset() { var z = []; for (var i = 0; i < nr * nc; i++) z.push(0); g = z; winner = 0; line = []; hints = 0; clearHint() }
     function drop(b, c, p) { for (var r = nr - 1; r >= 0; r--) if (!b[r * nc + c]) { b[r * nc + c] = p; return r } return -1 }
     function check(b) {
         var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]]
@@ -45,6 +58,7 @@ Item {
     function finish(w) { winner = w.p; line = w.cells; var s = score.slice(); s[w.p === 1 ? 0 : w.p === 2 ? 2 : 1]++; score = s }
     function play(c) {
         if (winner || thinking || g[c]) return
+        clearHint()
         var b = g.slice(); drop(b, c, 1); g = b
         var w = check(b); if (w) { finish(w); return }
         thinking = true; ai.start()
@@ -55,8 +69,8 @@ Item {
             if (v > bv) { bv = v; best = c } }
         fr.drop(b, best, 2); fr.g = b; fr.thinking = false
         var w = fr.check(b); if (w) fr.finish(w) } }
-    Component.onCompleted: reset()
-    AppHeader { id: hd; title: "Four in a Row" }
+    Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
+    AppHeader { id: hd; title: "Four in a Row"; note: fr.hints > 0 && fr.winner === 1 ? fr.hints + (fr.hints === 1 ? " HINT" : " HINTS") : "" }
     Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 10
         Repeater { model: [["YOU", 0, "#c99a00"], ["DRAWS", 1, "#777"], ["TABLET", 2, root.accent]]
             Column { width: 286
@@ -71,11 +85,14 @@ Item {
                     color: v === 1 ? "#f2c200" : v === 2 ? root.accent : "#e8eef8"
                     border.width: fr.line.indexOf(index) >= 0 ? 10 : 0; border.color: "#178a3c"
                      } } }
+        Rectangle { visible: fr.hintCol >= 0; x: 15 + fr.hintCol * 118 - 4; y: 10; width: 116; height: parent.height - 20; radius: 20; color: "transparent"; border.width: 8; border.color: "white" }
         MouseArea { anchors.fill: parent; onClicked: fr.play(Math.min(6, Math.max(0, Math.floor((mouse.x - 15) / 118)))) }
     }
-    Serif { anchors.top: boardBox.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 54; font.weight: Font.DemiBold
-            text: fr.winner === 1 ? "You win!" : fr.winner === 2 ? "Tablet wins" : fr.winner === 3 ? "Draw" : fr.thinking ? "Thinking…" : "Tap a column — you're yellow" }
+    Serif { anchors.top: boardBox.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+            font.pixelSize: fr.hintText && !fr.winner && !fr.thinking ? 38 : 54; font.weight: Font.DemiBold
+            text: fr.winner === 1 ? "You win!" : fr.winner === 2 ? "Tablet wins" : fr.winner === 3 ? "Draw" : fr.thinking ? "Thinking…" : fr.hintText || "Tap a column — you're yellow" }
     Row { anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: 420; label: ["Easy", "Medium", "Hard"][[2, 5, 7].indexOf(fr.depth)]; onClicked: fr.depth = fr.depth === 2 ? 5 : fr.depth === 5 ? 7 : 2 }
-        Btn { width: 420; label: "New game"; filled: fr.winner !== 0; onClicked: fr.reset() } }
+        Btn { width: fr.hintOn ? 274 : 420; label: ["Easy", "Medium", "Hard"][[2, 5, 7].indexOf(fr.depth)]; onClicked: fr.depth = fr.depth === 2 ? 5 : fr.depth === 5 ? 7 : 2 }
+        Btn { width: 274; visible: fr.hintOn; label: "Hint"; dim: fr.winner !== 0 || fr.thinking; onClicked: fr.showHint() }
+        Btn { width: fr.hintOn ? 274 : 420; label: "New game"; filled: fr.winner !== 0; onClicked: fr.reset() } }
 }

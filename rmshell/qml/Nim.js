@@ -48,3 +48,11 @@ function apply(h, m) {
 function total(h) {
     return h.reduce(function(a, x) { return a + x }, 0);
 }
+
+// ---- Hint: { m: {heap, take} | null, why } ----
+function hint(h, misere) {
+    var m = perfectMove(h, misere)
+    if (!m) return { m: null, why: "No hint: every move loses against perfect play" }
+    return { m: m, why: "Leaves the tablet in a losing position" }
+}
+if (typeof module !== "undefined") module.exports = { winning: winning, perfectMove: perfectMove, apply: apply, hint: hint }

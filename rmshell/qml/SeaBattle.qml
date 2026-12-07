@@ -1,4 +1,5 @@
 import QtQuick
+import "GameHints.js" as GH
 Item {
     id: sb
     readonly property var fleet: [5, 4, 3, 3, 2]
@@ -10,6 +11,23 @@ Item {
     property bool myTurn: true
     property string msg: "Fire at the enemy grid"
     property int over: 0
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    property int hints: 0
+    property int hintCell: -1
+    property string hintText: ""
+    function clearHint() { hintCell = -1; hintText = ""; hintT.stop() }
+    // most likely cell for an enemy ship: density of every placement of the ships still afloat that fits what has been shot
+    function showHint() {
+        if (!myTurn || over || !theirs.length) return
+        var resolved = [], remaining = []
+        for (var i = 0; i < 100; i++) resolved.push(shotsAt[i] === 2 && theirs[i] > 0 && sunk(theirs, shotsAt, theirs[i]))
+        for (var k = 0; k < fleet.length; k++) if (!sunk(theirs, shotsAt, k + 1)) remaining.push(fleet[k])
+        var h = GH.seaHint(shotsAt, resolved, remaining); if (!h) return
+        if (hintCell < 0) hints++
+        hintCell = h.cell; hintText = "Hint: " + h.why; hintT.restart()
+    }
+    Timer { id: hintT; interval: 8000; onTriggered: sb.clearHint() }
+    onShotsAtChanged: clearHint()
     function place() { var g = []; for (var i = 0; i < 100; i++) g.push(0)
         for (var s = 0; s < fleet.length; s++) { var ok = false
             while (!ok) { var hor = Math.random() < 0.5, r = Math.floor(Math.random() * (hor ? 10 : 11 - fleet[s])), c = Math.floor(Math.random() * (hor ? 11 - fleet[s] : 10)), cells = []
@@ -18,7 +36,7 @@ Item {
                     for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) { var nr = rr + dr, nc = cc + dc; if (nr >= 0 && nr < 10 && nc >= 0 && nc < 10 && g[nr * 10 + nc]) return false } return true })
                 if (ok) cells.forEach(function(x) { g[x] = s + 1 }) } }
         return g }
-    function reset() { mine = place(); theirs = place(); var z = []; for (var i = 0; i < 100; i++) z.push(0); shotsAt = z.slice(); shotsMe = z.slice(); hunt = []; myTurn = true; over = 0; msg = "Fire at the enemy grid" }
+    function reset() { mine = place(); theirs = place(); var z = []; for (var i = 0; i < 100; i++) z.push(0); shotsAt = z.slice(); shotsMe = z.slice(); hunt = []; myTurn = true; over = 0; msg = "Fire at the enemy grid"; hints = 0; clearHint() }
     function sunk(grid, shots, id) { for (var i = 0; i < 100; i++) if (grid[i] === id && shots[i] !== 2) return false; return true }
     function allSunk(grid, shots) { for (var i = 0; i < 100; i++) if (grid[i] && shots[i] !== 2) return false; return true }
     function fire(i) {
@@ -43,8 +61,8 @@ Item {
         if (hit) ai.restart(); else { myTurn = true; msg = "Your turn" }
     }
     Timer { id: ai; interval: 700; onTriggered: sb.aiShot() }
-    Component.onCompleted: reset()
-    AppHeader { id: hd; title: "Sea Battle" }
+    Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
+    AppHeader { id: hd; title: "Sea Battle"; note: sb.hints > 0 && sb.over === 1 ? sb.hints + (sb.hints === 1 ? " HINT" : " HINTS") : "" }
     Caps { id: l1; anchors.top: hd.bottom; anchors.topMargin: 4; text: "ENEMY WATERS"; color: root.blue }
     Grid { id: enemy; anchors.top: l1.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; columns: 10; spacing: 3
         Repeater { model: 100
@@ -54,9 +72,11 @@ Item {
                 color: s === 2 ? root.accent : s === 1 ? "#d6e4f5" : reveal ? "#999" : "#5b8fd6"
                 Rectangle { visible: parent.s === 1; anchors.centerIn: parent; width: 14; height: 14; radius: 7; color: "white" }
                 Text { visible: parent.s === 2; anchors.centerIn: parent; text: "×"; color: "white"; font.pixelSize: 56; font.family: "Noto Sans"; font.weight: Font.Bold }
+                Rectangle { visible: sb.hintCell === index; anchors.centerIn: parent; width: 44; height: 44; radius: 22; color: "white"; border.width: 8; border.color: "black" }
                 MouseArea { anchors.fill: parent; onClicked: sb.fire(index) } } } }
     Serif { id: m; anchors.top: enemy.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 44; font.weight: Font.DemiBold
-            text: sb.msg; color: sb.over === 1 ? root.green : sb.over === 2 ? root.accent : "black" }
+            width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.Fit; minimumPixelSize: 24
+            text: sb.hintText && !sb.over ? sb.hintText : sb.msg; color: sb.over === 1 ? root.green : sb.over === 2 ? root.accent : "black" }
     Row { anchors.top: m.bottom; anchors.topMargin: 14; spacing: 30
         Column { spacing: 6
             Caps { text: "YOUR FLEET"; color: "#777" }
@@ -72,5 +92,7 @@ Item {
                     readonly property bool gone: sb.theirs.length ? sb.sunk(sb.theirs, sb.shotsAt, index + 1) : false
                     Repeater { model: modelData; Rectangle { width: 40; height: 26; radius: 4; color: parent.gone ? "#ddd" : "#555" } } } }
             Item { width: 1; height: 20 }
-            Btn { width: 380; label: "New battle"; filled: sb.over > 0; onClicked: sb.reset() } } }
+            Row { spacing: 10
+                Btn { width: 150; visible: sb.hintOn; label: "Hint"; size: 28; dim: !sb.myTurn || sb.over > 0; onClicked: sb.showHint() }
+                Btn { width: sb.hintOn ? 220 : 380; label: "New battle"; size: sb.hintOn ? 26 : 32; filled: sb.over > 0; onClicked: sb.reset() } } } }
 }

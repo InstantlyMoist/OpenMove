@@ -1,4 +1,5 @@
 import QtQuick
+import "GameHints.js" as GH
 Item {
     id: db
     readonly property int k: 5                // boxes per side
@@ -7,8 +8,22 @@ Item {
     property var box: []                      // k*k owners
     property int turn: 1
     property var score: [0, 0]
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    property int hints: 0
+    property var hintEdge: null               // { kind: "h" | "v", i }
+    property string hintText: ""
+    function clearHint() { hintEdge = null; hintText = ""; hintT.stop() }
+    function showHint() {
+        if (over || turn !== 1) return
+        var r = GH.dbHint(k, h, v); if (!r) return
+        if (!hintEdge) hints++
+        hintEdge = { kind: r.kind, i: r.i }; hintText = "Hint: " + r.why; hintT.restart()
+    }
+    Timer { id: hintT; interval: 8000; onTriggered: db.clearHint() }
+    onHChanged: clearHint()
+    onVChanged: clearHint()
     readonly property bool over: box.length > 0 && box.every(function(x) { return x > 0 })
-    function reset() { var a = [], c = [], d = []; for (var i = 0; i < (k + 1) * k; i++) { a.push(0); c.push(0) } for (i = 0; i < k * k; i++) d.push(0); h = a; v = c; box = d; turn = 1; score = [0, 0] }
+    function reset() { var a = [], c = [], d = []; for (var i = 0; i < (k + 1) * k; i++) { a.push(0); c.push(0) } for (i = 0; i < k * k; i++) d.push(0); h = a; v = c; box = d; turn = 1; score = [0, 0]; hints = 0; clearHint() }
     function sides(H, V, bi) { var r = Math.floor(bi / k), c = bi % k; return (H[r * k + c] ? 1 : 0) + (H[(r + 1) * k + c] ? 1 : 0) + (V[r * (k + 1) + c] ? 1 : 0) + (V[r * (k + 1) + c + 1] ? 1 : 0) }
     function boxesOf(kind, i) { var out = []
         if (kind === "h") { var r = Math.floor(i / k), c = i % k; if (r > 0) out.push((r - 1) * k + c); if (r < k) out.push(r * k + c) }
@@ -46,9 +61,9 @@ Item {
     }
     function tap(kind, i) { if (turn !== 1 || over) return; var got = draw(kind, i, 1); if (got === 0 && !over) ai.restart() }
     Timer { id: ai; interval: 500; onTriggered: db.aiMove() }
-    Component.onCompleted: reset()
+    Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
     readonly property real step: 820 / k
-    AppHeader { id: hd; title: "Dots & Boxes" }
+    AppHeader { id: hd; title: "Dots & Boxes"; note: db.hints > 0 && db.over && db.score[0] > db.score[1] ? db.hints + (db.hints === 1 ? " HINT" : " HINTS") : "" }
     Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 10
         Repeater { model: [["YOU", 0, root.blue], ["TABLET", 1, root.accent]]
             Column { width: 429
@@ -63,16 +78,21 @@ Item {
                        color: db.box[index] === 1 ? root.blue : root.accent } } }
         Repeater { model: (db.k + 1) * db.k
             Item { x: (index % db.k) * db.step + 14; y: Math.floor(index / db.k) * db.step - 30; width: db.step - 28; height: 60
+                Rectangle { visible: db.hintEdge !== null && db.hintEdge.kind === "h" && db.hintEdge.i === index; anchors.centerIn: parent; width: parent.width + 24; height: 40; radius: 8; color: "transparent"; border.width: 6; border.color: root.accent }
                 Rectangle { anchors.centerIn: parent; width: parent.width + 8; height: db.h[index] ? 10 : 3; color: db.h[index] === 1 ? root.blue : db.h[index] === 2 ? root.accent : "#ddd" }
                 MouseArea { anchors.fill: parent; onClicked: db.tap("h", index) } } }
         Repeater { model: db.k * (db.k + 1)
             Item { x: (index % (db.k + 1)) * db.step - 30; y: Math.floor(index / (db.k + 1)) * db.step + 14; width: 60; height: db.step - 28
+                Rectangle { visible: db.hintEdge !== null && db.hintEdge.kind === "v" && db.hintEdge.i === index; anchors.centerIn: parent; height: parent.height + 24; width: 40; radius: 8; color: "transparent"; border.width: 6; border.color: root.accent }
                 Rectangle { anchors.centerIn: parent; height: parent.height + 8; width: db.v[index] ? 10 : 3; color: db.v[index] === 1 ? root.blue : db.v[index] === 2 ? root.accent : "#ddd" }
                 MouseArea { anchors.fill: parent; onClicked: db.tap("v", index) } } }
         Repeater { model: (db.k + 1) * (db.k + 1)
             Rectangle { x: (index % (db.k + 1)) * db.step - 9; y: Math.floor(index / (db.k + 1)) * db.step - 9; width: 18; height: 18; radius: 9; color: "black" } }
     }
-    Serif { anchors.top: board.bottom; anchors.topMargin: 50; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 50; font.weight: Font.DemiBold
-            text: db.over ? (db.score[0] > db.score[1] ? "You win!" : db.score[0] < db.score[1] ? "Tablet wins" : "Draw") : db.turn === 1 ? "Draw a line · finish a box to go again" : "Tablet's turn…" }
-    Btn { anchors.bottom: parent.bottom; width: 858; label: "New game"; filled: db.over; onClicked: db.reset() }
+    Serif { anchors.top: board.bottom; anchors.topMargin: 50; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+            font.pixelSize: db.hintText && !db.over && db.turn === 1 ? 36 : 50; font.weight: Font.DemiBold
+            text: db.over ? (db.score[0] > db.score[1] ? "You win!" : db.score[0] < db.score[1] ? "Tablet wins" : "Draw") : db.turn === 1 ? (db.hintText || "Draw a line · finish a box to go again") : "Tablet's turn…" }
+    Row { anchors.bottom: parent.bottom; spacing: 18
+        Btn { width: db.hintOn ? 420 : 858; label: "New game"; filled: db.over; onClicked: db.reset() }
+        Btn { width: 420; visible: db.hintOn; label: "Hint"; dim: db.over || db.turn !== 1; onClicked: db.showHint() } }
 }

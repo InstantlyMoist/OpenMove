@@ -10,6 +10,20 @@ Item {
     property var rec: [0, 0]            // wins, losses
     property bool thinking: false
     property string result: ""
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    property int hints: 0
+    property var hintMv: null
+    property string hintText: ""
+    function clearHint() { hintMv = null; hintText = ""; hintT.stop() }
+    Timer { id: hintT; interval: 8000; onTriggered: bt.clearHint() }
+    function showHint() {
+        if (thinking || result !== "" || turn !== "w") return
+        var r = B.hint(b); if (!r) return
+        if (!hintMv) hints++
+        hintMv = r.m; hintText = "Hint: move the dark-ringed pawn to the red-ringed square. " + r.why; hintT.restart()
+    }
+    onBChanged: clearHint()
+    onSelChanged: clearHint()
     readonly property var legal: result === "" && turn === "w" ? B.legal(b, "w") : []
     readonly property var targets: sel < 0 ? [] : legal.filter(function(m) { return m.from === sel })
 
@@ -44,11 +58,12 @@ Item {
         sel = legal.some(function(m) { return m.from === i }) ? i : -1
     }
     function reset() {
-        b = B.start(); turn = "w"; sel = -1; last = null; result = ""; thinking = false
+        b = B.start(); turn = "w"; sel = -1; last = null; result = ""; thinking = false; hints = 0; clearHint()
         save()
     }
     Timer { id: ai; interval: 400; onTriggered: bt.aiMove() }
     Component.onCompleted: {
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
         try {
             var o = JSON.parse(sys.readData("breakthrough") || "null")
             if (o && o.b && o.b.length === 64) {
@@ -59,7 +74,7 @@ Item {
     }
     Component.onDestruction: ai.stop()
 
-    AppHeader { id: hd; title: "Breakthrough"; note: "W " + bt.rec[0] + " · L " + bt.rec[1] }
+    AppHeader { id: hd; title: "Breakthrough"; note: "W " + bt.rec[0] + " · L " + bt.rec[1] + (bt.hints > 0 && bt.result === "You win!" ? " · " + bt.hints + (bt.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: 28; color: "#777"; text: "Reach the far row, or leave the enemy with no move" }
     Item {
@@ -85,6 +100,8 @@ Item {
                 }
                 Rectangle { visible: cell.tm.length > 0 && cell.p === ""; anchors.centerIn: parent; width: 30; height: 30; radius: 15; color: root.green }
                 Rectangle { visible: cell.tm.length > 0 && cell.p === "b"; anchors.fill: parent; anchors.margins: 6; color: "transparent"; border.width: 6; border.color: root.accent }
+                Rectangle { visible: bt.hintMv !== null && (bt.hintMv.from === index || bt.hintMv.to === index); anchors.fill: parent; anchors.margins: 3; color: "transparent"; border.width: 7
+                            border.color: bt.hintMv !== null && bt.hintMv.from === index ? "black" : root.accent }
                 MouseArea { anchors.fill: parent; onClicked: bt.tap(index) }
             }
         }
@@ -94,12 +111,13 @@ Item {
             color: bt.result === "You win!" ? root.green : bt.result !== "" ? root.accent : "black"
             text: bt.result !== "" ? bt.result : bt.thinking ? "Tablet is thinking…" : bt.sel >= 0 ? "Tap a green dot to move, a red ring to capture" : "Your move: tap a pawn" }
     Serif { anchors.top: st.bottom; anchors.topMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            font.pixelSize: 26; color: "#777"
-            text: "You: " + B.count(bt.b, "w") + " pawns · Tablet: " + B.count(bt.b, "b") + " pawns · top row (shaded) is your goal" }
+            font.pixelSize: bt.hintText ? 32 : 26; color: bt.hintText ? "black" : "#777"
+            text: bt.hintText ? bt.hintText : "You: " + B.count(bt.b, "w") + " pawns · Tablet: " + B.count(bt.b, "b") + " pawns · top row (shaded) is your goal" }
     Row {
-        anchors.bottom: parent.bottom; width: 858; spacing: 12
-        Btn { width: 423; label: "New game"; filled: bt.result !== ""; onClicked: bt.reset() }
-        Btn { width: 423; label: "Level: " + ["Easy", "Medium", "Hard"][bt.level]
+        anchors.bottom: parent.bottom; width: 858; spacing: bt.hintOn ? 9 : 12
+        Btn { width: bt.hintOn ? 280 : 423; label: "New game"; filled: bt.result !== ""; onClicked: bt.reset() }
+        Btn { width: 280; visible: bt.hintOn; label: "Hint"; dim: bt.thinking || bt.result !== "" || bt.turn !== "w"; onClicked: bt.showHint() }
+        Btn { width: bt.hintOn ? 280 : 423; size: bt.hintOn ? 28 : 32; label: "Level: " + ["Easy", "Medium", "Hard"][bt.level]
               onClicked: { bt.level = (bt.level + 1) % 3; bt.save() } }
     }
 }

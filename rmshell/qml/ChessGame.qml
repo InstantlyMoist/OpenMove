@@ -32,7 +32,31 @@ Item {
     }
     // Settings › Apps & games: games.chess.theme (green|brown|grey), .hints (legal-move dots), .thinkTime (0.5|1|2)
     readonly property string theme: root.setting("games.chess.theme", "green")
-    readonly property bool hints: root.setting("games.chess.hints", true) !== false
+    readonly property bool legalDots: root.setting("games.chess.hints", true) !== false
+    // Hint button: one good move for the human, from Stockfish (a short full-strength search of the current position,
+    // asked while the engine is idle on the human's turn) or the built-in engine when Stockfish is not installed.
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    property int hints: 0
+    property var hintMv: null
+    property string hintText: ""
+    property string hintAsked: ""      // FEN of an outstanding hint request; moves and new games wait for the answer
+    function clearHint() { hintMv = null; hintText = ""; hintT.stop() }
+    function setHint(m) { if (!hintMv) hints++; hintMv = m; hintText = "Hint: " + Ch.whyMove(st, m); hintT.restart() }
+    function fallbackHint() { var m = Ch.bestMove(st, 3, 300); if (m) setHint(m); else hintText = "" }
+    function showHint() {
+        if (thinking || hintAsked !== "" || st.w !== meWhite || status === "mate" || status === "stalemate") return
+        if (hintMv) { hintT.restart(); return }
+        if (engine.available) { hintAsked = fen(st); hintText = "Hint: asking Stockfish…"; hintGuard.restart(); engine.go(hintAsked, 300, 0) }
+        else fallbackHint()
+    }
+    function finishHint(uci) {
+        var f = -1, t = -1
+        if (uci && uci.length >= 4) { f = "abcdefgh".indexOf(uci[0]) + (8 - Number(uci[1])) * 8; t = "abcdefgh".indexOf(uci[2]) + (8 - Number(uci[3])) * 8 }
+        var m = Ch.legal(st, false).filter(function(x) { return x.f === f && x.t === t })
+        if (m.length) setHint(m[0]); else fallbackHint()
+    }
+    Timer { id: hintT; interval: 8000; onTriggered: cg.clearHint() }
+    Timer { id: hintGuard; interval: 2500; onTriggered: if (cg.hintAsked !== "") { cg.hintAsked = ""; cg.fallbackHint() } }
     readonly property real tscale: Number(root.setting("games.chess.thinkTime", 1)) || 1
     readonly property var themes: ({ green: ["#eef2e6", "#6f9a63"], brown: ["#f0d9b5", "#b58863"], grey: ["#ffffff", "#9a9a9a"] })
     function think_ms(i) { return Math.round(levels[i][2] * tscale) }
@@ -43,6 +67,12 @@ Item {
     Connections {
         target: engine
         function onBestMove(uci, cp, mate) {
+            if (cg.hintAsked !== "") {
+                var ok = cg.hintAsked === cg.fen(cg.st) && !cg.thinking
+                cg.hintAsked = ""; hintGuard.stop()
+                if (ok) cg.finishHint(uci); else cg.hintText = ""
+                return
+            }
             if (!cg.thinking || cg.asked !== cg.fen(cg.st)) return
             cg.thinking = false
             var f = -1, t = -1
@@ -52,6 +82,7 @@ Item {
             else { var b = Ch.bestMove(cg.st, 3, 2500); if (b) cg.play(b) }
         }
         function onFailed(why) {
+            if (cg.hintAsked !== "") { cg.hintAsked = ""; hintGuard.stop(); cg.fallbackHint(); return }
             if (!cg.thinking) return
             var b = Ch.bestMove(cg.st, 3, 2500); cg.thinking = false; if (b) cg.play(b)
         }
@@ -59,21 +90,26 @@ Item {
     readonly property var glyph: ({ K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" })
     function save() { sys.writeData("chess", JSON.stringify({ st: st, history: history, level: level, white: meWhite })) }
     function play(m) {
+        clearHint()
         history = history.concat([st]); st = Ch.make(st, m); last = m; sel = -1; targets = []
         status = Ch.status(st); save()
         if (st.w !== meWhite && status !== "mate" && status !== "stalemate") { thinking = true; think.start() }
     }
     function tap(i) {
-        if (thinking || st.w !== meWhite || status === "mate" || status === "stalemate") return
+        if (thinking || hintAsked !== "" || st.w !== meWhite || status === "mate" || status === "stalemate") return
+        clearHint()
         var t = targets.filter(function(m) { return m.t === i })
         if (sel >= 0 && t.length) { play(t[0]); return }
         if (st.b[i] !== "" && (st.b[i] === st.b[i].toUpperCase()) === meWhite) { sel = i; targets = Ch.legal(st, false).filter(function(m) { return m.f === i }) }
         else { sel = -1; targets = [] }
     }
     Timer { id: think; interval: 60; onTriggered: { if (cg.sfLevel) { cg.askEngine(); return } var m = Ch.bestMove(cg.st, cg.levels[cg.level][1], cg.think_ms(cg.level)); cg.thinking = false; if (m) cg.play(m) } }
-    Component.onCompleted: { try { var o = JSON.parse(sys.readData("chess") || "null"); if (o && o.st) { st = o.st; history = o.history || []; level = Math.min(o.level || 1, levels.length - 1); meWhite = o.white !== false; status = Ch.status(st) } } catch (e) {}
+    Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
+        try { var o = JSON.parse(sys.readData("chess") || "null"); if (o && o.st) { st = o.st; history = o.history || []; level = Math.min(o.level || 1, levels.length - 1); meWhite = o.white !== false; status = Ch.status(st) } } catch (e) {}
         if (st.w !== meWhite && status !== "mate" && status !== "stalemate") { thinking = true; think.start() } }
     function newGame() {
+        if (hintAsked !== "") return
+        clearHint(); hints = 0
         if (thinking) { engine.stop(); thinking = false }
         think.stop()
         var s0 = sideSet
@@ -83,7 +119,8 @@ Item {
     }
     function undo() {
         var n = st.w === meWhite ? 2 : 1          // back to the human's turn, before their last move
-        if (thinking || history.length - n < (meWhite ? 0 : 1)) return
+        if (thinking || hintAsked !== "" || history.length - n < (meWhite ? 0 : 1)) return
+        clearHint()
         st = history[history.length - n]; history = history.slice(0, history.length - n)
         last = null; sel = -1; targets = []; status = Ch.status(st); save()
     }
@@ -94,7 +131,7 @@ Item {
         return full
     }
     function material(w) { var v = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }, s = 0; captured.forEach(function(p) { if ((p === p.toUpperCase()) !== w) s += v[p.toLowerCase()] }); return s }
-    AppHeader { id: hd; title: "Chess"; note: cg.levels[cg.level][0].toUpperCase() }
+    AppHeader { id: hd; title: "Chess"; note: cg.levels[cg.level][0].toUpperCase() + (cg.hints > 0 && cg.status === "mate" && cg.st.w !== cg.meWhite ? " · " + cg.hints + (cg.hints === 1 ? " HINT" : " HINTS") : "") }
     Row { id: capTop; anchors.top: hd.bottom; anchors.topMargin: 4; height: 54; spacing: 0
         Repeater { model: cg.captured.filter(function(p) { return (p === p.toLowerCase()) === cg.meWhite })
             Text { text: cg.glyph[modelData]; font.family: "DejaVu Sans"; font.pixelSize: 42 } }
@@ -108,7 +145,7 @@ Item {
                 readonly property int r: Math.floor(bi / 8)
                 readonly property int f: bi % 8
                 readonly property bool dark: (r + f) % 2 === 1
-                readonly property bool isTarget: cg.hints && cg.targets.some(function(m) { return m.t === bi })
+                readonly property bool isTarget: cg.legalDots && cg.targets.some(function(m) { return m.t === bi })
                 readonly property bool lastMv: cg.last !== null && (cg.last.f === bi || cg.last.t === bi)
                 readonly property string p: cg.st.b[bi]
                 width: 106; height: 106
@@ -116,6 +153,8 @@ Item {
                 border.width: cg.sel === bi ? 6 : 0; border.color: root.accent
                 Text { anchors.centerIn: parent; anchors.verticalCenterOffset: 3; text: p ? cg.glyph[p] : ""; font.family: "DejaVu Sans"; font.pixelSize: 84
                        color: (p === "K" || p === "k") && cg.status !== "" && cg.status !== "stalemate" && ((p === "K") === cg.st.w) ? root.accent : "black" }
+                Rectangle { visible: cg.hintMv !== null && (cg.hintMv.f === bi || cg.hintMv.t === bi); anchors.fill: parent; anchors.margins: 4; color: "transparent"; border.width: 8
+                            border.color: cg.hintMv !== null && cg.hintMv.f === bi ? "black" : root.accent }
                 Rectangle { visible: parent.isTarget; anchors.centerIn: parent; width: parent.p ? 96 : 30; height: width; radius: width / 2
                             color: parent.p ? "transparent" : root.accent; border.width: parent.p ? 6 : 0; border.color: root.accent }
                 Text { visible: index % 8 === 0; x: 4; y: 2; text: 8 - r; font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; color: dark ? "white" : "#888" }
@@ -128,15 +167,18 @@ Item {
     Row { id: capBot; anchors.top: board.bottom; anchors.topMargin: 6; height: 54
         Repeater { model: cg.captured.filter(function(p) { return (p === p.toUpperCase()) === cg.meWhite })
             Text { text: cg.glyph[modelData]; font.family: "DejaVu Sans"; font.pixelSize: 42 } } }
-    Serif { id: stat; anchors.top: capBot.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 54; font.weight: Font.DemiBold
+    Serif { id: stat; anchors.top: capBot.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+            font.pixelSize: cg.hintText && !cg.thinking && cg.status !== "mate" && cg.status !== "stalemate" ? 36 : 54; font.weight: Font.DemiBold
             color: cg.status === "mate" ? root.accent : "black"
             text: cg.status === "mate" ? (cg.st.w === cg.meWhite ? "Checkmate · computer wins" : "Checkmate · you win!") : cg.status === "stalemate" ? "Stalemate"
+                  : cg.hintText && !cg.thinking ? cg.hintText + (cg.hintMv ? " (dark ring: from, red ring: to)" : "")
                   : cg.thinking ? (cg.sfLevel ? "Stockfish is thinking…" : "Thinking…") : cg.status === "check" ? "Check!" : cg.st.w === cg.meWhite ? "Your move" : "" }
     Row {
-        anchors.bottom: parent.bottom; spacing: 18
-        NewBtn { width: 210; caption: "New game"; busy: cg.history.length > (cg.meWhite ? 0 : 1) && cg.status !== "mate" && cg.status !== "stalemate"; onConfirmed: cg.newGame() }
-        Btn { width: 150; label: "Undo"; dim: cg.thinking || cg.history.length - (cg.st.w === cg.meWhite ? 2 : 1) < (cg.meWhite ? 0 : 1); onClicked: cg.undo() }
-        Btn { width: 190; size: 26; label: cg.sideSet === "white" ? "As White" : cg.sideSet === "black" ? "As Black" : "Random side"; onClicked: cg.nextSide() }
-        Btn { width: 254; label: cg.levels[cg.level][0]; size: 26; onClicked: { cg.level = (cg.level + 1) % cg.levels.length; cg.save() } }
+        anchors.bottom: parent.bottom; spacing: cg.hintOn ? 12 : 18
+        NewBtn { width: cg.hintOn ? 170 : 210; size: cg.hintOn ? 26 : 32; caption: "New game"; busy: cg.history.length > (cg.meWhite ? 0 : 1) && cg.status !== "mate" && cg.status !== "stalemate"; onConfirmed: cg.newGame() }
+        Btn { width: cg.hintOn ? 120 : 150; size: cg.hintOn ? 28 : 32; label: "Undo"; dim: cg.thinking || cg.history.length - (cg.st.w === cg.meWhite ? 2 : 1) < (cg.meWhite ? 0 : 1); onClicked: cg.undo() }
+        Btn { width: 120; visible: cg.hintOn; label: "Hint"; dim: cg.thinking || cg.st.w !== cg.meWhite || cg.status === "mate" || cg.status === "stalemate"; onClicked: cg.showHint() }
+        Btn { width: cg.hintOn ? 170 : 190; size: cg.hintOn ? 22 : 26; label: cg.sideSet === "white" ? "As White" : cg.sideSet === "black" ? "As Black" : "Random side"; onClicked: cg.nextSide() }
+        Btn { width: cg.hintOn ? 200 : 254; label: cg.levels[cg.level][0]; size: 26; onClicked: { cg.level = (cg.level + 1) % cg.levels.length; cg.save() } }
     }
 }

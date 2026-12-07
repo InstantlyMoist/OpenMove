@@ -7,11 +7,24 @@ Item {
     property var rec: [0, 0, 0]
     property string msg: "Your move — you are X, play anywhere"
     property var wline: []
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    property int hints: 0
+    property int hintMove: -1
+    property string hintText: ""
+    function clearHint() { hintMove = -1; hintText = ""; hintT.stop() }
+    function showHint() {
+        if (s.w || s.t !== 1 || ai.running) return
+        var r = U.hint(s, 700); if (!r) return
+        if (hintMove < 0) hints++
+        hintMove = r.move; hintText = "Hint: " + r.why; hintT.restart()
+    }
+    Timer { id: hintT; interval: 8000; onTriggered: un.clearHint() }
+    onSChanged: clearHint()
     property var legalMoves: U.legal(s)
     readonly property var budget: [250, 1200, 3500]
     readonly property var names: ["Easy", "Normal", "Hard"]
     function save() { sys.writeData("ultimatenoughts", JSON.stringify({ rec: rec, level: level })) }
-    function reset() { s = U.newState(); legalMoves = U.legal(s); wline = []; msg = "Your move — you are X, play anywhere" }
+    function reset() { s = U.newState(); legalMoves = U.legal(s); wline = []; msg = "Your move — you are X, play anywhere"; hints = 0; clearHint() }
     function move(m) {
         var who = s.t, ns = U.copy(s); U.play(ns, m); s = ns; legalMoves = U.legal(s)
         var b = m % 9
@@ -25,12 +38,13 @@ Item {
     }
     function tap(m) { if (s.w || s.t !== 1 || legalMoves.indexOf(m) < 0) return; move(m) }
     Timer { id: ai; interval: 600; onTriggered: { if (un.s.w || un.s.t !== 2) return; un.move(U.bestMove(un.s, un.budget[un.level])) } }
-    Component.onCompleted: { try { var d = JSON.parse(sys.readData("ultimatenoughts") || "{}"); if (d.rec) rec = d.rec; if (d.level !== undefined) level = d.level } catch (e) {} }
+    Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
+        try { var d = JSON.parse(sys.readData("ultimatenoughts") || "{}"); if (d.rec) rec = d.rec; if (d.level !== undefined) level = d.level } catch (e) {} }
 
-    AppHeader { id: hd; title: "Ultimate Noughts"; note: "W " + un.rec[0] + " · L " + un.rec[1] + " · D " + un.rec[2] }
+    AppHeader { id: hd; title: "Ultimate Noughts"; note: "W " + un.rec[0] + " · L " + un.rec[1] + " · D " + un.rec[2] + (un.hints > 0 && un.s.w === 1 ? " · " + un.hints + (un.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 12; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
-            color: un.s.w === 1 ? root.green : un.s.w === 2 ? root.accent : "black"; text: un.msg }
+            color: un.s.w === 1 ? root.green : un.s.w === 2 ? root.accent : "black"; text: un.hintText && !un.s.w ? un.hintText : un.msg }
     Item {
         id: board; anchors.top: st.bottom; anchors.topMargin: 22; width: 858; height: 858
         Repeater { model: 9
@@ -54,6 +68,7 @@ Item {
                                opacity: bw ? 0.35 : 1 }
                         Rectangle { visible: un.s.last === parent.m; anchors.horizontalCenter: parent.horizontalCenter; y: 76; width: 14; height: 6; color: "black" }
                         Rectangle { visible: parent.v === 0 && un.legalMoves.indexOf(parent.m) >= 0 && un.s.t === 1; anchors.centerIn: parent; width: 14; height: 14; radius: 7; color: "#999" }
+                        Rectangle { visible: un.hintMove === parent.m; anchors.centerIn: parent; width: 76; height: 76; radius: 8; color: "transparent"; border.width: 8; border.color: root.accent }
                         MouseArea { anchors.fill: parent; onClicked: un.tap(parent.m) } } }
                 Text { visible: bw === 1 || bw === 2; anchors.centerIn: parent; text: bw === 1 ? "X" : "O"; font.family: "Noto Sans"; font.pixelSize: 220; font.weight: Font.Bold
                        color: bw === 1 ? root.blue : root.accent; opacity: 0.85 }
@@ -67,7 +82,8 @@ Item {
             x: ax; y: ay - 5; width: Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)); transformOrigin: Item.Left
             rotation: Math.atan2(by - ay, bx - ax) * 180 / Math.PI }
     }
-    Row { anchors.bottom: parent.bottom; spacing: 12; anchors.horizontalCenter: parent.horizontalCenter
-        Btn { width: 417; label: un.names[un.level]; onClicked: { un.level = (un.level + 1) % 3; un.save() } }
-        Btn { width: 417; label: "New game"; filled: un.s.w !== 0; onClicked: un.reset() } }
+    Row { anchors.bottom: parent.bottom; spacing: 24; anchors.horizontalCenter: parent.horizontalCenter
+        Btn { width: un.hintOn ? 270 : 417; label: un.names[un.level]; onClicked: { un.level = (un.level + 1) % 3; un.save() } }
+        Btn { width: 270; visible: un.hintOn; label: "Hint"; dim: un.s.w !== 0 || un.s.t !== 1; onClicked: un.showHint() }
+        Btn { width: un.hintOn ? 270 : 417; label: "New game"; filled: un.s.w !== 0; onClicked: un.reset() } }
 }

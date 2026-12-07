@@ -79,3 +79,12 @@ function choose(b, side, depth, noise, rnd) {
     }
     return best;
 }
+
+// ---- Hint: the jump the AI would play for black (you) ----
+// { m: jump, why } or null when black has no jump
+function hint(b) {
+    var m = choose(b, "b", 4, 0); if (!m) return null
+    var n = moves(apply(b, m), "w").length
+    return { m: m, why: n === 0 ? "Wins: the tablet has no jump left" : "Leaves the tablet only " + n + " jump" + (n === 1 ? "" : "s") }
+}
+if (typeof module !== "undefined") module.exports = { start: start, moves: moves, apply: apply, hint: hint, openingBlack: openingBlack }

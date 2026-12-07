@@ -11,6 +11,24 @@ Item {
     property var rec: [0, 0]            // wins, losses
     property bool thinking: false
     property string result: ""
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    property int hints: 0
+    property var hintMv: null                 // {type:"move", to} or {type:"wall", kind, r, c}
+    property string hintText: ""
+    function clearHint() { hintMv = null; hintText = ""; hintT.stop() }
+    function showHint() {
+        if (result !== "" || turn !== "a" || thinking) return
+        var r = W.hint(st); if (!r) return
+        if (!hintMv) hints++
+        hintMv = r.m
+        hintText = r.m.type === "move" ? "Hint: step to the ringed square. " + r.why
+                   : "Hint: place the marked " + (r.m.kind === 0 ? "flat" : "upright") + " wall (Wall mode). " + r.why
+        hintT.restart()
+    }
+    Timer { id: hintT; interval: 8000; onTriggered: wl.clearHint() }
+    onStChanged: clearHint()
+    onPendChanged: clearHint()
+    onWallModeChanged: clearHint()
     readonly property real cell: 858 / 9
     readonly property var targets: result === "" && turn === "a" && !wallMode ? W.pawnMoves(st, st.pa, st.pb) : []
     readonly property bool pendOk: pend !== null && st.wa > 0 && W.canPlace(st, pend.kind, pend.r, pend.c)
@@ -57,11 +75,12 @@ Item {
         afterMove("b")
     }
     function reset() {
-        st = W.start(); turn = "a"; wallMode = false; pend = null; result = ""; thinking = false
+        st = W.start(); turn = "a"; wallMode = false; pend = null; result = ""; thinking = false; hints = 0; clearHint()
         save()
     }
     Timer { id: ai; interval: 500; onTriggered: wl.aiMove() }
     Component.onCompleted: {
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
         try {
             var o = JSON.parse(sys.readData("walls") || "null")
             if (o && o.st && o.st.H && o.st.H.length === 64) {
@@ -72,7 +91,7 @@ Item {
     }
     Component.onDestruction: ai.stop()
 
-    AppHeader { id: hd; title: "Walls"; note: "W " + wl.rec[0] + " · L " + wl.rec[1] }
+    AppHeader { id: hd; title: "Walls"; note: "W " + wl.rec[0] + " · L " + wl.rec[1] + (wl.hints > 0 && wl.result === "You win!" ? " · " + wl.hints + (wl.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: 28; color: "#777"; text: "Race your pawn to the top row. Walls slow the tablet but never close every route." }
     Item {
@@ -88,6 +107,7 @@ Item {
                 color: tgt ? "#d6eedc" : "#f6f6f2"
                 border.width: 1; border.color: "#9a9a9a"
                 Rectangle { visible: parent.tgt; anchors.centerIn: parent; width: 26; height: 26; radius: 13; color: root.green }
+                Rectangle { visible: wl.hintMv !== null && wl.hintMv.type === "move" && wl.hintMv.to === index; anchors.fill: parent; anchors.margins: 3; color: "transparent"; border.width: 8; border.color: root.accent }
                 Rectangle { visible: wl.st.pa === index; anchors.centerIn: parent; width: 60; height: 60; radius: 30
                             color: "#111"; border.width: 3; border.color: "black" }
                 Rectangle { visible: wl.st.pb === index; anchors.centerIn: parent; width: 60; height: 60; radius: 30
@@ -122,6 +142,14 @@ Item {
             width: wl.pend !== null && wl.pend.kind === 1 ? 18 : 2 * wl.cell - 12
             height: wl.pend !== null && wl.pend.kind === 1 ? 2 * wl.cell - 12 : 18
         }
+        Rectangle {
+            visible: wl.hintMv !== null && wl.hintMv.type === "wall"
+            color: "#f2c200"; radius: 4; border.width: 5; border.color: root.accent
+            x: wl.hintMv === null || wl.hintMv.type !== "wall" ? 0 : wl.hintMv.kind === 0 ? wl.hintMv.c * wl.cell + 6 : (wl.hintMv.c + 1) * wl.cell - 9
+            y: wl.hintMv === null || wl.hintMv.type !== "wall" ? 0 : wl.hintMv.kind === 0 ? (wl.hintMv.r + 1) * wl.cell - 9 : wl.hintMv.r * wl.cell + 6
+            width: wl.hintMv !== null && wl.hintMv.type === "wall" && wl.hintMv.kind === 1 ? 18 : 2 * wl.cell - 12
+            height: wl.hintMv !== null && wl.hintMv.type === "wall" && wl.hintMv.kind === 1 ? 2 * wl.cell - 12 : 18
+        }
         MouseArea {
             anchors.fill: parent
             onClicked: {
@@ -137,9 +165,9 @@ Item {
                   : !wl.wallMode ? "Your move: tap a green square"
                   : wl.pend === null ? "Tap a grid corner to place a wall"
                   : wl.pendOk ? "Tap Place wall to confirm" : "Not allowed: overlaps a wall or blocks a route" }
-    Serif { anchors.top: st2.bottom; anchors.topMargin: 4; width: 858; horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: 26; color: "#777"
-            text: "Your walls " + wl.st.wa + " · Tablet walls " + wl.st.wb }
+    Serif { anchors.top: st2.bottom; anchors.topMargin: 4; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+            font.pixelSize: wl.hintText ? 32 : 26; color: wl.hintText ? "black" : "#777"
+            text: wl.hintText ? wl.hintText : "Your walls " + wl.st.wa + " · Tablet walls " + wl.st.wb }
     Column {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 20; width: 858; spacing: 14
         Row {
@@ -149,8 +177,9 @@ Item {
                   onClicked: { wl.orient = 1 - wl.orient; if (wl.pend) wl.pend = { kind: wl.orient, r: wl.pend.r, c: wl.pend.c } } }
         }
         Row {
-            Btn { width: 429; label: "Place wall"; filled: wl.pendOk; dim: !wl.pendOk; onClicked: wl.placePending() }
-            Btn { width: 429; label: "Level: " + ["Easy", "Medium", "Hard"][wl.level]; onClicked: { wl.level = (wl.level + 1) % 3; wl.save() } }
+            Btn { width: wl.hintOn ? 286 : 429; label: "Place wall"; filled: wl.pendOk; dim: !wl.pendOk; onClicked: wl.placePending() }
+            Btn { width: 286; visible: wl.hintOn; label: "Hint"; dim: wl.result !== "" || wl.turn !== "a" || wl.thinking; onClicked: wl.showHint() }
+            Btn { width: wl.hintOn ? 286 : 429; size: wl.hintOn ? 28 : 32; label: "Level: " + ["Easy", "Medium", "Hard"][wl.level]; onClicked: { wl.level = (wl.level + 1) % 3; wl.save() } }
         }
         Btn { width: 858; label: "New game"; filled: wl.result !== ""; onClicked: wl.reset() }
     }
