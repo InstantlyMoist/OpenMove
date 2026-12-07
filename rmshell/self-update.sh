@@ -43,7 +43,7 @@ install_rmshell() {   # $1 = a directory laid out like the bundle's rmshell/
   [ -f "$S/rmreturn" ] && { put "$S/rmreturn" "$D/rmreturn"; chmod +x "$D/rmreturn"; }
   swap_dir "$S/qml" "$D/qml"
   [ -d "$S/units" ] && swap_dir "$S/units" "$D/units"
-  for f in install.sh uninstall.sh self-update.sh etcsync.sh onupdate.sh version; do [ -f "$S/$f" ] && put "$S/$f" "$D/$f"; done
+  for f in install.sh uninstall.sh self-update.sh etcsync.sh onupdate.sh chromium-run.sh version; do [ -f "$S/$f" ] && put "$S/$f" "$D/$f"; done
   # offline AI runtime and Stockfish, when the release has them (next to rmshell/ in the bundle)
   if [ -x "$S/../rmllm/llama-server" ]; then
     mkdir -p "$D/llm"
