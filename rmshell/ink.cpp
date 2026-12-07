@@ -8,17 +8,21 @@
 #include <QJsonObject>
 #include <QDateTime>
 #include <QQuickWindow>
+#include <QPdfWriter>
+#include <QUuid>
+#include <QPageSize>
 #include <fcntl.h>
 #include <unistd.h>
 #include <cstdio>
 #include <linux/input.h>
 #include <sys/ioctl.h>
 
-static const QString NOTES = "/home/root/rmshell/notes";
+static const QString NOTES = qEnvironmentVariableIsEmpty("RMSHELL_NOTES") ? QString("/home/root/rmshell/notes") : QString::fromLocal8Bit(qgetenv("RMSHELL_NOTES"));   // env: tests
 static const QString PENCONF = "/home/root/rmshell/pen.conf";
 static const int UNDO_LEVELS = 12;
 static const int FLUSH_MS = 6;              // coalesce pen samples into one engine update
 
+void paintTemplate(QPainter &p, QRect r, const QString &templ, int W, int H);
 static QString noteDir(const QString &id) { return NOTES + "/" + id; }
 static QJsonObject readMeta(const QString &id) {
     QFile f(noteDir(id) + "/meta.json");
@@ -231,10 +235,13 @@ void InkCanvas::flush() {
 
 // ── painting (scene graph path: page turns, undo, toolbar changes) ──────────
 void InkCanvas::drawTemplate(QPainter &p, QRect r) const {
+    paintTemplate(p, r, m_template, int(width()), int(height()));
+}
+
+void paintTemplate(QPainter &p, QRect r, const QString &m_template, int W, int H) {
     p.save();
     p.setClipRect(r);
     p.setRenderHint(QPainter::Antialiasing, false);
-    const int W = int(width()), H = int(height());
     if (m_template == "lined") {
         p.setPen(QPen(QColor(170, 170, 170), 2));
         for (int y = 150; y < H - 30; y += 64) if (y >= r.top() - 2 && y <= r.bottom() + 2) p.drawLine(48, y, W - 48, y);
@@ -378,4 +385,90 @@ QString Notes::create(const QString &templ) {
 
 void Notes::remove(const QString &id) {
     if (!id.isEmpty() && !id.contains('/')) QDir(noteDir(id)).removeRecursively();
+}
+
+// ── export to PDF / the reMarkable library ──────────────────────────────────
+// Pages are rendered at the tablet's 264 ppi, so one pixel is one device unit
+// and the PDF page has the same aspect as the screen.
+static const int PPI = 264;
+
+bool exportNotePdf(const QString &dir, const QString &out, QString *err) {
+    QFile mf(dir + "/meta.json");
+    if (!mf.open(QIODevice::ReadOnly)) { if (err) *err = "no such note"; return false; }
+    const QJsonObject m = QJsonDocument::fromJson(mf.readAll()).object();
+    const int pages = qMax(1, m.value("pages").toInt(1));
+    const QString templ = m.value("template").toString();
+    QSize sz(954, 1600);
+    for (int i = 0; i < pages; ++i) {
+        QImage im(dir + QString("/p%1.png").arg(i));
+        if (!im.isNull()) { sz = im.size(); break; }
+    }
+    const QString tmp = out + ".tmp";
+    {
+        QPdfWriter pdf(tmp);
+        pdf.setResolution(PPI);
+        pdf.setPageSize(QPageSize(QSizeF(sz.width() * 72.0 / PPI, sz.height() * 72.0 / PPI), QPageSize::Point, "Move"));
+        pdf.setPageMargins(QMarginsF(0, 0, 0, 0));
+        pdf.setTitle(m.value("title").toString());
+        pdf.setCreator("OpenMove");
+        QPainter p(&pdf);
+        for (int i = 0; i < pages; ++i) {
+            if (i) pdf.newPage();
+            p.fillRect(QRect(QPoint(0, 0), sz), Qt::white);
+            paintTemplate(p, QRect(QPoint(0, 0), sz), templ, sz.width(), sz.height());
+            QImage ink(dir + QString("/p%1.png").arg(i));
+            if (!ink.isNull()) p.drawImage(QPoint(0, 0), ink);
+        }
+        if (!p.end()) { if (err) *err = "PDF write failed"; return false; }
+    }
+    ::unlink(QFile::encodeName(out).constData());
+    if (::rename(QFile::encodeName(tmp).constData(), QFile::encodeName(out).constData()) != 0) {
+        if (err) *err = "cannot write " + out;
+        return false;
+    }
+    return true;
+}
+
+// The library folder: RMSHELL_XOCHITL overrides it (tests).
+static QString xochitlDir() {
+    const QByteArray e = qgetenv("RMSHELL_XOCHITL");
+    return e.isEmpty() ? QString("/home/root/.local/share/remarkable/xochitl") : QString::fromLocal8Bit(e);
+}
+
+QString sendNoteToLibrary(const QString &id, const QString &xdir) {
+    if (id.isEmpty() || id.contains('/')) return "no note";
+    const QString dir = noteDir(id);
+    if (!QDir(xdir).exists()) return "library folder not found";
+    // stable UUID per note (v5 in a fixed namespace) so re-sending updates the same document
+    const QUuid ns = QUuid::fromString(QStringLiteral("6f1d3c52-8a4e-4b0e-9d2a-0c7b5e1f4a90"));
+    const QString uuid = QUuid::createUuidV5(ns, id).toString(QUuid::WithoutBraces);
+    const QString base = xdir + "/" + uuid;
+    QString err;
+    if (!exportNotePdf(dir, base + ".pdf", &err)) return err;
+    const QJsonObject nm = readMeta(id);
+    const QString name = "Note " + nm.value("title").toString(id);
+    const QString now = QString::number(QDateTime::currentMSecsSinceEpoch());
+    QJsonObject md;
+    QFile f(base + ".metadata");
+    if (f.exists() && f.open(QIODevice::ReadOnly)) { md = QJsonDocument::fromJson(f.readAll()).object(); f.close(); }
+    if (md.isEmpty())
+        md = QJsonObject{{"createdTime", now}, {"lastOpened", "0"}, {"lastOpenedPage", 0}, {"new", false},
+                         {"parent", ""}, {"pinned", false}, {"source", ""}, {"type", "DocumentType"}};
+    md["lastModified"] = now;
+    md["visibleName"] = name;
+    QFile w(base + ".metadata.tmp");
+    if (!w.open(QIODevice::WriteOnly) || w.write(QJsonDocument(md).toJson()) <= 0) return "cannot write metadata";
+    w.close();
+    ::rename(QFile::encodeName(w.fileName()).constData(), QFile::encodeName(base + ".metadata").constData());
+    if (!QFile::exists(base + ".content")) {
+        QFile c(base + ".content");
+        if (c.open(QIODevice::WriteOnly)) c.write("{\n    \"fileType\": \"pdf\"\n}\n");
+    }
+    QDir(base + ".thumbnails").removeRecursively();     // so the library cover is redrawn
+    return QString();
+}
+
+QString InkCanvas::sendToLibrary() {
+    savePage();
+    return sendNoteToLibrary(m_id, xochitlDir());
 }

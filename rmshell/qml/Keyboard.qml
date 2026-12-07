@@ -1,4 +1,5 @@
 import QtQuick
+import "Handwriting.js" as HW
 // On-screen keyboard. Edits `text`; emits enter().
 Item {
     id: kb
@@ -8,11 +9,15 @@ Item {
     property bool symbols: false
     signal enter
     signal hide
-    // Settings › Keyboard & input: input.layout (qwerty|azerty|qwertz), input.numberRow, input.keyHeight (normal|large)
+    // Settings › Keyboard & input: input.layout (qwerty|azerty|qwertz), input.numberRow, input.keyHeight (normal|large),
+    // input.handwriting (adds a "write" key: draw one character at a time, recognised offline)
     readonly property string layout: root.setting("input.layout", "qwerty")
     readonly property bool numRow: root.setting("input.numberRow", false) === true
     readonly property int kh: root.setting("input.keyHeight", "normal") === "large" ? 116 : 104
-    width: 858; height: 4 * kh + 3 * 10 + (numRow && !symbols ? 84 + 10 : 0)
+    readonly property bool hwOn: root.setting("input.handwriting", false) === true
+    property bool writing: false
+    property bool hwDigits: false
+    width: 858; height: 4 * kh + 3 * 10 + (numRow && !symbols && !writing ? 84 + 10 : 0)
     readonly property var layouts: ({
         qwerty: [["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"], ["a", "s", "d", "f", "g", "h", "j", "k", "l"], ["z", "x", "c", "v", "b", "n", "m"]],
         azerty: [["a", "z", "e", "r", "t", "y", "u", "i", "o", "p"], ["q", "s", "d", "f", "g", "h", "j", "k", "l", "m"], ["w", "x", "c", "v", "b", "n"]],
@@ -28,12 +33,12 @@ Item {
     Timer { id: rep; interval: 120; repeat: true; onTriggered: kb.back() }
     Column {
         spacing: 10
-        Row { visible: kb.numRow && !kb.symbols; spacing: 8; height: visible ? 84 : 0
+        Row { visible: kb.numRow && !kb.symbols && !kb.writing; spacing: 8; height: visible ? 84 : 0
             Repeater { model: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
                 Rectangle { width: 78; height: 84; radius: 14; color: nma.pressed ? "#ddd" : "white"; border.width: 3; border.color: "black"
                     Text { anchors.centerIn: parent; text: modelData; font.family: "Noto Sans"; font.weight: Font.DemiBold; font.pixelSize: 36 }
                     MouseArea { id: nma; anchors.fill: parent; onClicked: kb.type(modelData) } } } }
-        Repeater { model: kb.symbols ? kb.syms : kb.letters
+        Repeater { model: kb.writing ? [] : kb.symbols ? kb.syms : kb.letters
             Row { readonly property int ri: index; spacing: 8; x: Math.max(0, (858 - implicitWidth) / 2)
                 Item { visible: parent.ri === 2; width: 122; height: kb.kh
                     Rectangle { anchors.fill: parent; radius: 14; color: kb.caps ? "black" : kb.shift && !kb.symbols ? "#ddd" : "white"; border.width: 3; border.color: "black"
@@ -48,10 +53,51 @@ Item {
                         Text { anchors.centerIn: parent; text: "←"; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 40 } }
                     MouseArea { id: bk; anchors.fill: parent; onPressed: kb.back(); onPressAndHold: rep.start(); onReleased: rep.stop(); onCanceled: rep.stop() } }
             } }
+        Rectangle {                                   // write mode: one character at a time, recognised offline
+            id: pad
+            visible: kb.writing; width: 858; height: visible ? 3 * kb.kh + 20 : 0
+            radius: 14; border.width: 3; border.color: "black"; color: "white"
+            property var strokes: []
+            function clear() { strokes = []; ink.requestPaint() }
+            function finish() {
+                var r = HW.recognize(strokes, width, kb.hwDigits)
+                clear()
+                if (r.ch === "\b") kb.back()
+                else if (r.ch !== "") kb.type(r.ch)
+            }
+            Timer { id: settle; interval: 700; onTriggered: pad.finish() }
+            Canvas {
+                id: ink; anchors.fill: parent
+                onPaint: {
+                    var c = getContext("2d"); c.reset()
+                    c.lineWidth = 7; c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = "black"
+                    for (var i = 0; i < pad.strokes.length; i++) {
+                        var s = pad.strokes[i]
+                        c.beginPath(); c.moveTo(s[0].x, s[0].y)
+                        if (s.length === 1) c.lineTo(s[0].x + 0.1, s[0].y)
+                        for (var k = 1; k < s.length; k++) c.lineTo(s[k].x, s[k].y)
+                        c.stroke()
+                    }
+                }
+            }
+            Text { anchors.centerIn: parent; visible: pad.strokes.length === 0; horizontalAlignment: Text.AlignHCenter; color: "#999"
+                   font.family: "Noto Sans"; font.pixelSize: 28; lineHeight: 1.3
+                   text: (kb.hwDigits ? "Write one digit" : "Write one letter") + "\nthen pause\nSwipe right: space   Swipe left: delete" }
+            MouseArea {
+                anchors.fill: parent
+                onPressed: (m) => { settle.stop(); pad.strokes.push([{ x: m.x, y: m.y }]); ink.requestPaint() }
+                onPositionChanged: (m) => { var s = pad.strokes[pad.strokes.length - 1]; if (s) { s.push({ x: m.x, y: m.y }); ink.requestPaint() } }
+                onReleased: settle.restart()
+            }
+            Btn { x: parent.width - width - 10; y: 10; width: 150; height: 76; size: 30; label: kb.hwDigits ? "123" : "abc"; filled: true
+                  onClicked: { kb.hwDigits = !kb.hwDigits; pad.clear(); settle.stop() } }
+        }
         Row { spacing: 8
             Btn { width: 130; height: kb.kh; size: 30; label: kb.symbols ? "abc" : "123"; onClicked: kb.symbols = !kb.symbols }
             Btn { width: 78; height: kb.kh; size: 40; label: "↓"; onClicked: kb.hide() }
-            Btn { width: 78; height: kb.kh; size: 40; label: ","; onClicked: kb.type(",") }
+            Btn { visible: !kb.hwOn; width: visible ? 78 : 0; height: kb.kh; size: 40; label: ","; onClicked: kb.type(",") }
+            Btn { visible: kb.hwOn; width: visible ? 78 : 0; height: kb.kh; size: 36; label: kb.writing ? "⌨" : "✎"; filled: kb.writing
+                  onClicked: { kb.writing = !kb.writing; kb.symbols = false; pad.clear(); settle.stop() } }
             Btn { width: 262; height: kb.kh; size: 26; label: "space"; onClicked: kb.type(" ") }
             Btn { width: 78; height: kb.kh; size: 40; label: "."; onClicked: { kb.type("."); kb.shift = true } }
             Btn { width: 192; height: kb.kh; size: 30; label: "Send"; filled: kb.text.trim().length > 0; onClicked: kb.enter() } }

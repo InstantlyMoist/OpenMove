@@ -1088,19 +1088,22 @@ Rectangle {
             Row {
                 id: bar
                 x: 3; y: 6; spacing: 3
-                Tool { width: 116; label: "‹ Notes"; onClicked: { canvas.close(); root.go("notes") } }
-                Tool { width: 100; label: "Pen"; active: canvas.tool === "pen"; onClicked: canvas.tool = "pen" }
-                Tool { width: 116; label: "Eraser"; active: canvas.tool === "eraser"; onClicked: canvas.tool = "eraser" }
-                Tool { width: 100; label: ["Fine", "Medium", "Bold"][canvas.size]; onClicked: canvas.size = (canvas.size + 1) % 3 }
-                Tool { width: 104; label: "Undo"; enabled2: canvas.canUndo; onClicked: canvas.undo() }
-                Tool { width: 100; label: "Redo"; enabled2: canvas.canRedo; onClicked: canvas.redo() }
-                Tool { width: 66; label: "‹"; enabled2: canvas.page > 0; onClicked: canvas.gotoPage(canvas.page - 1) }
+                Tool { width: 100; label: "‹ Notes"; onClicked: { canvas.close(); root.go("notes") } }
+                Tool { width: 84; label: "Pen"; active: canvas.tool === "pen"; onClicked: canvas.tool = "pen" }
+                Tool { width: 100; label: "Eraser"; active: canvas.tool === "eraser"; onClicked: canvas.tool = "eraser" }
+                Tool { width: 92; label: ["Fine", "Medium", "Bold"][canvas.size]; onClicked: canvas.size = (canvas.size + 1) % 3 }
+                Tool { width: 90; label: "Undo"; enabled2: canvas.canUndo; onClicked: canvas.undo() }
+                Tool { width: 90; label: "Redo"; enabled2: canvas.canRedo; onClicked: canvas.redo() }
+                Tool { width: 56; label: "‹"; enabled2: canvas.page > 0; onClicked: canvas.gotoPage(canvas.page - 1) }
                 Item {
-                    width: 90; height: 84
+                    width: 76; height: 84
                     Text { anchors.centerIn: parent; text: (canvas.page + 1) + "/" + canvas.pageCount; font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold }
                 }
-                Tool { width: 66; label: "›"; enabled2: canvas.page < canvas.pageCount - 1; onClicked: canvas.gotoPage(canvas.page + 1) }
-                Tool { width: 66; label: "+"; onClicked: canvas.addPage() }
+                Tool { width: 56; label: "›"; enabled2: canvas.page < canvas.pageCount - 1; onClicked: canvas.gotoPage(canvas.page + 1) }
+                Tool { width: 56; label: "+"; onClicked: canvas.addPage() }
+                Tool { id: sendBtn; width: 88; label: sendMsg !== "" ? sendMsg : "Send"; property string sendMsg: ""
+                       onClicked: { var e = canvas.sendToLibrary(); sendMsg = e === "" ? "Sent" : "Failed"; sendReset.restart() }
+                       Timer { id: sendReset; interval: 3000; onTriggered: sendBtn.sendMsg = "" } }
             }
             Rectangle { id: rule; anchors.top: bar.bottom; anchors.topMargin: 6; width: parent.width; height: 2; color: "black" }
             InkCanvas {
