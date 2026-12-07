@@ -38,6 +38,15 @@ on_bus() {
 inch() { chroot "$R" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/tmp LC_ALL=C.UTF-8 "$@"; }
 # the A2DP sink PCMs bluealsa has (one per connected headphones/speaker)
 sinks() { inch /usr/bin/bluealsa-cli list-pcms 2>/dev/null | grep '/a2dpsrc/sink$'; }
+# All sound goes to "omout": ALSA converts it to the rate the headphones agreed on when they connected.
+# Playing straight to "bluealsa" at another rate (MP3s are 44.1 kHz, espeak 22 kHz, most headphones 48 kHz)
+# makes bluealsa ask the headphones to switch codec settings mid-connection; many (Sony WF-1000XM6) refuse,
+# and the audio channel closes.
+outconf() {
+  p=$(sinks | head -n 1)
+  rate=$([ -n "$p" ] && inch /usr/bin/bluealsa-cli info "$p" 2>/dev/null | sed -n 's/^Sampling: \([0-9]*\).*/\1/p')
+  printf 'pcm.omout {\n type plug\n slave { pcm "bluealsa" rate %s channels 2 format S16_LE }\n}\n' "${rate:-48000}" > "$R/tmp/.asoundrc"
+}
 need_sink() {
   [ -d "$R/run/dbus" ] && [ -S "$R/run/dbus/system_bus_socket" ] && on_bus ||
     { echo "audio-run: bluealsa is not running (audio-run.sh start)" >&2; exit 3; }
@@ -113,16 +122,17 @@ play)
   F=$(readlink -f "$F")
   # the file is outside the chroot: feed it through stdin
   case "$F" in
-  *.mp3|*.MP3) inch /usr/bin/mpg123 -q -o alsa -a bluealsa - < "$F" ;;
-  *) inch /usr/bin/aplay -q -D bluealsa < "$F" ;;
+  *.mp3|*.MP3) outconf; inch /usr/bin/mpg123 -q -o alsa -a omout - < "$F" ;;
+  *) outconf; inch /usr/bin/aplay -q -D omout < "$F" ;;
   esac ;;
 
 remote)
   # no need_sink here: the player stays up between songs; a missing sink shows as an @E line when a song starts
   [ -d "$R/run/dbus" ] && [ -S "$R/run/dbus/system_bus_socket" ] && on_bus ||
     { echo "@E audio-run: bluealsa is not running"; exit 3; }
+  outconf
   exec chroot "$R" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/tmp LC_ALL=C.UTF-8 \
-    /usr/bin/mpg123 -R --network auto -o alsa -a bluealsa --resync-limit -1 ;;
+    /usr/bin/mpg123 -R --network auto -o alsa -a omout --resync-limit -1 ;;
 
 say)
   shift
@@ -130,7 +140,7 @@ say)
   need_sink
   # text on stdin, so a leading "-" is never taken for an option
   printf '%s\n' "$*" | inch /usr/bin/espeak-ng -v "${OM_AUDIO_VOICE:-en}" -s "${OM_AUDIO_SPEED:-160}" --stdout |
-    inch /usr/bin/aplay -q -D bluealsa ;;
+    outconf; inch /usr/bin/aplay -q -D omout ;;
 
 *)
   sed -n '2,/^D=/p' "$0" | sed '$d; s/^# \{0,1\}//' >&2; exit 2 ;;

@@ -27,7 +27,10 @@ Player::Player(const QString &home, Bt *bt, QObject *parent) : QObject(parent), 
     auto updateHp = [this]() {
         bool hp = false;
         for (const QVariant &v : m_bt->devices()) { const QVariantMap d = v.toMap(); if (d.value("connected").toBool() && d.value("kind") == "audio") hp = true; }
-        if (hp != m_headphones) { m_headphones = hp; emit headphonesChanged(); }
+        if (hp != m_headphones) {
+            m_headphones = hp; emit headphonesChanged();
+            if (m_proc) { m_proc->disconnect(this); m_proc->kill(); m_proc->deleteLater(); m_proc = nullptr; m_buf.clear(); setState("stopped"); }
+        }
     };
     connect(m_bt, &Bt::devicesChanged, this, updateHp);
     connect(m_bt, &Bt::stateChanged, this, [this]() { if (m_bt->state() != "on" && m_proc) stop(); });
