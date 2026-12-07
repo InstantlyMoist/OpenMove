@@ -3,6 +3,21 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## 0.3.0
+
+- Games tell you when you're stuck: "NO MOVES LEFT" in the header, a hint to undo or start again,
+  and the new-game button filled. A bounded look-ahead means no false alarms: if it can't decide
+  in time, it stays quiet.
+  - Klondike, Spider, FreeCell, Yukon, Canfield, Forty Thieves and Baker's Dozen look several moves
+    ahead, including foundation-to-tableau moves and draw-3 deck order.
+  - TriPeaks, Golf, Pyramid, Accordion and Clock check their own rules (stock left, pairs of 13,
+    redeals, the 4th king).
+  - Mahjong ("No pairs left: shuffle"), Peg Solitaire ("No way to win" when one peg can't be
+    reached), Water Sort (only pointless pours left), Box Pusher (a box in a dead corner is
+    marked), Knight's Tour, 2048 and Colour Clear.
+- Peg Solitaire no longer calls a one-peg finish stuck.
+- New-game buttons in the puzzle games honour "Confirm new game".
+
 ## 0.2.1
 
 - Pen ink is instant: strokes go straight to the panel with the pen waveform, like Notes.
