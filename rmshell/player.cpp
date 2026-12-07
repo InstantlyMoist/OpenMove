@@ -150,6 +150,14 @@ void Player::setVolume(int v) {
 
 // mpg123 -R output: @R ready, @I info (ID3, ICY), @P 0/1/2 stopped/paused/playing, @F position, @E error
 void Player::onLine(const QString &l) {
+    if (!l.startsWith("@")) {             // stderr of mpg123 and the ALSA plugin ("D: ... Closing" debug lines)
+        if (l.contains("out123 error") || l.contains("failure loading driver") || l.contains("PCM not found")) {
+            fprintf(stderr, "[rmshell] player: %s\n", qPrintable(l));
+            setState("error", m_headphones ? "The headphones' sound channel isn't ready yet. Wait a few seconds and press play again."
+                                           : "Connect Bluetooth headphones or a speaker first");
+        }
+        return;
+    }
     if (l.startsWith("@P ")) {
         const int p = l.mid(3, 1).toInt();
         if (p == 2) { m_sawPlay = true; setState("playing"); }

@@ -11,6 +11,7 @@
 #include <QDBusObjectPath>
 #include <QDBusMessage>
 #include <functional>
+#include <QMap>
 
 class Bt;
 
@@ -112,7 +113,10 @@ private:
     QTimer m_refresh, m_wait;
     int m_waitTries = 0;
     bool m_retried = false;
-    int m_audioLinked = -1;        // headphones connected: the chip's power saving is off meanwhile
+    int m_audioLinked = -1;
+    QStringList m_audioConnected;          // headphones connected right now
+    QMap<QString, qint64> m_audioRepaired; // when we last reconnected them (at most once a minute)
+    void checkAudioLink(const QString &address);        // headphones connected: the chip's power saving is off meanwhile
     QProcess *m_obex = nullptr;
     QStringList m_seenFiles;
 };

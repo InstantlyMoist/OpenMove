@@ -12,6 +12,7 @@
 #include <QRandomGenerator>
 #include <algorithm>
 #include <QThread>
+#include <QDateTime>
 #include <QDBusServiceWatcher>
 
 typedef QMap<QString, QVariantMap> BtIfaces;
@@ -198,6 +199,25 @@ QString Bt::audioDir() const {
         if (QFileInfo::exists(d + "/rootfs/usr/bin/bluealsa") || QFileInfo::exists(d + "/rootfs/usr/bin/bluealsad")) return d;
     return QString();
 }
+// Headphones that reconnect by themselves sometimes come up without an audio channel (bluealsa: "Transport already
+// configured ... Couldn't select codec"). A reconnect started from this side works, so do that once.
+void Bt::checkAudioLink(const QString &address) {
+    if (!m_audioConnected.contains(address) || m_state != "on") return;
+    audioCmd({"status"}, [this, address](int, const QString &out) {
+        if (out.contains(address, Qt::CaseInsensitive) || !m_audioConnected.contains(address)) return;
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        if (now - m_audioRepaired.value(address) < 60000) return;
+        m_audioRepaired[address] = now;
+        fprintf(stderr, "[rmshell] bt: %s has no audio channel, reconnecting\n", qPrintable(address));
+        const QString path = pathOf(address);
+        call(path, "org.bluez.Device1", "Disconnect", QString(), [this, path]() {
+            QTimer::singleShot(3000, this, [this, path]() {
+                QDBusConnection::systemBus().asyncCall(QDBusMessage::createMethodCall(BLUEZ, path, "org.bluez.Device1", "Connect"), 20000);
+            });
+        }, 10000);
+    });
+}
+
 QString Bt::audioScript() const {
     const QString d = audioDir();
     return QFileInfo::exists(d + "/audio-run.sh") ? d + "/audio-run.sh" : m_home + "/audio-run.sh";
@@ -289,7 +309,11 @@ void Bt::refresh() {
     // ("No reply to Start request") and the headphones drop. Off while headphones are connected, on otherwise.
     // HCI vendor command 0xfc23: 0x03 = power save off, 0x02 = on (the driver handles it).
     int linked = 0;
-    for (const QVariant &v : list) { const QVariantMap d = v.toMap(); if (d.value("connected").toBool() && d.value("kind") == "audio") linked = 1; }
+    QStringList audioNow;
+    for (const QVariant &v : list) { const QVariantMap d = v.toMap(); if (d.value("connected").toBool() && d.value("kind") == "audio") { linked = 1; audioNow << d.value("address").toString(); } }
+    for (const QString &a : audioNow)
+        if (!m_audioConnected.contains(a) && audio()) QTimer::singleShot(7000, this, [this, a]() { checkAudioLink(a); });
+    m_audioConnected = audioNow;
     if (!adapter.isEmpty() && linked != m_audioLinked) {
         m_audioLinked = linked;
         QProcess::startDetached("/usr/bin/hcitool", {"-i", "hci0", "cmd", "0x3f", "0x023", linked ? "0x03" : "0x02"});
