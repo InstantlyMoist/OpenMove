@@ -34,4 +34,17 @@ if [ -x rmnews/rmnews ]; then
   rm_ssh '[ -f /home/root/rmnews/feeds.conf ]' || rm_ssh 'cat > /home/root/rmnews/feeds.conf' < rmnews/feeds.conf
   rm_ssh 'cd /home/root/rmnews && sh install.sh'
 fi
-echo "done. Optional extras: scripts/fetch-freedoom.sh (Doom); offline AI and Stockfish: see docs/install.md"
+# offline AI runtime and Stockfish: in the release bundle, or built with scripts/build-llama.sh / build-stockfish.sh
+if [ -x rmllm/llama-server ]; then
+  echo "llama.cpp -> $RM_HOST:/home/root/rmshell/llm"
+  rm_ssh 'mkdir -p /home/root/rmshell/llm'
+  for b in llama-server llama-bench; do rm_ssh "cat > /home/root/rmshell/llm/$b.new && chmod +x /home/root/rmshell/llm/$b.new && mv /home/root/rmshell/llm/$b.new /home/root/rmshell/llm/$b" < "rmllm/$b"; done
+  [ -f rmllm/LICENSE-llama.cpp.txt ] && rm_ssh 'cat > /home/root/rmshell/llm/LICENSE-llama.cpp.txt' < rmllm/LICENSE-llama.cpp.txt
+fi
+if [ -x stockfish/stockfish ]; then
+  echo "Stockfish -> $RM_HOST:/home/root/rmshell/stockfish"
+  rm_ssh 'mkdir -p /home/root/rmshell/stockfish'
+  rm_ssh 'cat > /home/root/rmshell/stockfish/stockfish.new && chmod +x /home/root/rmshell/stockfish/stockfish.new && mv /home/root/rmshell/stockfish/stockfish.new /home/root/rmshell/stockfish/stockfish' < stockfish/stockfish
+  for f in COPYING.txt SOURCE.txt; do [ -f "stockfish/$f" ] && rm_ssh "cat > /home/root/rmshell/stockfish/$f" < "stockfish/$f"; done
+fi
+echo "done. Optional extras: scripts/fetch-models.sh (offline AI models, ~1.4 GB), scripts/fetch-freedoom.sh (Doom)"

@@ -26,8 +26,15 @@ scripts/sysroot.sh          # copy the Qt libraries from your tablet into ./sysr
 rmshell/build.sh            # the launcher -> rmshell/rmshell
 rmnews/build.sh             # news fetcher -> rmnews/rmnews (see rmnews/README.md)
 rmdoom/build.sh             # Doom -> rmdoom/rmdoom (static)
-scripts/deploy.sh           # copy to the tablet
+scripts/build-llama.sh      # offline AI server -> rmllm/ (static, llama.cpp pinned in the script)
+scripts/build-stockfish.sh  # chess engine -> stockfish/ (static, NNUE networks embedded)
+scripts/deploy.sh           # copy to the tablet (also installs rmllm/ and stockfish/ when present)
+scripts/fetch-models.sh     # AI models (~1.4 GB), downloaded and copied to the tablet
 ```
+
+The two engine scripts only build; they need `cmake`, `make`, `g++` and `git` and keep their source
+checkouts in `~/llama.cpp` and `~/Stockfish` (override with `LLAMA_SRC` / `SF_SRC`, and the pins with
+`LLAMA_COMMIT` / `SF_TAG`). Both are statically linked, so the tablet's glibc doesn't matter.
 
 The headers come from Ubuntu's Qt 6.4 while the libraries are the tablet's 6.10. That works
 because the launcher only uses stable API and links with `--allow-shlib-undefined`, and the
@@ -43,8 +50,9 @@ where the real library is loaded. This is how the GitHub workflow builds release
 
 1. Bump `VERSION` and add a section for it at the top of `CHANGELOG.md`.
 2. Commit, then tag and push: `git tag v0.2.0 && git push origin main v0.2.0`.
-3. The `build` workflow builds on an arm64 runner, runs `scripts/package.sh` and publishes the
-   release with that version's changelog section as notes.
+3. The `build` workflow builds on an arm64 runner (including llama.cpp and Stockfish, with their
+   source checkouts cached), runs `scripts/package.sh` and publishes the release with that
+   version's changelog section as notes. The AI models are not in the bundle.
 
 Every push to `main` also builds and keeps the bundle as a workflow artifact.
 

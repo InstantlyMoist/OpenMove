@@ -1,6 +1,7 @@
 # Builds OpenMove on a native arm64 runner on every push and pull request.
 # Pushing a tag like v0.2.0 (matching the VERSION file) also publishes a GitHub release with the
-# bundle from scripts/package.sh. The launcher links against Ubuntu's Qt 6 plus a stand-in for the
+# bundle from scripts/package.sh, which includes the llama.cpp server and Stockfish (the AI
+# models are a separate download: scripts/fetch-models.sh). The launcher links against Ubuntu's Qt 6 plus a stand-in for the
 # tablet-only libqsgepaper.so (rmshell/stubs), so no reMarkable files are needed or shipped.
 name: build
 on:
@@ -20,13 +21,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install build tools
-        run: sudo apt-get update -q && sudo apt-get install -y -q g++ patchelf qt6-base-dev qt6-base-dev-tools qt6-declarative-dev
+        run: sudo apt-get update -q && sudo apt-get install -y -q g++ make cmake patchelf qt6-base-dev qt6-base-dev-tools qt6-declarative-dev
+      # llama.cpp and Stockfish are pinned in scripts/build-llama.sh and scripts/build-stockfish.sh.
+      # The cache keys on those files, so changing a pin starts from a fresh checkout.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/llama.cpp
+            ~/Stockfish
+          key: engines-${{ runner.arch }}-${{ hashFiles('scripts/build-llama.sh', 'scripts/build-stockfish.sh') }}
       - name: Build
         run: |
           rmshell/build.sh
           rmnews/build.sh
           rmdoom/build.sh
-          file rmshell/rmshell rmshell/rmreturn rmnews/rmnews rmdoom/rmdoom
+          scripts/build-llama.sh
+          scripts/build-stockfish.sh
+          file rmshell/rmshell rmshell/rmreturn rmnews/rmnews rmdoom/rmdoom rmllm/llama-server rmllm/llama-bench stockfish/stockfish
       - name: Package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v4

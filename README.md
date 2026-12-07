@@ -119,10 +119,11 @@ tar xzf openmove-*-aarch64.tar.gz && cd openmove-*-aarch64
 scripts/deploy.sh --default        # install and make OpenMove the startup screen
 scripts/news.sh world tech         # pick news sources (or do it in Settings › News)
 scripts/fetch-freedoom.sh          # optional: Doom data
+scripts/fetch-models.sh            # optional: offline AI models (~1.4 GB download)
 ```
 
-The offline AI and Stockfish need building for now (`scripts/build-llama.sh`, `scripts/fetch-models.sh`,
-`scripts/build-stockfish.sh`, see [docs/building.md](docs/building.md)).
+The bundle already contains the llama.cpp server and Stockfish, and `deploy.sh` installs them. Only
+the AI models are a separate download.
 
 To switch, hold three fingers on the screen in the reMarkable interface to get to OpenMove. Go to
 quick settings → Notebooks (or System → Open the reMarkable app) to get back.
