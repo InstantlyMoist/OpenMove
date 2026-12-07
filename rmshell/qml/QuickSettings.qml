@@ -1,0 +1,67 @@
+import QtQuick
+Item {
+    id: quick
+    z: 1000
+    anchors.fill: parent
+    visible: false
+    property bool wifi: true
+    function open() { wifi = sys.wifiEnabled(); sys.refresh(); visible = true }
+    MouseArea { anchors.fill: parent; onClicked: quick.visible = false }   // tap outside closes
+    Rectangle { anchors.fill: parent; color: "black"; opacity: 0.25 }
+    Rectangle {
+        id: qcard
+        x: 24; y: 0; width: root.width - 48; height: qcol.height + 64
+        color: "white"; border.color: "black"; border.width: 3; radius: 0
+        MouseArea { anchors.fill: parent }                                   // swallow taps on the card
+        Column {
+            id: qcol
+            x: 32; y: 32; width: parent.width - 64; spacing: 22
+            Item {
+                width: parent.width; height: 60
+                Text { anchors.verticalCenter: parent.verticalCenter; text: root.clock(root.now); font.family: root.serif; font.pixelSize: 54; font.weight: Font.DemiBold }
+                Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                       text: root.caps((sys.battery >= 0 ? sys.battery + "%" + (sys.charging ? " charging" : "") : "") + "  ·  " + (quick.wifi ? sys.network : "Wi-Fi off"))
+                       font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 2 }
+            }
+            // front light
+            Row {
+                visible: sys.light >= 0; spacing: 8
+                Text { width: 110; height: 64; verticalAlignment: Text.AlignVCenter; text: "LIGHT"; font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 2 }
+                Repeater {
+                    model: 10
+                    Rectangle { width: 52; height: 64; border.color: "black"; border.width: 2; color: sys.light >= (index + 1) * 10 - 5 ? "black" : "white"
+                                MouseArea { anchors.fill: parent; anchors.margins: -3; onClicked: sys.light = (index + 1) * 10 } }
+                }
+                Rectangle { width: 92; height: 64; border.color: "black"; border.width: 2; color: sys.light === 0 ? "black" : "white"
+                            Text { anchors.centerIn: parent; text: "OFF"; font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; color: sys.light === 0 ? "white" : "black" }
+                            MouseArea { anchors.fill: parent; onClicked: sys.light = 0 } }
+            }
+            Grid {
+                columns: 3; spacing: 14
+                readonly property real bw: (qcol.width - 28) / 3
+                Button { width: parent.bw; height: 110; size: 26; filled: quick.wifi; label: "Wi-Fi\n" + (quick.wifi ? "on" : "off")
+                         onClicked: { sys.setWifi(!quick.wifi); quick.wifi = sys.wifiEnabled() } }
+                Button { width: parent.bw; height: 110; size: 26
+                         readonly property int m: root.setting("power.autoSleep", 15)
+                         filled: m > 0; label: "Auto-sleep\n" + (m > 0 ? m + " min" : "off")
+                         onClicked: { var o = [0, 5, 15, 30, 60], i = o.indexOf(m); root.setSetting("power.autoSleep", o[(i + 1) % o.length]) } }
+                Button { width: parent.bw; height: 110; size: 26
+                         readonly property bool c: root.setting("power.coverSleep", true)
+                         filled: c; label: "Cover sleep\n" + (c ? "on" : "off")
+                         onClicked: root.setSetting("power.coverSleep", !c) }
+                Button { width: parent.bw; height: 110; size: 26
+                         property bool f: sys.cpuFast()
+                         filled: f; label: "Fast CPU\n" + (f ? "on" : "off")
+                         onClicked: { sys.setCpuFast(!f); f = sys.cpuFast() } }
+                Button { width: parent.bw; height: 110; size: 26; label: "Clean\nscreen"
+                         onClicked: { quick.visible = false; cleanFlash.start() } }
+                Button { width: parent.bw; height: 110; size: 26; label: "Sleep\nnow"; filled: true
+                         onClicked: root.goSleep() }
+                Button { width: parent.bw; height: 90; size: 26; label: "Home"; onClicked: { quick.visible = false; root.go("home") } }
+                Button { width: parent.bw; height: 90; size: 26; label: "Settings"; onClicked: { quick.visible = false; root.go("app:Settings") } }
+                Button { width: parent.bw; height: 90; size: 26; label: "Notebooks"; onClicked: sys.openNotebooks() }
+            }
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Tap outside to close"; font.family: root.serif; font.pixelSize: 24; color: "#666" }
+        }
+    }
+}
