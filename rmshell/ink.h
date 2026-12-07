@@ -41,6 +41,7 @@ public:
     Q_INVOKABLE void redo();
     Q_INVOKABLE void clearPage();
     Q_INVOKABLE void startCalibration();
+    Q_INVOKABLE QString sendToLibrary();            // PDF into xochitl's library; "" = ok, else an error
     Q_INVOKABLE QPointF calibrationTarget(int step) const;   // in item coordinates
 
 signals:
@@ -95,3 +96,8 @@ public:
     Q_INVOKABLE QString create(const QString &templ);
     Q_INVOKABLE void remove(const QString &id);
 };
+
+// PDF export of a note directory (pages rendered at 264 ppi); used by "Send to library" and
+// `rmshell --export-note <note dir> <out.pdf>`.
+bool exportNotePdf(const QString &dir, const QString &out, QString *err = nullptr);
+QString sendNoteToLibrary(const QString &id, const QString &xdir);

@@ -47,3 +47,12 @@ Everything on the All apps screen, by tab. Every game has a ? button with the fu
 **Quiz**: Trivia
 
 Plus the built-ins on the home screen: Notes (pen), News, Weather, Calendar, Timer, Sudoku, Calculator, System.
+
+**Notes to the reMarkable library**: the editor's **Send** button turns the note into a PDF (all pages, paper
+template included, 264 ppi like the screen) and puts it in the library as "Note <title>". Sending again updates
+the same document (the id is derived from the note). It appears the next time the stock UI starts. Offline test:
+`rmshell --export-note <note dir> <out.pdf>`.
+
+**Handwriting keyboard**: with Settings > Keyboard & input > Handwriting on, the keyboard gets a pen key. Write one
+letter (or, after switching to 123, one digit), pause, and it is typed; swipe right for a space, left to delete.
+Recognition is an offline $P point-cloud matcher (`qml/Handwriting.js`); `node rmshell/tools/hw_test.js` measures it.

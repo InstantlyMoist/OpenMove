@@ -391,6 +391,20 @@ static void on_usr1(int) { char c = 1; if (::write(g_sigpipe[1], &c, 1) < 0) {} 
 int main(int argc, char **argv) {
     if (argc > 1 && QByteArray(argv[1]) == "--p2000") return runP2000Collector(argc, argv);
     if (argc > 2 && QByteArray(argv[1]) == "--article") return runArticleTest(argc, argv);
+    if (argc > 3 && QByteArray(argv[1]) == "--export-note") {       // rmshell --export-note <note dir> <out.pdf>
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+        QGuiApplication app(argc, argv);
+        QString err;
+        if (!exportNotePdf(QString::fromLocal8Bit(argv[2]), QString::fromLocal8Bit(argv[3]), &err)) { fprintf(stderr, "export: %s\n", qPrintable(err)); return 1; }
+        return 0;
+    }
+    if (argc > 3 && QByteArray(argv[1]) == "--send-note") {         // test: RMSHELL_NOTES=<dir> rmshell --send-note <id> <library dir>
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+        QGuiApplication app(argc, argv);
+        const QString e = sendNoteToLibrary(QString::fromLocal8Bit(argv[2]), QString::fromLocal8Bit(argv[3]));
+        if (!e.isEmpty()) { fprintf(stderr, "send: %s\n", qPrintable(e)); return 1; }
+        return 0;
+    }
     // the vendor e-ink platform + scenegraph (xochitl sets these internally)
     if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) qputenv("QT_QPA_PLATFORM", "epaper");
     if (qEnvironmentVariableIsEmpty("QT_QUICK_BACKEND")) qputenv("QT_QUICK_BACKEND", "epaper");

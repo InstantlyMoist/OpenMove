@@ -11,6 +11,8 @@ Column {
     SetChoice { label: "KEY SIZE"; path: "input.keyHeight"; dflt: "normal"
                 options: [["normal", "Normal"], ["large", "Large"]]
                 note: "Large keys are 12 px taller. The keyboard then covers a little more of the page." }
+    SetToggle { label: "HANDWRITING"; path: "input.handwriting"; dflt: false
+                note: "Adds a pen key to the keyboard: write one letter or digit at a time, recognised on the tablet. Swipe right for a space, left to delete." }
     Rectangle { width: 858; height: 2; color: "black" }
     Caps { text: "PREVIEW"; color: "#777"; font.pixelSize: 18 }
     Rectangle { width: 858; height: 80; radius: 12; border.width: 3; border.color: "black"; color: "white"

@@ -41,7 +41,7 @@ cover sleep, fast CPU, clean screen, sleep now).
 | `region` | `clock24`, `units` (metric/imperial), `weekStart` (1 Mon, 0 Sun, 6 Sat), `dateFormat` (dmy/mdy/ymd) | true, metric, 1, dmy |
 | `apps` | `startPage` (page id), `hidden` (page ids) | home, none |
 | `games` | `confirmNew`, `liveTimer`, `klondikeDraw` (1/3), `autoHome`, `chess.side` (white/black/random), `chess.theme` (green/brown/grey), `chess.hints`, `chess.thinkTime` (0.5/1/2), `sudoku.highlight`, `sudoku.mistakes`, `sudoku.level` (easy/medium/hard) | off, on, 1, off, white, green, on, 1, on, off, medium |
-| `input` | `layout` (qwerty/azerty/qwertz), `numberRow`, `keyHeight` (normal/large) | qwerty, off, normal |
+| `input` | `layout` (qwerty/azerty/qwertz), `numberRow`, `keyHeight` (normal/large), `handwriting` | qwerty, off, normal, off |
 | `ai` | `model` (fast/smart), `length` (short/normal/long), `creativity` (precise/balanced/creative), `style` (plain/friendly/concise), `language` (auto or a language name) | fast, normal, balanced, plain, auto |
 | `privacy` | `telemetry`: reMarkable's crash reports and metrics (Memfault); false stops them while OpenMove runs | true |
 
