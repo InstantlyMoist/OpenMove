@@ -46,6 +46,10 @@ Item {
                          c.moveTo(370, 125); c.lineTo(385, 140); c.moveTo(385, 125); c.lineTo(370, 140); c.stroke() }
         }
     }
+    PenCells {                                 // write a letter anywhere on the gallows to guess it
+        mode: "letter"; cellW: 858; cellH: 700; originY: hd.y + hd.height; classSize: 600; testChar: "e"
+        onWritten: (c, ch) => hm.guess(ch.toUpperCase())
+    }
     Row {
         id: wordRow; anchors.top: gallows.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
         Repeater { model: hm.word.split("")

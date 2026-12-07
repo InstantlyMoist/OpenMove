@@ -41,6 +41,11 @@ Item {
                 Text { visible: modelData.w && kk.vals[index] !== undefined; anchors.centerIn: parent; text: kk.vals[index] || ""
                        font.family: "EB Garamond"; font.weight: Font.DemiBold; font.pixelSize: kk.cell * 0.6; color: kk.bad.indexOf(index) >= 0 ? root.accent : kk.solved ? root.green : root.blue }
                 MouseArea { anchors.fill: parent; enabled: modelData.w; onClicked: kk.sel = index } } } }
+    PenCells { x: grid.x; y: grid.y; cellsX: kk.n; cellsY: kk.n; cellW: kk.cell; cellH: kk.cell
+               testPick: function () { for (var i = 0; i < kk.n * kk.n; i++) if (kk.puz && kk.puz.cells[i].w) return [i]; return [] }
+               onTapped: (c) => { if (kk.puz.cells[c].w) kk.sel = c }
+               onWritten: (c, v) => { if (kk.puz.cells[c].w) { kk.sel = c; kk.setVal(v) } }
+               onCleared: (c) => { if (kk.puz.cells[c].w) { kk.sel = c; kk.setVal(0) } } }
     Serif { id: st; anchors.top: grid.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 44; font.weight: Font.DemiBold
             color: kk.solved ? root.green : "#777"; text: kk.solved ? "Solved!" : kk.bad.length ? "Something doesn't add up" : "Tap a white square, then a digit" }
     Row { id: pad; anchors.bottom: ctl.top; anchors.bottomMargin: 14; spacing: 8

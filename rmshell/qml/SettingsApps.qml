@@ -111,6 +111,8 @@ Item {
                     note: "Solitaire games and chess ask “Sure?” if a game is in progress." }
         SetToggle { label: "LIVE PUZZLE TIMERS"; path: "games.liveTimer"; dflt: true
                     note: "Mines, Slide Puzzle and Maze count seconds on screen. Off saves refreshes; the final time still shows." }
+        SetToggle { label: "USE THE PEN IN GAMES"; path: "games.pen"; dflt: true
+                    note: "Write digits and letters, or draw crosses and fills, straight into puzzle grids with the pen (Killer Sudoku, Calcudoku, Futoshiki, Kakuro, Skyscrapers, Nonograms, Hitori, Star Battle, Light Up, Tents, Cryptogram, Hangman, Five Letters, Word Ladder). Fingers still tap." }
         SetToggle { label: "SUDOKU: HIGHLIGHT SAME NUMBERS"; path: "games.sudoku.highlight"; dflt: true
                     note: "Highlight same numbers" }
         SetToggle { label: "SUDOKU: SHOW MISTAKES"; path: "games.sudoku.mistakes"; dflt: false

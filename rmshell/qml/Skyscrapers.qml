@@ -124,6 +124,11 @@ Item {
             }
         }
     }
+    PenCells { cellsX: kw.n; cellsY: kw.n; cellW: kw.cs; cellH: kw.cs; originX: kw.x0; originY: kw.y0; testChar: "3"
+               testPick: function () { for (var i = 0; i < kw.n * kw.n; i++) if (!kw.vals[i]) return [i]; return [] }
+               onTapped: (c) => { if (!kw.solved) kw.sel = c }
+               onWritten: (c, v) => { if (v <= kw.n) { kw.sel = c; kw.enter(v) } }
+               onCleared: (c) => { kw.sel = c; kw.enter(0) } }
     Row {
         y: 1110; anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
         Repeater {

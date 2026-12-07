@@ -122,6 +122,11 @@ Item {
                 MouseArea { anchors.fill: parent; onClicked: cd.sel = cd.sel === ce.idx ? -1 : ce.idx }
             }
         }
+        PenCells { cellsX: cd.n; cellsY: cd.n; cellW: cd.cell; cellH: cd.cell; testChar: "4"
+                   testPick: function () { for (var i = 0; i < cd.n * cd.n; i++) if (!cd.vals[i]) return [i]; return [] }
+                   onTapped: (c) => cd.sel = c
+                   onWritten: (c, v) => { if (v <= cd.n) { cd.sel = c; cd.put(v) } }
+                   onCleared: (c) => { cd.sel = c; cd.put(0) } }
     }
     Serif { id: msg; anchors.top: board.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 36
             color: cd.solved ? root.green : cd.bad.length ? root.accent : "#777"; font.weight: cd.solved ? Font.DemiBold : Font.Normal

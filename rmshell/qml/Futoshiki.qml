@@ -101,6 +101,11 @@ Item {
             MouseArea { anchors.fill: parent; onClicked: fw.tap(index) }
         }
     }
+    PenCells { cellsX: fw.n; cellsY: fw.n; cellW: fw.cs + fw.gs; cellH: fw.cs + fw.gs; originX: fw.ox; originY: fw.oy; testChar: "4"
+               testPick: function () { for (var i = 0; i < fw.n * fw.n; i++) if (!fw.givens[i]) return [i]; return [] }
+               onTapped: (c) => { if (!fw.solved && !fw.givens[c]) fw.sel = c }
+               onWritten: (c, v) => { if (v <= fw.n && !fw.givens[c]) { fw.sel = c; fw.enter(v) } }
+               onCleared: (c) => { if (!fw.givens[c]) { fw.sel = c; fw.enter(0) } } }
     // horizontal signs between (r,c) and (r,c+1)
     Repeater {
         model: fw.n * (fw.n - 1)

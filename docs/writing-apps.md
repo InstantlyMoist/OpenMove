@@ -65,6 +65,41 @@ Item { property string text: "<b>Goal.</b> ...\n\n<b>Your turn.</b> ..." }
 
 The ? button shows up by itself.
 
+## Pen input
+
+The Paper Pro Move pen reaches QML as a mouse (`mouse.source === Qt.MouseEventNotSynthesized`); a finger is a
+touch-synthesised mouse. `sys.setPenEcho(x, y, w, h)` (scene coordinates, size 0 = off) makes the pen layer draw
+strokes inside that rectangle straight to the e-ink panel with the fast pen waveform, so ink is instant. After you
+handle a stroke, make the scene graph repaint that area (a nearly transparent rectangle whose opacity you flip) to
+wipe the raw ink, and clear the echo area in `Component.onDestruction`.
+
+For a grid of cells use `PenCells.qml` and skip all of that. Put it after the cells (it sits on top; a finger falls
+through to the cells below, so finger play is unchanged):
+
+```qml
+PenCells { cellsX: 5; cellsY: 5; cellW: 128; cellH: 128; originX: 19; originY: 250; mode: "digit"
+           onTapped: (c) => sel = c
+           onWritten: (c, v) => { sel = c; enter(v) }          // v = 1-9 (letter mode: "a"-"z")
+           onCleared: (c) => { sel = c; enter(0) } }            // scribble or strike-through
+```
+
+- `mode: "digit"` gives `written(cell, 1-9)`, `cleared`, `tapped`; `"letter"` gives `written(cell, "a"-"z")`, `cleared`
+  (scribble or left swipe), `tapped`; `"mark"` gives only `marked(cell, kind)` with kind `"dot"` (a dot or tap),
+  `"cross"` (a line or X) or `"fill"` (a filled-in scribble). Map them onto your tap cycle, e.g. dot/fill = the first
+  state, cross = the second, the same mark again = empty.
+- `cell` is `row * cellsX + col`. Strokes are collected per cell and recognised after a 600 ms pause or when the pen
+  starts in another cell. For irregular layouts (the Cryptogram's wrapped words) set `locate: function (x, y)` to
+  return `{ i, x, y, w, h }` for the cell under a point, plus `rectOf(i)` for the test hook. For one big writing area
+  use a single huge cell (Hangman, Five Letters). `classSize` is the "cell size" given to the recognizer
+  (default the smaller cell side); `joinMargin` lets a letter's strokes spill into neighbouring cells.
+- It turns itself off when `games.pen` is false, sets and clears the echo area, and does the wipe repaint.
+- Recognition is `SudokuPen.js` (digits, tap, clear) and `Handwriting.js` (letters). Both are plain JS with tests in
+  `tests/handwriting.test.js`.
+- Test hook: open the page with `RMSHELL_PAGE=app:Name#peninput` (screenshot tool) and PenCells feeds synthetic
+  strokes through the same pipeline: set `testPick: function () { return [cell, ...] }` (default cell 0) and
+  `testChar` (the glyph to draw, default "7"; mark mode draws a cross, a scribble and a dot in the first three
+  cells it returns).
+
 ## QML traps that bit us
 
 - Don't name properties `left`, `right`, `top`, `bottom`, `state`, `data`, `sys`, `root`,
