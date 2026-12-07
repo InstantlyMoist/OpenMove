@@ -2,7 +2,9 @@
 # Install an OpenMove release on the tablet itself. Run by the launcher's "Check for updates"
 # (Settings > Data & about) from the freshly unpacked bundle, or by hand:
 #   sh self-update.sh             install the bundle this script sits in (<bundle>/rmshell/self-update.sh)
+#   sh self-update.sh --default   same, and make OpenMove the startup screen (a first install from Windows: docs/install-windows.md)
 #   sh self-update.sh --rollback  go back to the previous version kept in /home/root/rmshell/rollback
+# A first install (nothing in /home/root/rmshell yet) also sets up the news service.
 # Your own files are never touched: config.json, env, data/, p2000.conf, news feeds.conf, fonts, models.
 # ai.conf is only created when missing.
 # Testing: OM_ROOT=/some/dir works on that instead of /home/root; OM_NOSERVICE=1 skips install.sh and systemctl.
@@ -60,6 +62,10 @@ install_rmshell() {   # $1 = a directory laid out like the bundle's rmshell/
     for f in dmg_boot.bin cgb_boot.bin; do [ -f "$S/../rmgb/boot/$f" ] && put "$S/../rmgb/boot/$f" "$D/gb/boot/$f"; done
     [ -f "$S/../rmgb/LICENSE-SameBoy.txt" ] && put "$S/../rmgb/LICENSE-SameBoy.txt" "$D/gb/LICENSE-SameBoy.txt"
   fi
+  # DejaVu Sans (free licence): chess pieces, card suits and symbols the stock fonts lack
+  if [ ! -s "$D/fonts/DejaVuSans.ttf" ] && [ -f "$S/../fonts/DejaVuSans.ttf" ]; then
+    mkdir -p "$D/fonts"; cp "$S/../fonts/DejaVuSans.ttf" "$D/fonts/"; cp "$S/../fonts/DejaVu-LICENSE" "$D/fonts/" 2>/dev/null
+  fi
   # user-editable: only create when missing
   if [ ! -f "$D/ai.conf" ] && [ -f "$S/ai.conf" ]; then cp "$S/ai.conf" "$D/ai.conf"; fi
   return 0
@@ -90,13 +96,16 @@ main() {
     [ -f "$HERE/rmshell" ] || { say "run this from an unpacked OpenMove release"; return 1; }
     cp "$B/VERSION" "$HERE/version" 2>/dev/null || true
     say "installing $(cat "$B/VERSION" 2>/dev/null)"
+    FRESH=; [ -x "$D/rmshell" ] || FRESH=1
+    mkdir -p "$D"
     snapshot
     install_rmshell "$HERE" || return 1
+    [ -n "$FRESH" ] && mkdir -p "$N"            # first install: news too
     install_rmnews "$B/rmnews"
   fi
   if [ -z "$OM_NOSERVICE" ]; then
     # keep the startup-screen choice
-    ARG=; [ -e "$D/enabled" ] && ARG=--default
+    ARG=; [ -e "$D/enabled" ] || [ "$1" = "--default" ] && ARG=--default
     (cd "$D" && sh install.sh $ARG) || say "install.sh failed"
   fi
   sync

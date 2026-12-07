@@ -76,6 +76,8 @@ scripts/fetch-models.sh            # optional: offline AI models (~1.4 GB)
 scripts/fetch-freedoom.sh          # optional: Doom data
 ```
 
+On **Windows**: nothing extra to install, just PowerShell. Step by step: [docs/install-windows.md](docs/install-windows.md).
+
 Hold three fingers on the screen in the reMarkable interface to get to OpenMove. Swipe down from
 the top-right corner and tap Notebooks to get back.
 

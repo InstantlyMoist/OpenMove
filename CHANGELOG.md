@@ -3,6 +3,12 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## Unreleased
+
+- Installing from Windows: docs/install-windows.md (PowerShell's built-in ssh/scp; the tablet unpacks and installs the
+  release itself). self-update.sh can now do a complete first install: `--default` makes OpenMove the startup screen,
+  and a first install also sets up the news service and the DejaVu font (now in the release bundle).
+
 ## 0.5.1
 
 - Game Boy (Apps › Games, Action & fun): a Game Boy and Game Boy Color emulator (the SameBoy core, MIT) with

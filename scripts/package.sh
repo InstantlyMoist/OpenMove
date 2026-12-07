@@ -26,6 +26,16 @@ fi
 if [ -x stockfish/stockfish ]; then
   mkdir -p "dist/$N/stockfish"; cp stockfish/stockfish stockfish/COPYING.txt stockfish/SOURCE.txt "dist/$N/stockfish/"
 fi
+# DejaVu Sans for the chess pieces and symbols (the tablet-side installer copies it when missing)
+mkdir -p "dist/$N/fonts"
+if [ ! -s dist/DejaVuSans.ttf ]; then
+  T=$(mktemp -d)
+  curl -sfL -o "$T/dv.tar.bz2" https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.tar.bz2
+  tar xjf "$T/dv.tar.bz2" -C "$T"
+  cp "$T/dejavu-fonts-ttf-2.37/ttf/DejaVuSans.ttf" dist/DejaVuSans.ttf; cp "$T/dejavu-fonts-ttf-2.37/LICENSE" dist/DejaVu-LICENSE
+  rm -rf "$T"
+fi
+cp dist/DejaVuSans.ttf "dist/$N/fonts/"; cp dist/DejaVu-LICENSE "dist/$N/fonts/"
 tar czf "dist/$N.tar.gz" -C dist "$N"
 ( cd dist && sha256sum "$N.tar.gz" > "$N.tar.gz.sha256" 2>/dev/null || shasum -a 256 "$N.tar.gz" > "$N.tar.gz.sha256" )
 echo "dist/$N.tar.gz"
