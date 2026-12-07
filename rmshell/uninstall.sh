@@ -1,12 +1,13 @@
 #!/bin/sh
 # Remove rmshell and give the screen back to xochitl permanently.
-UNITS="rmshell.service rmshell-boot.service rmshell-fallback.service rmreturn.service rm-cpu-perf.service rmp2000.service"
-rm -f /home/root/rmshell/enabled
+UNITS="rmshell.service rmshell-boot.service rmshell-fallback.service rmreturn.service rm-cpu-perf.service rmp2000.service openmove-keep.service"
+rm -f /home/root/rmshell/enabled /home/root/openmove-repair.sh
 mkdir -p /run/rmshell && touch /run/rmshell/allow-xochitl
-systemctl stop rmp2000.service rmreturn.service rmshell.service 2>/dev/null
+systemctl stop openmove-keep.service rmp2000.service rmreturn.service rmshell.service 2>/dev/null
 remove_from() {
   for f in $UNITS; do rm -f $1/systemd/system/$f; done
-  rm -f $1/systemd/system/multi-user.target.wants/rmp2000.service $1/systemd/system/multi-user.target.wants/rm-cpu-perf.service $1/systemd/system/multi-user.target.wants/rmreturn.service $1/systemd/system/multi-user.target.wants/rmshell-boot.service
+  W=$1/systemd/system/multi-user.target.wants
+  rm -f $W/rmp2000.service $W/rm-cpu-perf.service $W/rmreturn.service $W/rmshell-boot.service $W/openmove-keep.service
   rm -rf $1/systemd/system/xochitl.service.d/rmshell.conf
 }
 remove_from /etc

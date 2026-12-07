@@ -1,0 +1,15 @@
+[Unit]
+Description=Carry OpenMove's services over to a newly installed OS update
+RequiresMountsFor=/home/root
+ConditionPathExists=/home/root/rmshell/etcsync.sh
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+# runs at shutdown, while /home is still mounted
+ExecStop=/bin/sh /home/root/rmshell/onupdate.sh
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target
