@@ -12,8 +12,8 @@ Column {
                 note: "Folio cover. Closing it puts the tablet to sleep." }
     SetToggle { label: "WAKE WHEN THE COVER OPENS"; path: "power.coverWake"; dflt: true
                 note: "Otherwise only the power button wakes it." }
-    SetToggle { label: "STAY AWAKE WHILE CHARGING"; path: "power.awakeCharging"; dflt: false
-                note: "Handy as a desk clock or news display on the cable." }
+    SetToggle { label: "STAY ON WHEN PLUGGED IN AND OPEN"; path: "power.awakeCharging"; dflt: false
+                note: "No auto-sleep while charging with the cover open. Closing the cover or pressing power still sleeps it." }
     SetToggle { label: "FAST CPU"; on: sp.fast
                 note: "Locks the CPU at full speed. A bit snappier, uses more battery while awake."
                 onToggled: function (v) { sys.setCpuFast(v); sp.fast = sys.cpuFast() } }

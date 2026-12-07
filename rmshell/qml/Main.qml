@@ -48,7 +48,7 @@ Rectangle {
     onPageChanged: appKeepAwake = false
     function mustStayAwake() {
         return awakePages.indexOf(page) >= 0 || appKeepAwake || llm.status === "thinking" || engine.busy
-            || (sys.charging && setting("power.awakeCharging", false))
+            || (sys.charging && !sys.lidClosed && setting("power.awakeCharging", false))
     }
     function go(p) { touch(); page = p }
     property date sleptAt: new Date()
