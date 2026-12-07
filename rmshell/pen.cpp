@@ -13,7 +13,11 @@
 #include <linux/input.h>
 #include <cstdio>
 
+#include <QPainter>
+#include "epfb.h"
+
 QQuickItem *g_inkItem = nullptr;
+QRectF g_penEcho;
 
 PenPointer::PenPointer(QWindow *w, QObject *parent) : QObject(parent), m_win(w) {
     for (const QString &e : QDir("/sys/class/input").entryList({"event*"}, QDir::Dirs | QDir::System | QDir::NoDotAndDotDot)) {
@@ -25,6 +29,9 @@ PenPointer::PenPointer(QWindow *w, QObject *parent) : QObject(parent), m_win(w) 
     }
     if (m_fd < 0) return;
     loadCalibration();
+    m_flushTimer.setSingleShot(true);
+    connect(&m_flushTimer, &QTimer::timeout, this, [this]() { flushEcho(); });
+    m_sinceFlush.start();
     m_notifier = new QSocketNotifier(m_fd, QSocketNotifier::Read, this);
     connect(m_notifier, &QSocketNotifier::activated, this, [this]() { read(); });
 }
@@ -55,6 +62,33 @@ void PenPointer::send(int type, QPointF p) {
     Q_UNUSED(press);
 }
 
+// Ink echo: inside g_penEcho the stroke is drawn straight into the engine's buffer and pushed with the
+// pen waveform (like Notes), so writing shows up at once. QML still gets the mouse events (for
+// recognition) and repaints the area through the scene graph afterwards, which replaces the ink.
+void PenPointer::echoTo(QPointF p) {
+    QImage *t = epTarget();
+    if (!t) return;
+    const double w = 3.2;
+    QPainter tp(t);
+    tp.setRenderHint(QPainter::Antialiasing);
+    tp.setClipRect(g_penEcho.toAlignedRect());
+    tp.setPen(QPen(Qt::black, w, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    if (p == m_last) tp.drawPoint(p); else tp.drawLine(m_last, p);
+    tp.end();
+    m_pending |= (QRectF(m_last, p).normalized().adjusted(-w, -w, w, w).toAlignedRect() & g_penEcho.toAlignedRect());
+    m_last = p;
+    if (m_sinceFlush.elapsed() >= 6) flushEcho();
+    else if (!m_flushTimer.isActive()) m_flushTimer.start(6);
+}
+
+void PenPointer::flushEcho() {
+    m_flushTimer.stop();
+    if (m_pending.isEmpty()) return;
+    if (EPFramebuffer *fb = EPFramebuffer::instance()) fb->swapBuffers(m_pending, EPPen, {});
+    m_pending = QRect();
+    m_sinceFlush.restart();
+}
+
 void PenPointer::read() {
     input_event ev;
     while (::read(m_fd, &ev, sizeof ev) == (ssize_t)sizeof ev) {
@@ -71,11 +105,16 @@ void PenPointer::report() {
         const QPointF p = toScene();
         m_down = true;
         m_ink = g_inkItem && g_inkItem->isVisible() && g_inkItem->mapRectToScene(g_inkItem->boundingRect()).contains(p);         // the canvas draws this stroke itself
+        m_echo = !m_ink && g_penEcho.contains(p);
+        if (m_echo) { m_last = p; echoTo(p); }
         if (!m_ink) send(QEvent::MouseButtonPress, p);
     } else if (m_touch && m_down) {
-        if (!m_ink) send(QEvent::MouseMove, toScene());
+        const QPointF p = toScene();
+        if (m_echo) echoTo(p);
+        if (!m_ink) send(QEvent::MouseMove, p);
     } else if (!m_touch && m_down) {
         m_down = false;
+        if (m_echo) { flushEcho(); m_echo = false; }
         if (!m_ink) send(QEvent::MouseButtonRelease, toScene());
     }
 }

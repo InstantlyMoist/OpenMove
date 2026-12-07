@@ -2,7 +2,14 @@ import QtQuick
 import "SudokuPen.js" as Pen
 Item {
     id: sp
+    function updatePenEcho() {
+        if (root.setting("games.sudoku.pen", true) === false) { sys.setPenEcho(0, 0, 0, 0); return }
+        var p = board.mapToItem(null, 0, 0)
+        sys.setPenEcho(p.x, p.y, board.width, board.height)
+    }
+    Component.onDestruction: sys.setPenEcho(0, 0, 0, 0)
     Component.onCompleted: {
+        Qt.callLater(updatePenEcho)
         if (root.sdkSol.length !== 81) {
             var lv = ["easy", "medium", "hard"].indexOf(root.setting("games.sudoku.level", "medium"))
             root.sdkLevel = lv >= 0 ? lv : 1
@@ -32,8 +39,11 @@ Item {
         settle.stop()
         var cell = penCell, strokes = penStrokes
         penCell = -1; penStrokes = []
-        penInk.requestPaint()
         if (cell < 0) return
+        var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
+        strokes.forEach(function (st) { st.forEach(function (p) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y) }) })
+        wipe.x = x0 - 8; wipe.y = y0 - 8; wipe.width = x1 - x0 + 16; wipe.height = y1 - y0 + 16
+        wipe.visible = true; wipe.opacity = wipe.opacity === 1 ? 0.99 : 1   // a change in that area makes the scene graph redraw it
         var ox = 3 + (cell % 9) * 94, oy = 3 + Math.floor(cell / 9) * 94
         var rel = strokes.map(function (st) { return st.map(function (p) { return { x: p.x - ox, y: p.y - oy } }) })
         var r = Pen.classify(rel, 94)
@@ -69,23 +79,9 @@ Item {
                 }
             }
         }
-        Canvas {                                       // live ink: only the cell being written in is repainted
-            id: penInk
-            visible: sp.penCell >= 0
-            x: 3 + (sp.penCell % 9) * 94; y: 3 + Math.floor(sp.penCell / 9) * 94; width: 94; height: 94
-            onPaint: {
-                var c = getContext("2d"); c.reset()
-                if (sp.penCell < 0) return
-                c.lineWidth = 3; c.lineCap = "round"; c.lineJoin = "round"
-                c.strokeStyle = root.sdkSel === sp.penCell ? "white" : "black"
-                for (var i = 0; i < sp.penStrokes.length; i++) {
-                    var st = sp.penStrokes[i]
-                    c.beginPath(); c.moveTo(st[0].x - x, st[0].y - y)
-                    if (st.length === 1) c.lineTo(st[0].x - x + 0.1, st[0].y - y)
-                    for (var k = 1; k < st.length; k++) c.lineTo(st[k].x - x, st[k].y - y)
-                    c.stroke()
-                }
-            }
+        Rectangle {                                    // after a digit: repaint where the ink was (the pen draws it straight to the panel)
+            id: wipe
+            color: "#01ffffff"; visible: false
         }
         MouseArea {                                    // the pen arrives as a real mouse; a finger is a touch-synthesised one and falls through to the cells
             anchors.fill: parent
@@ -99,13 +95,11 @@ Item {
                 if (sp.penCell >= 0 && c !== sp.penCell) sp.finishPen()
                 sp.penCell = c
                 var a = sp.penStrokes.slice(); a.push([{ x: m.x, y: m.y }]); sp.penStrokes = a
-                penInk.requestPaint()
             }
             onPositionChanged: (m) => {
                 var a = sp.penStrokes
                 if (!a.length) return
                 a[a.length - 1].push({ x: m.x, y: m.y })
-                penInk.requestPaint()
             }
             onReleased: settle.restart()
             onCanceled: settle.restart()

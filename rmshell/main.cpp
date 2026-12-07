@@ -319,6 +319,8 @@ void Sys::setBootToLauncher(bool on) {
     else QFile::remove(QString(HOME) + "/enabled");
 }
 
+void Sys::setPenEcho(qreal x, qreal y, qreal w, qreal h) { g_penEcho = QRectF(x, y, w, h); }
+
 QVariantMap Sys::systemInfo() const {
     QVariantMap m;
     QStorageInfo home("/home");

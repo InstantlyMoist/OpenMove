@@ -11,6 +11,11 @@ class QSocketNotifier;
 
 class QQuickItem;
 extern QQuickItem *g_inkItem;            // the open handwriting canvas, if any
+#include <QRectF>
+#include <QRect>
+#include <QElapsedTimer>
+#include <QTimer>
+extern QRectF g_penEcho;                 // scene area where the pen's ink is drawn straight to the panel (fast pen waveform)
 
 class PenPointer : public QObject {
 public:
@@ -25,7 +30,13 @@ private:
     int m_fd = -1;
     QSocketNotifier *m_notifier = nullptr;
     int m_rx = 0, m_ry = 0;
-    bool m_touch = false, m_down = false, m_ink = false;
+    bool m_touch = false, m_down = false, m_ink = false, m_echo = false;
+    QPointF m_last;
+    QRect m_pending;
+    QElapsedTimer m_sinceFlush;
+    QTimer m_flushTimer;
+    void echoTo(QPointF p);
+    void flushEcho();
     qint64 m_calMtime = 0;
     int m_axisX = 0, m_axisY = 1;
     double m_ax = 954.0 / 6760, m_bx = 0, m_ay = 1696.0 / 11960, m_by = 0;
