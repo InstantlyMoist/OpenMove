@@ -248,7 +248,7 @@ function skyscrapersHint(n, clues, vals, sol, sel) {
     if ((h.kind === "single" || h.kind === "reveal") && h.v === n) {
         var i = h.cells[0], r = Math.floor(i / n), c = i % n
         if ((c === 0 && clues[2 * n + r] === 1) || (c === n - 1 && clues[3 * n + r] === 1) || (r === 0 && clues[c] === 1) || (r === n - 1 && clues[n + c] === 1))
-            h.text = "A clue of 1 means the tallest tower, " + n + ", stands first: it goes here"
+            h.text = (vals[i] && vals[i] !== n ? "This " + vals[i] + " is wrong. " : "") + "A clue of 1 means the tallest tower, " + n + ", stands first: it goes here"
     }
     return h
 }
