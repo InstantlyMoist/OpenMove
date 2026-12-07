@@ -41,7 +41,7 @@ Item {
         } catch (e) { }
     }
 
-    AppHeader { id: hd; title: "Field Navigation"; note: fn.tab === "tools" ? "TOOLS" : (fn.topic ? "TOPIC " + (fn.sel + 1) + " OF " + fn.topics.length : "COMPASS, SUN, MAP") }
+    AppHeader { id: hd; title: "Field Navigation"; note: fn.tab === "tools" ? "TOOLS" : (fn.topic ? "TOPIC " + (fn.sel + 1) + " OF " + fn.topics.length : fn.topics.length + " TOPICS") }
 
     Row {
         id: tabs
