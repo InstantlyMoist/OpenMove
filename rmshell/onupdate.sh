@@ -4,7 +4,14 @@
 # that partition's /etc, so the launcher is still there after the update.
 [ -e /etc/systemd/system/openmove-keep.service ] || exit 0   # uninstalled
 [ "$(cat /sys/devices/platform/lpgpr/swu_status 2>/dev/null)" = 1 ] || exit 0
-P=$(rootdev --inactive 2>/dev/null)
+# the new image is on the system partition that is not mounted as / (don't trust
+# rootdev --inactive: the slot switch may already have run by the time we stop)
+R=$(awk '$2 == "/" && $1 ~ /^\/dev\// {print $1}' /proc/mounts | tail -n 1)
+case "$R" in
+  /dev/mmcblk0p2) P=/dev/mmcblk0p3 ;;
+  /dev/mmcblk0p3) P=/dev/mmcblk0p2 ;;
+  *) echo "openmove: unexpected root device '$R', left alone"; exit 0 ;;
+esac
 [ -b "$P" ] || exit 0
 . /home/root/rmshell/etcsync.sh
 M=/run/openmove-newroot
