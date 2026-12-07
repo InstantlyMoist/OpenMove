@@ -27,6 +27,7 @@ private:
 
 class Cdp : public QObject {
     Q_OBJECT
+    Q_PROPERTY(bool desktop READ desktop WRITE setDesktop NOTIFY desktopChanged)   // "Desktop site": desktop Chrome UA, full-width layout
     Q_PROPERTY(bool installed READ installed NOTIFY installedChanged)
     Q_PROPERTY(QString installedVersion READ installedVersion NOTIFY installedChanged)
     Q_PROPERTY(bool installBusy READ installBusy NOTIFY installBusyChanged)
@@ -73,7 +74,11 @@ public:
     Q_INVOKABLE void install();
     Q_INVOKABLE void removeInstall();
 
+public:
+    bool desktop() const { return m_desktop; }
+    void setDesktop(bool on);
 signals:
+    void desktopChanged();
     void installedChanged();
     void installBusyChanged();
     void installProgress(const QString &text);
@@ -107,6 +112,8 @@ private:
     void updateTitle();
     void scheduleSettle(int ms);
     void capture(std::function<void()> done = {});
+    void applyIdentity();
+    bool m_desktop = false;
     void watch();
     void watchTick(int gen);
     int m_watchGen = 0;

@@ -104,6 +104,18 @@ Item {
         browser.load(url, reader, images)
     }
     // ── Full page engine ──
+    // "Desktop site": these hosts get desktop Chrome and a full-width layout (Discord only shows its login QR code there)
+    function hostOf(u) { var m = /^[a-z]+:\/\/([^\/:?#]+)/i.exec(u || ""); return m ? m[1].toLowerCase().replace(/^www\./, "") : "" }
+    function desktopSites() { var l = root.setting("browser.desktopSites", null); return l instanceof Array ? l : ["discord.com"] }
+    function desktopFor(u) { var h = hostOf(u); return h !== "" && desktopSites().some(function (d) { return h === d || h.slice(-d.length - 1) === "." + d }) }
+    function toggleDesktop() {
+        var h = hostOf(cdp.url || shownUrl); if (!h) return
+        var l = desktopSites().filter(function (d) { return d !== h && h.slice(-d.length - 1) !== "." + d })
+        if (!cdp.desktop) l.push(h)
+        root.setSetting("browser.desktopSites", l)
+        cdp.desktop = !cdp.desktop
+        cdp.reload()
+    }
     function openFull(url) {
         typing = false; menuOpen = false; sheet = null; picker = null
         if (!cdp.installed) { fullWant = url; fullSheet = true; return }
@@ -112,6 +124,7 @@ Item {
         if (!fullMode) fullFrame0 = cdp.frame
         fullMode = true; fullMsg = ""; failed = false; view = "page"; status = "loading"; shownUrl = url
         cdp.setViewport(858, body.height)
+        cdp.desktop = desktopFor(url)
         cdp.navigate(url)
     }
     function leaveFull() {                       // back to the text page we came from, or the start page
@@ -228,6 +241,7 @@ Item {
     function menuPick(k) {
         menuOpen = false; lpg = 0
         if (k === "portal") { browser.checkPortal(true); openPortal() }
+        else if (k === "desktop") toggleDesktop()
         else if (k === "engine") { if (view === "page" && shownUrl !== "") open(shownUrl, "push", fullMode ? "text" : "full") }
         else if (k === "start") { nav = { stack: nav.stack, idx: -1 }; doc = null; failed = false; view = "start"; shownUrl = "" }
         else view = k
@@ -537,7 +551,7 @@ Item {
             x: 858 - 430; y: bar.y + bar.height + 6; width: 430; height: mcol.height + 32; radius: 16; border.width: 3; color: "white"
             Column { id: mcol; x: 16; y: 16; spacing: 10
                 Repeater {
-                    model: [[br.fullMode ? "Open text view" : "Open full page", "engine"], ["Start page", "start"], ["Bookmarks", "bookmarks"], ["History", "history"], ["Log in to Wi-Fi", "portal"], ["Settings", "settings"]]
+                    model: [[br.fullMode ? "Open text view" : "Open full page", "engine"], ["Start page", "start"], ["Bookmarks", "bookmarks"], ["History", "history"], ["Log in to Wi-Fi", "portal"], ["Settings", "settings"]].concat(br.fullMode ? [[cdp.desktop ? "Phone site" : "Desktop site", "desktop"]] : [])
                     Btn { width: 398; height: 84; size: 28; label: modelData[0]; onClicked: br.menuPick(modelData[1]) }
                 }
             }

@@ -146,13 +146,7 @@ void Cdp::connected() {
     call("Runtime.enable");
     call("Page.setLifecycleEventsEnabled", {{"enabled", true}});
     applyViewport();
-    const QString major = m_chromeVer.section('.', 0, 0);
-    const QString ua = QString("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/%1.0.0.0 Mobile Safari/537.36").arg(major);
-    auto brand = [&](const QString &b, const QString &v) { return QJsonObject{{"brand", b}, {"version", v}}; };
-    call("Emulation.setUserAgentOverride", {{"userAgent", ua}, {"acceptLanguage", "en-US,en;q=0.9"},
-        {"userAgentMetadata", QJsonObject{{"brands", QJsonArray{brand("Chromium", major), brand("Google Chrome", major), brand("Not.A/Brand", "24")}},
-                                          {"fullVersionList", QJsonArray{brand("Chromium", m_chromeVer), brand("Google Chrome", m_chromeVer), brand("Not.A/Brand", "24.0.0.0")}},
-                                          {"platform", "Android"}, {"platformVersion", "14.0.0"}, {"architecture", ""}, {"model", "Pixel 8"}, {"mobile", true}}}});
+    applyIdentity();
     // links that want a new window or tab open here instead: there is only one page
     call("Page.addScriptToEvaluateOnNewDocument", {{"source",
         "document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[target]');if(a)a.target='_self'},true);"
@@ -333,7 +327,31 @@ void Cdp::afterInput(int firstMs, bool checkFocus) {
 
 void Cdp::applyViewport() {
     if (m_state == Off || !m_ws.isValid()) return;
-    call("Emulation.setDeviceMetricsOverride", {{"width", m_vw / 2}, {"height", m_vh / 2}, {"deviceScaleFactor", 2}, {"mobile", false}});
+    // phone: half-size CSS pixels drawn at 2x (big, readable text). Desktop site: full width at 1x, so wide layouts fit
+    if (m_desktop) call("Emulation.setDeviceMetricsOverride", {{"width", m_vw}, {"height", m_vh}, {"deviceScaleFactor", 1}, {"mobile", false}});
+    else call("Emulation.setDeviceMetricsOverride", {{"width", m_vw / 2}, {"height", m_vh / 2}, {"deviceScaleFactor", 2}, {"mobile", false}});
+}
+
+// which browser the sites see: an Android phone (default) or desktop Chrome on Linux ("Desktop site")
+void Cdp::applyIdentity() {
+    if (m_state == Off || !m_ws.isValid()) return;
+    const QString major = m_chromeVer.section('.', 0, 0);
+    const QString ua = m_desktop
+        ? QString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/%1.0.0.0 Safari/537.36").arg(major)
+        : QString("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/%1.0.0.0 Mobile Safari/537.36").arg(major);
+    auto brand = [&](const QString &b, const QString &v) { return QJsonObject{{"brand", b}, {"version", v}}; };
+    call("Emulation.setUserAgentOverride", {{"userAgent", ua}, {"acceptLanguage", "en-US,en;q=0.9"},
+        {"userAgentMetadata", QJsonObject{{"brands", QJsonArray{brand("Chromium", major), brand("Google Chrome", major), brand("Not.A/Brand", "24")}},
+                                          {"fullVersionList", QJsonArray{brand("Chromium", m_chromeVer), brand("Google Chrome", m_chromeVer), brand("Not.A/Brand", "24.0.0.0")}},
+                                          {"platform", m_desktop ? "Linux" : "Android"}, {"platformVersion", m_desktop ? "6.6.0" : "14.0.0"},
+                                          {"architecture", m_desktop ? "x86" : ""}, {"model", m_desktop ? "" : "Pixel 8"}, {"mobile", !m_desktop}}}});
+}
+
+void Cdp::setDesktop(bool on) {
+    if (on == m_desktop) return;
+    m_desktop = on;
+    emit desktopChanged();
+    if (m_state == Ready) { applyIdentity(); applyViewport(); }
 }
 
 // ── API for QML ─────────────────────────────────────────────────────────────
