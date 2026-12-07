@@ -59,7 +59,8 @@ public:
     QString message() const { return m_message; }
     QString lastFile() const { return m_lastFile; }
     bool audio() const { return !audioDir().isEmpty(); }
-    Q_INVOKABLE void say(const QString &text);   // speak through the connected headphones/speaker (audio add-on)
+    Q_INVOKABLE void say(const QString &text);
+    QString audioScript() const;   // audio-run.sh of the installed add-on   // speak through the connected headphones/speaker (audio add-on)
 
     Q_INVOKABLE void setOn(bool on);
     Q_INVOKABLE void scan(bool on);
@@ -111,6 +112,7 @@ private:
     QTimer m_refresh, m_wait;
     int m_waitTries = 0;
     bool m_retried = false;
+    int m_audioLinked = -1;        // headphones connected: the chip's power saving is off meanwhile
     QProcess *m_obex = nullptr;
     QStringList m_seenFiles;
 };

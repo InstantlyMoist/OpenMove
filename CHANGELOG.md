@@ -28,6 +28,13 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
   - Experimental audio: with the audio add-on (scripts/build-audio-rootfs.sh, a small Debian rootfs with bluealsa and
     espeak-ng, run by rmshell/audio-run.sh) the tablet streams to Bluetooth headphones and speakers; Settings ›
     Bluetooth › Test sound. Not in the release bundle yet.
+- Music (Apps › Everyday): an MP3 player for Bluetooth headphones: play/pause, previous/next, seek, volume, shuffle,
+  repeat; songs from the music folder, plus a "Get free songs" button (9 public domain / CC0 / CC BY tracks, ~44 MB,
+  downloaded on request). Keeps playing in the background; Quick settings has a play/pause button.
+- Radio (Apps › Everyday): internet radio from the open Radio Browser directory (MP3 stations): popular, search,
+  favourites, with the stream's "now playing" title.
+- Bluetooth headphones no longer drop: the controller's power saving (which lost audio start requests) is off while
+  headphones are connected, and the tablet doesn't auto-sleep while music plays.
 
 ## 0.4.1
 

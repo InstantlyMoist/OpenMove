@@ -8,6 +8,8 @@
 #   audio-run.sh status           is bluealsa on the bus, which A2DP sinks are connected
 #   audio-run.sh play <file>      play a WAV (any rate/format aplay reads) or an MP3
 #   audio-run.sh say <text>...    speak text with espeak-ng (voice: OM_AUDIO_VOICE, default en; speed OM_AUDIO_SPEED wpm)
+#   audio-run.sh remote           mpg123 in remote-control mode on stdin/stdout (the launcher's music player and radio):
+#                                 files from the music folder as /music/<name>, http(s) streams directly
 #   audio-run.sh --cleanup        remove leftover mounts
 # play and say need bluealsa running and a connected A2DP sink; they exit 3 with a message when there is none.
 # Pair a sink once with bluetoothctl (scan on / pair XX:.. / trust XX:.. / connect XX:..); after a start, connect it again.
@@ -16,12 +18,13 @@
 # Environment: OM_AUDIO (install folder), OM_AUDIO_CODECS (extra A2DP codecs, e.g. "aptX LDAC"; SBC is always on)
 D=${OM_AUDIO:-/home/root/rmshell/audio}
 R=$D/rootfs
+MUSIC=${OM_MUSIC:-/home/root/rmshell/music}
 POLICY=/etc/dbus-1/system.d/org.bluealsa.conf
 UNIT=openmove-audio
 PIDF=/run/openmove-audio.pid
 
 cleanup() {
-  for m in dev sys proc tmp run/dbus; do
+  for m in dev sys proc tmp run/dbus music etc/resolv.conf; do
     umount "$R/$m" 2>/dev/null || umount -l "$R/$m" 2>/dev/null
   done
 }
@@ -55,6 +58,9 @@ daemon)
   mount --bind /dev "$R/dev" &&
   mount -t tmpfs -o size=16m tmpfs "$R/tmp" &&
   mount --bind /run/dbus "$R/run/dbus" || { echo "audio-run: mount failed" >&2; cleanup; exit 1; }
+  # the music folder (read-only) and DNS for internet radio
+  mkdir -p "$MUSIC" "$R/music" && mount --bind "$MUSIC" "$R/music" && mount -o remount,bind,ro "$R/music" 2>/dev/null
+  touch "$R/etc/resolv.conf" 2>/dev/null; mount --bind /etc/resolv.conf "$R/etc/resolv.conf" 2>/dev/null
   # root may own org.bluealsa on the host bus: the policy shipped with bluez-alsa, written to the volatile /etc
   cp "$R/usr/share/dbus-1/system.d/bluealsa.conf" "$POLICY" && reload_dbus ||
     { echo "audio-run: cannot install $POLICY" >&2; cleanup; exit 1; }
@@ -77,7 +83,7 @@ start)
   if command -v systemd-run >/dev/null; then
     systemctl reset-failed "$UNIT" 2>/dev/null
     systemd-run --unit="$UNIT" --collect -p MemoryMax=150M --nice=-5 \
-      -E OM_AUDIO="$D" -E OM_AUDIO_CODECS="$OM_AUDIO_CODECS" "$(readlink -f "$0")" daemon >/dev/null || exit 1
+      -E OM_AUDIO="$D" -E OM_AUDIO_CODECS="$OM_AUDIO_CODECS" -E OM_MUSIC="$MUSIC" "$(readlink -f "$0")" daemon >/dev/null || exit 1
   else
     "$0" daemon >/dev/null 2>&1 &
   fi
@@ -110,6 +116,13 @@ play)
   *.mp3|*.MP3) inch /usr/bin/mpg123 -q -o alsa -a bluealsa - < "$F" ;;
   *) inch /usr/bin/aplay -q -D bluealsa < "$F" ;;
   esac ;;
+
+remote)
+  # no need_sink here: the player stays up between songs; a missing sink shows as an @E line when a song starts
+  [ -d "$R/run/dbus" ] && [ -S "$R/run/dbus/system_bus_socket" ] && on_bus ||
+    { echo "@E audio-run: bluealsa is not running"; exit 3; }
+  exec chroot "$R" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/tmp LC_ALL=C.UTF-8 \
+    /usr/bin/mpg123 -R --network auto -o alsa -a bluealsa --resync-limit -1 ;;
 
 say)
   shift

@@ -43,8 +43,9 @@ inch() { chroot "$R" env DEBIAN_FRONTEND=noninteractive LC_ALL=C "$@"; }
 inch apt-get update -q
 
 # bluez-alsa-utils: the bluealsa daemon + bluealsa-cli (pulls libasound2-plugin-bluez, the "bluealsa" PCM);
-# alsa-utils: aplay; espeak-ng: text to speech; mpg123: MP3 decoding (mpg123 -w to a WAV, or -s to stdout)
-PKGS="bluez-alsa-utils libasound2-plugin-bluez alsa-utils espeak-ng mpg123"
+# alsa-utils: aplay; espeak-ng: text to speech; mpg123: MP3 decoding (files and internet radio);
+# curl + ca-certificates: mpg123 fetches https:// radio streams through curl
+PKGS="bluez-alsa-utils libasound2-plugin-bluez alsa-utils espeak-ng mpg123 curl ca-certificates"
 echo "== installing: $PKGS"
 inch apt-get install -y -q --no-install-recommends $PKGS
 

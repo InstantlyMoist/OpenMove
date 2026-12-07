@@ -57,6 +57,7 @@
 #include <linux/input.h>
 #include "bt.h"
 #include "keys.h"
+#include "player.h"
 #include <sys/ioctl.h>
 
 #ifndef OPENMOVE_VERSION
@@ -712,6 +713,7 @@ int main(int argc, char **argv) {
     Cdp cdp(HOME, cdpFrames);
     Bt bt(HOME);                                      // before the view: QML bindings use them until the view is gone
     Keys keys;
+    Player player(HOME, &bt);
     QQuickView view;
     view.engine()->addImageProvider("cdp", cdpFrames);
     view.rootContext()->setContextProperty("sys", &sys);
@@ -728,6 +730,7 @@ int main(int argc, char **argv) {
     }
     view.rootContext()->setContextProperty("bt", &bt);
     view.rootContext()->setContextProperty("keys", &keys);
+    view.rootContext()->setContextProperty("player", &player);
     keys.setWindow(&view);
     // Bluetooth stays off unless the user turned it on (bt.on); never in screenshot mode
     if (qEnvironmentVariableIsEmpty("RMSHELL_SHOT") && sys.config().value("bt").toMap().value("on").toBool())

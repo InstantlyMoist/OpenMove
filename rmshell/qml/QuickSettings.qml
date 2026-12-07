@@ -59,6 +59,9 @@ Item {
                          property bool f: sys.cpuFast()
                          filled: f; label: "Fast CPU\n" + (f ? "on" : "off")
                          onClicked: { sys.setCpuFast(!f); f = sys.cpuFast() } }
+                Button { visible: player.source !== ""; width: parent.bw; height: visible ? 110 : 0; size: 24; filled: player.state === "playing"
+                         label: (player.state === "playing" ? "❚❚ Pause" : "▶ Play") + "\n" + (player.source === "radio" ? player.artist : player.title).slice(0, 14)
+                         onClicked: player.toggle() }
                 Button { visible: browser.portal; width: parent.bw; height: visible ? 110 : 0; size: 26; filled: true; label: "Wi-Fi login\nOpen"
                          onClicked: { quick.visible = false; root.openBrowser("portal") } }
                 Button { width: parent.bw; height: 110; size: 26; label: "Clean\nscreen"

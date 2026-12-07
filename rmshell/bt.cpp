@@ -198,10 +198,14 @@ QString Bt::audioDir() const {
         if (QFileInfo::exists(d + "/rootfs/usr/bin/bluealsa") || QFileInfo::exists(d + "/rootfs/usr/bin/bluealsad")) return d;
     return QString();
 }
+QString Bt::audioScript() const {
+    const QString d = audioDir();
+    return QFileInfo::exists(d + "/audio-run.sh") ? d + "/audio-run.sh" : m_home + "/audio-run.sh";
+}
 void Bt::audioCmd(const QStringList &args, std::function<void(int, QString)> done) {
     const QString d = audioDir();
     if (d.isEmpty()) return;
-    const QString script = QFileInfo::exists(d + "/audio-run.sh") ? d + "/audio-run.sh" : m_home + "/audio-run.sh";
+    const QString script = audioScript();
     auto *p = new QProcess(this);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert("OM_AUDIO", d);
@@ -281,6 +285,16 @@ void Bt::refresh() {
     });
     m_adapter = adapter;
     if (list != m_devices) m_devices = list;
+    // The controller's power saving (btnxpuart sleeps the UART link between packets) loses A2DP start requests
+    // ("No reply to Start request") and the headphones drop. Off while headphones are connected, on otherwise.
+    // HCI vendor command 0xfc23: 0x03 = power save off, 0x02 = on (the driver handles it).
+    int linked = 0;
+    for (const QVariant &v : list) { const QVariantMap d = v.toMap(); if (d.value("connected").toBool() && d.value("kind") == "audio") linked = 1; }
+    if (!adapter.isEmpty() && linked != m_audioLinked) {
+        m_audioLinked = linked;
+        QProcess::startDetached("/usr/bin/hcitool", {"-i", "hci0", "cmd", "0x3f", "0x023", linked ? "0x03" : "0x02"});
+        fprintf(stderr, "[rmshell] bt: controller power save %s\n", linked ? "off (headphones)" : "on");
+    }
     emit devicesChanged();
 }
 

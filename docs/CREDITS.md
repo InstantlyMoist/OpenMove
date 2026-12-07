@@ -15,7 +15,17 @@ OpenMove's own code is MIT (see [LICENSE](../LICENSE)). It builds on, downloads 
 | Theme fonts: [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans), [Silkscreen](https://github.com/googlefonts/silkscreen), [VT323](https://github.com/google/fonts/tree/main/ofl/vt323), [Fredoka](https://github.com/hafontia-zz/Fredoka), [Archivo Black](https://github.com/Omnibus-Type/ArchivoBlack), [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand), [Bangers](https://github.com/google/fonts/tree/main/ofl/bangers) | home screen themes, in `rmshell/qml/themes/*/fonts` with their licences | SIL OFL 1.1 |
 | EB Garamond, Noto Sans | text. Already on the tablet | OFL-1.1 |
 
+Sample songs (downloaded on request by Music › Get free songs, not bundled; list in `rmshell/qml/MusicSamples.js`):
+
+| Song | Artist | Source | Licence |
+|---|---|---|---|
+| Goldberg Variations: Aria | J.S. Bach, played by Kimiko Ishizaka | [The Open Goldberg Variations](https://archive.org/details/OpenGoldbergVariations) | CC0 1.0 |
+| Fantaisie-Impromptu, Op. 66 | Frédéric Chopin, Musopen | [Musopen Chopin collection](https://archive.org/details/musopen-chopin) | CC0 1.0 |
+| Maple Leaf Rag | Scott Joplin, recorded by Zachary Brewster-Geisz | [archive.org](https://archive.org/details/MapleLeafRag) | Public domain |
+| Backbay Lounge, Hustle, Surf Shimmy, Voxel Revolution, Ether Vox, Carefree | Kevin MacLeod | [incompetech.com](https://incompetech.com) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/): "<title>" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License |
+
 Online services (only contacted when you open the app that uses them):
+[Radio Browser](https://www.radio-browser.info) (Radio station directory; the stations themselves stream from their own servers),
 [Open-Meteo](https://open-meteo.com) (weather, air quality, geocoding),
 [Wikipedia](https://www.wikipedia.org) (Ask Wiki, Random Article, On This Day),
 [Project Gutenberg](https://www.gutenberg.org) (Books), [CoinGecko](https://www.coingecko.com) (Markets),

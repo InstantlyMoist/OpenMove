@@ -1,0 +1,182 @@
+import QtQuick
+import "MusicSamples.js" as MS
+// Music: play the MP3s in the music folder on Bluetooth headphones or a speaker. The audio itself is the
+// C++ `player` object (absent when the audio add-on isn't installed: then this page only explains that).
+Item {
+    id: mu
+    readonly property var P: typeof player !== "undefined" ? player : null
+    readonly property bool ok: P !== null && P.available
+    readonly property bool btOn: bt.state === "on"
+    readonly property var tracks: ok && P.tracks ? P.tracks : []
+    readonly property bool isMusic: ok && P.source === "music"
+    readonly property bool playing: ok && P.state === "playing"
+    readonly property bool active: ok && (P.state === "playing" || P.state === "paused" || P.state === "loading")
+    readonly property var dl: ok ? P.downloading : null
+    readonly property int perPage: 8
+    readonly property int pages: Math.max(1, Math.ceil(tracks.length / perPage))
+    property int pageNo: 0
+    readonly property var rows: tracks.slice(pageNo * perPage, pageNo * perPage + perPage)
+
+    Component.onCompleted: if (ok && P.index >= 0) pageNo = Math.floor(P.index / perPage)
+    onPagesChanged: if (pageNo >= pages) pageNo = pages - 1
+    Connections { target: root; function onPageTurn(d) { mu.pageNo = Math.max(0, Math.min(mu.pages - 1, mu.pageNo + d)) } }
+
+    function mmss(s) {
+        s = Math.max(0, Math.floor(s || 0))
+        var m = Math.floor(s / 60), r = s % 60
+        return m + ":" + (r < 10 ? "0" : "") + r
+    }
+    function sizeMB(b) { return b ? (b / 1048576).toFixed(1) + " MB" : "" }
+
+    AppHeader { id: hd; title: "Music"
+        note: !mu.ok ? "" : mu.tracks.length + (mu.tracks.length === 1 ? " SONG" : " SONGS") }
+
+    // ── the add-on is missing ──
+    Column {
+        visible: !mu.ok; y: hd.height + 60; width: 858; spacing: 28
+        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 48; font.weight: Font.DemiBold
+               text: "Bluetooth audio isn't installed" }
+        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 28; color: "#444"; lineHeight: 1.15
+               text: "Music plays on Bluetooth headphones or a speaker through OpenMove's audio add-on, a separate download. Install the add-on from the OpenMove release (see the install guide), then open Music again." }
+    }
+
+    Column {
+        id: topCol
+        visible: mu.ok; y: hd.height + 8; width: 858; spacing: 18
+
+        // ── why there is no sound ──
+        Rectangle {
+            visible: !mu.btOn || !(mu.ok && mu.P.headphones); width: 858; height: 100; radius: 14; color: "black"
+            Text { x: 24; width: 520; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap; color: "white"
+                   font.family: root.sans; font.pixelSize: 25; font.weight: Font.DemiBold; maximumLineCount: 2; elide: Text.ElideRight
+                   text: !mu.btOn ? "Bluetooth is off. Turn it on to play music on headphones or a speaker."
+                                  : "Connect Bluetooth headphones or a speaker: Settings › Bluetooth" }
+            Rectangle { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
+                        width: 270; height: 72; radius: 12; color: "white"
+                Text { anchors.centerIn: parent; font.family: root.sans; font.pixelSize: 26; font.weight: Font.Bold
+                       text: !mu.btOn ? (bt.state === "starting" ? "Starting…" : "Turn on") : "Bluetooth ›" }
+                MouseArea { anchors.fill: parent
+                    onClicked: { root.touch(); if (!mu.btOn) { root.setSetting("bt.on", true); bt.setOn(true) } else root.go("app:Settings#Bluetooth") } }
+            }
+        }
+
+        // ── now playing ──
+        Rectangle {
+            id: card
+            width: 858; height: cardCol.height + 44; radius: 18; border.width: 3; border.color: "black"; color: "white"
+            Column {
+                id: cardCol; x: 30; y: 22; width: 798; spacing: 6
+                Caps { color: mu.ok && mu.P.state === "error" ? root.accent : "#777"
+                       text: !mu.ok ? "" : mu.P.state === "playing" ? (mu.isMusic ? "NOW PLAYING" : "PLAYING RADIO")
+                             : mu.P.state === "paused" ? "PAUSED" : mu.P.state === "loading" ? "LOADING…"
+                             : mu.P.state === "error" ? "COULDN'T PLAY" : "READY" }
+                Text { width: 798; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: 52; font.weight: Font.DemiBold
+                       text: mu.active && mu.P.title ? mu.P.title : mu.tracks.length ? "Tap a song to play it" : "No songs yet"
+                       color: mu.active ? "black" : "#888" }
+                Text { width: 798; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 26; color: "#555"
+                       text: mu.ok && mu.P.state === "error" && mu.P.error ? mu.P.error : mu.active ? (mu.P.artist || "") : " " }
+                // progress: tap anywhere on the bar to jump there
+                Item {
+                    width: 798; height: 64
+                    readonly property real frac: mu.active && mu.P.duration > 0 ? Math.max(0, Math.min(1, mu.P.position / mu.P.duration)) : 0
+                    Rectangle { y: 24; width: parent.width; height: 18; radius: 9; border.width: 2; border.color: "black"; color: "white" }
+                    Rectangle { y: 24; width: Math.max(parent.frac > 0 ? 18 : 0, parent.width * parent.frac); height: 18; radius: 9; color: "black" }
+                    MouseArea { anchors.fill: parent; enabled: mu.active && mu.P.duration > 0
+                        onClicked: (m) => { root.touch(); mu.P.seek(Math.round(m.x / width * mu.P.duration - mu.P.position)) } }
+                }
+                Item {
+                    width: 798; height: 30
+                    Caps { color: "#555"; font.pixelSize: 20; text: mu.active ? mu.mmss(mu.P.position) : "0:00" }
+                    Caps { anchors.right: parent.right; color: "#555"; font.pixelSize: 20
+                           text: mu.active && mu.P.duration <= 0 ? "LIVE" : mu.active ? mu.mmss(mu.P.duration) : "0:00" }
+                }
+                Item { width: 1; height: 8 }
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter; spacing: 26
+                    Btn { width: 190; height: 112; size: 44; label: "⏮"; dim: !mu.isMusic; onClicked: if (mu.isMusic) mu.P.prev() }
+                    Btn { width: 250; height: 112; size: 48; filled: true; label: mu.playing || (mu.ok && mu.P.state === "loading") ? "❚❚" : "▶"
+                          onClicked: { if (mu.active) mu.P.toggle(); else if (mu.tracks.length) mu.P.playTrack(mu.ok && mu.P.index >= 0 ? mu.P.index : 0) } }
+                    Btn { width: 190; height: 112; size: 44; label: "⏭"; dim: !mu.isMusic; onClicked: if (mu.isMusic) mu.P.next() }
+                }
+                Item { width: 1; height: 8 }
+                Row {
+                    spacing: 0
+                    Btn { width: 96; height: 84; size: 40; label: "−"; onClicked: mu.P.setVolume(Math.max(0, mu.P.volume - 10)) }
+                    Text { width: 130; height: 84; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter
+                           font.family: root.sans; font.pixelSize: 30; font.weight: Font.DemiBold; text: mu.ok ? mu.P.volume + "%" : "" }
+                    Btn { width: 96; height: 84; size: 40; label: "+"; onClicked: mu.P.setVolume(Math.min(100, mu.P.volume + 10)) }
+                    Item { width: 44; height: 1 }
+                    Btn { width: 205; height: 84; size: 26; label: "Shuffle"; filled: mu.ok && mu.P.shuffle; onClicked: mu.P.shuffle = !mu.P.shuffle }
+                    Item { width: 22; height: 1 }
+                    Btn { width: 205; height: 84; size: 26; label: "Repeat"; filled: mu.ok && mu.P.repeat; onClicked: mu.P.repeat = !mu.P.repeat }
+                }
+            }
+        }
+    }
+
+    // ── no songs: where they come from ──
+    Column {
+        visible: mu.ok && mu.tracks.length === 0; anchors.top: topCol.bottom; anchors.topMargin: 40; width: 858; spacing: 22
+        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold; text: "Where songs come from" }
+        Btn { width: 858; height: 100; size: 30; filled: !mu.dl
+              label: mu.dl ? "Downloading " + Math.min(mu.dl.total, mu.dl.done + 1) + " of " + mu.dl.total + "…" : "Get free songs"
+              onClicked: if (!mu.dl) mu.P.downloadSamples(MS.SAMPLES) }
+        Rectangle {
+            visible: !!mu.dl; width: 858; height: 18; radius: 9; border.width: 2; border.color: "black"
+            Rectangle { height: 18; radius: 9; color: "black"; width: mu.dl && mu.dl.total ? Math.max(18, parent.width * mu.dl.done / mu.dl.total) : 0 }
+        }
+        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 24; color: "#444"; lineHeight: 1.15
+               text: mu.dl ? (mu.dl.name ? "Now: " + mu.dl.name : "Starting…")
+                           : MS.SAMPLES.length + " songs, about " + MS.totalMB() + " MB: classical piano, ragtime, jazz, blues, surf rock, electronic and ambient. Public domain and Creative Commons, free to keep and share (credits: docs/CREDITS.md)." }
+        Item { width: 1; height: 10 }
+        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 24; color: "#444"; lineHeight: 1.15
+               text: "Or copy your own MP3s to " + (mu.ok ? mu.P.musicFolder : "") + " (over USB or SSH), then tap Rescan." }
+        Btn { width: 260; height: 84; size: 28; label: "Rescan"; onClicked: mu.P.rescan() }
+    }
+
+    // ── the track list ──
+    Item {
+        visible: mu.ok && mu.tracks.length > 0
+        anchors.top: topCol.bottom; anchors.topMargin: 14; anchors.bottom: nav.top; anchors.bottomMargin: 12; width: 858
+        Item {
+            id: listHead; width: 858; height: 56
+            Caps { anchors.verticalCenter: parent.verticalCenter; color: "#777"; font.pixelSize: 18
+                   text: mu.dl ? "DOWNLOADING " + Math.min(mu.dl.total, mu.dl.done + 1) + " / " + mu.dl.total + "…" : "SONGS" }
+            Btn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 180; height: 56; size: 22; label: "Rescan"
+                  onClicked: mu.P.rescan() }
+        }
+        Column {
+            anchors.top: listHead.bottom; anchors.topMargin: 4; width: 858
+            Repeater {
+                model: mu.rows
+                Item {
+                    width: 858; height: 72
+                    readonly property int ti: mu.pageNo * mu.perPage + index
+                    readonly property bool cur: mu.isMusic && mu.P.index === ti
+                    Rectangle { width: parent.width; height: 1; color: "#ccc" }
+                    Rectangle { visible: parent.cur; x: 0; y: 10; width: 8; height: parent.height - 20; color: "black" }
+                    Text { x: 22; width: 44; anchors.verticalCenter: parent.verticalCenter; font.family: root.sans; font.pixelSize: 26
+                           color: parent.cur ? "black" : "#999"; text: parent.cur ? (mu.playing ? "▶" : "❚❚") : (parent.ti + 1) }
+                    Column {
+                        x: 76; width: 640; anchors.verticalCenter: parent.verticalCenter
+                        Text { width: parent.width; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: 30
+                               font.weight: parent.parent.cur ? Font.Bold : Font.Normal; text: modelData.title || modelData.file }
+                        Text { width: parent.width; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 19; color: "#666"
+                               text: modelData.artist || "Unknown artist" }
+                    }
+                    Caps { anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; color: "#999"; font.pixelSize: 16
+                           text: mu.sizeMB(modelData.size) }
+                    MouseArea { anchors.fill: parent; onClicked: { root.touch(); mu.P.playTrack(parent.ti) } }
+                }
+            }
+        }
+    }
+    Row {
+        id: nav; visible: mu.ok && mu.tracks.length > mu.perPage
+        anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 22
+        Btn { width: 260; height: 90; label: "‹ Prev"; dim: mu.pageNo === 0; onClicked: mu.pageNo = Math.max(0, mu.pageNo - 1) }
+        Caps { width: 200; height: 90; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: 20
+               text: (mu.pageNo + 1) + " / " + mu.pages }
+        Btn { width: 260; height: 90; label: "Next ›"; dim: mu.pageNo >= mu.pages - 1; onClicked: mu.pageNo = Math.min(mu.pages - 1, mu.pageNo + 1) }
+    }
+}
