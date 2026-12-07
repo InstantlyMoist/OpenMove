@@ -3,8 +3,8 @@
 // Mechanism (reverse engineered from libqsgepaper.so, see docs/configuration.md): the scene graph picks a
 // waveform per region from an EPScreenModeMap; EPFramebuffer keeps a stack of whole-panel overrides
 // (pushGlobalScreenMode/popGlobalScreenMode). On touch/key input we push EPAnimation (the fastest
-// waveform, ~315 ms vs ~720 ms for UI); SETTLE_MS after the last input we pop it and redraw the whole
-// panel once with EPUI, which clears the ghosting the fast waveform leaves.
+// waveform, ~315 ms vs ~720 ms for UI); SETTLE_MS after the last input we pop it. There is
+// no whole-panel redraw afterwards: only what changed is ever refreshed.
 #pragma once
 #include <QObject>
 #include <QEvent>
@@ -57,7 +57,7 @@ private:
         if (!fb || !m_pushed) return;
         fb->popGlobalScreenMode();
         m_pushed = false;
-        if (clean) fb->swapBuffers(QRect(0, 0, 954, 1696), EPUI, {});   // the engine target already holds the page
+        Q_UNUSED(clean);   // no whole-panel redraw: only what changed is ever refreshed
     }
     Sys *m_sys;
     QTimer m_timer;
