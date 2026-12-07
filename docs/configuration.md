@@ -1,6 +1,6 @@
 # Configuration
 
-Most of this is set from the **Settings** app on the tablet (All apps → Apps → Calm → Settings).
+Most of this is set from the Settings app on the tablet (All apps → Apps → Calm → Settings).
 Settings are stored in `/home/root/rmshell/config.json`. You can also edit the file directly
 and restart the launcher (`systemctl restart rmshell`).
 
@@ -30,8 +30,8 @@ geocoder is Open-Meteo's, and only the name you type is sent.
 
 ## All settings
 
-Everything below can be changed in **Settings** on the tablet, so you rarely need to edit the file.
-Swipe down from the **top-right corner** on any page for quick settings (light, Wi-Fi, auto-sleep,
+Everything below can be changed in Settings on the tablet, so you rarely need to edit the file.
+Swipe down from the top-right corner on any page for quick settings (light, Wi-Fi, auto-sleep,
 cover sleep, fast CPU, clean screen, sleep now).
 
 | Section | Keys | Defaults |
@@ -56,11 +56,12 @@ kernel confirms. Open the cover or press power to wake.
 
 ## Home panels
 
-- **headlines**: the top four stories from your news feeds. Tap one to read it.
-- **forecast**: seven days of highs, lows and chance of rain.
-- **models**: newly released AI models from Hugging Face and OpenRouter (edit sources in `ai.conf`).
-- **today**: next public holiday, your shopping list, habits done today and a quote of the day.
-- **nearby112**: Dutch emergency service alerts near home (see below).
+- `headlines`: the top four stories from your news feeds. Tap one to read it.
+- `forecast`: seven days of highs, lows and chance of rain.
+- `models`: newly released AI models from Hugging Face and OpenRouter (edit sources in `ai.conf`).
+- `today`: next public holiday, your shopping list, habits done today and a quote of the day.
+- `nearby112`: Dutch emergency service alerts near home (see below).
+- `none`: leave that part of the home screen empty.
 
 ## 112 Nearby (Netherlands only)
 

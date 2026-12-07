@@ -1,6 +1,6 @@
 # All apps
 
-Everything on the **All apps** screen, by tab. Every game has a **?** button with the full rules.
+Everything on the All apps screen, by tab. Every game has a ? button with the full rules.
 
 🌐 needs internet (keeps the last result for offline use) · 🤖 uses the [offline AI](ai.md)
 

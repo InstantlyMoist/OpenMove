@@ -23,8 +23,8 @@ Netherlands), P2000 feeds (112 Nearby) and whatever news feeds you configure.
 
 Most of the 150-odd apps and their rules sheets were written with the help of AI coding tools
 and then tested on the device. The survival, first-aid and edible-plant
-guides are general reference only. **They haven't been checked by experts. Don't bet your
-life on them.**
+guides are general reference only. They haven't been checked by experts, so **don't bet your
+life on them**.
 
 reMarkable and Paper Pro are trademarks of reMarkable AS. OpenMove isn't affiliated with or
 endorsed by reMarkable.

@@ -3,12 +3,15 @@
 `rmnews` fetches RSS feeds every hour, two minutes after boot and right after the tablet wakes.
 It writes two things:
 
-- `headlines.json`, which feeds the home screen and the **News** app (with a reader and an
+- `headlines.json`, which feeds the home screen and the News app (with a reader and an
   optional on-device AI summary);
-- a 4-page PDF called **The Daily Move** in your reMarkable library, laid out for this screen,
+- a 4-page PDF called The Daily Move in your reMarkable library, laid out for this screen,
   so you can read and scribble on the news in the normal notebook app.
 
 ## Picking sources
+
+On the tablet: Settings › News. Add or remove preset packs, remove single feeds, set how many
+stories each one gets, or type in your own feed. From your computer:
 
 Preset packs live in [`rmnews/feeds/`](../rmnews/feeds):
 

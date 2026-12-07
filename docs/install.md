@@ -3,7 +3,7 @@
 OpenMove runs next to the stock reMarkable software. It doesn't replace the OS, and
 `uninstall.sh` puts everything back.
 
-Tested on: **reMarkable Paper Pro Move, OS 3.29.1**. Other OS versions will probably work.
+Tested on a reMarkable Paper Pro Move with OS 3.29.1. Other OS versions will probably work.
 Other models won't without changes (the screen size and input devices are hard-coded).
 
 ## 1. Turn on developer mode
@@ -20,7 +20,7 @@ You need SSH access to the tablet.
 ssh root@10.11.99.1        # should give you a shell
 ```
 
-Tip: add an SSH key (`ssh-copy-id root@10.11.99.1`) so the scripts don't ask for the password each time.
+Add an SSH key (`ssh-copy-id root@10.11.99.1`) so the scripts don't ask for the password each time.
 
 ## 2. Get the files
 
@@ -41,13 +41,14 @@ Over Wi-Fi instead of USB: `RM_HOST=root@192.168.1.23 scripts/deploy.sh`.
 
 On the tablet, either:
 
-- **hold three fingers on the screen** for a second in the reMarkable interface, or
+- hold three fingers on the screen for a second in the reMarkable interface, or
 - run `systemctl start rmshell` over SSH.
 
-On the home screen, tap **Set your location** (top right) and search for your city. That
+On the home screen, tap Set your location (top right) and search for your city. That
 sets the weather, the clock's time zone, the night sky and the air quality.
 
-To get back to your notebooks, open **System → Open the reMarkable app**.
+To get back to your notebooks, swipe down from the top-right corner and tap Notebooks, or open
+System → Open the reMarkable app.
 The three-finger hold brings you back to OpenMove.
 
 ## 4. Optional extras

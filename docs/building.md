@@ -1,7 +1,7 @@
 # Building from source
 
-Everything is built for **aarch64 Linux** and runs on the stock OS. The launcher links
-against the tablet's own Qt 6.10, which is **not** in this repo. You copy it from your tablet.
+Everything is built for aarch64 Linux and runs on the stock OS. The launcher links against the
+tablet's own Qt 6.10, which isn't in this repo: `scripts/sysroot.sh` copies it from your tablet.
 
 ## Build environment
 

@@ -1,6 +1,6 @@
 # The offline AI
 
-OpenMove can run a small language model **on the tablet itself**. No account, no API key,
+OpenMove can run a small language model on the tablet itself. No account, no API key,
 no internet once it's installed. It uses [llama.cpp](https://github.com/ggml-org/llama.cpp)
 and Qwen 2.5 Instruct.
 
@@ -8,11 +8,11 @@ and Qwen 2.5 Instruct.
 
 | App | What the AI does |
 |---|---|
-| **Chat (AI)** | a normal chat with an on-screen keyboard, saved between sessions |
-| **News reader** | *AI summary* button: 2–3 sentence summary of the article, in the article's language |
-| **Ask Wiki** | fetches a Wikipedia article and explains it simply ("like I'm 10") |
-| **Story Time** | writes a bedtime story page by page, and you pick what happens next |
-| **Adventure** | a text adventure where the game logic is code and the AI narrates |
+| Chat (AI) | a normal chat with an on-screen keyboard, saved between sessions |
+| News reader | *AI summary* button: 2–3 sentence summary of the article, in the article's language |
+| Ask Wiki | fetches a Wikipedia article and explains it simply ("like I'm 10") |
+| Story Time | writes a bedtime story page by page, and you pick what happens next |
+| Adventure | a text adventure where the game logic is code and the AI narrates |
 
 ## Models and speed
 
@@ -21,10 +21,12 @@ models are small and 4-bit:
 
 | Setting | Model | File | Generation speed |
 |---|---|---|---|
-| **Fast** | Qwen 2.5 0.5B Instruct Q4_0 | ~400 MB | ~11 tokens/s |
-| **Smart** | Qwen 2.5 1.5B Instruct Q4_0 | ~1 GB | ~3 tokens/s |
+| Fast | Qwen 2.5 0.5B Instruct Q4_0 | ~400 MB | ~11 tokens/s |
+| Smart | Qwen 2.5 1.5B Instruct Q4_0 | ~1 GB | ~3 tokens/s |
 
-Switch between them in the Chat app. Measured with `llama-bench`, 2 threads:
+Pick one in Settings › Offline AI or in the Chat app. The same page sets answer length,
+creativity, style (plain, friendly, very concise) and language. Speeds measured with `llama-bench`,
+2 threads:
 
 | Model / quant | Prompt t/s | Generation t/s |
 |---|---|---|
@@ -38,9 +40,9 @@ Switch between them in the Chat app. Measured with `llama-bench`, 2 threads:
 
 What I learned trying to make it faster:
 
-- **Q4_0 wins by a lot.** llama.cpp has ARM dot-product kernels for it. The "better"
+- Q4_0 wins by a lot. llama.cpp has ARM dot-product kernels for it. The "better"
   K-quants and the smaller Q3/Q2 are actually slower on this CPU.
-- **Speculative decoding doesn't help** on 2 cores (draft and main model fight for the same cores).
+- Speculative decoding doesn't help on 2 cores (draft and main model fight for the same cores).
 - Anything much past 1.5B doesn't fit in 2 GB of RAM next to the launcher.
 - I tried "uncensored" (abliterated) fine-tunes. At this size they produced garbage. The stock
   Qwen models already answer normal questions ("how do I light a fire") without fuss.
