@@ -730,6 +730,8 @@ int main(int argc, char **argv) {
     }
     // debugging: RMSHELL_PAGE=notes|editor:<id>|… opens that page first
     view.rootContext()->setContextProperty("startPage", QString::fromLocal8Bit(qgetenv("RMSHELL_PAGE")));
+    // screenshots: RMSHELL_THEME=<id> shows that theme without touching config.json
+    view.rootContext()->setContextProperty("envTheme", QString::fromLocal8Bit(qgetenv("RMSHELL_THEME")));
     view.setResizeMode(QQuickView::SizeRootObjectToView);
     QObject::connect(view.engine(), &QQmlEngine::quit, &app, &QGuiApplication::quit);
     const QString qml = qEnvironmentVariableIsEmpty("RMSHELL_QML") ? QString(HOME) + "/qml/Main.qml"

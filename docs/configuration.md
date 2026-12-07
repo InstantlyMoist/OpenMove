@@ -19,6 +19,7 @@ and restart the launcher (`systemctl restart rmshell`).
 |---|---|---|
 | `location` | name + latitude/longitude (2 decimals is plenty) | weather, rain radar, Night Sky, Air Quality, Earth Live, World Clock |
 | `timezone` | IANA name, e.g. `Europe/Berlin` | the clock. Takes effect after a launcher restart. |
+| `theme` | `newspaper`, `desktop95`, `millennium`, `pocket`, `sakura`, `whiskers`, `terminal`, `onebit`, `bauhaus`, `fieldnotes`, `tiles` | look of the home screen and Apps page (docs/themes.md) |
 | `home.top` | `headlines`, `forecast`, `models`, `notebooks` | upper home panel |
 | `home.bottom` | `today`, `notebooks`, `nearby112` | lower (black) home panel |
 | `holidays` | `none`, `uk`, `us`, `nl`, `de`, `fr`, `be`, `ca`, `au`, `ie`, `es`, `it`, `at`, `ch` | Calendar, the Today panel |

@@ -48,6 +48,7 @@ What's in it:
 - About 100 games and puzzles, including chess against Stockfish, sudoku you write with the pen, solitaire and Doom
 - A Hint button in 84 games, and a warning when a game has no moves left
 - A web browser made for e-ink, with hotel and train Wi-Fi login and an optional full Chromium mode
+- Ten home screen themes, from a 1995 desktop and a green terminal to manga, cats and Bauhaus
 - A local AI (llama.cpp + Qwen) for chat, news summaries and stories, fully offline
 - Tools: notes, calendar, timers, calculator, converter, a spirit level, a ruler, a night-sky map
 - Offline reference: survival and first aid, countries, the periodic table, books
@@ -152,6 +153,20 @@ two panels:
 Almost everything on it can be changed: which apps are on the tiles, a compact clock, which
 status items show, and what the sleep screen shows. On first start it asks for your city, which
 sets the weather, time zone, night sky and air quality.
+
+### Themes
+
+<p align="center"><img src="docs/images/themes-1.png" alt="OpenMove home screen themes on the reMarkable Paper Pro Move: a 1995 desktop, an early-2000s desktop, a 1990s handheld organiser, a manga theme and a cat theme" width="100%"></p>
+<p align="center"><img src="docs/images/themes-2.png" alt="More OpenMove themes: a green terminal, one-bit black and white, Bauhaus poster, a paper notebook and flat colour tiles" width="100%"></p>
+
+Ten themes besides the standard look change the home screen and the Apps page: Desktop 95,
+Millennium, Pocket, Sakura, Whiskers, Terminal, One-Bit, Bauhaus, Field Notes and Tiles. Pick one in
+Themes (in the Apps list, or Settings › Home screen) and it applies at once. Every theme keeps the
+clock, weather, battery, headlines, your nine favourite apps and the Wi-Fi login notice, and every
+other app looks the same as before.
+
+A theme is a folder with two QML files and a preview picture, so you can make your own:
+see [docs/themes.md](docs/themes.md).
 
 ## Games and puzzles for e-ink
 

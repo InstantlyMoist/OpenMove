@@ -6,6 +6,7 @@ import "Format.js" as F
 import "Holidays.js" as H
 import "Astro.js" as Astro
 import "Sudoku.js" as Sudoku
+import "Themes.js" as Th
 
 Rectangle {
     id: root
@@ -149,7 +150,7 @@ Rectangle {
 
     Loader {
         anchors.fill: parent
-        anchors.margins: root.page === "editor" || root.page === "app:Doom" ? 0 : 48
+        anchors.margins: root.page === "editor" || root.page === "app:Doom" || root.themedPage ? 0 : 48
         sourceComponent: pageHost
     }
 
@@ -203,7 +204,7 @@ Rectangle {
         ["Apps", [
             ["Everyday", [["Notes", "notes"], ["Notebooks", "app:Notebooks"], ["Chat (AI)", "app:Chat"], ["Shopping", "app:Shopping"], ["Habits", "app:Habits"], ["Tally", "app:Tally"], ["Calculator", "calc"], ["Sensors", "app:Sensors"], ["Converter", "app:Converter"], ["Tip & Split", "app:TipSplit"], ["Currency", "app:Currency"], ["Graph", "app:Graph"], ["Flashcards", "app:Flashcards"], ["Typing", "app:TypingTrainer"]]],
             ["Time", [["Calendar", "calendar"], ["Timer", "timer"], ["Stopwatch", "app:Stopwatch"], ["Pomodoro", "app:Pomodoro"], ["World Clock", "app:WorldClock"], ["Countdowns", "app:Countdowns"], ["Desk Clock", "app:DeskClock"], ["Chess Clock", "app:ChessClock"]]],
-            ["Calm", [["Journal", "app:Journal"], ["Breathe", "app:Breathe"], ["Quotes", "app:Quotes"], ["Dice & Coin", "app:Dice"], ["Oracle Ball", "app:OracleBall"], ["Settings", "app:Settings"], ["System", "system"], ["Sleep", "sleep"]]] ]],
+            ["Calm", [["Journal", "app:Journal"], ["Breathe", "app:Breathe"], ["Quotes", "app:Quotes"], ["Dice & Coin", "app:Dice"], ["Oracle Ball", "app:OracleBall"], ["Settings", "app:Settings"], ["Themes", "app:Themes"], ["System", "system"], ["Sleep", "sleep"]]] ]],
         ["Know", [
             ["Live", [["News", "news"], ["Weather", "weather"], ["Air Quality", "app:AirQuality"]].concat(sys.config.nl112 ? [["112 Nearby", "p2000"]] : []).concat([["Markets", "app:Markets"], ["Earth Live", "app:EarthLive"], ["Launches", "app:SpaceLaunches"], ["Hacker News", "app:HackerNews"]])],
             ["Read & learn", [["Books", "app:Books"], ["Browser", "app:Browser"], ["Ask Wiki", "app:AskWiki"], ["Random Article", "app:RandomArticle"], ["On This Day", "app:OnThisDay"], ["Countries", "app:Countries"], ["History", "app:HistoryTimeline"], ["Inventions", "app:Inventions"], ["Dinosaurs", "app:Dinosaurs"], ["Solar System", "app:SolarSystem"], ["Night Sky", "app:NightSky"], ["Sun & Moon", "app:SunMoon"], ["Periodic Table", "app:PeriodicTable"], ["Math", "app:MathCheatSheet"]]],
@@ -227,12 +228,27 @@ Rectangle {
     readonly property var pageFiles: ({ apps: "AppsPage", news: "NewsPage", notes: "NotesPage", weather: "WeatherPage", calendar: "CalendarPage",
         sudoku: "SudokuPage", editor: "EditorPage", timer: "TimerPage", calc: "CalcPage", system: "SystemPage", sleep: "SleepScreen",
         reader: "ReaderPage", p2000: "P2000Page" })
-    function pageFile(p) { return p.indexOf("app:") === 0 ? p.slice(4).split("#")[0] : pageFiles[p] || "HomePage" }
+    function pageFile(p) {
+        if (p.indexOf("app:") === 0) return p.slice(4).split("#")[0]
+        var f = pageFiles[p] || "HomePage"
+        if (f === "HomePage" && themeInfo.home) return "themes/" + theme + "/" + themeInfo.home.replace(/\.qml$/, "")
+        if (f === "AppsPage" && themeInfo.apps) return "themes/" + theme + "/" + themeInfo.apps.replace(/\.qml$/, "")
+        return f
+    }
+    // ── themes: the home screen and the Apps page can come from themes/<id>/ (see docs/themes.md) ──
+    //   theme = "newspaper" (the built-in look) or an id from Themes.js; envTheme (RMSHELL_THEME) wins, for screenshots
+    readonly property string theme: { var t = envTheme || setting("theme", "newspaper"); return Th.byId(t) ? t : "newspaper" }
+    readonly property var themeInfo: Th.byId(theme) || ({})
+    readonly property bool themedPage: pageFile(page).indexOf("themes/") === 0 && !themeFailed
+    property bool themeFailed: false
+    function setTheme(id) { themeFailed = false; setSetting("theme", id) }
     Component {
         id: pageHost
         Loader {
             source: Qt.resolvedUrl(root.pageFile(root.page) + ".qml")
-            onStatusChanged: if (status === Loader.Error) console.log("[rmshell] " + (root.page.indexOf("app:") === 0 ? "app" : "page") + " failed: " + root.page)
+            // a broken theme page falls back to the built-in one, so a theme can never lock you out
+            onStatusChanged: if (status === Loader.Error && String(source).indexOf("/themes/") >= 0) { console.log("[rmshell] theme page failed: " + source); root.themeFailed = true; source = Qt.resolvedUrl((root.page === "apps" ? "AppsPage" : "HomePage") + ".qml") }
+                             else if (status === Loader.Error) console.log("[rmshell] " + (root.page.indexOf("app:") === 0 ? "app" : "page") + " failed: " + root.page)
         }
     }
 

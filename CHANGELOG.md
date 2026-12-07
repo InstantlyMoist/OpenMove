@@ -3,6 +3,13 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## Unreleased
+
+- Themes: ten looks for the home screen and the Apps page besides the standard one: Desktop 95, Millennium,
+  Pocket, Sakura, Whiskers, Terminal, One-Bit, Bauhaus, Field Notes and Tiles. Pick one in the new Themes app
+  (Apps › Calm, or Settings › Home screen › Theme). Stored as "theme" in config.json; a theme that fails to
+  load falls back to the standard look. Make your own: docs/themes.md.
+
 ## 0.4.1
 
 - Full page: a Desktop site switch (Menu › Desktop site), remembered per site. Desktop sites load as desktop

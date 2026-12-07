@@ -6,6 +6,7 @@ Column {
     width: 858; spacing: 22
     property string tab: "panels"
 
+    Button { width: 858; size: 30; label: "Theme: " + (root.themeInfo.name || "Newspaper") + "  ›"; onClicked: root.go("app:Themes") }
     Row {
         spacing: 12
         Repeater {

@@ -4,6 +4,8 @@
 #   scripts/shoot-all.sh <local-folder> [page ...]      (default: every page)
 # Uses a private copy of rmshell + qml built in this checkout (build first: SYSROOT=system rmshell/build.sh).
 # RMSHELL_SHOT_DELAY (ms, default 700) is how long each page gets to settle before the grab.
+# RMSHELL_HOME / RMNEWS_HOME (folders on the tablet) render with other data, e.g. a demo folder for public screenshots.
+# RMSHELL_THEME=<id> renders the home screen and Apps page in that theme (rmshell/qml/Themes.js).
 . "$(dirname "$0")/common.sh"
 OUT=${1:?usage: shoot-all.sh <local-folder> [page ...]}; shift
 Q="$REPO/rmshell/qml"
@@ -25,7 +27,7 @@ tar czf - -C "$REPO/rmshell" qml rmshell | rm_ssh "rm -rf $TD && mkdir $TD && cd
 echo "$PAGES" | tr ' ' '\n' | rm_ssh 'cd '"$TD"' && mkdir -p png && while read p; do
   [ -n "$p" ] || continue
   f=$(echo "$p" | tr ":#" "__")
-  RMSHELL_PAGE="$p" RMSHELL_SHOT="'"$TD"'/png/$f.png" RMSHELL_SHOT_DELAY="'"${RMSHELL_SHOT_DELAY:-700}"'" \
+  RMSHELL_THEME="'"${RMSHELL_THEME:-}"'" RMSHELL_HOME="'"${RMSHELL_HOME:-/home/root/rmshell}"'" RMNEWS_HOME="'"${RMNEWS_HOME:-/home/root/rmnews}"'" RMSHELL_PAGE="$p" RMSHELL_SHOT="'"$TD"'/png/$f.png" RMSHELL_SHOT_DELAY="'"${RMSHELL_SHOT_DELAY:-700}"'" \
   QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software RMSHELL_QML='"$TD"'/qml/Main.qml \
   timeout 20 ./rmshell </dev/null 2>'"$TD"'/png/$f.log >/dev/null
   grep -E "qml:[0-9]+|\.js:[0-9]+|failed" '"$TD"'/png/$f.log | sed "s|^|$p: |"

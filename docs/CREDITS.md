@@ -12,6 +12,7 @@ OpenMove's own code is MIT (see [LICENSE](../LICENSE)). It builds on, downloads 
 | [doomgeneric](https://github.com/ozkl/doomgeneric) | Doom engine, in `rmdoom/engine` | GPL-2.0 |
 | [Freedoom](https://freedoom.github.io) | Doom game data (downloaded) | BSD-3-Clause |
 | [DejaVu fonts](https://dejavu-fonts.github.io) | chess pieces, card suits and symbols | Bitstream Vera licence |
+| Theme fonts: [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans), [Silkscreen](https://github.com/googlefonts/silkscreen), [VT323](https://github.com/google/fonts/tree/main/ofl/vt323), [Fredoka](https://github.com/hafontia-zz/Fredoka), [Archivo Black](https://github.com/Omnibus-Type/ArchivoBlack), [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand), [Bangers](https://github.com/google/fonts/tree/main/ofl/bangers) | home screen themes, in `rmshell/qml/themes/*/fonts` with their licences | SIL OFL 1.1 |
 | EB Garamond, Noto Sans | text. Already on the tablet | OFL-1.1 |
 
 Online services (only contacted when you open the app that uses them):

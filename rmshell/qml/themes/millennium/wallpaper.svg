@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="954" height="1696" viewBox="0 0 954 1696">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f78d8"/><stop offset="0.55" stop-color="#6fb2f0"/><stop offset="1" stop-color="#bfe0fa"/></linearGradient>
+</defs>
+<rect width="954" height="1696" fill="url(#sky)"/>
+<g fill="#ffffff" opacity="0.95">
+<ellipse cx="200" cy="300" rx="150" ry="42"/><ellipse cx="290" cy="270" rx="100" ry="50"/><ellipse cx="120" cy="280" rx="80" ry="36"/>
+<ellipse cx="760" cy="560" rx="170" ry="44"/><ellipse cx="840" cy="530" rx="90" ry="46"/><ellipse cx="670" cy="545" rx="80" ry="34"/>
+<ellipse cx="300" cy="900" rx="170" ry="40"/><ellipse cx="380" cy="872" rx="90" ry="44"/><ellipse cx="210" cy="885" rx="80" ry="32"/>
+<ellipse cx="800" cy="1130" rx="130" ry="34"/><ellipse cx="860" cy="1105" rx="70" ry="38"/>
+</g>
+<path d="M0 1240 C 200 1100 520 1090 954 1230 L954 1696 L0 1696 Z" fill="#4faa2c"/>
+<path d="M0 1380 C 260 1260 700 1280 954 1400 L954 1696 L0 1696 Z" fill="#3c9420"/>
+<path d="M0 1500 C 300 1440 640 1450 954 1520 L954 1696 L0 1696 Z" fill="#2f7e18"/>
+</svg>
