@@ -82,3 +82,26 @@ function generate(prep, minSteps, maxSteps, rnd) {
     }
     return null
 }
+
+// Hint: the next word of a shortest ladder from `cur` to `target` that avoids words in `used` (a set).
+// Returns the word, or null when the target cannot be reached within maxDepth steps.
+function nextStep(cur, target, set, used, maxDepth) {
+    var parent = {}, dist = {}, queue = [cur], head = 0
+    dist[cur] = 0
+    while (head < queue.length) {
+        var w = queue[head++]
+        if (w === target) break
+        if (dist[w] >= maxDepth) continue
+        var ns = neighbors(w, set)
+        for (var i = 0; i < ns.length; i++) {
+            var n = ns[i]
+            if (dist[n] === undefined && !used[n]) { dist[n] = dist[w] + 1; parent[n] = w; queue.push(n) }
+        }
+    }
+    if (dist[target] === undefined) return null
+    var x = target
+    while (parent[x] !== cur) x = parent[x]
+    return x
+}
+
+if (typeof module !== "undefined") module.exports = { prepare: prepare, diff: diff, neighbors: neighbors, shortestPath: shortestPath, nextStep: nextStep }

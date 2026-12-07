@@ -34,3 +34,16 @@ function pick(n, rnd) {
     }
     return out
 }
+
+// Hint: the next correct letter. scr = scrambled letters, picked = indices of scr tapped so far.
+// Returns {wrong: false, tile, slot, letter} (tap this tile into this slot) or, when the letters
+// picked so far already differ from the word, {wrong: true, slot} (the first wrong slot).
+function hint(word, scr, picked) {
+    for (var k = 0; k < picked.length; k++) if (scr[picked[k]] !== word[k]) return { wrong: true, slot: k }
+    var slot = picked.length
+    if (slot >= word.length) return null
+    for (var i = 0; i < scr.length; i++) if (picked.indexOf(i) < 0 && scr[i] === word[slot]) return { wrong: false, tile: i, slot: slot, letter: word[slot] }
+    return null
+}
+
+if (typeof module !== "undefined") module.exports = { BANK: BANK, scramble: scramble, hint: hint }

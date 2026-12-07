@@ -41,3 +41,28 @@ function reply(idx, letter, used, level, rnd) {
     }
     return list[Math.floor(rnd() * list.length)]
 }
+
+// Hint: a playable word. Prefers everyday words (the optional `common` array) of 4 to 6 letters whose last letter
+// starts the fewest words, so the tablet runs out sooner (alphabetical among equals). Returns null when no word fits.
+function suggest(idx, required, used, common) {
+    var pool = []
+    if (required) pool = idx.by[required] || []
+    else for (var f in idx.by) pool = pool.concat(idx.by[f])
+    var free = pool.filter(function(w) { return !used[w] })
+    if (common) {
+        var cs = {}
+        common.forEach(function(w) { cs[w] = 1 })
+        var cf = free.filter(function(w) { return cs[w] })
+        if (cf.length) free = cf
+    }
+    var mid = free.filter(function(w) { return w.length >= 4 && w.length <= 6 })
+    if (mid.length) free = mid
+    var best = null, bestC = Infinity
+    for (var i = 0; i < free.length; i++) {
+        var w = free[i], c = idx.count[w[w.length - 1]] || 0
+        if (c < bestC || (c === bestC && w < best)) { bestC = c; best = w }
+    }
+    return best
+}
+
+if (typeof module !== "undefined") module.exports = { build: build, check: check, reply: reply, suggest: suggest }

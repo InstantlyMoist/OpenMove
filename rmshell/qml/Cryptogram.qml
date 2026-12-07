@@ -9,6 +9,10 @@ Item {
     property bool checked: false        // wrong guesses are shown in red after Check
     property bool hinted: false         // a hint was used on this quote
     property bool won: false
+    property int hints: 0               // hints used on this quote (not saved)
+    property int hintCi: -1             // cipher letter revealed by the last hint (ringed while the mark shows)
+    property string hintMsg: ""
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
     property var seen: []               // quote indices already played
     property int solvedCount: 0
     property int perfect: 0             // solved without hints
@@ -40,7 +44,7 @@ Item {
         seen = seen.concat([i])
         qi = i; ckey = C.randomKey(Math.random)
         var g = []; for (var k = 0; k < 26; k++) g.push("")
-        guess = g; sel = -1; checked = false; hinted = false; won = false
+        guess = g; sel = -1; checked = false; hinted = false; won = false; hints = 0; clearHint()
         save()
     }
     function apply(g) {
@@ -49,30 +53,34 @@ Item {
         if (!won && s.ok === s.total) { won = true; solvedCount++; if (!hinted) perfect++; sel = -1 }
         save()
     }
-    function select(ci) { if (ci >= 0 && !won) sel = ci }
+    function select(ci) { if (ci >= 0 && !won) { sel = ci; clearHint() } }
     function setLetter(p) {
         if (won || sel < 0) return
+        clearHint()
         var g = guess.slice(); g[sel] = p; apply(g)
     }
     function clearSel() {
         if (won || sel < 0) return
+        clearHint()
         var g = guess.slice(); g[sel] = ""; apply(g)
     }
+    function clearHint() { hintCi = -1; hintMsg = ""; hintT.stop() }
     function hint() {
         if (won || !enc) return
-        var t = sel
-        if (t < 0) {
-            var used = C.usedCipher(enc)
-            for (var i = 0; i < used.length; i++) if (guess[used[i]] !== inv[used[i]]) { t = used[i]; break }
-        }
+        var t = C.hintLetter(enc, inv, guess)
         if (t < 0) return
-        var g = guess.slice(); g[t] = inv[t]; hinted = true; sel = t; apply(g)
+        hints++; hinted = true; sel = t
+        var g = guess.slice(); g[t] = inv[t]; apply(g)
+        if (won) return
+        hintCi = t; hintMsg = "Revealed: every " + C.L[t] + " is " + inv[t] + ". It is the most common letter left"
+        hintT.restart()
     }
+    Timer { id: hintT; interval: 8000; onTriggered: cg.clearHint() }
     function checkAnswer() { if (!won) checked = true }
 
-    Component.onCompleted: { if (!load() || qi < 0) newQuote(); else save() }
+    Component.onCompleted: { if (!load() || qi < 0) newQuote(); else save(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
 
-    AppHeader { id: hd; title: "Cryptogram"; note: cg.solvedCount + " SOLVED · " + cg.perfect + " UNAIDED" }
+    AppHeader { id: hd; title: "Cryptogram"; note: cg.solvedCount + " SOLVED · " + (cg.won && cg.hints > 0 ? cg.hints + (cg.hints === 1 ? " HINT" : " HINTS") : cg.perfect + " UNAIDED") }
 
     Flow {
         id: qf
@@ -93,6 +101,8 @@ Item {
                         width: isLetter ? 44 : 22; height: 112
                         Rectangle { anchors.fill: parent; anchors.margins: 1; radius: 6; visible: cell.isLetter && cell.ci === cg.sel
                                     color: "#cfe0f7" }
+                        Rectangle { anchors.fill: parent; anchors.margins: 1; radius: 6; visible: cell.isLetter && cell.ci === cg.hintCi
+                                    color: "transparent"; border.width: 5; border.color: root.accent }
                         Text {
                             visible: cell.isLetter; anchors.horizontalCenter: parent.horizontalCenter; y: 2
                             text: cell.c.ch; font.family: "Noto Sans"; font.pixelSize: 28; font.weight: Font.DemiBold; color: "#666"
@@ -135,7 +145,8 @@ Item {
         anchors.bottom: grid.top; anchors.bottomMargin: 14; anchors.horizontalCenter: parent.horizontalCenter
         width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 36
         color: cg.won ? "#178a3c" : "#555"
-        text: cg.won ? "Solved, " + cg.cur[1] + "." + (cg.hinted ? "" : " No hints used.")
+        text: cg.won ? "Solved, " + cg.cur[1] + "." + (cg.hints > 0 ? " " + cg.hints + (cg.hints === 1 ? " hint" : " hints") + " used." : cg.hinted ? "" : " No hints used.")
+            : cg.hintMsg !== "" ? cg.hintMsg
             : cg.checked ? cg.sc.ok + " of " + cg.sc.total + " letters correct"
             : cg.sel >= 0 ? "Now tap the plain letter for the selected code"
             : "Tap a code letter above, then its plain letter below"
@@ -160,7 +171,7 @@ Item {
         id: btns
         anchors.bottom: parent.bottom; anchors.bottomMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; spacing: 19
         Btn { width: 200; label: "Check"; size: 30; onClicked: cg.checkAnswer() }
-        Btn { width: 200; label: "Hint"; size: 30; dim: cg.won; onClicked: cg.hint() }
+        Btn { width: 200; label: "Hint"; size: 30; visible: cg.hintsOn; dim: cg.won; onClicked: cg.hint() }
         Btn { width: 200; label: "Clear"; size: 30; dim: cg.won || cg.sel < 0; onClicked: cg.clearSel() }
         Btn { width: 200; label: "Next quote"; size: 30; filled: cg.won; onClicked: cg.newQuote() }
     }

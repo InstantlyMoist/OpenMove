@@ -1,4 +1,5 @@
 import QtQuick
+import "WordHints.js" as HT
 Item {
     id: hm
     readonly property var words: ["ANCHOR", "BALLOON", "BICYCLE", "BLANKET", "BUTTERFLY", "CANDLE", "CASTLE", "CHIMNEY", "COMPASS", "DIAMOND", "DOLPHIN", "DRAGON",
@@ -16,17 +17,31 @@ Item {
     property var guessed: []
     property int wins: 0
     property int losses: 0
+    property int hints: 0                      // hints used on this word (hints are free: no guess is spent)
+    property string hintLetter: ""             // revealed letter while its mark shows
+    property string hintMsg: ""
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
     readonly property int wrong: guessed.filter(function(l) { return word.indexOf(l) < 0 }).length
     readonly property bool won: word !== "" && word.split("").every(function(l) { return guessed.indexOf(l) >= 0 })
     readonly property bool lost: wrong >= 7
-    function newWord() { word = words[Math.floor(Math.random() * words.length)]; guessed = [] }
+    function newWord() { word = words[Math.floor(Math.random() * words.length)]; guessed = []; hints = 0; clearHint() }
+    function clearHint() { hintLetter = ""; hintMsg = ""; hintT.stop() }
+    function hint() {
+        if (won || lost) return
+        var l = HT.hangmanLetter(word, guessed)
+        if (l === "") { hintMsg = "No hint: one letter is left, you can finish it"; hintT.restart(); return }
+        hints++; guess(l)
+        hintLetter = l; hintMsg = "Revealed " + l + ". A hint costs no guess"; hintT.restart()
+    }
+    Timer { id: hintT; interval: 8000; onTriggered: hm.clearHint() }
     function guess(l) {
         if (won || lost || guessed.indexOf(l) >= 0) return
+        if (l !== hintLetter) clearHint()
         guessed = guessed.concat([l])
         if (won) wins++; else if (lost) losses++
     }
-    Component.onCompleted: newWord()
-    AppHeader { id: hd; title: "Hangman"; note: hm.wins + " W · " + hm.losses + " L" }
+    Component.onCompleted: { newWord(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
+    AppHeader { id: hd; title: "Hangman"; note: hm.wins + " W · " + hm.losses + " L" + (hm.won && hm.hints > 0 ? " · " + hm.hints + (hm.hints === 1 ? " HINT" : " HINTS") : "") }
     Canvas {
         id: gallows; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; width: 520; height: 560
         property int w: hm.wrong
@@ -53,17 +68,21 @@ Item {
     Row {
         id: wordRow; anchors.top: gallows.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
         Repeater { model: hm.word.split("")
-            Column { spacing: 4
+            Item { width: wcol.width; height: wcol.height
+              Rectangle { anchors.fill: parent; anchors.margins: -4; radius: 8; color: "transparent"; visible: hm.hintLetter === modelData; border.width: 6; border.color: root.accent }
+              Column { id: wcol; spacing: 4
                 Text { width: Math.min(70, 820 / hm.word.length - 10); horizontalAlignment: Text.AlignHCenter; font.family: "EB Garamond"; font.pixelSize: 64; font.weight: Font.DemiBold
                        text: hm.guessed.indexOf(modelData) >= 0 || hm.lost ? modelData : " "; color: hm.guessed.indexOf(modelData) >= 0 ? "black" : root.accent }
-                Rectangle { width: Math.min(70, 820 / hm.word.length - 10); height: 5; color: "black" } } } }
+                Rectangle { width: Math.min(70, 820 / hm.word.length - 10); height: 5; color: "black" } } } } }
     Serif { id: res; anchors.top: wordRow.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 44; font.weight: Font.DemiBold
-            color: hm.won ? "#178a3c" : hm.lost ? root.accent : "#777"; text: hm.won ? "Saved!" : hm.lost ? "Hanged" : (7 - hm.wrong) + " guesses left" }
+            color: hm.won ? "#178a3c" : hm.lost ? root.accent : "#777"; text: hm.hintMsg !== "" ? hm.hintMsg : hm.won ? "Saved!" + (hm.hints > 0 ? " With " + hm.hints + (hm.hints === 1 ? " hint" : " hints") : "") : hm.lost ? "Hanged" : (7 - hm.wrong) + " guesses left" }
     Grid {
         anchors.bottom: newBtn.top; anchors.bottomMargin: 18; columns: 7; spacing: 10
         Repeater { model: "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")
             Btn { width: 114; height: 84; size: 34; label: modelData
                   readonly property bool used: hm.guessed.indexOf(modelData) >= 0
-                  dim: used; filled: used && hm.word.indexOf(modelData) >= 0; onClicked: hm.guess(modelData) } } }
-    Btn { id: newBtn; anchors.bottom: parent.bottom; width: 858; label: "New word"; filled: hm.won || hm.lost; onClicked: hm.newWord() }
+                  dim: used; filled: used && hm.word.indexOf(modelData) >= 0; onClicked: hm.guess(modelData)
+                  border.width: hm.hintLetter === modelData ? 8 : 3; border.color: hm.hintLetter === modelData ? root.accent : dim ? "#bbb" : "black" } } }
+    Btn { visible: hm.hintsOn; anchors.bottom: parent.bottom; anchors.left: parent.left; width: 270; label: "Hint"; dim: hm.won || hm.lost; onClicked: hm.hint() }
+    Btn { id: newBtn; anchors.bottom: parent.bottom; anchors.right: parent.right; width: hm.hintsOn ? 574 : 858; label: "New word"; filled: hm.won || hm.lost; onClicked: hm.newWord() }
 }

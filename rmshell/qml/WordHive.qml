@@ -13,6 +13,10 @@ Item {
     property string msg: ""
     property int pageNo: 0
     property int solved: 0
+    property int hints: 0                  // hints used on this hive (not saved)
+    property string hintWord: ""           // last hinted word, so asking again is not counted twice
+    property string hintStart: ""          // first two letters of the hint while its mark shows
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
     readonly property int pageSize: 40
     readonly property int maxScore: H.total(list, set)
     readonly property int score: H.total(found, set)
@@ -29,7 +33,7 @@ Item {
         if (found.length && !revealed && rk >= 7) solved++
         var g = H.pick(prep, Math.random)
         if (!g) { msg = "Word list unavailable"; return }
-        setup(g); found = []; cur = ""; msg = ""; revealed = false; pageNo = 0; save()
+        setup(g); found = []; cur = ""; msg = ""; revealed = false; pageNo = 0; hints = 0; hintWord = ""; clearHint(); save()
     }
     function load() {
         ensurePrep()
@@ -39,11 +43,21 @@ Item {
         } catch (e) {}
         newGame()
     }
-    function type(c) { if (cur.length < 20) { cur += c; msg = "" } }
-    function back() { cur = cur.slice(0, -1) }
-    function shuffle() { var a = outer.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t } outer = a; save() }
+    function clearHint() { hintStart = ""; hintT.stop() }
+    function hint() {
+        if (revealed) { msg = "No hint: the puzzle is revealed"; return }
+        var h = H.hint(list, found)
+        if (!h) { msg = "No hint: you have found every word"; return }
+        if (hintWord !== h.word) { hintWord = h.word; hints++ }
+        hintStart = h.start; hintT.restart()
+        msg = h.len + " letters, starts with " + h.start.toUpperCase()
+    }
+    Timer { id: hintT; interval: 8000; onTriggered: { wh.hintStart = ""; if (wh.cur === "") wh.msg = "" } }
+    function type(c) { if (cur.length < 20) { cur += c; msg = ""; clearHint() } }
+    function back() { cur = cur.slice(0, -1); clearHint() }
+    function shuffle() { var a = outer.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t } outer = a; clearHint(); save() }
     function enter() {
-        var w = cur; cur = ""
+        var w = cur; cur = ""; clearHint()
         if (revealed) { msg = "Puzzle revealed"; return }
         if (w.length < 4) msg = "Too short"
         else if (w.indexOf(centre) < 0) msg = "Missing centre letter"
@@ -56,9 +70,9 @@ Item {
             msg = (pg ? "Pangram! +" : "+") + H.points(w, set) + "  " + w.toUpperCase(); save()
         }
     }
-    Component.onCompleted: load()
+    Component.onCompleted: { load(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
 
-    AppHeader { id: hd; title: "Word Hive"; note: wh.found.length + " / " + wh.list.length + " WORDS" }
+    AppHeader { id: hd; title: "Word Hive"; note: wh.found.length + " / " + wh.list.length + " WORDS" + (wh.rk >= 7 && wh.hints > 0 ? " · " + wh.hints + (wh.hints === 1 ? " HINT" : " HINTS") : "") }
 
     Item {
         id: rankBox; anchors.top: hd.bottom; anchors.topMargin: 4; width: 858; height: 74
@@ -90,10 +104,11 @@ Item {
                 Canvas { id: cv; anchors.fill: parent
                     property bool c: parent.isC
                     property bool pr: ma.pressed
-                    onCChanged: requestPaint(); onPrChanged: requestPaint()
+                    property bool hl: wh.hintStart !== "" && wh.hintStart.indexOf(parent.ch) >= 0
+                    onCChanged: requestPaint(); onPrChanged: requestPaint(); onHlChanged: requestPaint()
                     onPaint: { var g = getContext("2d"); g.reset(); g.beginPath()
                         for (var k = 0; k < 6; k++) { var a = k * Math.PI / 3; var px = 100 + 96 * Math.cos(a), py = 87 + 96 * Math.sin(a); if (k === 0) g.moveTo(px, py); else g.lineTo(px, py) }
-                        g.closePath(); g.fillStyle = pr ? "#ddd" : (c ? "#e09a00" : "#ffffff"); g.fill(); g.lineWidth = 5; g.strokeStyle = "black"; g.lineJoin = "round"; g.stroke() } }
+                        g.closePath(); g.fillStyle = pr ? "#ddd" : (c ? "#e09a00" : "#ffffff"); g.fill(); g.lineWidth = hl ? 11 : 5; g.strokeStyle = hl ? root.accent : "black"; g.lineJoin = "round"; g.stroke() } }
                 Text { anchors.centerIn: parent; text: parent.ch.toUpperCase(); font.family: "Noto Sans"; font.pixelSize: 72; font.weight: Font.Bold }
                 MouseArea { id: ma; anchors.fill: parent; onClicked: wh.type(parent.ch) }
             } }
@@ -112,8 +127,9 @@ Item {
                        font.underline: H.mask(modelData) === wh.set } } }
     }
     Row { id: foot; anchors.bottom: parent.bottom; spacing: 8
-        Btn { width: 110; height: 80; size: 34; label: "‹"; dim: wh.pageNo === 0; onClicked: if (wh.pageNo > 0) wh.pageNo-- }
-        Btn { width: 110; height: 80; size: 34; label: "›"; dim: wh.pageNo >= wh.pages - 1; onClicked: if (wh.pageNo < wh.pages - 1) wh.pageNo++ }
-        Btn { width: 250; height: 80; size: 28; label: wh.revealed ? "Back to mine" : "Give up"; onClicked: { wh.revealed = !wh.revealed; wh.pageNo = 0; wh.save() } }
-        Btn { width: 246; height: 80; size: 28; label: "New hive"; filled: wh.revealed; onClicked: wh.newGame() } }
+        Btn { width: 90; height: 80; size: 34; label: "‹"; dim: wh.pageNo === 0; onClicked: if (wh.pageNo > 0) wh.pageNo-- }
+        Btn { width: 90; height: 80; size: 34; label: "›"; dim: wh.pageNo >= wh.pages - 1; onClicked: if (wh.pageNo < wh.pages - 1) wh.pageNo++ }
+        Btn { width: 130; height: 80; size: 28; label: "Hint"; visible: wh.hintsOn; dim: wh.revealed; onClicked: wh.hint() }
+        Btn { width: 230; height: 80; size: 28; label: wh.revealed ? "Back to mine" : "Give up"; onClicked: { wh.revealed = !wh.revealed; wh.pageNo = 0; wh.clearHint(); wh.save() } }
+        Btn { width: 230; height: 80; size: 28; label: "New hive"; filled: wh.revealed; onClicked: wh.newGame() } }
 }

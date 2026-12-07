@@ -50,3 +50,16 @@ function tabletLetter(idx, frag, rnd) {
     if (!pool.length) return ""
     return pool[Math.floor(rnd() * pool.length)]
 }
+
+// Hint: the best safe letter to add, the one that leaves the tablet the fewest safe replies (alphabetical among
+// equals). Returns {letter, left, safe} or null when every letter loses.
+function hint(idx, frag) {
+    var safe = safeLetters(idx, frag), best = null, bestLeft = Infinity
+    for (var i = 0; i < safe.length; i++) {
+        var left = safeLetters(idx, frag + safe[i]).length
+        if (left < bestLeft) { bestLeft = left; best = safe[i] }
+    }
+    return best ? { letter: best, left: bestLeft, safe: safe } : null
+}
+
+if (typeof module !== "undefined") module.exports = { build: build, isPrefix: isPrefix, completes: completes, safeLetters: safeLetters, hint: hint }
