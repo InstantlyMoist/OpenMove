@@ -322,6 +322,7 @@ void Sys::setBootToLauncher(bool on) {
 }
 
 void Sys::setPenEcho(qreal x, qreal y, qreal w, qreal h) { g_penEcho = QRectF(x, y, w, h); }
+void Sys::releasePenEcho(qreal x, qreal y, qreal w, qreal h) { if (g_penEcho == QRectF(x, y, w, h)) g_penEcho = QRectF(); }
 
 QVariantMap Sys::systemInfo() const {
     QVariantMap m;

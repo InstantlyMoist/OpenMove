@@ -48,9 +48,13 @@ Item {
         var c = Math.floor(x / cellW), r = Math.floor(y / cellH)
         return c < 0 || r < 0 || c >= cellsX || r >= cellsY ? null : rect(r * cellsX + c)
     }
+    property var echoRect: null                       // the area this overlay registered, so it only ever releases its own
+    function releaseEcho() { if (echoRect) sys.releasePenEcho(echoRect[0], echoRect[1], echoRect[2], echoRect[3]); echoRect = null }
     function updatePenEcho() {
-        if (!on || width <= 0 || height <= 0) { sys.setPenEcho(0, 0, 0, 0); return }
+        releaseEcho()
+        if (!on || width <= 0 || height <= 0) return
         var p = mapToItem(null, 0, 0)
+        echoRect = [p.x, p.y, width, height]
         sys.setPenEcho(p.x, p.y, width, height)
     }
     onOnChanged: Qt.callLater(updatePenEcho)
@@ -58,7 +62,7 @@ Item {
     onHeightChanged: Qt.callLater(updatePenEcho)
     onXChanged: Qt.callLater(updatePenEcho)
     onYChanged: Qt.callLater(updatePenEcho)
-    Component.onDestruction: sys.setPenEcho(0, 0, 0, 0)
+    Component.onDestruction: releaseEcho()
     Component.onCompleted: {
         Qt.callLater(updatePenEcho)
         if (startPage.indexOf("#peninput") >= 0) Qt.callLater(runHook)
