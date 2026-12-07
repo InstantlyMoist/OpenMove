@@ -13,7 +13,7 @@ if [ $# -gt 0 ]; then PAGES="$*"; else
   PAGES="home home#quick news notes weather calendar sudoku editor timer calc system sleep reader#demo p2000"
   i=0; while [ $i -lt "$NTABS" ]; do PAGES="$PAGES apps#$i"; i=$((i+1)); done
   for c in Home Power Region Apps Input News AI Data; do PAGES="$PAGES app:Settings#$c"; done
-  for a in $(grep -o '"app:[A-Za-z0-9]*"' "$Q/Main.qml" | tr -d '"' | sort -u); do
+  for a in $(grep -oE '"app:[A-Za-z0-9]+"' "$Q/Main.qml" | tr -d '"' | sort -u | grep -v '^app:Doom$'); do   # Doom opens the real framebuffer
     PAGES="$PAGES $a"
     [ -f "$Q/rules/${a#app:}.qml" ] && PAGES="$PAGES $a#rules"
   done
