@@ -1,13 +1,16 @@
 import QtQuick
 Item {
     id: sh
-    readonly property var items: ["Milk", "Bread", "Eggs", "Cheese", "Butter", "Yoghurt", "Coffee", "Tea", "Fruit", "Bananas", "Apples", "Vegetables",
+    readonly property var base: ["Milk", "Bread", "Eggs", "Cheese", "Butter", "Yoghurt", "Coffee", "Tea", "Fruit", "Bananas", "Apples", "Vegetables",
                                   "Tomatoes", "Onions", "Potatoes", "Pasta", "Rice", "Chicken", "Mince", "Fish", "Sauce", "Cereal", "Peanut butter", "Water",
                                   "Juice", "Beer", "Snacks", "Chocolate", "Toilet paper", "Kitchen roll", "Soap", "Shampoo", "Toothpaste", "Detergent", "Bin bags", "Batteries"]
     property var need: ({})
+    readonly property var items: base.concat(Object.keys(need).filter(function (k) { return base.indexOf(k) < 0 }))   // plus items added from the phone page
     readonly property int count: Object.keys(need).length
     function toggle(n) { var o = JSON.parse(JSON.stringify(need)); if (o[n]) delete o[n]; else o[n] = true; need = o; sys.writeData("shopping", JSON.stringify(o)) }
-    Component.onCompleted: { try { need = JSON.parse(sys.readData("shopping") || "{}") } catch (e) { need = {} } }
+    function reload() { try { need = JSON.parse(sys.readData("shopping") || "{}") } catch (e) { need = {} } }
+    Component.onCompleted: reload()
+    Connections { target: web; function onDataChanged(n) { if (n === "shopping") sh.reload() } }
     AppHeader { id: hd; title: "Shopping"; note: sh.count ? sh.count + " TO GET" : "LIST EMPTY" }
     Serif { id: hint; anchors.top: hd.bottom; anchors.topMargin: 6; color: "#777"; font.pixelSize: 28
             text: "Tap what you need. Tap again in the shop when it's in the basket." }

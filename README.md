@@ -139,6 +139,9 @@ Headlines on the home screen, a News app with a reader, and every hour a 4-page 
 the presets (world, UK, US, Canada, Australia, tech, science, sport, Dutch, German, French) or
 add your own RSS feeds. See [docs/news.md](docs/news.md).
 
+Settings › Phone page (off by default, PIN protected) lets you add feeds, shopping items, notes and
+books from a phone on the same Wi-Fi. See [docs/configuration.md](docs/configuration.md#phone-page).
+
 ## How it works
 
 It's a Qt Quick app (C++ and QML) that draws through reMarkable's own e-paper backend, so it

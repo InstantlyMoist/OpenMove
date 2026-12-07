@@ -14,6 +14,7 @@
 #include "doom.h"
 #include "llm.h"
 #include "engine.h"
+#include "web.h"
 #include "epfb.h"
 #include <QtQml>
 #include <QGuiApplication>
@@ -48,8 +49,10 @@
 #ifndef OPENMOVE_VERSION
 #define OPENMOVE_VERSION "dev"
 #endif
-static const char *HOME = "/home/root/rmshell";
-static const char *NEWS_JSON = "/home/root/rmnews/headlines.json";
+// RMSHELL_HOME / RMNEWS_HOME point the launcher at another data folder (testing); the defaults are the real ones
+static const char *HOME = qEnvironmentVariableIsEmpty("RMSHELL_HOME") ? "/home/root/rmshell" : strdup(qgetenv("RMSHELL_HOME").constData());
+static const QString NEWS_HOME = qEnvironmentVariableIsEmpty("RMNEWS_HOME") ? QString("/home/root/rmnews") : QString::fromLocal8Bit(qgetenv("RMNEWS_HOME"));
+#define NEWS_JSON (NEWS_HOME + "/headlines.json")
 
 static QByteArray readAll(const QString &p) {
     QFile f(p);
@@ -340,11 +343,11 @@ void Sys::applyTelemetry() {
 }
 
 static QString configFilePath(const QString &name, bool write) {
-    if (name == "feeds.conf") return "/home/root/rmnews/feeds.conf";
+    if (name == "feeds.conf") return NEWS_HOME + "/feeds.conf";
     if (name == "p2000.conf") return QString(HOME) + "/p2000.conf";
     if (name == "ai.conf") return QString(HOME) + "/ai.conf";
     static const QRegularExpression pack("^feeds/[a-z0-9_-]+\\.conf$");
-    if (!write && pack.match(name).hasMatch()) return "/home/root/rmnews/" + name;
+    if (!write && pack.match(name).hasMatch()) return NEWS_HOME + "/" + name;
     return QString();
 }
 QString Sys::readConfigFile(const QString &name) const {
@@ -380,7 +383,7 @@ void Sys::setWifi(bool on) {
 }
 QStringList Sys::feedPresets() const {
     QStringList out;
-    for (const QString &f : QDir("/home/root/rmnews/feeds").entryList({"*.conf"}, QDir::Files, QDir::Name)) out << f.chopped(5);
+    for (const QString &f : QDir(NEWS_HOME + "/feeds").entryList({"*.conf"}, QDir::Files, QDir::Name)) out << f.chopped(5);
     return out;
 }
 
@@ -413,12 +416,14 @@ int main(int argc, char **argv) {
     Notes notes;
     Llm llm;
     Engine engine;
+    WebServer web(&sys);
     QQuickView view;
     view.rootContext()->setContextProperty("sys", &sys);
     view.rootContext()->setContextProperty("live", &live);
     view.rootContext()->setContextProperty("notes", &notes);
     view.rootContext()->setContextProperty("llm", &llm);
     view.rootContext()->setContextProperty("engine", &engine);
+    view.rootContext()->setContextProperty("web", &web);
     // debugging: RMSHELL_PAGE=notes|editor:<id>|… opens that page first
     view.rootContext()->setContextProperty("startPage", QString::fromLocal8Bit(qgetenv("RMSHELL_PAGE")));
     view.setResizeMode(QQuickView::SizeRootObjectToView);

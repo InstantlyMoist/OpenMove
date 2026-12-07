@@ -47,7 +47,7 @@ Rectangle {
     property bool appKeepAwake: false
     onPageChanged: appKeepAwake = false
     function mustStayAwake() {
-        return awakePages.indexOf(page) >= 0 || appKeepAwake || llm.status === "thinking" || engine.busy
+        return awakePages.indexOf(page) >= 0 || appKeepAwake || web.running || llm.status === "thinking" || engine.busy
             || (sys.charging && !sys.lidClosed && setting("power.awakeCharging", false))
     }
     function go(p) { touch(); page = p }
