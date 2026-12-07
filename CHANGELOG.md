@@ -3,6 +3,15 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## 0.4.1
+
+- Full page: a Desktop site switch (Menu › Desktop site), remembered per site. Desktop sites load as desktop
+  Chrome with a full-width layout; discord.com uses it by default, so its QR login shows.
+- Full page: pages that keep drawing after they load (app shells, login QR codes, live feeds) now appear: the
+  browser looks again a few times after loading, then every 15 s, and only refreshes the screen when the
+  page changed.
+- Full page: text fields inside web components (such as Reddit's search bar) bring up the keyboard.
+
 ## 0.4.0
 
 - New app: Browser (Know › Read & learn). A fast text-first reader for the web: pages become headings,
