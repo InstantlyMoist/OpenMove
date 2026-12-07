@@ -63,11 +63,11 @@ Item {
     Item {
         id: rankBox; anchors.top: hd.bottom; anchors.topMargin: 4; width: 858; height: 74
         Serif { id: rankTxt; x: 8; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 44; font.weight: Font.DemiBold; color: wh.rk >= 7 ? root.green : "black"; text: H.ranks[wh.rk][0] }
-        Row { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+        Row { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
             Repeater { model: 8
-                Rectangle { width: 40; height: 40; radius: 20; color: index <= wh.rk ? (index === 7 ? root.green : "black") : "white"; border.width: 3; border.color: "black"
+                Rectangle { width: 34; height: 34; radius: 17; color: index <= wh.rk ? (index === 7 ? root.green : "black") : "white"; border.width: 3; border.color: "black"
                     Text { anchors.centerIn: parent; visible: index === 7; text: "★"; font.family: "DejaVu Sans"; font.pixelSize: 24; color: index <= wh.rk ? "white" : "black" } } } }
-        Caps { anchors.horizontalCenter: parent.horizontalCenter; anchors.verticalCenter: parent.verticalCenter; anchors.horizontalCenterOffset: 20; text: wh.score + " PTS"; color: "#777" }
+        Caps { anchors.horizontalCenter: parent.horizontalCenter; anchors.verticalCenter: parent.verticalCenter; anchors.horizontalCenterOffset: -50; text: wh.score + " PTS"; color: "#777" }
     }
     Rectangle { id: entry; anchors.top: rankBox.bottom; width: 858; height: 96; color: "transparent"
         Text { anchors.centerIn: parent; font.family: "EB Garamond"; font.weight: Font.DemiBold; font.letterSpacing: 4

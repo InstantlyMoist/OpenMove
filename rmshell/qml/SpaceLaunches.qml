@@ -22,7 +22,7 @@ Item {
         Row {
             id: lbar; y: hd.height + 12; anchors.left: parent.left; anchors.leftMargin: 30; anchors.right: parent.right; anchors.rightMargin: 30
             spacing: 20
-            Caps { height: 84; verticalAlignment: Text.AlignVCenter; width: 520; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18
+            Caps { height: 84; verticalAlignment: Text.AlignVCenter; width: lbar.width - 320; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18
                    text: feed.status === "loading" && !sl.launches.length ? "LOADING LAUNCHES…" : feed.status === "error" && !sl.launches.length ? "COULD NOT REACH THE LAUNCH LIBRARY" : "COUNTDOWNS UPDATE EVERY MINUTE" }
             Btn { width: 300; height: 84; size: 28; label: "Refresh"; onClicked: feed.load() }
         }
@@ -31,15 +31,15 @@ Item {
             Repeater {
                 model: sl.rows
                 Item {
-                    width: 858; height: 150
+                    width: 858; height: 170
                     readonly property var ln: modelData
                     readonly property int idx: sl.page * 4 + index
                     Rectangle { width: parent.width; height: 1; color: "#ccc" }
-                    Column { x: 36; y: 18; width: 560; spacing: 6
+                    Column { x: 36; y: 16; width: 560; spacing: 8
                         Text { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                                text: parent.parent.ln.name; font.family: "EB Garamond"; font.pixelSize: 36; font.weight: Font.DemiBold
-                               lineHeightMode: Text.FixedHeight; lineHeight: 38; height: 76 }
-                        Caps { width: parent.width; elide: Text.ElideRight; color: "#555"; font.pixelSize: 16
+                               lineHeightMode: Text.FixedHeight; lineHeight: 40; height: 80 }
+                        Caps { width: parent.width; elide: Text.ElideRight; color: "#555"; font.pixelSize: 18
                                text: parent.parent.ln.provider.toUpperCase() }
                         Text { width: parent.width; elide: Text.ElideRight; color: "#666"; font.family: "Noto Sans"; font.pixelSize: 20
                                text: parent.parent.ln.pad + (parent.parent.ln.location ? ", " + parent.parent.ln.location : "") } }
@@ -47,7 +47,7 @@ Item {
                         Text { width: parent.width; horizontalAlignment: Text.AlignRight; font.family: "Noto Sans"; font.pixelSize: 30; font.weight: Font.Bold
                                color: parent.parent.ln.tone === "go" ? root.green : "black"
                                text: SL.countdown(parent.parent.ln.net, root.now.getTime()) }
-                        Caps { width: parent.width; horizontalAlignment: Text.AlignRight; color: "#666"; font.pixelSize: 15; text: SL.when(parent.parent.ln.net, root.clock24, root.setting("region.dateFormat", "dmy")) }
+                        Caps { width: parent.width; horizontalAlignment: Text.AlignRight; color: "#666"; font.pixelSize: 18; font.letterSpacing: 1.5; text: SL.when(parent.parent.ln.net, root.clock24, root.setting("region.dateFormat", "dmy")) }
                         Rectangle { anchors.right: parent.right; width: chip.width + 24; height: 40; radius: 10; color: sl.toneColors[parent.parent.ln.tone] || "#777"
                             Text { id: chip; anchors.centerIn: parent; text: parent.parent.parent.ln.abbrev.toUpperCase(); color: "white"; font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold } } }
                     MouseArea { anchors.fill: parent; onClicked: sl.sel = sl.page * 4 + index }

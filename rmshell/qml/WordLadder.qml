@@ -126,7 +126,7 @@ Item {
 
     Row {
         id: inputRow
-        y: 928; x: (858 - width) / 2; spacing: 12
+        anchors.bottom: info.top; anchors.bottomMargin: 10; x: (858 - width) / 2; spacing: 12
         Repeater {
             model: wl.len
             Rectangle {
@@ -142,7 +142,7 @@ Item {
 
     Serif {
         id: info
-        y: 1010; width: 820; x: 19; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+        anchors.bottom: btns.top; anchors.bottomMargin: 8; width: 820; x: 19; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
         font.pixelSize: 30; color: wl.solved ? "#178a3c" : "#555"; text: wl.msg
     }
 

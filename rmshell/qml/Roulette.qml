@@ -75,9 +75,9 @@ Item {
     }
     Text { x: 280; y: 150; width: 540; wrapMode: Text.WordWrap; text: rl.msg; font.family: "EB Garamond"; font.pixelSize: 44; font.weight: Font.DemiBold
            color: rl.msg.indexOf("Won") === 0 ? root.green : (rl.msg.indexOf("Lost") === 0 ? root.accent : "black") }
-    Caps { x: 280; y: 258; width: 540; color: "#666"; text: rl.last < 0 ? "EUROPEAN WHEEL · ONE ZERO" :
+    Caps { x: 280; y: 276; width: 540; color: "#666"; text: rl.last < 0 ? "EUROPEAN WHEEL · ONE ZERO" :
            (rl.last === 0 ? "ZERO · GREEN" : RL.colour(rl.last) === "r" ? "RED" : "BLACK") + " · " + (rl.last === 0 ? "NO EVEN/ODD" : (rl.last % 2 ? "ODD" : "EVEN")) + " · " + (rl.last === 0 ? "" : rl.last <= 18 ? "1–18" : "19–36") }
-    Caps { x: 280; y: 296; width: 540; color: "#999"; font.pixelSize: 14; text: rl.last < 0 ? "" : "ON THE WHEEL: " + RL.neighbours(rl.last, 3).join("  ") }
+    Caps { x: 280; y: 314; width: 540; color: "#777"; font.pixelSize: 18; font.letterSpacing: 2; text: rl.last < 0 ? "" : "ON THE WHEEL: " + RL.neighbours(rl.last, 3).join("  ") }
     Row { x: 40; y: 352; spacing: 8
         Repeater { model: rl.hist.slice(0, 10)
             Rectangle { width: 40; height: 40; radius: 20; border.width: 2; border.color: "black"
@@ -171,6 +171,6 @@ Item {
         x: 3; y: 1232; spacing: 12
         Btn { visible: bank.chips < 5; width: 852; height: 96; size: 30; label: "Out of chips · refill 1000"; onClicked: bank.add(1000 - bank.chips) }
     }
-    Caps { x: 3; y: 1350; width: 852; color: "#777"; font.pixelSize: 15
+    Caps { x: 3; y: 1350; width: 852; color: "#777"; font.pixelSize: 18; font.letterSpacing: 1.5
            text: "STAKED " + rl.staked + "   ·   SPINS " + rl.spins + "   ·   BEST WIN +" + rl.bestWin + "   ·   HOUSE EDGE 2.7%" }
 }

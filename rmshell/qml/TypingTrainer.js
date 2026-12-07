@@ -46,7 +46,7 @@ function accuracy(keys, errs) {
 function markup(target, typed) {
     var out = ""
     for (var i = 0; i < target.length; i++) {
-        var c = target[i] === " " ? "&nbsp;" : target[i]
+        var c = target[i] === " " ? "&nbsp;\u200b" : target[i]   // nbsp keeps the space visible, the zero-width space lets lines wrap
         if (i < typed.length) {
             var ok = typed[i].toLowerCase() === target[i].toLowerCase()
             out += ok ? c : "<font color=\"#d4141c\"><u>" + c + "</u></font>"

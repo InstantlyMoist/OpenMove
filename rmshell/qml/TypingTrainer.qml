@@ -71,6 +71,7 @@ Item {
 
     Caps {
         y: modes.y + 120; width: 858; horizontalAlignment: Text.AlignHCenter
+        font.pixelSize: 20; font.letterSpacing: 2
         text: tt.typed.length + " OF " + tt.target.length + " · " + T.wrongCount(tt.target, tt.typed) + " WRONG NOW · " + tt.errs + " MISTAKES"
         color: "#777"
     }

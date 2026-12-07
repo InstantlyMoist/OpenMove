@@ -18,7 +18,7 @@ Item {
     }
     Component.onCompleted: reset()
     AppHeader { id: hd; title: "Peg Solitaire"; note: pg.pegs + " PEGS LEFT" }
-    Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 30; color: "#777"
+    Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 6; width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 30; color: "#777"
             text: "Jump a peg over a neighbour into an empty hole · finish with one peg in the centre" }
     Grid { id: board; anchors.top: sub.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; columns: 7
         Repeater { model: 49
