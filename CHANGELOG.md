@@ -21,10 +21,6 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 - Handwriting keyboard (experimental, off by default): write letters and digits one at a time.
 - Fast screen updates (experimental, off by default): quicker e-ink refresh while you tap and
   scroll, then a clean redraw.
-- Chess: play as black or a random side.
-- More public holidays: France, Belgium, Canada, Australia, Ireland, Spain, Italy, Austria,
-  Switzerland.
-- Switch to turn off reMarkable's crash reports and metrics while OpenMove runs.
 - About 20 layout fixes found by a screenshot audit of every page (clipped text, overlapping
   labels, rows past the edge, small text and touch targets).
 - Fixed: day-of-year was one day short after the spring clock change.
