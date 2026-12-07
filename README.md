@@ -1,11 +1,31 @@
+<h1 align="center">OpenMove</h1>
+
+<p align="center">
+  <b>Apps, games and a local AI for the reMarkable Paper Pro Move.</b><br>
+  A launcher and 150+ offline apps that run next to the stock OS. No cloud, no account, no closed-source crap.
+</p>
+
+<p align="center">
+  <a href="https://github.com/InstantlyMoist/OpenMove/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/InstantlyMoist/OpenMove?label=release&color=black"></a>
+  <a href="https://github.com/InstantlyMoist/OpenMove/actions/workflows/build.yml"><img alt="Build" src="https://github.com/InstantlyMoist/OpenMove/actions/workflows/build.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-black"></a>
+  <img alt="reMarkable Paper Pro Move" src="https://img.shields.io/badge/device-Paper%20Pro%20Move-black">
+  <img alt="reMarkable OS 3.29" src="https://img.shields.io/badge/reMarkable%20OS-3.29-black">
+</p>
+
+<p align="center">
+  <a href="https://github.com/InstantlyMoist/OpenMove/releases/latest">Download</a> ·
+  <a href="docs/install.md">Install guide</a> ·
+  <a href="docs/apps.md">All apps</a> ·
+  <a href="docs/configuration.md">Settings</a> ·
+  <a href="docs/ai.md">Offline AI</a> ·
+  <a href="docs/writing-apps.md">Write an app</a>
+</p>
+
 <p align="center">
   <img src="docs/images/hero.png" alt="OpenMove on a reMarkable Paper Pro Move: home screen, the games tab and chess against Stockfish" width="100%">
 </p>
 
-# OpenMove
-
-No cloud, no subscriptions, no closed-source crap. A launcher and 150+ offline apps for the
-reMarkable Paper Pro Move. It runs next to the stock OS and uninstalls cleanly.
 
 The Paper Pro Move is nice hardware that mostly gets used as a notebook. I wanted more out of it,
 so this adds a home screen with the weather, news and your day, plus games, tools, reference
@@ -14,8 +34,50 @@ no tracking; it only goes online for things like weather and news. Your notebook
 
 A device you paid for should do what you want. Fork it, break it, make it better.
 
-[Install](docs/install.md) · [Configure](docs/configuration.md) · [News sources](docs/news.md) ·
-[Offline AI](docs/ai.md) · [All apps](docs/apps.md) · [Build](docs/building.md) · [Write an app](docs/writing-apps.md)
+<table>
+<tr>
+<td width="42%"><img src="docs/images/demo.gif" alt="OpenMove on the tablet: the apps, games, chess, sudoku, the sleep screen, settings and the spirit level"></td>
+<td>
+
+What's in it:
+
+- A home screen with the clock, weather, news, your day and your recent notebooks
+- About 100 games and puzzles, including chess against Stockfish, sudoku you write with the pen, solitaire and Doom
+- A local AI (llama.cpp + Qwen) for chat, news summaries and stories, fully offline
+- Tools: notes, calendar, timers, calculator, converter, a spirit level, a ruler, a night-sky map
+- Offline reference: survival and first aid, countries, the periodic table, books
+- A newspaper PDF in your reMarkable library every hour
+- Sleep that actually works, cover sleep and wake, quick settings, and settings for everything
+- A phone page over Wi‑Fi to add feeds, shopping items and books
+- Updates from the tablet itself
+
+</td>
+</tr>
+</table>
+
+## Quick start
+
+You need developer mode (SSH). On the Paper Pro family, **turning on developer mode
+factory-resets the tablet**, so sync your notebooks first. Step by step: [docs/install.md](docs/install.md).
+
+Download `openmove-<version>-aarch64.tar.gz` from [Releases](https://github.com/InstantlyMoist/OpenMove/releases/latest),
+then with the tablet on USB (macOS or Linux):
+
+```sh
+tar xzf openmove-*-aarch64.tar.gz && cd openmove-*-aarch64
+scripts/deploy.sh --default        # install, and make OpenMove the startup screen
+scripts/fetch-models.sh            # optional: offline AI models (~1.4 GB)
+scripts/fetch-freedoom.sh          # optional: Doom data
+```
+
+Hold three fingers on the screen in the reMarkable interface to get to OpenMove. Swipe down from
+the top-right corner and tap Notebooks to get back.
+
+| Device | Status |
+|---|---|
+| reMarkable Paper Pro Move | Works, tested daily on OS 3.29.1 |
+| reMarkable Paper Pro | Untested, needs changes for the bigger screen |
+| reMarkable 1 / 2, Paper Pure | Not supported |
 
 ---
 
@@ -106,32 +168,14 @@ The tablet sleeps when you press power, close the folio cover, or leave it alone
 
 Full list: [docs/apps.md](docs/apps.md).
 
-## Install
+## Updating, OS updates, uninstalling
 
-You need developer mode (SSH). On the Paper Pro family, **turning on developer mode
-factory-resets the tablet**, so sync your notebooks first. Full guide: [docs/install.md](docs/install.md).
-
-Download the latest bundle from [Releases](https://github.com/InstantlyMoist/OpenMove/releases),
-then with the tablet on USB:
-
-```sh
-tar xzf openmove-*-aarch64.tar.gz && cd openmove-*-aarch64
-scripts/deploy.sh --default        # install and make OpenMove the startup screen
-scripts/news.sh world tech         # pick news sources (or do it in Settings › News)
-scripts/fetch-freedoom.sh          # optional: Doom data
-scripts/fetch-models.sh            # optional: offline AI models (~1.4 GB download)
-```
-
-The bundle already contains the llama.cpp server and Stockfish, and `deploy.sh` installs them. Only
-the AI models are a separate download.
-
-To switch, hold three fingers on the screen in the reMarkable interface to get to OpenMove. Go to
-quick settings → Notebooks (or System → Open the reMarkable app) to get back.
-
-A reMarkable OS update removes OpenMove's services, but your apps and data stay. Run
-`sh /home/root/rmshell/install.sh` on the tablet afterwards, or turn off automatic updates.
-
-To uninstall, run `sh /home/root/rmshell/uninstall.sh` on the tablet.
+- Update: Settings → Data & about → Check for updates, on the tablet. Or download a newer release
+  and run `scripts/deploy.sh` again. Your settings and data stay.
+- reMarkable OS updates: OpenMove copies its services into the new system while the tablet shuts
+  down, so it should come back by itself. If it doesn't, run `scripts/repair.sh` from the
+  release folder.
+- Uninstall: `sh /home/root/rmshell/uninstall.sh` on the tablet.
 
 ## News
 
@@ -157,6 +201,28 @@ Hobby project. It works on my tablet (Paper Pro Move, OS 3.29.1) and I use it ev
 - A lot of the games were built quickly and some will have bugs. Issues and PRs welcome.
 - Other reMarkable models won't work without changes (screen size, input devices).
 - You're messing with your tablet. It's all reversible, but it's on you.
+
+## FAQ
+
+### Does it work with reManager, Vellum, Toltec or xovi?
+It doesn't need any of them. OpenMove installs with its own script over SSH and runs as its own
+systemd service. A Vellum package is possible; open an issue if you want one.
+
+### Does it replace the reMarkable software?
+No. Your notebooks, sync and the stock interface stay as they are. OpenMove takes the screen when
+you open it and hands it back when you leave.
+
+### Will it brick my tablet?
+It only adds files and services, and the uninstall script removes them. Developer mode itself is
+the risky part: it factory-resets the tablet, so sync first.
+
+### Does the AI need internet or an API key?
+No. The models run on the tablet's own CPU. Internet is only used for weather, news and other
+live data.
+
+### Does it drain the battery?
+It shouldn't. When it sleeps the tablet really suspends, the front light goes off, and it wakes
+when you open the cover. Auto-sleep is on by default.
 
 ## Credits
 
