@@ -10,6 +10,9 @@ Item {
     property int sel: -1                 // selected car, -1 if none
     property int hintCar: -1
     property int hintDir: 0
+    property int hintK: 0                // squares the hinted car slides
+    property int hints: 0                // hints used on this level
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
     property var best: []               // fewest steps per level, -1 = not solved
     property string msg: ""
     readonly property real cell: 858 / 6
@@ -22,7 +25,7 @@ Item {
     function load(n) {
         lv = n
         cars = J.parse(J.LEVELS[n][0]); start = cars; hist = []; steps = 0
-        sel = -1; hintCar = -1; hintDir = 0
+        sel = -1; hintCar = -1; hintDir = 0; hints = 0
         msg = "Slide the red car out through the exit on the right"
         save()
     }
@@ -88,13 +91,16 @@ Item {
     function giveHint() {
         if (won) return
         var plan = J.solveSlides(cars)
-        if (!plan || plan.length === 0) { msg = "No hint available"; return }
-        hintCar = plan[0].i; hintDir = plan[0].d; sel = -1
+        if (!plan || plan.length === 0) { msg = "No hint: this position cannot be solved. Undo or restart."; return }
+        hintCar = plan[0].i; hintDir = plan[0].d; hintK = plan[0].k; sel = -1
         var dir = tj.cars[hintCar].h ? (hintDir > 0 ? "right" : "left") : (hintDir > 0 ? "down" : "up")
-        msg = "Hint: slide the outlined car " + dir + " " + plan[0].k + (plan[0].k === 1 ? " square" : " squares") + " (" + plan.length + " moves left)"
+        msg = "Slide the ringed car " + dir + " " + plan[0].k + (plan[0].k === 1 ? " square" : " squares") + " (" + plan.length + " moves left)"
+        hints++; hintTimer.restart()
     }
 
+    Timer { id: hintTimer; interval: 8000; onTriggered: tj.hintCar = -1 }
     Component.onCompleted: {
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint)
         var n = 0
         var b = []
         for (var k = 0; k < J.LEVELS.length; k++) b.push(-1)
@@ -107,7 +113,7 @@ Item {
         load(n)
     }
 
-    AppHeader { id: hd; title: "Traffic Jam"; note: "LEVEL " + (tj.lv + 1) + " OF " + tj.levelCount + " · " + tj.solvedCount + " SOLVED" }
+    AppHeader { id: hd; title: "Traffic Jam"; note: "LEVEL " + (tj.lv + 1) + " OF " + tj.levelCount + " · " + (tj.won && tj.hints > 0 ? tj.hints + (tj.hints === 1 ? " HINT" : " HINTS") : tj.solvedCount + " SOLVED") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
             color: tj.won ? root.green : "black"; text: tj.msg }
@@ -133,8 +139,8 @@ Item {
                 height: car.h ? tj.cell - 2 * inset : car.len * tj.cell - 2 * inset
                 radius: 14
                 color: target ? root.accent : ["#cfe0f7", "#d6eedc", "#fbe8bf", "#e2e2e2"][index % 4]
-                border.width: tj.sel === index ? 10 : tj.hintCar === index ? 8 : 3
-                border.color: tj.sel === index ? root.blue : tj.hintCar === index ? root.green : "black"
+                border.width: tj.sel === index ? 10 : tj.hintCar === index ? 6 : 3
+                border.color: tj.sel === index ? root.blue : "black"
                 property real ax: 0
                 property real ay: 0
                 property bool moved: false
@@ -162,6 +168,16 @@ Item {
                 }
             }
         }
+        // hint: where the hinted car ends up
+        Rectangle {
+            readonly property var hc: tj.hintCar >= 0 ? tj.cars[tj.hintCar] : null
+            visible: hc !== null
+            x: hc ? (hc.h ? hc.x + tj.hintDir * tj.hintK : hc.x) * tj.cell + 8 : 0
+            y: hc ? (hc.h ? hc.y : hc.y + tj.hintDir * tj.hintK) * tj.cell + 8 : 0
+            width: hc ? (hc.h ? hc.len * tj.cell - 16 : tj.cell - 16) : 0
+            height: hc ? (hc.h ? tj.cell - 16 : hc.len * tj.cell - 16) : 0
+            radius: 14; color: "transparent"; border.width: 6; border.color: "black"
+        }
         MouseArea {
             anchors.fill: parent
             z: -1
@@ -171,9 +187,9 @@ Item {
         }
     }
     Row { id: r1; anchors.top: board.bottom; anchors.topMargin: 22; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
-        Btn { width: 274; label: "‹ Undo"; dim: tj.hist.length === 0; onClicked: tj.undo() }
-        Btn { width: 274; label: "Hint"; dim: tj.won; onClicked: tj.giveHint() }
-        Btn { width: 274; label: "Restart"; onClicked: tj.restart() } }
+        Btn { width: tj.hintsOn ? 274 : 417; label: "‹ Undo"; dim: tj.hist.length === 0; onClicked: tj.undo() }
+        Btn { visible: tj.hintsOn; width: 274; label: "Hint"; dim: tj.won; onClicked: tj.giveHint() }
+        Btn { width: tj.hintsOn ? 274 : 417; label: "Restart"; onClicked: tj.restart() } }
     Row { anchors.top: r1.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
         Btn { width: 417; label: "‹ Prev level"; dim: tj.lv === 0; onClicked: { if (tj.lv > 0) tj.load(tj.lv - 1) } }
         Btn { width: 417; label: "Next level ›"; filled: tj.won; dim: tj.lv >= tj.levelCount - 1; onClicked: { if (tj.lv < tj.levelCount - 1) tj.load(tj.lv + 1) } } }

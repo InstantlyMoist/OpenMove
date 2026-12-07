@@ -7,19 +7,34 @@ Item {
     property int best: 0
     property bool won: false
     property bool keepGoing: false
+    property int hints: 0
+    property int hintDir: -1             // arrow to press, -1 = no hint shown
+    property string hintText: ""
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
     readonly property bool over: b.length === 16 && !G.canMove(b)
     function save() { sys.writeData("merge2048", JSON.stringify({ b: b, score: score, best: best, won: won, kg: keepGoing })) }
-    function fresh() { b = G.fresh(); score = 0; won = false; keepGoing = false; save() }
+    function clearHint() { hintDir = -1; hintText = "" }
+    function giveHint() {
+        if (over || (won && !keepGoing)) return
+        var d = G.hint(b)
+        if (d < 0) { hintDir = -1; hintText = "No hint: no tile can move"; return }
+        hintDir = d; hints++; hintTimer.restart()
+        hintText = "Swipe " + ["left", "up", "right", "down"][d] + " (the ringed arrow)"
+    }
+    function fresh() { clearHint(); hints = 0; b = G.fresh(); score = 0; won = false; keepGoing = false; save() }
     function mv(d) {
         if (over || (won && !keepGoing)) return
         var r = G.move(b, d)
         if (!r.moved) return
+        clearHint()
         b = G.addTile(r.b); score += r.score
         if (score > best) best = score
         if (!won && r.b.indexOf(2048) >= 0) won = true
         save()
     }
+    Timer { id: hintTimer; interval: 8000; onTriggered: g.clearHint() }
     Component.onCompleted: {
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint)
         try { var o = JSON.parse(sys.readData("merge2048") || "{}")
             if (o.b && o.b.length === 16) { b = o.b; score = o.score || 0; won = !!o.won; keepGoing = !!o.kg }
             best = o.best || 0 } catch (e) {}
@@ -27,7 +42,7 @@ Item {
     }
     function tileColor(v) { return v === 0 ? "#e4e4e4" : v === 2 ? "#ffffff" : v === 4 ? "#eeeeee" : v === 8 ? "#fbe8bf" : v === 16 ? "#f6d58a"
         : v === 32 ? "#f7d0d2" : v === 64 ? "#ee9a9e" : v === 128 ? "#cfe0f7" : v === 256 ? "#9fc2ee" : v === 512 ? "#d6eedc" : v === 1024 ? "#9fd8ae" : "#f2c230" }
-    AppHeader { id: hd; title: "Merge 2048"; note: g.over ? "NO MOVES LEFT · " + g.score : "SCORE " + g.score + " · BEST " + g.best }
+    AppHeader { id: hd; title: "Merge 2048"; note: g.over ? "NO MOVES LEFT · " + g.score : "SCORE " + g.score + " · BEST " + g.best + (g.won && g.hints > 0 ? " · " + g.hints + (g.hints === 1 ? " HINT" : " HINTS") : "") }
     Rectangle {
         id: box; anchors.top: hd.bottom; anchors.topMargin: 30; width: 858; height: 858; radius: 20; color: "black"
         Repeater { model: g.b
@@ -56,10 +71,13 @@ Item {
     }
     // arrow pad
     Item { id: pad; anchors.top: box.bottom; anchors.topMargin: 24; width: 858; height: 300
-        Btn { x: 289; y: 0; width: 280; height: 96; label: "↑"; size: 52; onClicked: g.mv(1) }
-        Btn { x: 0; y: 102; width: 280; height: 96; label: "←"; size: 52; onClicked: g.mv(0) }
-        Btn { x: 578; y: 102; width: 280; height: 96; label: "→"; size: 52; onClicked: g.mv(2) }
-        Btn { x: 289; y: 204; width: 280; height: 96; label: "↓"; size: 52; onClicked: g.mv(3) }
+        Btn { x: 289; y: 0; width: 280; height: 96; label: "↑"; size: 52; border.width: g.hintDir === 1 ? 8 : 3; onClicked: g.mv(1) }
+        Btn { x: 0; y: 102; width: 280; height: 96; label: "←"; size: 52; border.width: g.hintDir === 0 ? 8 : 3; onClicked: g.mv(0) }
+        Btn { x: 578; y: 102; width: 280; height: 96; label: "→"; size: 52; border.width: g.hintDir === 2 ? 8 : 3; onClicked: g.mv(2) }
+        Btn { x: 289; y: 204; width: 280; height: 96; label: "↓"; size: 52; border.width: g.hintDir === 3 ? 8 : 3; onClicked: g.mv(3) }
+        Btn { visible: g.hintsOn; x: 578; y: 0; width: 280; height: 96; label: "Hint"; size: 32; dim: g.over || (g.won && !g.keepGoing); onClicked: g.giveHint() }
         Btn { x: 289; y: 102; width: 280; height: 96; label: "New"; size: 32; filled: g.over; onClicked: g.fresh() }
     }
+    Serif { anchors.top: pad.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 34; font.weight: Font.DemiBold
+            visible: g.hintText !== ""; text: g.hintText }
 }

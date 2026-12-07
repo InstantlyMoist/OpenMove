@@ -161,3 +161,4 @@ function solveSlides(cars) {
     }
     return null
 }
+if (typeof module !== "undefined") module.exports = { LEVELS: LEVELS, parse: parse, moves: moves, apply: apply, solved: solved, solve: solve, solveSlides: solveSlides }

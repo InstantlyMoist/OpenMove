@@ -70,3 +70,4 @@ function greedyMoves(g, cols, rows, ncol, limit) {
     }
     return solved(cur) ? moves : 999;
 }
+if (typeof module !== "undefined") module.exports = { region: region, flood: flood, solved: solved, sizeAfter: sizeAfter, bestColour: bestColour, newBoard: newBoard }

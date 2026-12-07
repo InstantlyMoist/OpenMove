@@ -11,6 +11,9 @@ Item {
     property int hintA: -1
     property int hintB: -1
     property int pairs: 0
+    property int hints: 0
+    property string hintText: ""
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
     readonly property real tw: 136
     readonly property real th: 150
     function layout() { return M.layout() }
@@ -31,22 +34,28 @@ Item {
         }
         return null
     }
-    function newGame() { tiles = deal(layout()); sel = -1; pairs = 0; hintA = hintB = -1 }
+    function clearHint() { hintA = hintB = -1; hintText = "" }
+    function newGame() { tiles = deal(layout()); sel = -1; pairs = 0; hints = 0; clearHint() }
     function shuffleLeft() { var rest = tiles.filter(function(t) { return !t.gone }); var d = deal(rest); if (!d) return
-        var all = tiles.map(function(t) { return t.gone ? t : null }).filter(function(t) { return t }); tiles = all.concat(d); sel = -1; hintA = hintB = -1 }
+        var all = tiles.map(function(t) { return t.gone ? t : null }).filter(function(t) { return t }); tiles = all.concat(d); sel = -1; clearHint() }
     function tap(i) {
         var t = tiles[i]; if (!free(t, tiles)) return
-        hintA = hintB = -1
+        clearHint()
         if (sel < 0 || sel === i) { sel = sel === i ? -1 : i; return }
         if (tiles[sel].f === t.f) { var a = tiles.slice(); a[sel] = Object.assign({}, a[sel], { gone: true }); a[i] = Object.assign({}, a[i], { gone: true }); tiles = a; sel = -1; pairs++ }
         else sel = i
     }
-    function hint() { var fr = []; tiles.forEach(function(t, i) { if (mj.free(t, mj.tiles)) fr.push(i) })
-        for (var a = 0; a < fr.length; a++) for (var b = a + 1; b < fr.length; b++) if (tiles[fr[a]].f === tiles[fr[b]].f) { hintA = fr[a]; hintB = fr[b]; return } hintA = hintB = -2 }
+    function hint() {
+        var h = M.hint(tiles)
+        if (!h) { hintA = hintB = -1; hintText = "No hint: no free matching pair. Shuffle or start again."; return }
+        hintA = h.a; hintB = h.b; hints++; hintTimer.restart()
+        hintText = (h.win ? "Take the two ringed tiles" : "Try the two ringed tiles") + (h.freed > 0 ? " (frees " + h.freed + ")" : "")
+    }
     readonly property int remaining: tiles.filter(function(t) { return !t.gone }).length
     readonly property bool stuck: tiles.length > 0 && M.status(tiles) === "stuck"
-    Component.onCompleted: newGame()
-    AppHeader { id: hd; title: "Mahjong Solitaire"; note: mj.stuck ? "NO PAIRS LEFT" : mj.remaining + " TILES LEFT" }
+    Timer { id: hintTimer; interval: 8000; onTriggered: mj.clearHint() }
+    Component.onCompleted: { newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
+    AppHeader { id: hd; title: "Mahjong Solitaire"; note: mj.stuck ? "NO PAIRS LEFT" : mj.remaining === 0 && mj.hints > 0 ? "CLEARED · " + mj.hints + (mj.hints === 1 ? " HINT" : " HINTS") : mj.remaining + " TILES LEFT" }
     Item {
         id: board; anchors.top: hd.bottom; anchors.topMargin: 20; width: 858; height: 8 * mj.th + 30
         Repeater { model: mj.tiles
@@ -56,7 +65,8 @@ Item {
                 x: modelData.c * (mj.tw + 4) + 16 - modelData.l * 12; y: modelData.r * (mj.th + 4) + 26 - modelData.l * 14; z: modelData.l
                 width: mj.tw; height: mj.th; radius: 12
                 color: mj.sel === index ? "#fff0b3" : (mj.hintA === index || mj.hintB === index) ? "#dcefe1" : modelData.l === 2 ? "#ffffff" : modelData.l === 1 ? "#f6f6f6" : "#ececec"
-                border.width: mj.sel === index ? 6 : 3; border.color: mj.sel === index ? root.amber : isFree ? "black" : "#aaa"
+                border.width: mj.sel === index ? 6 : (mj.hintA === index || mj.hintB === index) ? 8 : 3
+                border.color: mj.sel === index ? root.amber : isFree || mj.hintA === index || mj.hintB === index ? "black" : "#aaa"
                 Rectangle { anchors.left: parent.right; anchors.top: parent.top; anchors.topMargin: 6; width: 5 + modelData.l * 5; height: parent.height - 6; color: ["#999", "#666", "#333"][modelData.l] }
                 Rectangle { anchors.top: parent.bottom; anchors.left: parent.left; anchors.leftMargin: 6; height: 5 + modelData.l * 5; width: parent.width + modelData.l * 5; color: ["#999", "#666", "#333"][modelData.l] }
                 Row { x: 8; y: 8; spacing: 4; visible: modelData.l > 0
@@ -66,10 +76,10 @@ Item {
                 MouseArea { anchors.fill: parent; onClicked: mj.tap(index) } } }
     }
     Serif { anchors.bottom: ctl.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 40; font.weight: Font.DemiBold
-            color: mj.remaining === 0 ? root.green : mj.stuck || mj.hintA === -2 ? root.accent : "#777"
-            text: mj.remaining === 0 ? "Cleared!" : mj.stuck ? "No pairs left. Shuffle or start again." : "Match free tiles (nothing on top, a free side)" }
+            color: mj.remaining === 0 ? root.green : mj.stuck ? root.accent : mj.hintText !== "" ? "black" : "#777"
+            text: mj.remaining === 0 ? "Cleared!" : mj.stuck ? "No pairs left. Shuffle or start again." : mj.hintText !== "" ? mj.hintText : "Match free tiles (nothing on top, a free side)" }
     Row { id: ctl; anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: 274; label: "Hint"; onClicked: mj.hint() }
+        Btn { visible: mj.hintsOn; width: 274; label: "Hint"; dim: mj.remaining === 0; onClicked: mj.hint() }
         Btn { width: 274; label: "Shuffle"; filled: mj.stuck; onClicked: mj.shuffleLeft() }
         NewBtn { width: 274; caption: "New game"; filledWhen: mj.remaining === 0; busy: mj.pairs > 0 && mj.remaining > 0; onConfirmed: mj.newGame() } }
 }

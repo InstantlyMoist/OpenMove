@@ -1,4 +1,5 @@
 import QtQuick
+import "HintsGames.js" as HG
 Item {
     id: me
     property var cards: []
@@ -6,14 +7,30 @@ Item {
     property var found: []
     property var pick: []
     property int moves: 0
+    property var seen: []                // cards turned up at least once
+    property int hints: 0
+    property var hintCards: []           // cards to turn, empty = no hint shown
+    property string hintText: ""
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
     function deal() {
         var l = "ABCDEFGHJK".split(""), d = l.concat(l)
         for (var i = d.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = d[i]; d[i] = d[j]; d[j] = t }
         cards = d; var z = d.map(function() { return false }); shown = z.slice(); found = z.slice(); pick = []; moves = 0
+        seen = z.slice(); hints = 0; clearHint()
+    }
+    function clearHint() { hintCards = []; hintText = "" }
+    function giveHint() {
+        if (won || hide.running) return
+        var h = HG.memoryHint(cards, seen, found, pick)
+        if (!h) { hintCards = []; hintText = "No hint: turn a card first"; return }
+        hintCards = h.b >= 0 ? [h.a, h.b] : [h.a]; hints++; hintTimer.restart()
+        hintText = h.kind === "pair" ? "You have seen both ringed cards: they match" : h.kind === "mate" ? "The ringed card matches the one turned up" : "No known match: turn the ringed card to learn more"
     }
     function flip(i) {
         if (found[i] || shown[i] || hide.running) return
         var s = shown.slice(); s[i] = true; shown = s
+        var sn = seen.slice(); sn[i] = true; seen = sn
+        clearHint()
         var p = pick.concat([i]); pick = p
         if (p.length === 2) {
             moves++
@@ -22,15 +39,16 @@ Item {
         }
     }
     Timer { id: hide; interval: 1100; onTriggered: { var s = me.shown.slice(); s[me.pick[0]] = s[me.pick[1]] = false; me.shown = s; me.pick = [] } }
-    Component.onCompleted: deal()
+    Timer { id: hintTimer; interval: 8000; onTriggered: me.clearHint() }
+    Component.onCompleted: { deal(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint) }
     readonly property bool won: found.length > 0 && found.every(function(f) { return f })
-    AppHeader { id: hd; title: "Memory"; note: me.won ? "DONE IN " + me.moves + " MOVES" : me.moves + " MOVES" }
+    AppHeader { id: hd; title: "Memory"; note: me.won ? "DONE IN " + me.moves + " MOVES" + (me.hints > 0 ? " · " + me.hints + (me.hints === 1 ? " HINT" : " HINTS") : "") : me.moves + " MOVES" }
     Grid {
         anchors.top: hd.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; columns: 4; spacing: 18
         Repeater {
             model: me.cards
             Rectangle {
-                width: 198; height: 248; radius: 16; border.width: 4
+                width: 198; height: 248; radius: 16; border.width: me.hintCards.indexOf(index) >= 0 ? 8 : 4; border.color: me.hintCards.indexOf(index) >= 0 ? root.accent : "black"
                 readonly property bool up: me.shown[index] || me.found[index]
                 color: up ? (me.found[index] ? "#d3e9d8" : "white") : "#1f4f99"
                 Text { anchors.centerIn: parent; visible: parent.up; text: modelData; font.family: "EB Garamond"; font.pixelSize: 150; font.weight: Font.DemiBold
@@ -39,5 +57,9 @@ Item {
             }
         }
     }
-    Btn { anchors.bottom: parent.bottom; width: 858; label: me.won ? "Play again" : "New game"; filled: me.won; onClicked: me.deal() }
+    Serif { visible: me.hintText !== ""; anchors.bottom: bot.top; anchors.bottomMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 28; font.weight: Font.DemiBold
+            elide: Text.ElideRight; text: me.hintText }
+    Row { id: bot; anchors.bottom: parent.bottom; spacing: 24
+        Btn { visible: me.hintsOn; width: 417; label: "Hint"; dim: me.won; onClicked: me.giveHint() }
+        Btn { width: me.hintsOn ? 417 : 858; label: me.won ? "Play again" : "New game"; filled: me.won; onClicked: me.deal() } }
 }

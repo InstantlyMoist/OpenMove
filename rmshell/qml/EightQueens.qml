@@ -5,6 +5,8 @@ Item {
     property int n: 8
     property var qs: []                  // placed queens (cell indices)
     property int hintCell: -1
+    property int hints: 0
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
     property var found: ({})             // n -> list of solution signatures already found
     property string msg: "Place " + n + " queens so none can attack another"
     readonly property real cs: 858 / n
@@ -13,8 +15,8 @@ Item {
     readonly property int foundCount: found[n] ? found[n].length : 0
 
     function save() { sys.writeData("eightqueens", JSON.stringify({ n: n, found: found })) }
-    function setSize(v) { n = v; qs = []; hintCell = -1; msg = "Place " + v + " queens so none can attack another" }
-    function clearAll() { qs = []; hintCell = -1; msg = "Board cleared" }
+    function setSize(v) { n = v; qs = []; hintCell = -1; hints = 0; msg = "Place " + v + " queens so none can attack another" }
+    function clearAll() { qs = []; hintCell = -1; hints = 0; msg = "Board cleared" }
     function undo() { if (qs.length) { qs = qs.slice(0, qs.length - 1); hintCell = -1 } }
     function check() {
         if (!solved) return
@@ -47,21 +49,18 @@ Item {
         else msg = (n - qs.length) + " more to place"
     }
     function giveHint() {
-        if (bad.length > 0) { msg = "Remove the red queens first"; return }
-        var sol = Q.solveWith(n, qs)
-        if (!sol) { msg = "These queens cannot be completed. Undo one"; return }
-        var rowsUsed = {}
-        for (var k = 0; k < qs.length; k++) rowsUsed[Math.floor(qs[k] / n)] = true
-        for (var r = 0; r < n; r++) {
-            if (!rowsUsed[r]) {
-                hintCell = r * n + sol[r]
-                msg = "Hint: the green square is a safe spot in row " + (r + 1)
-                return
-            }
-        }
+        if (solved || qs.length >= n) return
+        if (bad.length > 0) { msg = "No hint: remove the red queens first"; return }
+        var h = Q.hint(n, qs)
+        if (!h) { msg = "No hint: these queens cannot be completed. Undo one."; return }
+        hintCell = h.cell; hints++; hintTimer.restart()
+        msg = h.forced ? "Row " + (h.row + 1) + " has one safe square left: the ringed one"
+                       : "A queen fits on the ringed square in row " + (h.row + 1)
     }
 
+    Timer { id: hintTimer; interval: 8000; onTriggered: eq.hintCell = -1 }
     Component.onCompleted: {
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(function() { tap(0); giveHint() })
         try {
             var d = JSON.parse(sys.readData("eightqueens") || "{}")
             if (d.found) found = d.found
@@ -69,7 +68,7 @@ Item {
         } catch (e) {}
     }
 
-    AppHeader { id: hd; title: "Eight Queens"; note: n + "×" + n + " · " + eq.foundCount + " OF " + Q.TOTAL[n] }
+    AppHeader { id: hd; title: "Eight Queens"; note: n + "×" + n + " · " + eq.foundCount + " OF " + Q.TOTAL[n] + (eq.solved && eq.hints > 0 ? " · " + eq.hints + (eq.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
             color: eq.solved ? root.green : eq.bad.length > 0 ? root.accent : "black"
@@ -90,8 +89,8 @@ Item {
                 readonly property bool attacked: eq.bad.indexOf(index) >= 0
                 x: (index % eq.n) * eq.cs; y: Math.floor(index / eq.n) * eq.cs; width: eq.cs; height: eq.cs
                 color: attacked ? "#f7d0d2" : ((index % eq.n + Math.floor(index / eq.n)) % 2 === 0 ? "white" : "#e2e2e2")
-                border.width: eq.hintCell === index ? 8 : 1
-                border.color: eq.hintCell === index ? root.green : "#888"
+                border.width: eq.hintCell === index ? 6 : 1
+                border.color: eq.hintCell === index ? "black" : "#888"
                 Text { anchors.centerIn: parent; visible: sq.queen
                        text: "♛"; font.family: "DejaVu Sans"; font.pixelSize: eq.cs * 0.74
                        color: sq.attacked ? root.accent : "black" }
@@ -100,9 +99,9 @@ Item {
         }
     }
     Row { id: r1; anchors.top: board.bottom; anchors.topMargin: 22; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
-        Btn { width: 274; label: "Hint"; dim: eq.solved; onClicked: eq.giveHint() }
-        Btn { width: 274; label: "‹ Undo"; dim: eq.qs.length === 0; onClicked: eq.undo() }
-        Btn { width: 274; label: "Clear"; dim: eq.qs.length === 0; onClicked: eq.clearAll() } }
+        Btn { visible: eq.hintsOn; width: 274; label: "Hint"; dim: eq.solved; onClicked: eq.giveHint() }
+        Btn { width: eq.hintsOn ? 274 : 417; label: "‹ Undo"; dim: eq.qs.length === 0; onClicked: eq.undo() }
+        Btn { width: eq.hintsOn ? 274 : 417; label: "Clear"; dim: eq.qs.length === 0; onClicked: eq.clearAll() } }
     Btn { anchors.top: r1.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; width: 858
           label: "Board " + eq.n + "×" + eq.n + "  (tap to change size)"; onClicked: eq.setSize(eq.n >= 10 ? 4 : eq.n + 1) }
 }

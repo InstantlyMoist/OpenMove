@@ -59,3 +59,15 @@ function solve(walls, w, h, s, g) {
     path.unshift(s)
     return path
 }
+
+// Next step from cell pos towards the goal: { next, dir, back, left }. `back` is true when the way on is to retrace the
+// drawn route (trail, start cell first) because the player is in a dead end. null when already at the goal.
+function hint(walls, w, h, pos, trail, goal) {
+    if (pos === goal) return null
+    var p = solve(walls, w, h, pos, goal)
+    if (p.length < 2) return null
+    var nx = p[1], dir = 0
+    for (var d = 0; d < 4; d++) if (open(walls, w, h, pos, d) && (Math.floor(pos / w) + DY[d]) * w + (pos % w + DX[d]) === nx) dir = d
+    return { next: nx, dir: dir, back: !!trail && trail.length > 1 && trail[trail.length - 2] === nx, left: p.length - 1 }
+}
+if (typeof module !== "undefined") module.exports = { generate: generate, open: open, solve: solve, hint: hint, DX: DX, DY: DY }
