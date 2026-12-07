@@ -662,9 +662,22 @@ int main(int argc, char **argv) {
         for (const auto &e : view.errors()) fprintf(stderr, "[rmshell] %s\n", qPrintable(e.toString()));
         return 1;                       // rmshell.service → OnFailure → xochitl
     }
-    view.showFullScreen();
+    if (qEnvironmentVariableIsEmpty("RMSHELL_SHOT")) view.showFullScreen();
+    else { view.resize(954, 1696); view.show(); }       // screenshot mode: exact panel size, no fullscreen
     PenPointer pen(&view);
     FastRefresh fast(&sys, &app);   // display.fastRefresh or RMSHELL_FASTREFRESH=1
+
+    // debugging: RMSHELL_SHOT=/path.png grabs the window once (after RMSHELL_SHOT_DELAY ms, default 1500) and quits;
+    // meant for QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software (see scripts/shoot-all.sh)
+    if (!qEnvironmentVariableIsEmpty("RMSHELL_SHOT")) {
+        const QString shot = QString::fromLocal8Bit(qgetenv("RMSHELL_SHOT"));
+        const int delay = qEnvironmentVariableIsEmpty("RMSHELL_SHOT_DELAY") ? 1500 : qEnvironmentVariableIntValue("RMSHELL_SHOT_DELAY");
+        QTimer::singleShot(delay, &app, [&view, shot]() {
+            const bool ok = view.grabWindow().save(shot);
+            fprintf(stderr, "[rmshell] shot %s %s\n", qPrintable(shot), ok ? "ok" : "failed");
+            QGuiApplication::exit(ok ? 0 : 1);
+        });
+    }
 
     if (pipe2(g_sigpipe, O_CLOEXEC | O_NONBLOCK) == 0) {
         signal(SIGUSR1, on_usr1);
