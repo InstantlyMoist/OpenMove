@@ -5,14 +5,19 @@ Item {
     property string live: ""                  // reply being streamed
     property string err: ""
     property bool typing: true
-    readonly property string sysPrompt: "You are a helpful assistant running offline on a small e-paper tablet. Answer briefly and plainly, in the language of the question. Today is " + Qt.formatDate(new Date(), "dddd d MMMM yyyy") + "."
+    readonly property string sysPrompt: "You are a helpful assistant running offline on a small e-paper tablet. Answer briefly and plainly, in the language of the question. Today is " + Qt.formatDate(new Date(), "dddd d MMMM yyyy") + "." + aiStyle() + aiLang()
+    // Offline AI settings (Settings > Offline AI); defaults give the original behaviour
+    function aiTokens(base) { var l = root.setting("ai.length", "normal"); return Math.round(base * (l === "short" ? 0.5 : l === "long" ? 2 : 1)) }
+    function aiTemp(base) { var c = root.setting("ai.creativity", "balanced"); return Math.max(0.1, Math.min(1.2, base + (c === "precise" ? -0.3 : c === "creative" ? 0.3 : 0))) }
+    function aiStyle() { var s = root.setting("ai.style", "plain"); return s === "friendly" ? " Be warm and friendly." : s === "concise" ? " Be very concise: one or two short sentences." : "" }
+    function aiLang() { var l = root.setting("ai.language", "auto"); return l === "auto" ? "" : " Always answer in " + l + "." }
     readonly property var starters: ["Tell me a fun fact", "Write a short poem about rain", "Give me a dinner idea", "Translate to Dutch: good morning, how are you?", "Explain black holes simply", "A riddle, please"]
     function save() { sys.writeData("chat", JSON.stringify(msgs.slice(-30))) }
     function send(text) {
         text = text.trim(); if (!text || llm.status === "thinking") return
         msgs = msgs.concat([{ role: "user", content: text }]); kb.text = ""; kb.shift = true; err = ""; live = ""; typing = false
         var conv = [{ role: "system", content: sysPrompt }].concat(msgs.slice(-8))
-        llm.ask(conv, 350, 0.5); save(); scrollDown.restart()
+        llm.ask(conv, aiTokens(350), aiTemp(0.5)); save(); scrollDown.restart()
     }
     Connections { target: llm
         function onToken(t) { ch.live += t; if (ch.live.length % 40 < t.length) scrollDown.restart() }

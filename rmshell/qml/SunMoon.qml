@@ -32,7 +32,7 @@ Item {
         Row {
             y: 380; spacing: 0
             Repeater {
-                model: [["SUNRISE", live.weather.sunrise || "–"], ["DAY LENGTH", sm.rise < 0 ? "–" : Math.floor((sm.set - sm.rise) / 60) + "h " + (sm.set - sm.rise) % 60 + "m"], ["SUNSET", live.weather.sunset || "–"]]
+                model: [["SUNRISE", sm.rise < 0 ? "–" : root.clock(new Date(2000, 0, 1, Math.floor(sm.rise / 60), sm.rise % 60))], ["DAY LENGTH", sm.rise < 0 ? "–" : Math.floor((sm.set - sm.rise) / 60) + "h " + (sm.set - sm.rise) % 60 + "m"], ["SUNSET", sm.set < 0 ? "–" : root.clock(new Date(2000, 0, 1, Math.floor(sm.set / 60), sm.set % 60))]]
                 Column { width: 286; spacing: 4
                     Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; color: "#777"; font.pixelSize: 16 }
                     Serif { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[1]; font.pixelSize: 56; font.weight: Font.DemiBold } }
@@ -75,7 +75,7 @@ Item {
                        Rectangle { width: parent.width; height: 1; color: "#ddd" }
                        Serif { anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; font.pixelSize: 38 }
                        Caps { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; color: "#555"
-                              text: Qt.formatDate(sm.dateIn(modelData[1]), "ddd d MMM").toUpperCase() + "  ·  IN " + Math.round(modelData[1]) + " D" } }
+                              text: Qt.formatDate(sm.dateIn(modelData[1]), root.setting("region.dateFormat", "dmy") === "mdy" ? "ddd MMM d" : "ddd d MMM").toUpperCase() + "  ·  IN " + Math.round(modelData[1]) + " D" } }
             }
         }
     }

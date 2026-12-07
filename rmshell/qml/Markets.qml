@@ -143,7 +143,7 @@ Item {
                 c.textAlign = "center"
                 for (var d = 0; d <= 4; d++) {
                     var tt = t0 + (t1 - t0) * d / 4, dx = X(tt), dt = new Date(tt)
-                    var lab = mk.range === 0 ? Qt.formatTime(dt, "HH:mm") : mk.range === 4 ? Qt.formatDate(dt, "MMM yy") : Qt.formatDate(dt, "d MMM")
+                    var lab = mk.range === 0 ? root.clock(dt) : mk.range === 4 ? Qt.formatDate(dt, "MMM yy") : Qt.formatDate(dt, root.setting("region.dateFormat", "dmy") === "mdy" ? "MMM d" : "d MMM")
                     c.fillStyle = "#777"; c.fillText(lab.toUpperCase(), Math.min(R - 40, Math.max(40, dx)), height - 12)
                     c.strokeStyle = "#eee"; c.lineWidth = 1; c.beginPath(); c.moveTo(dx, T); c.lineTo(dx, B); c.stroke()
                 }

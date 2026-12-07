@@ -80,6 +80,7 @@ private:
     int m_sleepTries = 0;
     int m_sleepGen = 0;
     bool m_lidClosed = false;
+    int m_lightBeforeSleep = -1;
     qint64 m_lastInput = 0;
     QString m_lightDir;
     int m_lightMax = 0;

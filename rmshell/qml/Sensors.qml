@@ -59,6 +59,7 @@ Item {
         save()
     }
     function resetZero() { offRoll = 0; offPitch = 0; offEdge = 0; save() }
+    function tmp(c) { return fmt(root.imperial ? c * 9 / 5 + 32 : c, 1) + " " + root.tempUnit() }
     function fmt(v, d) { if (isNaN(v)) return "–"; var t = v.toFixed(d); return /^-0(\.0+)?$/.test(t) ? t.slice(1) : t }
     function mins(m) { return isNaN(m) || m <= 0 ? "–" : Math.floor(m / 3600) + " h " + Math.floor(m % 3600 / 60) + " min" }
 
@@ -174,8 +175,8 @@ Item {
         visible: sn.tab === 2; y: tabs.y + 124; width: 858; spacing: 0
         Repeater {
             model: [
-                ["ROOM TEMPERATURE", sn.fmt(sn.info.atemp, 1) + " °C", "Motion-chip sensor. Reads a little high while charging or after heavy use."],
-                ["BATTERY TEMPERATURE", sn.fmt(sn.info.btemp, 1) + " °C", "CPU " + sn.fmt(sn.info.cpu, 1) + " °C"],
+                ["ROOM TEMPERATURE", sn.tmp(sn.info.atemp), "Motion-chip sensor. Reads a little high while charging or after heavy use."],
+                ["BATTERY TEMPERATURE", sn.tmp(sn.info.btemp), "CPU " + sn.tmp(sn.info.cpu)],
                 ["BATTERY", sn.fmt(sn.info.cap, 0) + " %  ·  " + (sn.info.status || "–"),
                     sn.info.status === "Charging" ? (sn.info.ttf > 0 ? "Full in " + sn.mins(sn.info.ttf) : "Topping up") : (sn.info.tte > 0 ? "Empty in about " + sn.mins(sn.info.tte) : "Estimating time left")],
                 ["BATTERY HEALTH", sn.fmt(sn.info.full / sn.info.design * 100, 0) + " % of design",

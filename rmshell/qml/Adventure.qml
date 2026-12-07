@@ -23,11 +23,16 @@ Item {
         hp = 10; depth = 0; inv = []; story = ""; choices = []; err = ""; lastChoice = ""; pendingNote = ""
         narrate("The adventure begins at dusk at the lamplighters' guild; the apprentice descends a spiral stair into the tunnels.", { kind: "none", text: "The adventure begins." })
     }
+    // Offline AI settings (Settings > Offline AI); defaults give the original behaviour
+    function aiTokens(base) { var l = root.setting("ai.length", "normal"); return Math.round(base * (l === "short" ? 0.5 : l === "long" ? 2 : 1)) }
+    function aiTemp(base) { var c = root.setting("ai.creativity", "balanced"); return Math.max(0.1, Math.min(1.2, base + (c === "precise" ? -0.3 : c === "creative" ? 0.3 : 0))) }
+    function aiStyle() { var s = root.setting("ai.style", "plain"); return s === "friendly" ? " Be warm and friendly." : s === "concise" ? " Be very concise: one or two short sentences." : "" }
+    function aiLang() { var l = root.setting("ai.language", "auto"); return l === "auto" ? "" : " Write in " + l + "." }
     function narrate(prompt, ev) {
         phase = "thinking"; live = ""; err = ""; asking = true
         var status = "HP " + hp + "/10. Depth " + depth + " of 10. Pack: " + (inv.length ? inv.join(", ") : "empty") + "."
         var fin = ev.kind === "goal" ? " This is the last scene: give only the paragraph, no choices." : ev.kind === "dead" ? " The player collapses; this is the last scene: give only the paragraph, no choices." : ""
-        llm.ask([{ role: "system", content: world }, { role: "user", content: status + "\n" + prompt + "\nEVENT: " + ev.text + (pendingNote ? " " + pendingNote : "") + fin }], 190, 0.8)
+        llm.ask([{ role: "system", content: world + aiStyle() + aiLang() }, { role: "user", content: status + "\n" + prompt + "\nEVENT: " + ev.text + (pendingNote ? " " + pendingNote : "") + fin }], aiTokens(190), aiTemp(0.8))
     }
     function choose(i) {
         if (phase !== "play") return

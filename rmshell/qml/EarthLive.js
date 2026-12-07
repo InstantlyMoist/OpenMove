@@ -65,6 +65,8 @@ function bearing(la1, lo1, la2, lo2) {
     return CARD[Math.round(b / 45) % 8];
 }
 function fmtKm(k) { k = Math.round(k); return k >= 1000 ? Math.floor(k / 1000) + "," + ("000" + (k % 1000)).slice(-3) + " km" : k + " km" }
+// Distance with thousands separator, in km or (imperial) miles.
+function fmtDist(k, imperial) { k = Math.round(imperial ? k * 0.621371 : k); var u = imperial ? " mi" : " km"; return k >= 1000 ? Math.floor(k / 1000) + "," + ("000" + (k % 1000)).slice(-3) + u : k + u }
 function ago(ms, now) {
     var m = Math.round((now - ms) / 60000);
     if (m < 1) return "just now";

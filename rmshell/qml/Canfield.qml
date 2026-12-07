@@ -115,6 +115,6 @@ Item {
                            MouseArea { anchors.fill: parent; onClicked: cf.tapTab(colBox.c, index) } } } } } }
     Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: cf.hint.toUpperCase(); color: root.accent; font.pixelSize: 17 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: 274; label: "New deal"; filled: cf.isWon(); onClicked: cf.newGame() }
+        NewBtn { width: 274; caption: "New deal"; filledWhen: cf.isWon(); busy: cf.moves > 0 && !cf.isWon(); onConfirmed: cf.newGame() }
         Btn { width: 274; label: "Undo"; dim: !cf.undoStack.length; onClicked: cf.undo() } }
 }

@@ -27,9 +27,15 @@ Item {
         }
         return rows.join("/") + (s0.w ? " w " : " b ") + (s0.c || "-") + " " + (s0.ep >= 0 ? sq(s0.ep) : "-") + " 0 " + (Math.floor(history.length / 2) + 1)
     }
+    // Settings › Apps & games: games.chess.theme (green|brown|grey), .hints (legal-move dots), .thinkTime (0.5|1|2)
+    readonly property string theme: root.setting("games.chess.theme", "green")
+    readonly property bool hints: root.setting("games.chess.hints", true) !== false
+    readonly property real tscale: Number(root.setting("games.chess.thinkTime", 1)) || 1
+    readonly property var themes: ({ green: ["#eef2e6", "#6f9a63"], brown: ["#f0d9b5", "#b58863"], grey: ["#ffffff", "#9a9a9a"] })
+    function think_ms(i) { return Math.round(levels[i][2] * tscale) }
     function askEngine() {
         asked = fen(st)
-        engine.go(asked, levels[level][2], levels[level][1])
+        engine.go(asked, think_ms(level), levels[level][1])
     }
     Connections {
         target: engine
@@ -61,7 +67,7 @@ Item {
         if (st.b[i] !== "" && st.b[i] === st.b[i].toUpperCase()) { sel = i; targets = Ch.legal(st, false).filter(function(m) { return m.f === i }) }
         else { sel = -1; targets = [] }
     }
-    Timer { id: think; interval: 60; onTriggered: { if (cg.sfLevel) { cg.askEngine(); return } var m = Ch.bestMove(cg.st, cg.levels[cg.level][1], cg.levels[cg.level][2]); cg.thinking = false; if (m) cg.play(m) } }
+    Timer { id: think; interval: 60; onTriggered: { if (cg.sfLevel) { cg.askEngine(); return } var m = Ch.bestMove(cg.st, cg.levels[cg.level][1], cg.think_ms(cg.level)); cg.thinking = false; if (m) cg.play(m) } }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("chess") || "null"); if (o && o.st) { st = o.st; history = o.history || []; level = Math.min(o.level || 1, levels.length - 1); status = Ch.status(st) } } catch (e) {}
         if (!st.w && status !== "mate" && status !== "stalemate") { thinking = true; think.start() } }
     readonly property var captured: {
@@ -83,11 +89,11 @@ Item {
                 readonly property int r: Math.floor(index / 8)
                 readonly property int f: index % 8
                 readonly property bool dark: (r + f) % 2 === 1
-                readonly property bool isTarget: cg.targets.some(function(m) { return m.t === index })
+                readonly property bool isTarget: cg.hints && cg.targets.some(function(m) { return m.t === index })
                 readonly property bool lastMv: cg.last !== null && (cg.last.f === index || cg.last.t === index)
                 readonly property string p: cg.st.b[index]
                 width: 106; height: 106
-                color: lastMv ? (dark ? "#c9a640" : "#f0dc8a") : dark ? "#6f9a63" : "#eef2e6"
+                color: lastMv ? (dark ? "#c9a640" : "#f0dc8a") : dark ? cg.themes[cg.theme][1] : cg.themes[cg.theme][0]
                 border.width: cg.sel === index ? 6 : 0; border.color: root.accent
                 Text { anchors.centerIn: parent; anchors.verticalCenterOffset: 3; text: p ? cg.glyph[p] : ""; font.family: "DejaVu Sans"; font.pixelSize: 84
                        color: (p === "K" || p === "k") && cg.status !== "" && cg.status !== "stalemate" && ((p === "K") === cg.st.w) ? root.accent : "black" }
@@ -109,7 +115,7 @@ Item {
                   : cg.thinking ? (cg.sfLevel ? "Stockfish is thinking…" : "Thinking…") : cg.status === "check" ? "Check!" : cg.st.w ? "Your move" : "" }
     Row {
         anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: 274; label: "New game"; onClicked: { if (cg.thinking) { engine.stop(); cg.thinking = false } cg.st = Ch.start(); cg.history = []; cg.last = null; cg.sel = -1; cg.targets = []; cg.status = ""; cg.save() } }
+        NewBtn { width: 274; caption: "New game"; busy: cg.history.length > 0 && cg.status !== "mate" && cg.status !== "stalemate"; onConfirmed: { if (cg.thinking) { engine.stop(); cg.thinking = false } cg.st = Ch.start(); cg.history = []; cg.last = null; cg.sel = -1; cg.targets = []; cg.status = ""; cg.save() } }
         Btn { width: 274; label: "Undo"; dim: cg.history.length < 2 || cg.thinking
               onClicked: if (cg.history.length >= 2 && !cg.thinking) { cg.st = cg.history[cg.history.length - 2]; cg.history = cg.history.slice(0, -2); cg.last = null; cg.sel = -1; cg.targets = []; cg.status = Ch.status(cg.st); cg.save() } }
         Btn { width: 274; label: cg.levels[cg.level][0]; size: 26; onClicked: { cg.level = (cg.level + 1) % cg.levels.length; cg.save() } }

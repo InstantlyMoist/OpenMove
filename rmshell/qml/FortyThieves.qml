@@ -95,6 +95,6 @@ Item {
                            picked: ft.sel !== null && ft.sel.kind === "tab" && ft.sel.c === colBox.c && index === ft.tab[colBox.c].length - 1 } } } } }
     Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: ft.hint.toUpperCase(); color: root.accent; font.pixelSize: 17 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: 274; label: "New deal"; filled: ft.isWon(); onClicked: ft.newGame() }
+        NewBtn { width: 274; caption: "New deal"; filledWhen: ft.isWon(); busy: ft.moves > 0 && !ft.isWon(); onConfirmed: ft.newGame() }
         Btn { width: 274; label: "Undo"; dim: !ft.undoStack.length; onClicked: ft.undo() } }
 }

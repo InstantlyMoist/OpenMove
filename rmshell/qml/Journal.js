@@ -22,7 +22,7 @@ function dayNumber(k) { var p = parseKey(k); return Math.floor(Date.UTC(p.y, p.m
 function prompt(k) { return PROMPTS[((dayNumber(k) % PROMPTS.length) + PROMPTS.length) % PROMPTS.length] }
 function wordCount(s) { var t = (s || "").trim(); return t ? t.split(/\s+/).length : 0 }
 function daysIn(y, m) { return new Date(y, m + 1, 0).getDate() }
-function startOffset(y, m) { return (new Date(y, m, 1).getDay() + 6) % 7 }       // Monday-first
+function startOffset(y, m, ws) { return (new Date(y, m, 1).getDay() - (ws === undefined ? 1 : ws) + 7) % 7 }   // days before the 1st in the first row (ws: 0 Sun, 1 Mon, 6 Sat)
 function shift(k, n) { var p = parseKey(k), d = new Date(p.y, p.m, p.d + n); return key(d.getFullYear(), d.getMonth(), d.getDate()) }
 
 function stats(entries, todayKey) {

@@ -18,10 +18,12 @@ function countdown(netIso, nowMs) {
     return "T-under 1m";
 }
 // Local date and time as "Sat 12 Dec · 14:30".
-function when(netIso) {
+function when(netIso, clock24, dateFormat) {
     var d = new Date(netIso);
     if (isNaN(d.getTime())) return "";
-    return DAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()] + "  ·  " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+    var hh = d.getHours(), tm = clock24 === false ? (hh % 12 || 12) + ":" + pad2(d.getMinutes()) + (hh < 12 ? " AM" : " PM") : pad2(hh) + ":" + pad2(d.getMinutes());
+    var dm = dateFormat === "mdy" ? MONTHS[d.getMonth()] + " " + d.getDate() : dateFormat === "ymd" ? d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) : d.getDate() + " " + MONTHS[d.getMonth()];
+    return DAYS[d.getDay()] + " " + dm + "  ·  " + tm;
 }
 // Status colour role: "go" green, "tbd" amber, "other" grey.
 function tone(abbrev) {

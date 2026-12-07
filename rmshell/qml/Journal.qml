@@ -15,8 +15,10 @@ Item {
     readonly property var st: J.stats(entries, todayKey)
     readonly property string selText: entries[sel] || ""
     function save() { sys.writeData("journal", JSON.stringify(entries)) }
-    function label(k) { var p = J.parseKey(k); return p.d + " " + months[p.m].slice(0, 3).toUpperCase() + " " + p.y }
-    function longLabel(k) { var p = J.parseKey(k); return new Date(p.y, p.m, p.d).toLocaleDateString(Qt.locale("en_GB"), "dddd d MMMM yyyy") }
+    function label(k) { var p = J.parseKey(k), f = root.setting("region.dateFormat", "dmy"), mn = months[p.m].slice(0, 3).toUpperCase()
+        return f === "mdy" ? mn + " " + p.d + ", " + p.y : f === "ymd" ? p.y + "-" + J.pad(p.m + 1) + "-" + J.pad(p.d) : p.d + " " + mn + " " + p.y }
+    function longLabel(k) { var p = J.parseKey(k), f = root.setting("region.dateFormat", "dmy")
+        return new Date(p.y, p.m, p.d).toLocaleDateString(Qt.locale("en_GB"), f === "mdy" ? "dddd MMMM d yyyy" : f === "ymd" ? "dddd yyyy-MM-dd" : "dddd d MMMM yyyy") }
     function select(k) { sel = k; var p = J.parseKey(k); vy = p.y; vm = p.m }
     function openWrite() { if (sel > todayKey) return; kb.text = selText; kb.shift = kb.text.length === 0 || /[.!?]\s*$/.test(kb.text); draft = selText; dirty = false; mode = "write" }
     function commit() {
@@ -51,18 +53,19 @@ Item {
             Btn { width: 100; height: 76; size: 40; label: "›"; onClicked: jr.shiftMonth(1) }
             Btn { width: 192; height: 76; size: 28; label: "Today"; onClicked: jr.select(jr.todayKey) } }
         Row { y: 292; x: 2
-            Repeater { model: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
-                Caps { width: 122; horizontalAlignment: Text.AlignHCenter; text: modelData; font.pixelSize: 15; color: index > 4 ? root.accent : "#777" } } }
+            Repeater { model: 7
+                Caps { readonly property int dow: (root.weekStart + index) % 7
+                       width: 122; horizontalAlignment: Text.AlignHCenter; text: ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][dow]; font.pixelSize: 15; color: dow === 0 || dow === 6 ? root.accent : "#777" } } }
         Grid { y: 322; x: 2; columns: 7
             Repeater { model: 42
                 Rectangle {
-                    readonly property int dnum: index - J.startOffset(jr.vy, jr.vm) + 1
+                    readonly property int dnum: index - J.startOffset(jr.vy, jr.vm, root.weekStart) + 1
                     readonly property bool inMonth: dnum >= 1 && dnum <= J.daysIn(jr.vy, jr.vm)
                     readonly property string k: inMonth ? J.key(jr.vy, jr.vm, dnum) : ""
                     readonly property bool has: inMonth && (jr.entries[k] || "").length > 0
                     readonly property bool isSel: inMonth && k === jr.sel
                     width: 122; height: 90
-                    visible: index < 35 || J.startOffset(jr.vy, jr.vm) + J.daysIn(jr.vy, jr.vm) > 35
+                    visible: index < 35 || J.startOffset(jr.vy, jr.vm, root.weekStart) + J.daysIn(jr.vy, jr.vm) > 35
                     color: "white"; border.width: isSel ? 5 : 1; border.color: isSel ? "black" : "#ccc"
                     Rectangle { visible: parent.has; anchors.fill: parent; anchors.margins: 6; radius: 10; color: "#d6eedc"; border.width: 2; border.color: root.green }
                     Text { visible: parent.inMonth; x: 12; y: 6; text: parent.dnum; font.family: "Noto Sans"; font.pixelSize: 30; font.weight: parent.k === jr.todayKey ? Font.Bold : Font.Normal

@@ -168,8 +168,18 @@ void Sys::openNotebooks() {
 // every refresh and refuses to suspend while that "vpdd" timer runs (-EAGAIN). The remaining time
 // is in vpdd_timeout_ms. If suspend still fails, try again instead of leaving the tablet awake.
 static const char *VPDD = "/sys/bus/i2c/devices/0-0048/vpdd_timeout_ms";
-void Sys::suspend() { m_sleepWanted = true; m_sleepTries = 0; ++m_sleepGen; scheduleSuspend(); }
-void Sys::cancelSuspend() { m_sleepWanted = false; ++m_sleepGen; }
+// The front light stays on through suspend unless we switch it off: do that first, restore on wake.
+void Sys::suspend() {
+    if (m_lightBeforeSleep < 0) { m_lightBeforeSleep = light(); if (m_lightBeforeSleep > 0) setLight(0); }
+    fprintf(stderr, "[rmshell] sleep requested (light was %d, cover %s)\n", m_lightBeforeSleep, m_lidClosed ? "closed" : "open");
+    m_sleepWanted = true; m_sleepTries = 0; ++m_sleepGen; scheduleSuspend();
+}
+void Sys::cancelSuspend() {
+    m_sleepWanted = false; ++m_sleepGen;
+    fprintf(stderr, "[rmshell] wake (restoring light %d)\n", m_lightBeforeSleep);
+    if (m_lightBeforeSleep > 0) setLight(m_lightBeforeSleep);
+    m_lightBeforeSleep = -1;
+}
 void Sys::scheduleSuspend() {
     QFile f(VPDD);
     int left = f.open(QIODevice::ReadOnly) ? QString(f.readAll()).trimmed().toInt() : 0;
@@ -286,7 +296,7 @@ void Sys::watchPowerKey() {
             input_event ev;
             while (::read(fd, &ev, sizeof ev) == (ssize_t)sizeof ev) {
                 if (ev.type == EV_SW && ev.code == SW_LID) {
-                    if (m_lidClosed != (ev.value != 0)) { m_lidClosed = ev.value != 0; emit lidChanged(); }
+                    if (m_lidClosed != (ev.value != 0)) { m_lidClosed = ev.value != 0; fprintf(stderr, "[rmshell] cover %s\n", m_lidClosed ? "closed" : "opened"); emit lidChanged(); }
                     continue;
                 }
                 if (ev.type == EV_KEY || ev.type == EV_ABS) m_lastInput = QDateTime::currentMSecsSinceEpoch();

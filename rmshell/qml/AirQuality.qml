@@ -115,7 +115,7 @@ Item {
             c.textAlign = "center"; c.textBaseline = "top"; c.fillStyle = "#444"
             for (i = 0; i < n; i += 3) {
                 var t = aq.start >= 0 && aq.start + i < aq.times.length ? new Date(AQ.utcMs(aq.times[aq.start + i])) : null
-                c.fillText(t ? (t.getHours() < 10 ? "0" : "") + t.getHours() + "h" : "", L + i * bw + bw / 2, B + 12)
+                c.fillText(t ? (root.clock24 ? (t.getHours() < 10 ? "0" : "") + t.getHours() + "h" : (t.getHours() % 12 || 12) + (t.getHours() < 12 ? "a" : "p")) : "", L + i * bw + bw / 2, B + 12)
             }
             if (aq.start < 0) { c.fillStyle = "#666"; c.textAlign = "center"; c.fillText("No forecast available right now", (L + R) / 2, (T + B) / 2) }
         }

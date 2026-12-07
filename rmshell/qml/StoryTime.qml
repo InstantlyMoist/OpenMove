@@ -28,12 +28,17 @@ Item {
         pageIdx = 0; opts = []; err = ""; view = "read"
         writePage("Write the opening of a short bedtime story, about 60 words. Hero: " + story.hero + ". Setting: " + story.place + ". Mood: " + story.mood + ". End at a moment where something is about to happen.")
     }
+    // Offline AI settings (Settings > Offline AI); defaults give the original behaviour
+    function aiTokens(base) { var l = root.setting("ai.length", "normal"); return Math.round(base * (l === "short" ? 0.5 : l === "long" ? 2 : 1)) }
+    function aiTemp(base) { var c = root.setting("ai.creativity", "balanced"); return Math.max(0.1, Math.min(1.2, base + (c === "precise" ? -0.3 : c === "creative" ? 0.3 : 0))) }
+    function aiStyle() { var s = root.setting("ai.style", "plain"); return s === "friendly" ? " Be warm and friendly." : s === "concise" ? " Be very concise: one or two short sentences." : "" }
+    function aiLang() { var l = root.setting("ai.language", "auto"); return l === "auto" ? "" : " Write the story in " + l + "." }
     function writePage(prompt) {
         job = "page"; live = ""; err = ""; opts = []
-        var conv = [{ role: "system", content: "You are a gentle storyteller for young children. Use simple words and short sentences. Write plain prose only: no title, no list, no questions to the reader. Hero: " + story.hero + ". Setting: " + story.place + ". Mood: " + story.mood + "." }]
+        var conv = [{ role: "system", content: "You are a gentle storyteller for young children. Use simple words and short sentences. Write plain prose only: no title, no list, no questions to the reader. Hero: " + story.hero + ". Setting: " + story.place + ". Mood: " + story.mood + "." + aiStyle() + aiLang() }]
         if (story.pages.length) conv.push({ role: "assistant", content: story.pages.slice(-2).join("\n\n") })
         conv.push({ role: "user", content: prompt })
-        llm.ask(conv, 150, 0.8)
+        llm.ask(conv, aiTokens(150), aiTemp(0.8))
     }
     function pick(i) {
         if (busy) return
@@ -46,7 +51,7 @@ Item {
     property bool pendingDone: false
     function askOptions() {
         job = "opts"; live = ""
-        llm.ask([{ role: "system", content: "You suggest story ideas for children." },
+        llm.ask([{ role: "system", content: "You suggest story ideas for children." + aiLang() },
                  { role: "user", content: "Story so far: " + story.pages[story.pages.length - 1] + "\n\nGive two different, short ideas for what could happen next, each under 8 words, on two lines numbered 1. and 2. Nothing else." }], 50, 0.9)
     }
     Connections { target: llm

@@ -73,7 +73,7 @@ Item {
     }
     Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: fc.hint.toUpperCase(); color: root.accent; font.pixelSize: 17 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: 274; label: "New deal"; filled: fc.won; onClicked: fc.newGame() }
+        NewBtn { width: 274; caption: "New deal"; filledWhen: fc.won; busy: fc.moves > 0 && !fc.won; onConfirmed: fc.newGame() }
         Btn { width: 274; label: "Undo"; dim: !fc.undoStack.length; onClicked: if (fc.undoStack.length) { var u = fc.undoStack.slice(), o = JSON.parse(u.pop()); fc.tab = o.tab; fc.cells = o.cells; fc.found = o.found; fc.moves = o.moves; fc.undoStack = u; fc.sel = null; fc.save() } }
         Btn { width: 274; label: "Auto home"; onClicked: fc.autoAll() } }
 }

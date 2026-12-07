@@ -45,12 +45,17 @@ Item {
             aw.pages = W.paginate(d.extract, 560); aw.astatus = "ok"
         })
     }
+    // Offline AI settings (Settings > Offline AI); defaults give the original behaviour
+    function aiTokens(base) { var l = root.setting("ai.length", "normal"); return Math.round(base * (l === "short" ? 0.5 : l === "long" ? 2 : 1)) }
+    function aiTemp(base) { var c = root.setting("ai.creativity", "balanced"); return Math.max(0.1, Math.min(1.2, base + (c === "precise" ? -0.3 : c === "creative" ? 0.3 : 0))) }
+    function aiStyle() { var s = root.setting("ai.style", "plain"); return s === "friendly" ? " Be warm and friendly." : s === "concise" ? " Be very concise: one or two short sentences." : "" }
+    function aiLang() { var l = root.setting("ai.language", "auto"); return l === "auto" ? "" : " Always answer in " + l + "." }
     function explain() {
         if (!extract || explaining) return
         simple = ""; err = ""; explaining = true; view = "simple"
         var src = extract.length > 900 ? W.paginate(extract, 900)[0] : extract
-        llm.ask([{ role: "system", content: "You explain things simply to a 10 year old. Use short, plain sentences, at most 70 words." + (lang === "nl" ? " Answer in Dutch." : " Answer in English.") },
-                 { role: "user", content: "Explain \"" + title + "\" simply, based on this text:\n" + src }], 150, 0.5)
+        llm.ask([{ role: "system", content: "You explain things simply to a 10 year old. Use short, plain sentences, at most 70 words." + (root.setting("ai.language", "auto") !== "auto" ? aiLang() : lang === "nl" ? " Answer in Dutch." : " Answer in English.") + aiStyle() },
+                 { role: "user", content: "Explain \"" + title + "\" simply, based on this text:\n" + src }], aiTokens(150), aiTemp(0.5))
     }
     Connections { target: llm
         function onToken(t) { if (aw.explaining) aw.simple += t }

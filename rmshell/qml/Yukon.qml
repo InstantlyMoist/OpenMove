@@ -84,6 +84,6 @@ Item {
                            MouseArea { anchors.fill: parent; onClicked: yk.tapCol(colBox.c, index) } } } } } }
     Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: yk.hint.toUpperCase(); color: root.accent; font.pixelSize: 17 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: 274; label: "New deal"; filled: yk.isWon(); onClicked: yk.newGame() }
+        NewBtn { width: 274; caption: "New deal"; filledWhen: yk.isWon(); busy: yk.moves > 0 && !yk.isWon(); onConfirmed: yk.newGame() }
         Btn { width: 274; label: "Undo"; dim: !yk.undoStack.length; onClicked: yk.undo() } }
 }

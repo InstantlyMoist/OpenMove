@@ -30,9 +30,9 @@ Item {
         if (solved) { secs = Math.round((Date.now() - started) / 1000); var key = String(n), o = JSON.parse(JSON.stringify(best))
             if (!o[key] || moves < o[key]) { o[key] = moves; best = o; sys.writeData("slide", JSON.stringify(o)) } }
     }
-    Timer { interval: 1000; repeat: true; running: sp.started > 0 && !sp.solved; onTriggered: sp.secs = Math.round((Date.now() - sp.started) / 1000) }
+    Timer { interval: 1000; repeat: true; running: sp.started > 0 && !sp.solved && root.setting("games.liveTimer", true) !== false; onTriggered: sp.secs = Math.round((Date.now() - sp.started) / 1000) }
     Component.onCompleted: { try { best = JSON.parse(sys.readData("slide") || "{}") } catch (e) {} shuffle() }
-    AppHeader { id: hd; title: "Slide Puzzle"; note: sp.moves + " MOVES · " + sp.secs + " S" + (sp.best[String(sp.n)] ? " · BEST " + sp.best[String(sp.n)] : "") }
+    AppHeader { id: hd; title: "Slide Puzzle"; note: sp.moves + " MOVES" + ((sp.solved || root.setting("games.liveTimer", true) !== false) ? " · " + sp.secs + " S" : "") + (sp.best[String(sp.n)] ? " · BEST " + sp.best[String(sp.n)] : "") }
     Rectangle {
         id: box; anchors.top: hd.bottom; anchors.topMargin: 40; width: 858; height: 858; radius: 20; color: "black"
         Repeater { model: sp.t

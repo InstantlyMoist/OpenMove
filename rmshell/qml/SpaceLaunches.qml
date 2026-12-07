@@ -47,7 +47,7 @@ Item {
                         Text { width: parent.width; horizontalAlignment: Text.AlignRight; font.family: "Noto Sans"; font.pixelSize: 30; font.weight: Font.Bold
                                color: parent.parent.ln.tone === "go" ? root.green : "black"
                                text: SL.countdown(parent.parent.ln.net, root.now.getTime()) }
-                        Caps { width: parent.width; horizontalAlignment: Text.AlignRight; color: "#666"; font.pixelSize: 15; text: SL.when(parent.parent.ln.net) }
+                        Caps { width: parent.width; horizontalAlignment: Text.AlignRight; color: "#666"; font.pixelSize: 15; text: SL.when(parent.parent.ln.net, root.clock24, root.setting("region.dateFormat", "dmy")) }
                         Rectangle { anchors.right: parent.right; width: chip.width + 24; height: 40; radius: 10; color: sl.toneColors[parent.parent.ln.tone] || "#777"
                             Text { id: chip; anchors.centerIn: parent; text: parent.parent.parent.ln.abbrev.toUpperCase(); color: "white"; font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold } } }
                     MouseArea { anchors.fill: parent; onClicked: sl.sel = sl.page * 4 + index }
@@ -78,7 +78,7 @@ Item {
                color: sl.chosen && sl.chosen.tone === "go" ? root.green : "black"
                text: sl.chosen ? SL.countdown(sl.chosen.net, root.now.getTime()) : "" }
         Caps { id: dwhen; anchors.top: dcount.bottom; anchors.topMargin: 8; anchors.left: parent.left; anchors.leftMargin: 40; color: "#555"; font.pixelSize: 20
-               text: sl.chosen ? SL.when(sl.chosen.net) + "  ·  " + (sl.chosen.abbrev || "").toUpperCase() : "" }
+               text: sl.chosen ? SL.when(sl.chosen.net, root.clock24, root.setting("region.dateFormat", "dmy")) + "  ·  " + (sl.chosen.abbrev || "").toUpperCase() : "" }
         Text { id: dinfo; anchors.top: dwhen.bottom; anchors.topMargin: 20; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40
                wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 24; color: "#333"; lineHeight: 1.2
                text: sl.chosen ? "Rocket: " + sl.chosen.provider + "\nPad: " + sl.chosen.pad + (sl.chosen.location ? ", " + sl.chosen.location : "") + (sl.chosen.mission ? "\nMission: " + sl.chosen.mission : "") : "" }

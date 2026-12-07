@@ -2,7 +2,7 @@ import QtQuick
 Item {
     id: cv
     property int cat: 0
-    property int from: 0
+    property int from: root.imperial ? 5 : 0
     readonly property var cats: [
         ["Length", [["mm", 0.001], ["cm", 0.01], ["m", 1], ["km", 1000], ["in", 0.0254], ["ft", 0.3048], ["yd", 0.9144], ["mi", 1609.344]]],
         ["Weight", [["g", 1], ["kg", 1000], ["t", 1e6], ["oz", 28.349523125], ["lb", 453.59237], ["st", 6350.29318]]],
@@ -24,7 +24,7 @@ Item {
         id: catRow; anchors.top: hd.bottom; anchors.topMargin: 10; spacing: 10
         Repeater { model: cv.cats
             Btn { width: (858 - 40) / 5; height: 80; size: 24; label: modelData[0]; filled: cv.cat === index
-                  onClicked: { cv.cat = index; cv.from = 0 } } }
+                  onClicked: { cv.cat = index; cv.from = root.imperial ? [5, 4, 1, 5, 2][index] : 0 } } }
     }
     Flow {
         id: unitRow; anchors.top: catRow.bottom; anchors.topMargin: 14; width: 858; spacing: 10

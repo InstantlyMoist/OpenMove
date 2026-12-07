@@ -22,6 +22,7 @@ Rectangle {
     Component.onCompleted: {
         var sp = setting("apps.startPage", "home")
         if ((startPage === "" || startPage === "home") && sp !== "home") page = sp
+        if (startPage.indexOf("#quick") >= 0) quick.open()          // screenshot hook: "home#quick"
     }
 
     // ── settings: sys.config (config.json) read/write by dotted path ─────────
@@ -149,7 +150,7 @@ Rectangle {
         property bool inverted: false
         width: 858; spacing: 0
         Text {
-            text: Qt.formatTime(new Date(pr.alert.when), "HH:mm") + "  ·  " + pr.alert.kind.toUpperCase() + "  ·  " + (pr.alert.dist >= 1000 ? (pr.alert.dist / 1000).toFixed(1) + " km" : pr.alert.dist + " m")
+            text: root.clock(new Date(pr.alert.when)) + "  ·  " + pr.alert.kind.toUpperCase() + "  ·  " + root.distM(pr.alert.dist)
                   + (new Date(pr.alert.when).toDateString() !== root.now.toDateString() ? "  ·  " + Qt.formatDate(new Date(pr.alert.when), "d MMM") : "")
             font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 1.5; color: pr.inverted ? "#aaa" : "#555"
         }
@@ -183,7 +184,25 @@ Rectangle {
         var f = setting("region.dateFormat", "dmy")
         return Qt.formatDate(d, f === "mdy" ? "MMM d, yyyy" : f === "ymd" ? "yyyy-MM-dd" : "d MMM yyyy")
     }
-    function longDate(d) { return Qt.formatDate(d, "dddd d MMMM") }
+    function longDate(d) {
+        var f = setting("region.dateFormat", "dmy")
+        return Qt.formatDate(d, f === "mdy" ? "dddd MMMM d" : f === "ymd" ? "dddd yyyy-MM-dd" : "dddd d MMMM")
+    }
+    function fullDate(d) {              // date with the month spelled out (home masthead)
+        var f = setting("region.dateFormat", "dmy")
+        return Qt.formatDate(d, f === "mdy" ? "MMMM d, yyyy" : f === "ymd" ? "yyyy-MM-dd" : "d MMMM yyyy")
+    }
+    function hm(s) {                    // "07:45" (as delivered by the weather feed) in the chosen clock style
+        var m = minutesOf(s)
+        return m < 0 ? (s || "") : clock(new Date(2000, 0, 1, Math.floor(m / 60), m % 60))
+    }
+    function hourLabel(h) {             // "15" -> "15" or "3p"
+        var n = parseInt(h)
+        return clock24 || isNaN(n) ? h : (n % 12 || 12) + (n < 12 ? "a" : "p")
+    }
+    function distM(m) {                 // metres: short distances in m / ft, long ones in km / mi
+        return m >= 1000 ? dist(m / 1000, 1) : imperial ? Math.round(m * 3.28084) + " ft" : m + " m"
+    }
     function statusLine() {
         var s = sys.battery >= 0 ? "Battery " + sys.battery + "%" + (sys.charging ? " · charging" : "") : ""
         return s + (s ? "   ·   " : "") + sys.network
@@ -212,8 +231,28 @@ Rectangle {
     // ── home ────────────────────────────────────────────────────────────────
     function caps(t) { return String(t === undefined || t === null ? "" : t).toUpperCase() }
     // home panels and region come from config.json (Settings app)
-    readonly property string homeTop: sys.config.home ? sys.config.home.top : "headlines"
-    readonly property string homeBottom: sys.config.home ? sys.config.home.bottom : "today"
+    //   home.top / home.bottom / home.favourites / home.clockStyle / home.show* ... (Settings › Home screen)
+    readonly property string homeTop: setting("home.top", "headlines")
+    readonly property string homeBottom: setting("home.bottom", "today")
+    readonly property bool compactMast: setting("home.clockStyle", "big") === "compact"
+    readonly property bool showWeather: setting("home.showWeather", true)
+    readonly property bool showSun: setting("home.showSun", true)
+    readonly property bool showDaylight: setting("home.showDaylight", true)
+    readonly property bool showBattery: setting("home.showBattery", true)
+    readonly property bool showNetwork: setting("home.showNetwork", true)
+    readonly property bool showDayOfYear: setting("home.showDayOfYear", true)
+    readonly property bool showMoon: setting("home.showMoon", true)
+    readonly property bool showLightRow: setting("home.showLight", true)
+    readonly property bool tileNumbers: setting("home.tileNumbers", true)
+    readonly property int headlineCount: Math.max(1, Math.min(4, setting("home.headlineCount", 4)))
+    readonly property var homeApps: {   // the nine favourite tiles: [{ label, page }], missing slots fall back to the defaults
+        var f = setting("home.favourites", []), out = []
+        for (var i = 0; i < 9; i++) {
+            var e = f && f.length > i ? f[i] : null
+            out.push(e && e.length >= 2 ? { label: String(e[0]), page: String(e[1]) } : { label: apps[i].label, page: apps[i].page })
+        }
+        return out
+    }
     function nextHoliday(d) {           // [date, name, "today" | "in N days"] within 60 days, or null
         var t0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()), best = null
         var hs = holidays(d.getFullYear()).concat(holidays(d.getFullYear() + 1))
@@ -320,46 +359,50 @@ Rectangle {
             // ── black masthead: time, date, weather, status ──
             Rectangle {
                 id: slab
-                x: -48; y: -48; width: 954; height: 540
+                x: -48; y: -48; width: 954
+                // 540 as shipped; the clock/weather block is 348 tall (big) or 215 (compact), the daylight bar adds 70, the status line 44
+                height: 78 + (root.compactMast ? 215 : 348) + (root.showDaylight ? 70 : 0) + (statusRow.hasAny ? 44 : 0)
                 color: "black"
                 Item {
                     x: 48; y: 44; width: 858; height: parent.height - 44 - 34
                     Text {
                         id: dateLine
-                        text: root.caps(Qt.formatDate(root.now, "dddd")) + "   " + root.caps(Qt.formatDate(root.now, "d MMMM yyyy"))
+                        text: root.caps(Qt.formatDate(root.now, "dddd")) + "   " + root.caps(root.fullDate(root.now))
                         font.family: root.sans; font.pixelSize: 21; font.weight: Font.Bold; font.letterSpacing: 5; color: "#bbb"
                     }
                     Text {
                         id: bigTime
                         anchors.top: dateLine.bottom; anchors.topMargin: -26; x: -10
                         text: root.clock(root.now)
-                        font.family: root.serif; font.pixelSize: 268; font.weight: Font.DemiBold; color: "white"
+                        font.family: root.serif; font.pixelSize: root.compactMast ? 150 : 268; font.weight: Font.DemiBold; color: "white"
                     }
                     Column {                                   // first run: no location yet
-                        anchors.right: parent.right; anchors.top: dateLine.bottom; anchors.topMargin: 60; spacing: 6
-                        visible: !sys.config.location || (sys.config.location.lat === 0 && sys.config.location.lon === 0)
+                        anchors.right: parent.right; anchors.top: dateLine.bottom; anchors.topMargin: root.compactMast ? 20 : 60; spacing: 6
+                        visible: root.showWeather && (!sys.config.location || (sys.config.location.lat === 0 && sys.config.location.lon === 0))
                         Text { anchors.right: parent.right; text: "Set your"; font.family: root.serif; font.pixelSize: 40; color: "white" }
                         Text { anchors.right: parent.right; text: "location →"; font.family: root.serif; font.pixelSize: 40; color: "white" }
                         Text { anchors.right: parent.right; text: "FOR WEATHER"; font.family: root.sans; font.pixelSize: 17; font.weight: Font.Bold; font.letterSpacing: 3; color: "#999" }
                     }
                     MouseArea {
-                        visible: !sys.config.location || (sys.config.location.lat === 0 && sys.config.location.lon === 0)
+                        visible: root.showWeather && (!sys.config.location || (sys.config.location.lat === 0 && sys.config.location.lon === 0))
                         anchors.right: parent.right; y: dateLine.height + 40; width: 260; height: 200; onClicked: root.go("app:Settings")
                     }
                     Column {                                   // weather
-                        anchors.right: parent.right; anchors.top: dateLine.bottom; anchors.topMargin: 34
-                        spacing: 4
-                        visible: live.weather.temp !== undefined
-                        Text { anchors.right: parent.right; text: live.weather.temp + "°"; font.family: root.serif; font.pixelSize: 112; font.weight: Font.DemiBold; color: "white"; height: 112 }
-                        Text { anchors.right: parent.right; text: live.weather.text || ""; font.family: root.serif; font.pixelSize: 34; color: "white" }
-                        Text { anchors.right: parent.right; text: "H " + live.weather.high + "°   L " + live.weather.low + "°"
+                        anchors.right: parent.right; anchors.top: dateLine.bottom; anchors.topMargin: root.compactMast ? 14 : 34
+                        spacing: root.compactMast ? 2 : 4
+                        visible: root.showWeather && live.weather.temp !== undefined
+                        Text { anchors.right: parent.right; text: root.temp(live.weather.temp); font.family: root.serif; font.pixelSize: root.compactMast ? 72 : 112; font.weight: Font.DemiBold; color: "white"; height: root.compactMast ? 72 : 112 }
+                        Text { anchors.right: parent.right; text: live.weather.text || ""; font.family: root.serif; font.pixelSize: root.compactMast ? 28 : 34; color: "white" }
+                        Text { anchors.right: parent.right; text: "H " + root.temp(live.weather.high) + "   L " + root.temp(live.weather.low)
                                font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 2; color: "#bbb" }
-                        Text { anchors.right: parent.right; text: "↑ " + live.weather.sunrise + "   ↓ " + live.weather.sunset
+                        Text { anchors.right: parent.right; text: "↑ " + root.hm(live.weather.sunrise) + "   ↓ " + root.hm(live.weather.sunset)
+                               visible: root.showSun
                                font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 2; color: "#bbb" }
                     }
                     Item {                                     // the day in 48 half hours: tall = daylight, white = past
                         id: dayStrip
-                        anchors.bottom: slabRule.top; anchors.bottomMargin: 18
+                        anchors.bottom: statusRow.hasAny ? slabRule.top : parent.bottom; anchors.bottomMargin: statusRow.hasAny ? 18 : 0
+                        visible: root.showDaylight
                         width: parent.width; height: 52
                         readonly property int nowM: root.now.getHours() * 60 + root.now.getMinutes()
                         readonly property int rise: root.minutesOf(live.weather.sunrise)
@@ -386,8 +429,9 @@ Rectangle {
                                    text: modelData; font.family: root.sans; font.pixelSize: 13; font.weight: Font.Bold; font.letterSpacing: 1; color: "#888" }
                         }
                     }
-                    Rectangle { id: slabRule; anchors.bottom: statusRow.top; anchors.bottomMargin: 18; width: parent.width; height: 2; color: "#777" }
+                    Rectangle { id: slabRule; visible: statusRow.hasAny; anchors.bottom: statusRow.top; anchors.bottomMargin: 18; width: parent.width; height: 2; color: "#777" }
                     Row {
+                        visible: root.showMoon
                         anchors.right: parent.right; anchors.verticalCenter: statusRow.verticalCenter; spacing: 12
                         Canvas {                               // tonight's moon
                             id: moon
@@ -413,22 +457,33 @@ Rectangle {
                     }
                     Row {
                         id: statusRow
+                        readonly property bool hasAny: root.showBattery || root.showNetwork || root.showDayOfYear || root.showMoon
                         anchors.bottom: parent.bottom; spacing: 14
-                        Item {                                 // battery glyph
-                            width: 46; height: 22; anchors.verticalCenter: parent.verticalCenter
-                            visible: sys.battery >= 0
-                            Rectangle { width: 42; height: 22; radius: 4; color: "transparent"; border.color: "white"; border.width: 2 }
-                            Rectangle { x: 42; y: 7; width: 4; height: 8; color: "white" }
-                            Rectangle { x: 4; y: 4; height: 14; radius: 1; color: "white"; width: Math.max(2, 34 * sys.battery / 100) }
+                        height: Math.max(childrenRect.height, 26)
+                        Row {                                  // battery
+                            visible: root.showBattery; spacing: 14
+                            Item {                             // battery glyph
+                                width: 46; height: 22; anchors.verticalCenter: parent.verticalCenter
+                                visible: sys.battery >= 0
+                                Rectangle { width: 42; height: 22; radius: 4; color: "transparent"; border.color: "white"; border.width: 2 }
+                                Rectangle { x: 42; y: 7; width: 4; height: 8; color: "white" }
+                                Rectangle { x: 4; y: 4; height: 14; radius: 1; color: "white"; width: Math.max(2, 34 * sys.battery / 100) }
+                            }
+                            Text { text: sys.battery + "%" + (sys.charging ? "  CHARGING" : ""); font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2.5
+                                   color: sys.charging ? root.lightGreen : sys.battery <= 20 ? root.accent : "white" }
                         }
-                        Text { text: sys.battery + "%" + (sys.charging ? "  CHARGING" : ""); font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2.5
-                               color: sys.charging ? root.lightGreen : sys.battery <= 20 ? root.accent : "white" }
-                        Text { text: "·"; font.pixelSize: 19; color: "#888" }
-                        Text { text: sys.network.indexOf("Wi-Fi 1") === 0 ? "ONLINE" : "OFFLINE"; font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2.5
-                               color: sys.network.indexOf("Wi-Fi 1") === 0 ? root.lightGreen : root.accent }
-                        Text { text: "·"; font.pixelSize: 19; color: "#888" }
-                        Text { text: "DAY " + root.dayOfYear(root.now) + "  " + Math.round(100 * root.dayOfYear(root.now) / 365) + "%"
-                               font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2.5; color: "white" }
+                        Row {                                  // network
+                            visible: root.showNetwork; spacing: 14
+                            Text { visible: root.showBattery; text: "·"; font.pixelSize: 19; color: "#888" }
+                            Text { text: sys.network.indexOf("Wi-Fi 1") === 0 ? "ONLINE" : "OFFLINE"; font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2.5
+                                   color: sys.network.indexOf("Wi-Fi 1") === 0 ? root.lightGreen : root.accent }
+                        }
+                        Row {                                  // day of the year
+                            visible: root.showDayOfYear; spacing: 14
+                            Text { visible: root.showBattery || root.showNetwork; text: "·"; font.pixelSize: 19; color: "#888" }
+                            Text { text: "DAY " + root.dayOfYear(root.now) + "  " + Math.round(100 * root.dayOfYear(root.now) / 365) + "%"
+                                   font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2.5; color: "white" }
+                        }
                     }
                 }
             }
@@ -436,9 +491,9 @@ Rectangle {
             // ── front light: tap a segment ──
             Item {
                 id: lightRow
-                anchors.top: slab.bottom; anchors.topMargin: 26
-                width: 858; height: 64
-                visible: sys.light >= 0
+                anchors.top: slab.bottom; anchors.topMargin: root.showLightRow ? 26 : 0
+                width: 858; height: root.showLightRow ? 64 : 0
+                visible: root.showLightRow && sys.light >= 0
                 Text { id: lightLabel; anchors.verticalCenter: parent.verticalCenter; text: "LIGHT"; font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 4 }
                 Row {
                     anchors.left: lightLabel.right; anchors.leftMargin: 26; anchors.verticalCenter: parent.verticalCenter
@@ -467,13 +522,13 @@ Rectangle {
                 anchors.top: lightRow.bottom; anchors.topMargin: 22
                 columns: 3; columnSpacing: 18; rowSpacing: 0
                 Repeater {
-                    model: root.apps
+                    model: root.homeApps
                     Item {
                         width: (858 - 36) / 3; height: 100
                         Rectangle { width: parent.width; height: 3; color: "black" }
-                        Text { y: 14; text: modelData.n; font.family: root.sans; font.pixelSize: 17; font.weight: Font.Bold; font.letterSpacing: 2; color: "#777" }
-                        Text { y: 12; anchors.right: parent.right; text: "→"; font.family: root.sans; font.pixelSize: 24; color: "#777" }
-                        Text { y: 36; text: modelData.label; font.family: root.serif; font.pixelSize: 44; font.weight: Font.DemiBold }
+                        Text { y: 14; visible: root.tileNumbers; text: "0" + (index + 1); font.family: root.sans; font.pixelSize: 17; font.weight: Font.Bold; font.letterSpacing: 2; color: "#777" }
+                        Text { y: 12; anchors.right: parent.right; visible: root.tileNumbers; text: "→"; font.family: root.sans; font.pixelSize: 24; color: "#777" }
+                        Text { y: root.tileNumbers ? 36 : 22; width: parent.width; elide: Text.ElideRight; text: modelData.label; font.family: root.serif; font.pixelSize: 44; font.weight: Font.DemiBold }
                         MouseArea {
                             anchors.fill: parent
                             onClicked: modelData.page === "sleep" ? root.goSleep() : root.go(modelData.page)
@@ -559,10 +614,10 @@ Rectangle {
                     Column {
                         id: hlRows; anchors.top: hlHero.bottom
                         Repeater {
-                            model: parent.parent.hl.slice(1, 4)
+                            model: parent.parent.hl.slice(1, root.headlineCount)
                             Item {
                                 width: 858; height: 60
-                                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#ccc"; visible: index < 2 }
+                                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#ccc"; visible: index < root.headlineCount - 2 }
                                 Text { anchors.left: parent.left; anchors.right: hm.left; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
                                        elide: Text.ElideRight; text: modelData.title; font.family: root.serif; font.pixelSize: 34; font.weight: Font.DemiBold }
                                 Text { id: hm; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: root.caps(modelData.feed || "")
@@ -595,9 +650,9 @@ Rectangle {
                                 Rectangle { visible: index > 0; width: 1; height: parent.height; color: "#ddd" }
                                 Text { y: 6; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: index === 0 ? "TODAY" : root.caps(Qt.formatDate(d, "ddd"))
                                        font.family: root.sans; font.pixelSize: 17; font.weight: Font.Bold; font.letterSpacing: 2; color: index === 0 ? root.accent : "black" }
-                                Text { y: 40; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.high + "°"
+                                Text { y: 40; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.temp(modelData.high)
                                        font.family: root.serif; font.pixelSize: 56; font.weight: Font.DemiBold; color: root.tempColor(modelData.high) }
-                                Text { y: 110; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.low + "°"
+                                Text { y: 110; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.temp(modelData.low)
                                        font.family: root.serif; font.pixelSize: 34; color: "#777" }
                                 Text { y: 160; width: parent.width - 8; x: 4; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2
                                        text: modelData.text; font.family: root.serif; font.pixelSize: 22; color: "#444" }
@@ -613,13 +668,14 @@ Rectangle {
                 id: topPanel
                 anchors.top: appGrid.bottom; anchors.topMargin: 24
                 width: 858
-                sourceComponent: ({ models: modelsPanel, forecast: forecastPanel })[root.homeTop] || headlinesPanel
+                sourceComponent: root.homeTop === "none" ? null : ({ models: modelsPanel, forecast: forecastPanel })[root.homeTop] || headlinesPanel
             }
 
             // ── 112 nearby: halftone fade, then a black panel to the bottom edge ──
             Canvas {
                 id: halftone
                 anchors.top: topPanel.bottom; anchors.topMargin: 6
+                visible: root.homeBottom !== "none"
                 x: -48; width: 954; height: 66
                 onPaint: {
                     var c = getContext("2d"), step = 10
@@ -633,6 +689,7 @@ Rectangle {
                 }
             }
             Rectangle {
+                visible: root.homeBottom !== "none"
                 anchors.top: halftone.bottom
                 anchors.bottom: parent.bottom; anchors.bottomMargin: -48
                 x: -48; width: 954
@@ -675,26 +732,26 @@ Rectangle {
                         readonly property int habitsDone: { var t = tick, n = 0, k = Qt.formatDate(root.now, "yyyy-MM-dd"); try { var o = JSON.parse(sys.readData("habits") || "{}"); for (var x in o) if (x.indexOf(k) === 0) n++ } catch (e) {} return n }
                         readonly property var q: QD.QUOTES[QD.qotd(root.now)]
                         Text { id: tdh; text: "Today"; font.family: root.serif; font.pixelSize: 64; font.weight: Font.DemiBold; color: "white" }
-                        Text { anchors.right: parent.right; anchors.baseline: tdh.baseline; text: root.caps(Qt.formatDate(root.now, "dddd d MMMM"))
+                        Text { anchors.right: parent.right; anchors.baseline: tdh.baseline; text: root.caps(root.longDate(root.now))
                                font.family: root.sans; font.pixelSize: 15; font.weight: Font.Bold; font.letterSpacing: 2.5; color: "#999" }
                         Column {
                             anchors.top: tdh.bottom; anchors.topMargin: 16; width: 858; spacing: 14
-                            Row { spacing: 18; visible: !!parent.parent.nextHol
+                            Row { spacing: 18; visible: root.setting("home.todayHoliday", true) && !!parent.parent.nextHol
                                 Text { width: 150; text: "HOLIDAY"; font.family: root.sans; font.pixelSize: 17; font.weight: Font.Bold; font.letterSpacing: 3; color: root.accent; topPadding: 8 }
                                 Text { width: 690; elide: Text.ElideRight; color: "white"; font.family: root.serif; font.pixelSize: 34
                                        text: parent.parent.parent.nextHol ? parent.parent.parent.nextHol[1] + "  ·  " + parent.parent.parent.nextHol[2] : "" } }
-                            Row { spacing: 18
+                            Row { spacing: 18; visible: root.setting("home.todayShopping", true)
                                 Text { width: 150; text: "SHOPPING"; font.family: root.sans; font.pixelSize: 17; font.weight: Font.Bold; font.letterSpacing: 3; color: root.lightGreen; topPadding: 8 }
                                 Text { width: 690; elide: Text.ElideRight; color: "white"; font.family: root.serif; font.pixelSize: 34
                                        text: parent.parent.parent.shop.length ? parent.parent.parent.shop.length + " to buy: " + parent.parent.parent.shop.join(", ") : "Nothing on the list" } }
-                            Row { spacing: 18
+                            Row { spacing: 18; visible: root.setting("home.todayHabits", true)
                                 Text { width: 150; text: "HABITS"; font.family: root.sans; font.pixelSize: 17; font.weight: Font.Bold; font.letterSpacing: 3; color: root.amber; topPadding: 8 }
                                 Text { width: 690; elide: Text.ElideRight; color: "white"; font.family: root.serif; font.pixelSize: 34
                                        text: parent.parent.parent.habitsDone + " done today" } }
-                            Rectangle { width: 858; height: 1; color: "#444" }
-                            Text { width: 858; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight; color: "white"
+                            Rectangle { width: 858; height: 1; color: "#444"; visible: root.setting("home.todayQuote", true) }
+                            Text { visible: root.setting("home.todayQuote", true); width: 858; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight; color: "white"
                                    font.family: root.serif; font.pixelSize: 36; font.italic: true; text: "“" + parent.parent.q[0] + "”" }
-                            Text { text: root.caps(parent.parent.q[1]); font.family: root.sans; font.pixelSize: 15; font.weight: Font.Bold; font.letterSpacing: 2.5; color: "#999" }
+                            Text { visible: root.setting("home.todayQuote", true); text: root.caps(parent.parent.q[1]); font.family: root.sans; font.pixelSize: 15; font.weight: Font.Bold; font.letterSpacing: 2.5; color: "#999" }
                         }
                     }
                 }
@@ -1039,8 +1096,8 @@ Rectangle {
         var first = -1, last = -1
         for (var i = 0; i < steps.length; i++) if (steps[i].mmh >= 0.1) { if (first < 0) first = i; last = i }
         if (first < 0) return "Dry for the next 2 hours"
-        if (first === 0) return last === steps.length - 1 ? "Rain for the next 2 hours" : "Raining · dry from " + steps[Math.min(last + 1, steps.length - 1)].time
-        return "Rain from " + steps[first].time
+        if (first === 0) return last === steps.length - 1 ? "Rain for the next 2 hours" : "Raining · dry from " + hm(steps[Math.min(last + 1, steps.length - 1)].time)
+        return "Rain from " + hm(steps[first].time)
     }
     Component {
         id: weatherPage
@@ -1051,13 +1108,13 @@ Rectangle {
             Row {
                 id: nowRow
                 anchors.top: wh.bottom; anchors.topMargin: 10; spacing: 30
-                Text { text: (wp.w.temp !== undefined ? wp.w.temp : "–") + "°"; font.family: root.serif; font.pixelSize: 170; font.weight: Font.DemiBold; height: 180
+                Text { text: root.temp(wp.w.temp); font.family: root.serif; font.pixelSize: 170; font.weight: Font.DemiBold; height: 180
                        color: wp.w.temp !== undefined ? root.tempColor(wp.w.temp) : "black" }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter; spacing: 6
                     Text { text: wp.w.text || ""; font.family: root.serif; font.pixelSize: 48 }
-                    Caps { text: "FEELS " + wp.w.feels + "°   WIND " + wp.w.wind + " KM/H"; color: "#555" }
-                    Caps { text: "H " + wp.w.high + "°   L " + wp.w.low + "°   ↑ " + wp.w.sunrise + "   ↓ " + wp.w.sunset; color: "#555" }
+                    Caps { text: "FEELS " + root.temp(wp.w.feels) + "   WIND " + root.caps(root.speed(wp.w.wind)); color: "#555" }
+                    Caps { text: "H " + root.temp(wp.w.high) + "   L " + root.temp(wp.w.low) + "   ↑ " + root.hm(wp.w.sunrise) + "   ↓ " + root.hm(wp.w.sunset); color: "#555" }
                 }
             }
             Item {
@@ -1080,7 +1137,7 @@ Rectangle {
                 Repeater {
                     model: (wp.w.rain2h || []).length ? [0, 6, 12, 18, 23] : []
                     Caps { y: 196; x: index === 4 ? 858 - width : index * 858 / 4 - (index ? width / 2 : 0)
-                           text: wp.w.rain2h[modelData].time; font.pixelSize: 15; color: "#777" }
+                           text: root.hm(wp.w.rain2h[modelData].time); font.pixelSize: 15; color: "#777" }
                 }
             }
             Item {
@@ -1094,8 +1151,8 @@ Rectangle {
                         model: wp.w.hourly || []
                         Column {
                             width: 858 / 12; spacing: 6
-                            Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.hour; font.pixelSize: 16; color: "#777" }
-                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.temp + "°"; font.family: root.serif; font.pixelSize: 36; font.weight: Font.DemiBold }
+                            Caps { anchors.horizontalCenter: parent.horizontalCenter; text: root.hourLabel(modelData.hour); font.pixelSize: 16; color: "#777" }
+                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.temp(modelData.temp); font.family: root.serif; font.pixelSize: 36; font.weight: Font.DemiBold }
                             Item {
                                 width: parent.width; height: 70
                                 Rectangle { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; width: 22
@@ -1128,7 +1185,7 @@ Rectangle {
                                    text: modelData.text; font.family: root.sans; font.pixelSize: 22; color: "#444" }
                             Caps { x: 420; anchors.verticalCenter: parent.verticalCenter; text: modelData.rain + "%"; color: modelData.rain >= 50 ? root.blue : "#999"; font.pixelSize: 17 }
                             Text { x: 500; anchors.verticalCenter: parent.verticalCenter; width: 56; horizontalAlignment: Text.AlignRight
-                                   text: modelData.low + "°"; font.family: root.sans; font.pixelSize: 24; color: "#777" }
+                                   text: root.temp(modelData.low); font.family: root.sans; font.pixelSize: 24; color: "#777" }
                             Item {
                                 x: 570; width: 210; height: 10; anchors.verticalCenter: parent.verticalCenter
                                 Rectangle { width: parent.width; height: 2; anchors.verticalCenter: parent.verticalCenter; color: "#ddd" }
@@ -1142,7 +1199,7 @@ Rectangle {
                                 }
                             }
                             Text { x: 790; anchors.verticalCenter: parent.verticalCenter; width: 68; horizontalAlignment: Text.AlignRight
-                                   text: modelData.high + "°"; font.family: root.sans; font.pixelSize: 24; font.weight: Font.DemiBold }
+                                   text: root.temp(modelData.high); font.family: root.sans; font.pixelSize: 24; font.weight: Font.DemiBold }
                         }
                     }
                 }
@@ -1199,7 +1256,7 @@ Rectangle {
             property int offset: 0
             readonly property date first: new Date(root.now.getFullYear(), root.now.getMonth() + offset, 1)
             readonly property var hol: root.holidays(first.getFullYear())
-            readonly property date gridStart: new Date(first.getFullYear(), first.getMonth(), 1 - ((first.getDay() + 6) % 7))
+            readonly property date gridStart: new Date(first.getFullYear(), first.getMonth(), 1 - ((first.getDay() - root.weekStart + 7) % 7))
             function holidayOf(d) { for (var i = 0; i < hol.length; i++) if (root.sameDay(hol[i][0], d)) return hol[i][1]; return "" }
             Header { id: chh; title: "Calendar" }
             Item {
@@ -1219,9 +1276,9 @@ Rectangle {
                 anchors.top: monthBar.bottom; anchors.topMargin: 24
                 columns: 8
                 Repeater {
-                    model: ["WK", "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
+                    model: { var n = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"], r = ["WK"]; for (var i = 0; i < 7; i++) r.push(n[(root.weekStart + i) % 7]); return r }
                     Item { width: index === 0 ? 74 : 112; height: 44
-                           Caps { anchors.centerIn: parent; text: modelData; font.pixelSize: 16; color: index === 0 ? "#999" : (index > 5 ? "#777" : "black") } }
+                           Caps { anchors.centerIn: parent; text: modelData; font.pixelSize: 16; color: index === 0 ? "#999" : (modelData === "SAT" || modelData === "SUN" ? "#777" : "black") } }
                 }
                 Repeater {
                     model: 6 * 8
@@ -1234,7 +1291,7 @@ Rectangle {
                         readonly property string hname: col > 0 ? cal.holidayOf(d) : ""
                         width: col === 0 ? 74 : 112; height: 118
                         Rectangle { visible: col > 0; width: parent.width; height: 1; color: "#ccc" }
-                        Caps { visible: col === 0; anchors.centerIn: parent; text: root.isoWeek(d); color: "#aaa"; font.pixelSize: 17 }
+                        Caps { visible: col === 0; anchors.centerIn: parent; text: root.isoWeek(new Date(d.getFullYear(), d.getMonth(), d.getDate() + (8 - root.weekStart) % 7)); color: "#aaa"; font.pixelSize: 17 }
                         Rectangle {
                             visible: col > 0 && today
                             anchors.centerIn: parent; width: 84; height: 84; radius: 42; color: "black"
@@ -1244,7 +1301,7 @@ Rectangle {
                             anchors.centerIn: parent
                             text: d.getDate()
                             font.family: root.serif; font.pixelSize: 44; font.weight: today || hname ? Font.DemiBold : Font.Normal
-                            color: today ? "white" : !inMonth ? "#ccc" : hname ? root.accent : (col > 5 ? "#666" : "black")
+                            color: today ? "white" : !inMonth ? "#ccc" : hname ? root.accent : (d.getDay() === 0 || d.getDay() === 6 ? "#666" : "black")
                         }
                         Rectangle { visible: hname !== "" && inMonth && !today; width: 8; height: 8; radius: 4; color: root.accent
                                     anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 14 }
@@ -1515,22 +1572,42 @@ Rectangle {
     }
 
     // ── sleep screen (stays on the glass while suspended) ───────────────────
+    // home.sleepScreen: "headlines" (default) | "clock" | "quote" | "minimal"; home.sleepCount: headlines shown
+    // Everything here is frozen at the moment of sleeping (root.sleptAt): a redraw would keep the tablet from suspending.
     Component {
         id: sleepPage
         Column {
+            id: sl
             spacing: 30
-            Item { width: 1; height: 120 }
-            Text { text: "Sleeping"; font.family: root.serif; font.pixelSize: 120; font.weight: Font.DemiBold }
-            Text { text: root.longDate(root.sleptAt) + " · " + root.clock(root.sleptAt); font.family: root.serif; font.pixelSize: 44 }   // frozen: a redraw would restart the PMIC timer
-            Rectangle { width: 858; height: 3; color: "black" }
+            readonly property string mode: root.setting("home.sleepScreen", "headlines")
+            readonly property var q: QD.QUOTES[QD.qotd(root.sleptAt)]
+            Item { width: 1; height: mode === "clock" ? 60 : 120 }
+            Text { text: "Sleeping"; font.family: root.serif; font.pixelSize: mode === "clock" ? 64 : 120; font.weight: Font.DemiBold }
+            Text { visible: mode !== "clock"; text: root.longDate(root.sleptAt) + " · " + root.clock(root.sleptAt); font.family: root.serif; font.pixelSize: 44 }   // frozen: a redraw would restart the PMIC timer
+            Rectangle { visible: mode !== "minimal" && mode !== "clock"; width: 858; height: 3; color: "black" }
             Repeater {
-                model: sys.headlines.slice(0, 5)
+                model: sl.mode === "headlines" ? sys.headlines.slice(0, root.setting("home.sleepCount", 5)) : []
                 Column {
                     width: 858; spacing: 2
                     Text { text: modelData.feed.toUpperCase(); font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; color: "#555"; font.letterSpacing: 2 }
                     Text { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                            text: modelData.title; font.family: root.serif; font.pixelSize: 38 }
                 }
+            }
+            Column {                                       // big clock
+                visible: sl.mode === "clock"; width: 858; spacing: 10
+                Item { width: 1; height: 120 }
+                Text { width: 858; horizontalAlignment: Text.AlignHCenter; text: root.clock(root.sleptAt)
+                       font.family: root.serif; font.pixelSize: root.clock24 ? 300 : 230; font.weight: Font.DemiBold }
+                Text { width: 858; horizontalAlignment: Text.AlignHCenter; text: root.longDate(root.sleptAt); font.family: root.serif; font.pixelSize: 56 }
+                Item { width: 1; height: 40 }
+                Rectangle { width: 858; height: 3; color: "black" }
+            }
+            Column {                                       // quote of the day
+                visible: sl.mode === "quote"; width: 858; spacing: 20
+                Item { width: 1; height: 60 }
+                Text { width: 858; wrapMode: Text.WordWrap; text: "“" + sl.q[0] + "”"; font.family: root.serif; font.pixelSize: 58; font.italic: true }
+                Text { text: root.caps(sl.q[1]); font.family: root.sans; font.pixelSize: 22; font.weight: Font.Bold; font.letterSpacing: 3; color: "#555" }
             }
             Item { width: 1; height: 40 }
             Text { text: "Press the power button to wake"; font.family: root.sans; font.pixelSize: 28; color: "#555" }

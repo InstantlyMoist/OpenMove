@@ -29,7 +29,7 @@ Item {
                 Rectangle { width: parent.width; height: index === 0 ? 3 : 1; color: index === 0 ? "black" : "#ccc" }
                 Column { anchors.verticalCenter: parent.verticalCenter; spacing: 2
                     Serif { text: modelData[0]; font.pixelSize: index === 0 ? 60 : 40; font.weight: index === 0 ? Font.DemiBold : Font.Normal }
-                    Caps { text: Qt.formatDate(modelData[1], "dddd d MMMM yyyy").toUpperCase(); color: "#777"; font.pixelSize: 15 } }
+                    Caps { text: Qt.formatDate(modelData[1], root.setting("region.dateFormat", "dmy") === "mdy" ? "dddd MMMM d yyyy" : root.setting("region.dateFormat", "dmy") === "ymd" ? "dddd yyyy-MM-dd" : "dddd d MMMM yyyy").toUpperCase(); color: "#777"; font.pixelSize: 15 } }
                 Row { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 12
                     Text { text: modelData[2] === 0 ? "Today" : modelData[2]; font.family: "EB Garamond"; font.weight: Font.DemiBold
                            font.pixelSize: index === 0 ? 150 : 70; color: modelData[2] === 0 ? root.accent : "black" }

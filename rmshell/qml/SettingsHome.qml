@@ -1,9 +1,134 @@
 import QtQuick
-// Settings › Home screen
+// Settings › Home screen. Four sub-tabs: Panels, Masthead, Apps (the nine favourite tiles), Sleep screen.
+// Everything lives under "home." in config.json; the defaults reproduce the stock home screen.
 Column {
-    width: 858; spacing: 26
-    SetChoice { label: "TOP PANEL"; path: "home.top"; dflt: "headlines"
-                options: [["headlines", "Headlines"], ["forecast", "Forecast"], ["models", "AI models"]] }
-    SetChoice { label: "BOTTOM PANEL"; path: "home.bottom"; dflt: "today"
-                options: [["today", "Today"]].concat(root.setting("nl112", false) ? [["nearby112", "112 Nearby"]] : []) }
+    id: sh
+    width: 858; spacing: 22
+    property string tab: "panels"
+
+    Row {
+        spacing: 12
+        Repeater {
+            model: [["panels", "Panels"], ["mast", "Masthead"], ["apps", "Apps"], ["sleep", "Sleep"]]
+            Btn { width: 205; height: 80; size: 26; label: modelData[1]; filled: sh.tab === modelData[0]
+                  onClicked: { root.touch(); sh.tab = modelData[0] } }
+        }
+    }
+
+    // ── Panels ──────────────────────────────────────────────────────────────
+    Column {
+        visible: sh.tab === "panels"
+        width: 858; spacing: 22
+        SetChoice { label: "TOP PANEL"; path: "home.top"; dflt: "headlines"
+                    options: [["headlines", "Headlines"], ["forecast", "Forecast"], ["models", "AI models"], ["none", "None"]] }
+        SetChoice { label: "HEADLINES SHOWN"; path: "home.headlineCount"; dflt: 4
+                    options: [[1, "1"], [2, "2"], [3, "3"], [4, "4"]]
+                    note: "In the Headlines panel. Fewer leaves more room for the panel below." }
+        SetChoice { label: "BOTTOM PANEL"; path: "home.bottom"; dflt: "today"
+                    options: [["today", "Today"]].concat(root.setting("nl112", false) ? [["nearby112", "112 Nearby"]] : []).concat([["none", "None"]]) }
+        Caps { text: "TODAY PANEL SHOWS"; color: "#777"; font.pixelSize: 18 }
+        SetToggle { label: "NEXT HOLIDAY"; path: "home.todayHoliday"; dflt: true }
+        SetToggle { label: "SHOPPING LIST"; path: "home.todayShopping"; dflt: true }
+        SetToggle { label: "HABITS"; path: "home.todayHabits"; dflt: true }
+        SetToggle { label: "QUOTE OF THE DAY"; path: "home.todayQuote"; dflt: true }
+        SetToggle { label: "FRONT LIGHT STRIP"; path: "home.showLight"; dflt: true
+                    note: "The row of ten segments under the masthead." }
+        SetToggle { label: "TILE NUMBERS AND ARROWS"; path: "home.tileNumbers"; dflt: true }
+    }
+
+    // ── Masthead ────────────────────────────────────────────────────────────
+    Column {
+        visible: sh.tab === "mast"
+        width: 858; spacing: 22
+        SetChoice { label: "CLOCK STYLE"; path: "home.clockStyle"; dflt: "big"
+                    options: [["big", "Big clock"], ["compact", "Compact"]]
+                    note: "Compact makes the black masthead shorter, so more fits below it." }
+        SetToggle { label: "WEATHER"; path: "home.showWeather"; dflt: true }
+        SetToggle { label: "SUNRISE AND SUNSET"; path: "home.showSun"; dflt: true }
+        SetToggle { label: "DAYLIGHT BAR"; path: "home.showDaylight"; dflt: true
+                    note: "The day in half hours: tall bars are daylight." }
+        Caps { text: "STATUS LINE"; color: "#777"; font.pixelSize: 18 }
+        SetToggle { label: "BATTERY"; path: "home.showBattery"; dflt: true }
+        SetToggle { label: "NETWORK"; path: "home.showNetwork"; dflt: true }
+        SetToggle { label: "DAY OF THE YEAR"; path: "home.showDayOfYear"; dflt: true }
+        SetToggle { label: "MOON PHASE"; path: "home.showMoon"; dflt: true }
+    }
+
+    // ── Apps: the nine tiles ────────────────────────────────────────────────
+    Column {
+        id: fav
+        visible: sh.tab === "apps"
+        width: 858; spacing: 16
+        property int sel: 0                  // slot being edited
+        property int ptab: 0                 // category tab in the picker
+        property int ppage: 0
+        readonly property int perPage: 12
+        readonly property var favs: root.homeApps.map(function (a) { return [a.label, a.page] })
+        readonly property var items: pool(ptab)
+        readonly property int pages: Math.max(1, Math.ceil(items.length / perPage))
+        function pool(t) {
+            var out = t === 0 ? [["All apps", "apps"]] : [], secs = root.appTabs[t][1]
+            for (var i = 0; i < secs.length; i++) for (var j = 0; j < secs[i][1].length; j++) out.push(secs[i][1][j])
+            return out
+        }
+        function put(item) {                 // an app already on another tile swaps places with this one
+            var f = favs.slice(), cur = f[sel], j = -1
+            for (var i = 0; i < f.length; i++) if (f[i][1] === item[1]) j = i
+            if (j >= 0 && j !== sel) f[j] = cur
+            f[sel] = [item[0], item[1]]
+            root.setSetting("home.favourites", f)
+        }
+        Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 24; color: "#555"
+                text: "The nine tiles on the home screen. Tap a tile, then tap the app that should go there. Picking an app that is already on another tile swaps the two." }
+        Grid {
+            columns: 3; spacing: 10
+            Repeater {
+                model: 9
+                Btn { width: 274; height: 76; size: 22
+                      label: (index + 1) + "  " + fav.favs[index][0]; filled: fav.sel === index
+                      onClicked: { root.touch(); fav.sel = index } }
+            }
+        }
+        Caps { text: "PUT ON TILE " + (fav.sel + 1); color: "#777"; font.pixelSize: 18 }
+        Row {
+            spacing: 6
+            Repeater {
+                model: root.appTabs
+                Btn { width: (858 - 5 * 6) / 6; height: 76; size: 22; label: modelData[0]; filled: fav.ptab === index
+                      onClicked: { root.touch(); fav.ptab = index; fav.ppage = 0 } }
+            }
+        }
+        Grid {
+            columns: 2; spacing: 10
+            Repeater {
+                model: fav.items.slice(fav.ppage * fav.perPage, (fav.ppage + 1) * fav.perPage)
+                Btn { width: 424; height: 76; size: 24; label: modelData[0]
+                      filled: fav.favs[fav.sel][1] === modelData[1]
+                      dim: fav.favs[fav.sel][1] !== modelData[1] && fav.favs.some(function (f) { return f[1] === modelData[1] })
+                      onClicked: { root.touch(); fav.put(modelData) } }
+            }
+        }
+        Row {
+            spacing: 12
+            Btn { width: 200; height: 76; size: 26; label: "‹ Prev"; dim: fav.ppage === 0
+                  onClicked: if (fav.ppage > 0) fav.ppage-- }
+            Text { width: 234; height: 76; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                   text: (fav.ppage + 1) + " / " + fav.pages; font.family: root.serif; font.pixelSize: 30 }
+            Btn { width: 200; height: 76; size: 26; label: "Next ›"; dim: fav.ppage >= fav.pages - 1
+                  onClicked: if (fav.ppage < fav.pages - 1) fav.ppage++ }
+        }
+        Btn { width: 858; height: 76; size: 24; label: "Reset the nine tiles to the defaults"
+              onClicked: root.setSetting("home.favourites", root.apps.map(function (a) { return [a.label, a.page] })) }
+    }
+
+    // ── Sleep screen ────────────────────────────────────────────────────────
+    Column {
+        visible: sh.tab === "sleep"
+        width: 858; spacing: 26
+        SetChoice { label: "SLEEP SCREEN SHOWS"; path: "home.sleepScreen"; dflt: "headlines"
+                    options: [["headlines", "Headlines"], ["clock", "Big clock"], ["quote", "Quote"], ["minimal", "Minimal"]]
+                    note: "What stays on the glass while the tablet sleeps. It is drawn once, so the time shown is the time you went to sleep." }
+        SetChoice { label: "HEADLINES ON THE SLEEP SCREEN"; path: "home.sleepCount"; dflt: 5
+                    options: [[3, "3"], [5, "5"], [8, "8"]] }
+    }
 }

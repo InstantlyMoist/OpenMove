@@ -112,7 +112,7 @@ Item {
         msg = "Shortest path shown · this run will not count for the best time"
     }
 
-    Timer { interval: 1000; repeat: true; running: mz.started && !mz.done
+    Timer { interval: 1000; repeat: true; running: mz.started && !mz.done && root.setting("games.liveTimer", true) !== false
             onTriggered: mz.elapsed = Math.floor((Date.now() - mz.t0) / 1000) }
     Component.onCompleted: {
         var lv = 1
@@ -131,7 +131,7 @@ Item {
             color: mz.done ? root.green : "black"; text: mz.msg }
     Serif { id: info; anchors.top: st.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: 30; color: "#444"
-            text: "Time " + mz.fmt(mz.elapsed) + "   ·   Steps " + mz.steps + "   ·   Best " + (mz.bests[mz.level] ? mz.fmt(mz.bests[mz.level]) : "none") }
+            text: (mz.done || root.setting("games.liveTimer", true) !== false ? "Time " + mz.fmt(mz.elapsed) + "   ·   " : "") + "Steps " + mz.steps + "   ·   Best " + (mz.bests[mz.level] ? mz.fmt(mz.bests[mz.level]) : "none") }
 
     Item {
         id: board

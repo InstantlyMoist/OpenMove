@@ -32,12 +32,12 @@ Item {
             if (near(x) === 0) { var a = nb(x); for (var k = 0; k < a.length; k++) if (!op[a[k]] && !mine[a[k]]) stack.push(a[k]) } }
         open = op
         var closed = 0; for (var q = 0; q < op.length; q++) if (!op[q]) closed++
-        if (closed === count) game = 3
+        if (closed === count) { game = 3; secs = Math.floor((Date.now() - started) / 1000) }
     }
     Component.onCompleted: reset()
-    Timer { interval: 1000; repeat: true; running: mn.game === 1; onTriggered: mn.secs = Math.floor((Date.now() - mn.started) / 1000) }
+    Timer { interval: 1000; repeat: true; running: mn.game === 1 && root.setting("games.liveTimer", true) !== false; onTriggered: mn.secs = Math.floor((Date.now() - mn.started) / 1000) }
     AppHeader { id: hd; title: "Mines"
-                note: mn.game === 2 ? "BOOM" : mn.game === 3 ? "CLEARED IN " + mn.secs + " S" : (mn.count - mn.flag.filter(function(f) { return f }).length) + " LEFT · " + mn.secs + " S" }
+                note: mn.game === 2 ? "BOOM" : mn.game === 3 ? "CLEARED IN " + mn.secs + " S" : (mn.count - mn.flag.filter(function(f) { return f }).length) + " LEFT" + (root.setting("games.liveTimer", true) !== false ? " · " + mn.secs + " S" : "") }
     Grid {
         id: board; anchors.top: hd.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter
         columns: mn.cols; spacing: 4

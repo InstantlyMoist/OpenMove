@@ -79,5 +79,5 @@ Item {
         Btn { width: 250; size: 28; label: "Deal row (" + Math.floor(sp.stock.length / 10) + ")"; dim: !sp.stock.length; filled: sp.stock.length > 0; onClicked: sp.dealRow() }
         Btn { width: 190; size: 28; label: "Undo"; dim: !sp.undoStack.length; onClicked: if (sp.undoStack.length) { var u = sp.undoStack.slice(), o = JSON.parse(u.pop()); sp.tab = o.tab; sp.stock = o.stock; sp.done = o.done; sp.moves = o.moves; sp.undoStack = u; sp.sel = null; sp.save() } }
         Btn { width: 190; size: 26; label: sp.suits + (sp.suits === 1 ? " suit" : " suits"); onClicked: { sp.suits = sp.suits === 1 ? 2 : sp.suits === 2 ? 4 : 1; sp.newGame() } }
-        Btn { width: 186; size: 28; label: "New"; onClicked: sp.newGame() } }
+        NewBtn { width: 186; size: 28; caption: "New"; busy: sp.moves > 0 && sp.done < 8; onConfirmed: sp.newGame() } }
 }

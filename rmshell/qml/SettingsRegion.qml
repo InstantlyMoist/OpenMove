@@ -1,12 +1,15 @@
 import QtQuick
 // Settings › Location & region: home location (city search via Open-Meteo geocoding), time zone,
-// public holidays, display currency and the Netherlands-only 112 module.
+// public holidays, display currency and the Netherlands-only 112 module, plus a second tab with
+// units & format (clock, units, first weekday, date format).
 Item {
     id: st
     property bool searching: false
     property var results: []
     property string msg: ""
     property bool needRestart: false
+    property int tab: 0
+    readonly property bool busy: searching || results.length > 0
     readonly property var cfg: sys.config
     readonly property bool hasLocation: cfg.location && (cfg.location.lat !== 0 || cfg.location.lon !== 0)
 
@@ -37,9 +40,18 @@ Item {
 
     Item { id: hd; width: 858; height: 0 }
 
+    // ── sub-tabs (hidden while searching, the keyboard needs the room) ──
+    Row {
+        visible: !st.busy; y: 6; spacing: 10
+        Repeater {
+            model: ["Location", "Units & format"]
+            Btn { width: 424; height: 80; size: 28; label: modelData; filled: st.tab === index; onClicked: st.tab = index }
+        }
+    }
+
     // ── location ──
     Item {
-        id: locBox; y: hd.y + hd.height + 10; width: 858; height: 150
+        id: locBox; visible: st.tab === 0 || st.busy; y: st.busy ? 10 : 100; width: 858; height: 150
         Caps { text: "HOME LOCATION"; color: "#777"; font.pixelSize: 18 }
         Serif { y: 28; width: 560; elide: Text.ElideRight; font.pixelSize: 46; font.weight: Font.DemiBold
                 text: st.hasLocation ? st.cfg.location.name || "Unnamed place" : "Not set"; color: st.hasLocation ? "black" : root.accent }
@@ -67,7 +79,7 @@ Item {
 
     // ── preferences (hidden while searching, the keyboard needs the room) ──
     Column {
-        visible: !st.searching && st.results.length === 0
+        visible: !st.busy && st.tab === 0
         y: locBox.y + locBox.height + 6; width: 858; spacing: 22
         Repeater {
             model: [
@@ -111,9 +123,21 @@ Item {
         }
     }
 
-    Serif { id: info; visible: !st.searching || st.msg !== ""; y: st.searching ? kb.y - 60 : 1150; width: 858; horizontalAlignment: Text.AlignHCenter
+    // ── units & format ──
+    Column {
+        visible: !st.busy && st.tab === 1; y: 106; width: 858; spacing: 24
+        SetChoice { label: "CLOCK"; path: "region.clock24"; dflt: true; options: [[true, "24-hour"], [false, "12-hour"]]
+                    note: "Shown as " + root.clock(root.now) }
+        SetChoice { label: "UNITS"; path: "region.units"; dflt: "metric"; options: [["metric", "Metric"], ["imperial", "Imperial"]]
+                    note: "Temperature, wind, distance and rain: " + root.temp(21) + ", " + root.speed(15) + ", " + root.dist(5) + ", " + root.rain(2.5) }
+        SetChoice { label: "FIRST DAY OF THE WEEK"; path: "region.weekStart"; dflt: 1; options: [[1, "Monday"], [0, "Sunday"], [6, "Saturday"]] }
+        SetChoice { label: "DATE FORMAT"; path: "region.dateFormat"; dflt: "dmy"; options: [["dmy", "31 Dec 2026"], ["mdy", "Dec 31, 2026"], ["ymd", "2026-12-31"]]
+                    note: "Shown as " + root.shortDate(root.now) }
+    }
+
+    Serif { id: info; visible: st.tab === 0 && (!st.searching || st.msg !== ""); y: st.searching ? kb.y - 60 : 1150; width: 858; horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#555"; text: st.msg }
-    Btn { visible: st.needRestart && !st.searching; y: 1220; anchors.horizontalCenter: parent.horizontalCenter; width: 420; label: "Restart launcher"; filled: true
+    Btn { visible: st.needRestart && !st.searching && st.tab === 0; y: 1220; anchors.horizontalCenter: parent.horizontalCenter; width: 420; label: "Restart launcher"; filled: true
           onClicked: sys.restartLauncher() }
 
     Keyboard { id: kb; visible: st.searching; anchors.bottom: parent.bottom; onEnter: st.search(); onHide: st.searching = false }

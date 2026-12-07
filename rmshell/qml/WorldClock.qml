@@ -30,7 +30,7 @@ Item {
                                  + "  ·  " + (night ? "NIGHT" : "DAY") + "  ·  UTC" + wc.utc(off - root.now.getTimezoneOffset()) }
                 }
                 Serif { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                        text: sys.timeIn(modelData[1], "HH:mm") + (t * 0 ? "" : ""); font.pixelSize: 92; font.weight: Font.DemiBold; color: parent.night ? "white" : "black" }
+                        text: sys.timeIn(modelData[1], root.clock24 ? "HH:mm" : "h:mm AP") + (t * 0 ? "" : ""); font.pixelSize: root.clock24 ? 92 : 66; font.weight: Font.DemiBold; color: parent.night ? "white" : "black" }
             }
         }
     }

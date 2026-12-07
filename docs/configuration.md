@@ -28,6 +28,32 @@ and restart the launcher (`systemctl restart rmshell`).
 Searching for your city in Settings fills in `location` and `timezone` for you. The
 geocoder is Open-Meteo's, and only the name you type is sent.
 
+## All settings
+
+Everything below can be changed in **Settings** on the tablet, so you rarely need to edit the file.
+Swipe down from the **top-right corner** on any page for quick settings (light, Wi-Fi, auto-sleep,
+cover sleep, fast CPU, clean screen, sleep now).
+
+| Section | Keys | Defaults |
+|---|---|---|
+| `power` | `autoSleep` (minutes, 0 = never), `coverSleep`, `coverWake`, `awakeCharging` | 15, true, true, false |
+| `home` | `top`, `bottom`, `headlineCount`, `favourites` (9 × `[label, page]`), `clockStyle` (big/compact), `showWeather`, `showSun`, `showDaylight`, `showBattery`, `showNetwork`, `showDayOfYear`, `showMoon`, `showLight`, `tileNumbers`, `todayHoliday`/`todayShopping`/`todayHabits`/`todayQuote`, `sleepScreen` (headlines/clock/quote/minimal), `sleepCount` | today's look |
+| `region` | `clock24`, `units` (metric/imperial), `weekStart` (1 Mon, 0 Sun, 6 Sat), `dateFormat` (dmy/mdy/ymd) | true, metric, 1, dmy |
+| `apps` | `startPage` (page id), `hidden` (page ids) | home, none |
+| `games` | `confirmNew`, `liveTimer`, `klondikeDraw` (1/3), `autoHome`, `chess.theme` (green/brown/grey), `chess.hints`, `chess.thinkTime` (0.5/1/2) | off, on, 1, off, green, on, 1 |
+| `input` | `layout` (qwerty/azerty/qwertz), `numberRow`, `keyHeight` (normal/large) | qwerty, off, normal |
+| `ai` | `model` (fast/smart), `length` (short/normal/long), `creativity` (precise/balanced/creative), `style` (plain/friendly/concise), `language` (auto or a language name) | fast, normal, balanced, plain, auto |
+
+News sources and the 112 radius are edited from Settings › News too (they live in `feeds.conf`
+and `p2000.conf`).
+
+## Sleep
+
+Press power, close the folio cover, or leave it alone for the auto-sleep time. The front light goes
+off while it sleeps. It takes up to 30 seconds to really suspend: the e-paper power chip refuses to
+sleep for about 30 s after each screen refresh, so the launcher waits for it and retries until the
+kernel confirms. Open the cover or press power to wake.
+
 ## Home panels
 
 - **headlines**: the top four stories from your news feeds. Tap one to read it.

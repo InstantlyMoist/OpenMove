@@ -48,7 +48,9 @@ Item {
                      : "Needs a " + (red(top) ? "black " : "red ") + ["", "", "", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q"][top.r] + " on that column"
                 hintTimer.restart(); return false }
             snapshot(); removeSel(); var t = clone(tab); t[col] = t[col].concat(cards); tab = t }
-        moves++; sel = null; save(); return true
+        moves++; sel = null; save()
+        if (!inAuto && root.setting("games.autoHome", false) === true) autoAll()
+        return true
     }
     function autoFound() {                   // send this selection home if it fits
         var cards = picked(); if (cards.length !== 1) return false
@@ -56,7 +58,9 @@ Item {
     }
     function tapStock() {
         snapshot(); sel = null
-        if (stock.length) { var s = stock.slice(), w = waste.slice(), c = s.pop(); c.up = true; w.push(c); stock = s; waste = w }
+        if (stock.length) { var s = stock.slice(), w = waste.slice(), n = root.setting("games.klondikeDraw", 1) === 3 ? 3 : 1
+            while (n-- > 0 && s.length) { var c = s.pop(); c.up = true; w.push(c) }
+            stock = s; waste = w }
         else { stock = waste.slice().reverse().map(function(x) { x.up = false; return x }); waste = [] }
         moves++; save()
     }
@@ -67,12 +71,14 @@ Item {
         }
         if (i >= 0 && tab[c][i].up) sel = { src: "tab", col: c, idx: i }; else sel = null
     }
+    property bool inAuto: false
     function autoAll() {
+        inAuto = true
         var again = true
         while (again) { again = false
             for (var c = 0; c < 7 && !again; c++) if (tab[c].length) { sel = { src: "tab", col: c, idx: tab[c].length - 1 }; if (autoFound()) again = true }
             if (!again && waste.length) { sel = { src: "waste" }; if (autoFound()) again = true } }
-        sel = null
+        sel = null; inAuto = false
     }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("solitaire") || "null"); if (o && o.tab) { stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; moves = o.moves; if (o.anyToEmpty !== undefined) anyToEmpty = o.anyToEmpty } else newGame() } catch (e) { newGame() } }
     AppHeader { id: hd; title: "Solitaire"; note: so.won ? "SOLVED IN " + so.moves : so.moves + " MOVES" }
@@ -119,7 +125,7 @@ Item {
     }
     Caps { anchors.bottom: btnRow.top; anchors.bottomMargin: 16; width: 858; horizontalAlignment: Text.AlignHCenter; text: so.hint.toUpperCase(); color: root.accent; font.pixelSize: 17 }
     Row { id: btnRow; anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: 201; size: 28; label: "New deal"; filled: so.won; onClicked: { var keep = so.anyToEmpty; so.newGame(); so.anyToEmpty = keep; so.save() } }
+        NewBtn { width: 201; size: 28; caption: "New deal"; filledWhen: so.won; busy: so.moves > 0 && !so.won; onConfirmed: { var keep = so.anyToEmpty; so.newGame(); so.anyToEmpty = keep; so.save() } }
         Btn { width: 201; size: 28; label: "Rule: " + (so.anyToEmpty ? "any" : "Kings"); onClicked: { so.anyToEmpty = !so.anyToEmpty; so.save() } }
         Btn { width: 201; size: 28; label: "Undo"; dim: !so.undoStack.length; onClicked: if (so.undoStack.length) { var u = so.undoStack.slice(); so.restore(u.pop()); so.undoStack = u; so.save() } }
         Btn { width: 201; size: 28; label: "Auto home"; onClicked: so.autoAll() } }

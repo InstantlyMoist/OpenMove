@@ -16,7 +16,7 @@ Item {
         var rho = rad * (90 - o.alt) / 90, a = o.az * Math.PI / 180
         return { x: cx - rho * Math.sin(a), y: cy - rho * Math.cos(a) }
     }
-    function fmtTime(ms) { return Qt.formatDateTime(new Date(ms), "ddd d MMM yyyy  ·  HH:mm") }
+    function fmtTime(ms) { var f = root.setting("region.dateFormat", "dmy"); return Qt.formatDateTime(new Date(ms), (f === "mdy" ? "ddd MMM d, yyyy" : f === "ymd" ? "ddd yyyy-MM-dd" : "ddd d MMM yyyy") + "  ·  " + (root.clock24 ? "HH:mm" : "h:mm AP")) }
     function f0(x) { return Math.round(x) }
     function pick(mx, my) {
         var best = null, bd = 56 * 56

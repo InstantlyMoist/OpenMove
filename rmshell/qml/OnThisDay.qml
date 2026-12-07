@@ -14,7 +14,7 @@ Item {
     readonly property int per: 6
     Net { id: feed; url: "https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/all/" + od.mmdd; cacheName: "onthisday_all" }
     Component.onCompleted: feed.load()
-    AppHeader { id: hd; title: "On This Day"; note: Qt.formatDate(root.now, "d MMMM").toUpperCase() }
+    AppHeader { id: hd; title: "On This Day"; note: Qt.formatDate(root.now, root.setting("region.dateFormat", "dmy") === "mdy" ? "MMMM d" : "d MMMM").toUpperCase() }
     Serif { visible: od.events.length === 0; anchors.top: hd.bottom; anchors.topMargin: 60; color: "#777"
             text: feed.status === "error" ? "Couldn't reach Wikipedia." : "Loading…" }
     Row {

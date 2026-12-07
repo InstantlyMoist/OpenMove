@@ -112,11 +112,11 @@ Item {
             Caps { text: "INTERNATIONAL SPACE STATION"; color: root.blue; font.pixelSize: 17 }
             Serif {
                 width: parent.width; elide: Text.ElideRight; font.pixelSize: 32; font.weight: Font.DemiBold
-                text: el.iss ? "Over " + EL.regionOf(el.iss.lat, el.iss.lon) + "  ·  " + EL.fmtKm(el.iss.km) + " " + el.iss.dir : "Waiting for position…"
+                text: el.iss ? "Over " + EL.regionOf(el.iss.lat, el.iss.lon) + "  ·  " + EL.fmtDist(el.iss.km, root.imperial) + " " + el.iss.dir : "Waiting for position…"
             }
             Caps {
                 color: "#555"; font.pixelSize: 17
-                text: el.iss ? Math.abs(el.iss.lat).toFixed(1) + (el.iss.lat >= 0 ? " N  " : " S  ") + Math.abs(el.iss.lon).toFixed(1) + (el.iss.lon >= 0 ? " E" : " W") + "  ·  SEEN " + EL.ago(el.iss.t, root.now.getTime()).toUpperCase() + "  ·  ~27,600 KM/H" : "NO DATA YET"
+                text: el.iss ? Math.abs(el.iss.lat).toFixed(1) + (el.iss.lat >= 0 ? " N  " : " S  ") + Math.abs(el.iss.lon).toFixed(1) + (el.iss.lon >= 0 ? " E" : " W") + "  ·  SEEN " + EL.ago(el.iss.t, root.now.getTime()).toUpperCase() + (root.imperial ? "  ·  ~17,150 MPH" : "  ·  ~27,600 KM/H") : "NO DATA YET"
             }
         }
     }
@@ -145,8 +145,8 @@ Item {
                     Text { anchors.centerIn: parent; text: e.mag.toFixed(1); font.family: "EB Garamond"; font.pixelSize: 44; font.weight: Font.Bold } }
                 Column { x: 126; y: 12; width: 732; spacing: 2
                     Serif { width: parent.width; elide: Text.ElideRight; font.pixelSize: 32; text: e.place }
-                    Caps { font.pixelSize: 16; color: "#555"; text: EL.fmtKm(e.km) + " " + e.dir + " OF YOU  ·  DEPTH " + Math.round(e.depth) + " KM" }
-                    Caps { font.pixelSize: 16; color: "#777"; text: EL.ago(e.time, root.now.getTime()).toUpperCase() + "  ·  " + Qt.formatDateTime(new Date(e.time), "ddd HH:mm").toUpperCase() }
+                    Caps { font.pixelSize: 16; color: "#555"; text: EL.fmtDist(e.km, root.imperial) + " " + e.dir + " OF YOU  ·  DEPTH " + Math.round(root.imperial ? e.depth * 0.621371 : e.depth) + (root.imperial ? " MI" : " KM") }
+                    Caps { font.pixelSize: 16; color: "#777"; text: EL.ago(e.time, root.now.getTime()).toUpperCase() + "  ·  " + Qt.formatDateTime(new Date(e.time), root.clock24 ? "ddd HH:mm" : "ddd h:mm AP").toUpperCase() }
                 }
                 MouseArea { anchors.fill: parent; onClicked: el.selId = (el.selId === e.id ? "" : e.id) }
             }
