@@ -1,5 +1,6 @@
 import QtQuick
 import "Cards.js" as C
+import "HintsCards.js" as HC
 Item {
     id: hz
     readonly property var names: ["You", "Ada", "Bram", "Cees"]
@@ -16,13 +17,28 @@ Item {
     property string msg: ""
     property int tricksPlayed: 0
     readonly property var passDir: [1, 3, 2, 0]   // left, right, across, hold
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
+    property var hintCards: []                // cards outlined by the hint button
+    property string hintText: ""
+    property int hints: 0                     // hints used this game
+    function clearHint() { hintCards = []; hintText = ""; hintT.stop() }
+    function showHint() {
+        if (hintText !== "") { hintT.restart(); return }
+        var r
+        if (phase === 0) { r = HC.heartsPass(hands[0], ["", "left", "across", "right"][passDir[handNo % 4]]); hintCards = r.cards; hintText = r.reason }
+        else if (phase === 1 && turn === 0) { r = HC.heartsPlay(hands[0], legal(0), trick, { tricksPlayed: tricksPlayed }); hintCards = [r.card]; hintText = r.reason }
+        else { hintCards = []; hintText = "No hint: " + (phase === 1 ? "wait for your turn." : "the hand is over.") ; hintT.restart(); return }
+        hints++; hintT.restart()
+    }
+    Timer { id: hintT; interval: 8000; onTriggered: hz.clearHint() }
+    Timer { interval: 500; running: root.page.indexOf("#hint") > 0; onTriggered: hz.showHint() }
     function v(c) { return c.r === 1 ? 14 : c.r }
     function pts(c) { return c.s === 1 ? 1 : (c.s === 0 && c.r === 12 ? 13 : 0) }
     function sortHand(h) { return h.slice().sort(function(a, b) { var so = [3, 2, 0, 1]; return so[a.s] - so[b.s] || v(a) - v(b) }) }   // ♣ ♦ ♠ ♥
     function deal() {
         var d = C.deck(1), h = [[], [], [], []]
         for (var i = 0; i < 52; i++) h[i % 4].push(d[i])
-        hands = h.map(sortHand); trick = []; broken = false; taken = [0, 0, 0, 0]; tricksPlayed = 0; passSel = []
+        clearHint(); hands = h.map(sortHand); trick = []; broken = false; taken = [0, 0, 0, 0]; tricksPlayed = 0; passSel = []
         phase = passDir[handNo % 4] === 0 ? 1 : 0
         msg = phase === 0 ? "Pick 3 cards to pass " + ["", "left", "across", "right"][passDir[handNo % 4]] : ""
         if (phase === 1) startPlay()
@@ -33,7 +49,7 @@ Item {
         for (var p = 0; p < 4; p++) give.push(p === 0 ? passSel.map(function(i) { return hands[0][i] }) : botPass(hands[p]))
         for (p = 0; p < 4; p++) h[p] = h[p].filter(function(c) { return give[p].indexOf(c) < 0 })
         for (p = 0; p < 4; p++) h[(p + dir) % 4] = h[(p + dir) % 4].concat(give[p])
-        hands = h.map(sortHand); passSel = []; phase = 1; startPlay()
+        clearHint(); hands = h.map(sortHand); passSel = []; phase = 1; startPlay()
     }
     function startPlay() {
         for (var p = 0; p < 4; p++) if (hands[p].some(function(c) { return c.s === 3 && c.r === 2 })) { leader = p; turn = p }
@@ -52,6 +68,7 @@ Item {
         return h
     }
     function play(p, c) {
+        if (p === 0) clearHint()
         var h = hands.map(function(x) { return x.slice() }); h[p] = h[p].filter(function(x) { return x !== c }); hands = h
         if (c.s === 1) broken = true
         trick = trick.concat([{ p: p, c: c }])
@@ -91,7 +108,7 @@ Item {
     Timer { id: bot; interval: 650; onTriggered: if (hz.turn > 0) hz.botMove() }
     Timer { id: collect; interval: 1300; onTriggered: hz.endTrick() }
     Component.onCompleted: deal()
-    AppHeader { id: hd; title: "Hearts"; note: "TO 100 · LOWEST WINS" }
+    AppHeader { id: hd; title: "Hearts"; note: "TO 100 · LOWEST WINS" + (hz.phase === 3 && hz.hints > 0 ? " · " + hz.hints + (hz.hints === 1 ? " HINT" : " HINTS") : "") }
     Row { id: board; anchors.top: hd.bottom; anchors.topMargin: 6; spacing: 0
         Repeater { model: 4
             Column { width: 214.5
@@ -104,6 +121,8 @@ Item {
             Card { rank: modelData.c.r; suit: modelData.c.s; s: 1.3
                    x: [429 - 78, 70, 429 - 78, 858 - 226][modelData.p]; y: [430, 250, 50, 250][modelData.p] } }
         Caps { anchors.horizontalCenter: parent.horizontalCenter; y: 380 - 100; visible: false; text: "" }
+        Serif { x: 29; y: 654; width: 800; height: 102; visible: hz.hintText !== ""; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+                text: hz.hintText; font.pixelSize: 26; color: root.accent }
         Serif { anchors.centerIn: parent; visible: hz.msg !== "" && !hz.trick.length; width: 760; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                 text: hz.msg; font.pixelSize: 48; font.weight: Font.DemiBold }
     }
@@ -114,12 +133,16 @@ Item {
             Card { x: index * Math.min(66, (858 - 114) / Math.max(1, hz.hands[0].length - 1)); y: hz.passSel.indexOf(index) >= 0 ? 0 : 30
                    rank: modelData.r; suit: modelData.s; s: 0.95; opacity: hz.phase === 1 && hz.turn === 0 && handBox.ok.indexOf(hz.hands[0][index]) < 0 ? 0.4 : 1
                    picked: hz.passSel.indexOf(index) >= 0
+                   z: hz.hintCards.indexOf(hz.hands[0][index]) >= 0 ? 10 : 0
+                   Rectangle { visible: hz.hintCards.indexOf(hz.hands[0][index]) >= 0; anchors.fill: parent; anchors.margins: -7; radius: 16; color: "transparent"; border.width: 6; border.color: "black" }
                    MouseArea { anchors.fill: parent; onClicked: {
+                       hz.clearHint()
                        if (hz.phase === 0) { var s = hz.passSel.slice(), k = s.indexOf(index); if (k >= 0) s.splice(k, 1); else if (s.length < 3) s.push(index); hz.passSel = s }
                        else if (hz.phase === 1 && hz.turn === 0 && handBox.ok.indexOf(hz.hands[0][index]) >= 0) hz.play(0, hz.hands[0][index]) } } } }
     }
-    Btn { anchors.bottom: parent.bottom; width: 858; filled: true; visible: hz.phase !== 1 || false
+    Btn { anchors.bottom: parent.bottom; anchors.left: parent.left; width: 220; label: "Hint"; visible: hz.hintsOn && hz.phase < 2; dim: hz.phase === 1 && hz.turn !== 0; onClicked: hz.showHint() }
+    Btn { anchors.bottom: parent.bottom; anchors.right: parent.right; width: hz.hintsOn && hz.phase < 2 ? 626 : 858; filled: true; visible: hz.phase !== 1 || false
           label: hz.phase === 0 ? (hz.passSel.length === 3 ? "Pass these 3" : "Pick " + (3 - hz.passSel.length) + " more") : hz.phase === 2 ? "Next hand" : "New game"
           dim: hz.phase === 0 && hz.passSel.length !== 3
-          onClicked: { if (hz.phase === 0) { if (hz.passSel.length === 3) hz.doPass() } else { if (hz.phase === 3) { hz.scores = [0, 0, 0, 0]; hz.handNo = 0 } hz.deal() } } }
+          onClicked: { if (hz.phase === 0) { if (hz.passSel.length === 3) hz.doPass() } else { if (hz.phase === 3) { hz.scores = [0, 0, 0, 0]; hz.handNo = 0; hz.hints = 0 } hz.deal() } } }
 }

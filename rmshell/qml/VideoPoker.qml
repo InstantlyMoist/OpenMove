@@ -1,5 +1,6 @@
 import QtQuick
 import "Cards.js" as C
+import "HintsPoker.js" as HP
 Item {
     id: vp
     Bank { id: bank }
@@ -10,6 +11,19 @@ Item {
     property int phase: 0              // 0 ready, 1 holding, 2 shown
     property int lastCat: -1
     property int lastWin: 0
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
+    property var hintHold: [false, false, false, false, false]   // cards the hint says to keep
+    property string hintText: ""
+    property int hints: 0
+    function clearHint() { hintHold = [false, false, false, false, false]; hintText = ""; hintT.stop() }
+    function showHint() {
+        if (hintText !== "") { hintT.restart(); return }
+        if (phase !== 1) { hintText = "No hint: deal a hand first."; hintT.restart(); return }
+        var r = HP.hint(hand, bet)
+        hintHold = r.hold; hintText = r.reason; hints++; hintT.restart()
+    }
+    Timer { id: hintT; interval: 8000; onTriggered: vp.clearHint() }
+    Timer { interval: 500; running: root.page.indexOf("#hint") > 0; onTriggered: { if (vp.phase === 0) vp.deal(); vp.showHint() } }
     // Jacks or Better, 9/6 full pay
     readonly property var pays: [["Royal flush", 9, 250], ["Straight flush", 8, 50], ["Four of a kind", 7, 25], ["Full house", 6, 9], ["Flush", 5, 6],
                                  ["Straight", 4, 4], ["Three of a kind", 3, 3], ["Two pair", 2, 2], ["Jacks or better", 1, 1]]
@@ -22,9 +36,10 @@ Item {
     }
     function deal() {
         if (bank.chips < bet) return
-        bank.add(-bet); var d = C.deck(1); hand = d.splice(0, 5); deck = d; hold = [false, false, false, false, false]; phase = 1; lastCat = payCat(hand); lastWin = 0
+        clearHint(); hints = 0; bank.add(-bet); var d = C.deck(1); hand = d.splice(0, 5); deck = d; hold = [false, false, false, false, false]; phase = 1; lastCat = payCat(hand); lastWin = 0
     }
     function drawCards() {
+        clearHint()
         var d = deck.slice(), h = hand.slice()
         for (var i = 0; i < 5; i++) if (!hold[i]) h[i] = d.pop()
         hand = h; deck = d; phase = 2
@@ -33,7 +48,7 @@ Item {
         lastWin = row ? (lastCat === 9 && bet === 5 ? 4000 : row[2] * bet) : 0
         if (lastWin) bank.add(lastWin)
     }
-    AppHeader { id: hd; title: "Video Poker"; note: bank.chips + " CHIPS" }
+    AppHeader { id: hd; title: "Video Poker"; note: bank.chips + " CHIPS" + (vp.hints > 0 ? " · " + vp.hints + (vp.hints === 1 ? " HINT" : " HINTS") : "") }
     Column {
         id: table; anchors.top: hd.bottom; anchors.topMargin: 10
         Repeater {
@@ -61,14 +76,18 @@ Item {
             model: vp.hand.length ? vp.hand : [null, null, null, null, null]
             Column { spacing: 10
                 Card { rank: modelData ? modelData.r : 1; suit: modelData ? modelData.s : 0; up: modelData !== null; s: 1.33; picked: vp.hold[index]
-                       MouseArea { anchors.fill: parent; onClicked: if (vp.phase === 1) { var h = vp.hold.slice(); h[index] = !h[index]; vp.hold = h } } }
-                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: vp.hold[index] ? "HELD" : " "; color: root.accent } }
+                       Rectangle { visible: vp.hintHold[index]; anchors.fill: parent; anchors.margins: -8; radius: 18; color: "transparent"; border.width: 6; border.color: "black" }
+                       MouseArea { anchors.fill: parent; onClicked: if (vp.phase === 1) { vp.clearHint(); var h = vp.hold.slice(); h[index] = !h[index]; vp.hold = h } } }
+                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: vp.hold[index] ? "HELD" : vp.hintHold[index] ? "HOLD" : " "; color: root.accent } }
         }
     }
+    Serif { anchors.top: cards.bottom; anchors.topMargin: 16; width: 858; height: 110; visible: vp.hintText !== ""; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap
+            text: vp.hintText; font.pixelSize: 30; color: root.accent }
     Row {
         anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: 200; label: "Bet " + vp.bet; dim: vp.phase === 1; onClicked: if (vp.phase !== 1) vp.bet = vp.bet % 5 + 1 }
-        Btn { visible: bank.chips >= vp.bet || vp.phase === 1; width: 640; filled: true; size: 36; label: vp.phase === 1 ? "Draw" : "Deal"; onClicked: vp.phase === 1 ? vp.drawCards() : vp.deal() }
+        Btn { width: vp.hintsOn && vp.phase === 1 ? 180 : 200; label: "Bet " + vp.bet; dim: vp.phase === 1; onClicked: if (vp.phase !== 1) vp.bet = vp.bet % 5 + 1 }
+        Btn { visible: vp.hintsOn && vp.phase === 1; width: 180; label: "Hint"; onClicked: vp.showHint() }
+        Btn { visible: bank.chips >= vp.bet || vp.phase === 1; width: vp.hintsOn && vp.phase === 1 ? 462 : 640; filled: true; size: 36; label: vp.phase === 1 ? "Draw" : "Deal"; onClicked: vp.phase === 1 ? vp.drawCards() : vp.deal() }
         Btn { visible: bank.chips < vp.bet && vp.phase !== 1; width: 640; size: 30; label: "Refill 1000 chips"; onClicked: bank.add(1000 - bank.chips) }
     }
 }

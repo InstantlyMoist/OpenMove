@@ -1,5 +1,6 @@
 import QtQuick
 import "LiarsLib.js" as LL
+import "HintsDice.js" as HD
 Item {
     id: ld
     property var dice: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]   // hidden dice per seat
@@ -14,6 +15,22 @@ Item {
     property int bf: 1                 // bid builder face
     readonly property var names: ["You", "Rook", "Mira", "Dax"]
     readonly property bool myTurn: phase === "play" && cur === 0
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
+    property string hintAct: ""                // "bid" | "liar": the button the hint points at
+    property int hintFace: 0                   // face the hinted bid is on
+    property string hintText: ""
+    property int hints: 0
+    function clearHint() { hintAct = ""; hintFace = 0; hintText = ""; hintT.stop() }
+    function showHint() {
+        if (hintText !== "") { hintT.restart(); return }
+        if (!myTurn) { hintText = "No hint: wait for your turn."; hintT.restart(); return }
+        var r = HD.liars(LL, bid, dice[0], totalDice())
+        hintAct = r.act; hintText = r.reason; hints++
+        if (r.act === "bid") { bq = r.q; bf = r.f; hintFace = r.f }
+        hintT.restart()
+    }
+    Timer { id: hintT; interval: 8000; onTriggered: ld.clearHint() }
+    Timer { interval: 600; repeat: true; running: root.page.indexOf("#hint") > 0 && ld.hints === 0; onTriggered: if (ld.myTurn) ld.showHint() }
 
     function totalDice() { var t = 0; for (var p = 0; p < dice.length; p++) t += dice[p].length; return t }
     function faceName(f) { return ["", "ones", "twos", "threes", "fours", "fives", "sixes"][f] }
@@ -37,16 +54,17 @@ Item {
         bq = Math.min(bestQ, Math.max(1, tot)); bf = bestF
     }
     function newRound(first) {
-        rerollAll(); bid = null; phase = "play"; cur = first; msg = ""
+        clearHint(); rerollAll(); bid = null; phase = "play"; cur = first; msg = ""
         suggestBuilder()
         if (cur !== 0) bt.restart()
     }
-    function startGame() { msg = "New game. Roll and bid."; newRound(0) }
+    function startGame() { hints = 0; msg = "New game. Roll and bid."; newRound(0) }
     function nextRound() {
         if (phase === "over") { startGame(); return }
         newRound(starter)
     }
     function submit(q, f, p) {
+        clearHint()
         bid = { q: q, f: f, by: p }
         msg = names[p] + " bids " + q + " " + faceName(f)
         cur = LL.nextAlive(dice, p)
@@ -55,6 +73,7 @@ Item {
     }
     function challenge() {
         if (bid === null) return
+        clearHint()
         var caller = cur, r = LL.reveal(dice, bid)
         var loser = r.bidderRight ? caller : bid.by
         var head = names[caller] + " calls liar! " + names[bid.by] + " bid " + bid.q + " " + faceName(bid.f) + ". There are " + r.actual + ". "
@@ -91,7 +110,7 @@ Item {
     }
     Timer { id: bt; interval: 1100; repeat: false; onTriggered: ld.botAct() }
 
-    AppHeader { id: hd; title: "Liar's Dice"; note: ld.wins + " WON · " + ld.losses + " LOST" }
+    AppHeader { id: hd; title: "Liar's Dice"; note: ld.wins + " WON · " + ld.losses + " LOST" + (ld.phase === "over" && ld.hints > 0 ? " · " + ld.hints + (ld.hints === 1 ? " HINT" : " HINTS") : "") }
 
     // Seats
     Repeater {
@@ -119,7 +138,8 @@ Item {
     }
 
     Text { x: 29; y: 510; width: 800; height: 140; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-           text: ld.msg; font.family: "EB Garamond"; font.pixelSize: 30; color: "black" }
+           text: ld.hintText !== "" ? ld.hintText : ld.msg; font.family: "EB Garamond"; font.pixelSize: 30; color: ld.hintText !== "" ? root.accent : "black" }
+    Btn { x: 279; y: 780; width: 300; height: 90; size: 32; label: "Hint"; visible: ld.hintsOn && ld.myTurn; onClicked: ld.showHint() }
 
     // Other seats' dice, revealed after a challenge
     Repeater {
@@ -147,20 +167,23 @@ Item {
     Row {
         x: 6; y: 1040; spacing: 12; visible: ld.myTurn
         Repeater { model: 6
-            Btn { width: 131; height: 110; size: 48; label: "" + (index + 1); filled: ld.bf === index + 1; onClicked: ld.pickFace(index + 1) } }
+            Btn { width: 131; height: 110; size: 48; label: "" + (index + 1); filled: ld.bf === index + 1; onClicked: { ld.clearHint(); ld.pickFace(index + 1) }
+                  Rectangle { visible: ld.hintFace === index + 1; anchors.fill: parent; anchors.margins: -5; radius: 18; color: "transparent"; border.width: 6; border.color: root.accent } } }
     }
     Item {
         x: 0; y: 1170; width: 858; height: 110; visible: ld.myTurn
-        Btn { x: 110; width: 120; height: 110; size: 60; label: "−"; onClicked: ld.minus() }
+        Btn { x: 110; width: 120; height: 110; size: 60; label: "−"; onClicked: { ld.clearHint(); ld.minus() } }
         Text { x: 330; width: 198; height: 110; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                text: ld.bq; font.family: "EB Garamond"; font.pixelSize: 96; font.weight: Font.DemiBold }
-        Btn { x: 628; width: 120; height: 110; size: 60; label: "+"; onClicked: ld.plus() }
+        Btn { x: 628; width: 120; height: 110; size: 60; label: "+"; onClicked: { ld.clearHint(); ld.plus() } }
     }
     Item {
         x: 0; y: 1300; width: 858; height: 110; visible: ld.myTurn
         Btn { x: 0; width: 420; height: 110; size: 42; filled: true; label: "Bid " + ld.bq + " × " + ld.bf; dim: !LL.legal(ld.bq, ld.bf, ld.bid)
-              onClicked: ld.placeBid() }
-        Btn { x: 438; width: 420; height: 110; size: 42; label: "Liar!"; dim: ld.bid === null; onClicked: ld.challenge() }
+              onClicked: ld.placeBid()
+              Rectangle { visible: ld.hintAct === "bid"; anchors.fill: parent; anchors.margins: -7; radius: 20; color: "transparent"; border.width: 6; border.color: root.accent } }
+        Btn { x: 438; width: 420; height: 110; size: 42; label: "Liar!"; dim: ld.bid === null; onClicked: ld.challenge()
+              Rectangle { visible: ld.hintAct === "liar"; anchors.fill: parent; anchors.margins: -7; radius: 20; color: "transparent"; border.width: 6; border.color: root.accent } }
     }
     Btn { visible: ld.phase !== "play"; x: 0; y: 1170; width: 858; height: 110; size: 40; filled: true
           label: ld.phase === "over" ? "New game" : "Next round"; onClicked: ld.nextRound() }
