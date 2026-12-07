@@ -251,10 +251,11 @@ Rectangle {
         var g = Sudoku.generate(sdkLevels[sdkLevel][1])
         sdkSol = g.sol; sdkGiven = g.puz; sdkVal = g.puz.slice(); sdkWrong = []; sdkSel = -1
     }
-    function sdkSet(v) {
-        if (sdkSel < 0 || sdkGiven[sdkSel]) return
-        var a = sdkVal.slice(); a[sdkSel] = v; sdkVal = a; sdkWrong = []
+    function sdkPut(i, v) {                      // set cell i (pen input); preset cells can't be changed
+        if (i < 0 || i > 80 || sdkGiven[i]) return
+        var a = sdkVal.slice(); a[i] = v; sdkVal = a; sdkWrong = []
     }
+    function sdkSet(v) { sdkPut(sdkSel, v) }
     function sdkSolved() { return Sudoku.solved(sdkVal, sdkSol) }
 
     // ── quick settings: swipe down from the top-right corner ────────────────

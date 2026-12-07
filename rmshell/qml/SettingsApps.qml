@@ -115,6 +115,8 @@ Item {
                     note: "Highlight same numbers" }
         SetToggle { label: "SUDOKU: SHOW MISTAKES"; path: "games.sudoku.mistakes"; dflt: false
                     note: "Show mistakes right away" }
+        SetToggle { label: "SUDOKU: WRITE NUMBERS WITH THE PEN"; path: "games.sudoku.pen"; dflt: true
+                    note: "Write a number in a cell with the pen; scribble over it to clear. Fingers still tap." }
         SetChoice { label: "SUDOKU DIFFICULTY"; path: "games.sudoku.level"; dflt: "medium"
                     options: [["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]]
                     note: "Difficulty for a new sudoku" }
