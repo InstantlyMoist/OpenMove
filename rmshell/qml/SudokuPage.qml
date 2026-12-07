@@ -1,5 +1,6 @@
 import QtQuick
 import "SudokuPen.js" as Pen
+import "Handwriting.js" as HW
 Item {
     id: sp
     function updatePenEcho() {
@@ -9,6 +10,7 @@ Item {
     }
     Component.onDestruction: sys.setPenEcho(0, 0, 0, 0)
     Component.onCompleted: {
+        HW.attach(sys)
         Qt.callLater(updatePenEcho)
         if (root.sdkSol.length !== 81) {
             var lv = ["easy", "medium", "hard"].indexOf(root.setting("games.sudoku.level", "medium"))
@@ -46,13 +48,38 @@ Item {
         wipe.visible = true; wipe.opacity = wipe.opacity === 1 ? 0.99 : 1   // a change in that area makes the scene graph redraw it
         var ox = 3 + (cell % 9) * 94, oy = 3 + Math.floor(cell / 9) * 94
         var rel = strokes.map(function (st) { return st.map(function (p) { return { x: p.x - ox, y: p.y - oy } }) })
-        var r = Pen.classify(rel, 94)
+        var r = Pen.classify(rel, 94, penOpts(cell))
         root.touch()
         if (r.kind === "tap") root.sdkSel = cell
-        else if (r.kind === "clear") root.sdkPut(cell, 0)
-        else if (r.kind === "digit") root.sdkPut(cell, r.v)
+        else if (r.kind === "clear") { root.sdkPut(cell, 0); learnFrom({ type: "set", cell: cell, v: 0, t: Date.now() }) }
+        else if (r.kind === "digit") { root.sdkPut(cell, r.v); learnFrom({ type: "pen", cell: cell, v: r.v, t: Date.now(), strokes: rel }) }
     }
-    Timer { id: settle; interval: 600; onTriggered: sp.finishPen() }
+    // context for the recognizer: only digits that are legal in this cell (not in its row, column or box)
+    function penOpts(cell) {
+        var b = root.sdkVal.slice(); b[cell] = 0
+        return { allowed: Pen.legalDigits(b, cell) }
+    }
+    // a pen digit that the user then deletes / replaces within 10 s was misread: keep the strokes as a sample of the right digit
+    property var penTrack: null
+    function learnFrom(ev) {
+        var t = Pen.track(penTrack, ev)
+        penTrack = t.state
+        if (t.learn) HW.teach("" + t.learn.v, t.learn.strokes)
+    }
+    function press(v) {
+        learnFrom({ type: "set", cell: root.sdkSel, v: v, t: Date.now() })
+        root.sdkSet(v)
+    }
+    function liftPen() {                            // finish now when the one stroke is confidently a digit written in one go
+        var c = penCell
+        if (c >= 0 && penStrokes.length) {
+            var ox = 3 + (c % 9) * 94, oy = 3 + Math.floor(c / 9) * 94
+            var rel = penStrokes.map(function (st) { return st.map(function (p) { return { x: p.x - ox, y: p.y - oy } }) })
+            if (Pen.settleDelay(rel, 94, penOpts(c)) === 0) { finishPen(); return }
+        }
+        settle.restart()
+    }
+    Timer { id: settle; interval: 350; onTriggered: sp.finishPen() }
     AppHeader { id: sdh; title: "Sudoku"; back: "home"; note: root.sdkSolved() ? "SOLVED" : root.caps(root.sdkLevels[root.sdkLevel][0]) }
     Item {
         id: board
@@ -101,7 +128,7 @@ Item {
                 if (!a.length) return
                 a[a.length - 1].push({ x: m.x, y: m.y })
             }
-            onReleased: settle.restart()
+            onReleased: sp.liftPen()
             onCanceled: settle.restart()
         }
         Repeater {                                     // the 3×3 box lines
@@ -118,9 +145,9 @@ Item {
         anchors.top: board.bottom; anchors.topMargin: 26; spacing: 8
         Repeater {
             model: 9
-            Button { width: (858 - 8 * 9) / 10; height: 100; size: 44; label: index + 1; onClicked: root.sdkSet(index + 1) }
+            Button { width: (858 - 8 * 9) / 10; height: 100; size: 44; label: index + 1; onClicked: sp.press(index + 1) }
         }
-        Button { width: (858 - 8 * 9) / 10; height: 100; size: 30; label: "Del"; onClicked: root.sdkSet(0) }
+        Button { width: (858 - 8 * 9) / 10; height: 100; size: 30; label: "Del"; onClicked: sp.press(0) }
     }
     Row {
         anchors.top: pad.bottom; anchors.topMargin: 18; spacing: 18

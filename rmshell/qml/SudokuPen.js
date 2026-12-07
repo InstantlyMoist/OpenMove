@@ -27,7 +27,19 @@ function reversals(s, step) {
     return n
 }
 
-function classify(strokes, cell) {
+// Digits that can go in cell i of a board (array of 81, 0 = empty): not already in its row, column or box.
+function legalDigits(board, i) {
+    var r = Math.floor(i / 9), c = i % 9, used = {}, k
+    for (k = 0; k < 9; k++) { used[board[r * 9 + k]] = 1; used[board[k * 9 + c]] = 1 }
+    var br = r - r % 3, bc = c - c % 3
+    for (var y = 0; y < 3; y++) for (var x = 0; x < 3; x++) used[board[(br + y) * 9 + bc + x]] = 1
+    var out = ""
+    for (k = 1; k <= 9; k++) if (!used[k]) out += k
+    return out
+}
+
+// opts: { allowed: "1357" } (digits legal in this cell, see legalDigits); the strongest context constraint.
+function classify(strokes, cell, opts) {
     strokes = strokes.filter(function (s) { return s.length > 0 })
     if (!strokes.length) return { kind: "none" }
     var b = bbox(strokes), big = Math.max(b.w, b.h)
@@ -43,7 +55,35 @@ function classify(strokes, cell) {
     strokes.forEach(function (s2) { rev += reversals(s2, 0.08 * cell); total += pathLen(s2) })
     if (rev >= 4 && total > 3 * Math.hypot(b.w, b.h)) return { kind: "clear" }
     if (big > 1.5 * cell) return { kind: "clear" }
-    var r = HW.recognize(strokes, 800, true)
+    var r = HW.recognize(strokes, 800, true, opts)
     if (r.ch >= "1" && r.ch <= "9" && r.ch.length === 1) return { kind: "digit", v: +r.ch }
     return { kind: "none" }
+}
+
+// How long to wait after a pen lift before classifying, in ms. 0 = now: one stroke that is confidently a digit people
+// write in one go (not 4, 5 or 7, whose first stroke may be followed by another). Otherwise a short pause for a
+// possible second stroke.
+var SETTLE_MS = 350
+function settleDelay(strokes, cell, opts) {
+    strokes = strokes.filter(function (s) { return s.length > 0 })
+    if (strokes.length !== 1) return SETTLE_MS
+    var r = classify(strokes, cell, opts)
+    if (r.kind === "clear") return 0
+    if (r.kind !== "digit" || r.v === 4 || r.v === 5 || r.v === 7) return SETTLE_MS
+    var h = HW.recognize(strokes, 800, true, opts)
+    return h.ranked.length > 1 && h.score < 0.08 && h.ranked[1].d - h.ranked[0].d >= 0.02 ? 0 : SETTLE_MS
+}
+
+// Learn from corrections. state: null or { cell, v, t, strokes, cleared }; ev: { type: "pen" | "set", cell, v, t, strokes }
+// ("set" = number / Del button, v 0 = delete). Returns { state, learn: null | { v, strokes } }: the original strokes
+// belong to digit `learn.v` when, within `window` ms, the same cell is cleared and then given another digit.
+function track(state, ev, window) {
+    window = window || 10000
+    var learn = null
+    if (state && state.cell === ev.cell && ev.t - state.t <= window) {
+        if (ev.v === 0) state = { cell: state.cell, v: state.v, t: state.t, strokes: state.strokes, cleared: true }
+        else if (ev.v !== state.v) { learn = { v: ev.v, strokes: state.strokes }; state = null }
+    } else if (state && (state.cell !== ev.cell || ev.t - state.t > window)) state = null
+    if (ev.type === "pen" && ev.v > 0) state = { cell: ev.cell, v: ev.v, t: ev.t, strokes: ev.strokes, cleared: false }
+    return { state: state, learn: learn }
 }

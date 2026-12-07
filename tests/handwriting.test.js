@@ -59,7 +59,7 @@ test("recognize: the clean template of each character is recognised", () => {
     }
 })
 
-test("recognize: accuracy on varied handwriting is at least 85% (fixed seed)", () => {
+test("recognize: accuracy on varied handwriting is at least 93% (fixed seed)", () => {
     const rng = makeRng(1)
     const trialsPerTemplate = 3
     let ok = 0, total = 0
@@ -72,5 +72,95 @@ test("recognize: accuracy on varied handwriting is at least 85% (fixed seed)", (
         }
     }
     const accuracy = ok / total
-    assert.ok(accuracy >= 0.85, `accuracy ${(100 * accuracy).toFixed(1)}% (${ok}/${total})`)
+    assert.ok(accuracy >= 0.93, `accuracy ${(100 * accuracy).toFixed(1)}% (${ok}/${total})`)
+})
+
+// ── context constraints, personal templates, corrections (pure functions) ──
+const penSrc = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "rmshell", "qml", "SudokuPen.js"), "utf8")
+    .replace(/^\.pragma.*$/m, "").replace(/^\.import.*$/m, "")
+const Pen = new Function("HW", penSrc + "; return { legalDigits: legalDigits, track: track, classify: classify, settleDelay: settleDelay }")(HW)
+
+test("pick: allowed set chooses the best legal candidate among the top ones", () => {
+    const ranked = [{ ch: "7", d: 0.05 }, { ch: "1", d: 0.07 }, { ch: "4", d: 0.2 }]
+    assert.equal(HW.pick(ranked, {}).ch, "7")
+    assert.equal(HW.pick(ranked, { allowed: "1234" }).ch, "1")
+    assert.equal(HW.pick(ranked, { allowed: "7" }).ch, "7")
+})
+
+test("pick: falls back to the raw best when no top candidate is legal", () => {
+    const ranked = [{ ch: "7", d: 0.05 }, { ch: "1", d: 0.07 }, { ch: "4", d: 0.09 }, { ch: "9", d: 0.1 }, { ch: "2", d: 0.11 }]
+    assert.equal(HW.pick(ranked, { allowed: "2" }).ch, "7")
+    assert.equal(HW.pick(ranked, { allowed: "" }).ch, "7")
+    assert.equal(HW.pick([{ ch: "7", d: 0.05 }, { ch: "1", d: 0.4 }], { allowed: "1" }).ch, "7")   // legal one is far worse
+})
+
+test("pick: priors bias close calls", () => {
+    const ranked = [{ ch: "7", d: 0.05 }, { ch: "1", d: 0.06 }]
+    assert.equal(HW.pick(ranked, { priors: { "1": 3 } }).ch, "1")
+})
+
+test("legalDigits: excludes row, column and box", () => {
+    const b = new Array(81).fill(0)
+    b[0] = 1; b[4] = 2; b[9 * 3] = 3; b[10] = 4      // row 0, row 0, column 0, box 0
+    assert.equal(Pen.legalDigits(b, 1), "356789")
+    assert.equal(Pen.legalDigits(b, 44), "123456789")
+})
+
+test("constraints never hurt sloppy 7s when 7 is legal", () => {
+    const rng = makeRng(5), seven = HW.DEFS.find(d => d[0] === "7")[1]
+    let plain = 0, ctx = 0
+    for (let i = 0; i < 60; i++) {
+        const st = vary(rng, seven, 0.05, 25, 0.3, 0.3)
+        if (HW.recognize(st, 800, true).ch === "7") plain++
+        if (HW.recognize(st, 800, true, { allowed: "2357" }).ch === "7") ctx++
+    }
+    assert.ok(ctx >= plain, `with constraint ${ctx} vs without ${plain}`)
+})
+
+test("learnSample: stores normalised clouds, caps per character, forget removes", () => {
+    const seven = HW.DEFS.find(d => d[0] === "7")[1].map(st => st.map(([x, y]) => ({ x: x * 100, y: y * 100 })))
+    let store = {}
+    for (let i = 0; i < 14; i++) store = HW.learnSample(store, "7", seven)
+    assert.equal(HW.sampleCount(store, "7"), HW.PERSONAL_CAP)
+    assert.equal(store["7"][0].length, 64)
+    assert.equal(HW.sampleCount(HW.learnSample(store, "1", seven), "1"), 1)
+    assert.equal(HW.sampleCount(store, "1"), 0)                 // pure: input untouched
+    assert.deepEqual(HW.forgetChars(store, ["7"]), {})
+})
+
+test("personal templates win: a weird shape taught as a 5 is recognised as a 5", () => {
+    const weird = [[{ x: 0, y: 0 }, { x: 60, y: 10 }, { x: 70, y: 100 }, { x: 10, y: 90 }, { x: 5, y: 40 }, { x: 40, y: 50 }]]
+    HW.setPersonal(HW.learnSample(HW.learnSample({}, "5", weird), "5", weird))
+    try { assert.equal(HW.recognize(weird, 800, true).ch, "5") } finally { HW.setPersonal({}) }
+})
+
+test("track: deleting then entering another digit within 10 s teaches the original strokes", () => {
+    const strokes = [[{ x: 1, y: 1 }]]
+    let t = Pen.track(null, { type: "pen", cell: 5, v: 1, t: 1000, strokes })
+    assert.equal(t.learn, null)
+    t = Pen.track(t.state, { type: "set", cell: 5, v: 0, t: 3000 })
+    assert.equal(t.learn, null)
+    t = Pen.track(t.state, { type: "set", cell: 5, v: 7, t: 6000 })
+    assert.deepEqual(t.learn, { v: 7, strokes })
+    assert.equal(t.state, null)
+})
+
+test("track: overwrite teaches; same digit, other cell or too late does not", () => {
+    const strokes = [[{ x: 1, y: 1 }]]
+    const s0 = Pen.track(null, { type: "pen", cell: 5, v: 1, t: 0, strokes }).state
+    assert.equal(Pen.track(s0, { type: "set", cell: 5, v: 1, t: 1000 }).learn, null)
+    assert.equal(Pen.track(s0, { type: "set", cell: 6, v: 4, t: 1000 }).learn, null)
+    assert.equal(Pen.track(s0, { type: "set", cell: 5, v: 4, t: 11000 }).learn, null)
+    assert.equal(Pen.track(s0, { type: "set", cell: 5, v: 4, t: 9000 }).learn.v, 4)
+    const again = Pen.track(s0, { type: "pen", cell: 5, v: 4, t: 2000, strokes: [[{ x: 2, y: 2 }]] })
+    assert.equal(again.learn.v, 4)
+    assert.equal(again.state.v, 4)
+})
+
+test("settleDelay: 4 and 5 wait for a possible second stroke, a clear one-stroke 1 or 3 is immediate", () => {
+    const def = ch => HW.DEFS.find(d => d[0] === ch)[1].map(st => st.map(([x, y]) => ({ x: 10 + x * 60, y: 10 + y * 60 })))
+    assert.ok(Pen.settleDelay(def("4"), 94) > 0)
+    assert.ok(Pen.settleDelay(def("5"), 94) > 0)
+    assert.equal(Pen.settleDelay(def("3"), 94), 0)
+    assert.equal(Pen.settleDelay(def("1"), 94), 0)
 })
