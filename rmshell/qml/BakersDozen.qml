@@ -12,6 +12,22 @@ Item {
     property int best: 0
     property int wins: 0
     property string hint: ""
+    property var hm: null                    // hinted move (see Stuck.js hint()), marked on the board
+    property string hmText: ""
+    property int hints: 0
+    readonly property string hintNote: hints > 0 ? " \u00b7 " + hints + (hints === 1 ? " HINT" : " HINTS") : ""
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    Timer { id: hmT; interval: 8000; onTriggered: bd.clearHm() }
+    function clearHm() { hm = null; hmText = "" }
+    onSelChanged: clearHm()
+    function showHint() {
+        if (isWon()) return
+        var h = ST.hint("bakersDozen", { tab: tab, found: found }, {})
+        if (h.mv && !hmText) hints++
+        hm = h.mv; hmText = h.text; hmT.restart()
+    }
+    function hmCard(c, i) { return hm !== null && ((hm.from.k === "tab" && hm.from.c === c && i >= hm.from.i) || (hm.to && hm.to.k === "tab" && hm.to.c === c && i === tab[c].length - 1)) }
+    function hmEmpty(c) { return hm !== null && hm.to && hm.to.k === "tab" && hm.to.c === c && tab[c].length === 0 }
     // stuck: no sequence of moves gets anywhere (bounded search in Stuck.js, run once after each change)
     property bool stuck: false
     Timer { id: stuckT; interval: 60; running: true
@@ -19,8 +35,8 @@ Item {
     function st() { return { tab: tab, found: found } }
     function isWon() { return BD.won(st()) }
     function fTop(f) { var p = found[f]; return p.length ? p[p.length - 1] : null }
-    function save() { stuck = false; stuckT.restart(); sys.writeData("bakersdozen", JSON.stringify({ tab: tab, found: found, moves: moves, best: best, wins: wins })) }
-    function newGame() { var g = BD.deal(C.deck(1)); tab = g.tab; found = g.found; sel = -1; undoStack = []; moves = 0; save() }
+    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("bakersdozen", JSON.stringify({ tab: tab, found: found, moves: moves, best: best, wins: wins })) }
+    function newGame() { hints = 0; var g = BD.deal(C.deck(1)); tab = g.tab; found = g.found; sel = -1; undoStack = []; moves = 0; save() }
     function say(t) { hint = t; hintT.restart() }
     function commit(g) {
         var u = undoStack.slice(); u.push(JSON.stringify({ tab: tab, found: found, moves: moves })); undoStack = u.slice(-80)
@@ -56,8 +72,9 @@ Item {
         if (n) commit(n); else { say("Foundations build up by suit from Ace"); sel = -1 }
     }
     Timer { id: hintT; interval: 3500; onTriggered: bd.hint = "" }
-    Component.onCompleted: { try { var o = JSON.parse(sys.readData("bakersdozen") || "null"); if (o && o.tab) { tab = o.tab; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0 } else newGame() } catch (e) { newGame() } }
-    AppHeader { id: hd; title: "Baker's Dozen"; note: bd.isWon() ? "SOLVED IN " + bd.moves : bd.stuck ? "NO MOVES LEFT" : bd.moves + " MOVES · BEST " + (bd.best || "-") }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("bakersdozen") || "null"); if (o && o.tab) { tab = o.tab; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0 } else newGame() } catch (e) { newGame() }
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
+    AppHeader { id: hd; title: "Baker's Dozen"; note: bd.isWon() ? "SOLVED IN " + bd.moves + bd.hintNote : bd.stuck ? "NO MOVES LEFT" : bd.moves + " MOVES · BEST " + (bd.best || "-") }
     // foundations, one per suit
     Item { id: fRow; anchors.top: hd.bottom; anchors.topMargin: 12; width: 858; height: 100
         Repeater { model: 4
@@ -66,6 +83,7 @@ Item {
                 Text { visible: bd.fTop(index) === null; anchors.centerIn: parent; text: ["♠", "♥", "♦", "♣"][index]
                        font.family: "DejaVu Sans"; font.pixelSize: 36; color: index === 1 || index === 2 ? "#e9b3b6" : "#ccc" }
                 Card { visible: bd.fTop(index) !== null; rank: visible ? bd.fTop(index).r : 1; suit: index; s: 0.58 }
+                Rectangle { visible: bd.hm !== null && bd.hm.to !== null && bd.hm.to.k === "found" && bd.hm.to.f === index; anchors.fill: parent; anchors.margins: -4; radius: 10; color: "transparent"; border.width: 5; border.color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: bd.tapFound(index) } } } }
     Text { x: 340; anchors.verticalCenter: fRow.verticalCenter; width: 500
            text: "Foundations: Ace up to King, by suit"; font.family: "EB Garamond"; font.pixelSize: 26; color: "#666" }
@@ -78,9 +96,11 @@ Item {
                 MouseArea { anchors.fill: parent; onClicked: bd.tapTab(colBox.c) }
                 Repeater { model: bd.tab[colBox.c] || []
                     Card { y: index * (bd.tab[colBox.c].length > 9 ? 18 : 28); rank: modelData.r; suit: modelData.s; s: 0.58
-                           picked: bd.sel === colBox.c && index === bd.tab[colBox.c].length - 1 } } } } }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (bd.hint || (bd.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 18 }
+                           picked: bd.sel === colBox.c && index === bd.tab[colBox.c].length - 1
+                           Rectangle { visible: bd.hmCard(colBox.c, index); anchors.fill: parent; anchors.margins: -4; radius: 8; color: "transparent"; border.width: 5; border.color: root.accent } } } } } }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (bd.hmText || bd.hint || (bd.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 18 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
         NewBtn { width: 274; caption: "New deal"; filledWhen: bd.isWon() || bd.stuck; busy: bd.moves > 0 && !bd.isWon(); onConfirmed: bd.newGame() }
-        Btn { width: 274; label: "Undo"; dim: !bd.undoStack.length; onClicked: bd.undo() } }
+        Btn { width: 274; label: "Undo"; dim: !bd.undoStack.length; onClicked: bd.undo() }
+        Btn { visible: bd.hintOn; width: 274; label: "Hint"; onClicked: bd.showHint() } }
 }
