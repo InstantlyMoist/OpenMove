@@ -1,8 +1,11 @@
 # Builds OpenMove on a native arm64 runner on every push and pull request.
 # Pushing a tag like v0.2.0 (matching the VERSION file) also publishes a GitHub release with the
-# bundle from scripts/package.sh, which includes the llama.cpp server and Stockfish (the AI
+# bundle from scripts/package.sh, which includes the llama.cpp server, Stockfish and the Game Boy emulator (the AI
 # models are a separate download: scripts/fetch-models.sh). The launcher links against Ubuntu's Qt 6 plus a stand-in for the
 # tablet-only libqsgepaper.so (rmshell/stubs), so no reMarkable files are needed or shipped.
+# The optional downloads (Chromium for Full page, headphone audio) are built by their own jobs and attached to the
+# same release. Each job creates the release if it isn't there yet and replaces its own files if they are, so a
+# release made by hand first (or a re-run) doesn't fail.
 name: build
 on:
   push:
@@ -21,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install build tools
-        run: sudo apt-get update -q && sudo apt-get install -y -q g++ make cmake patchelf qt6-base-dev qt6-base-dev-tools qt6-declarative-dev qt6-websockets-dev zlib1g-dev
+        run: sudo apt-get update -q && sudo apt-get install -y -q g++ make cmake patchelf qt6-base-dev qt6-base-dev-tools qt6-declarative-dev qt6-websockets-dev zlib1g-dev unzip curl
       # llama.cpp and Stockfish are pinned in scripts/build-llama.sh and scripts/build-stockfish.sh.
       # The cache keys on those files, so changing a pin starts from a fresh checkout.
       - uses: actions/cache@v4
@@ -40,9 +43,10 @@ jobs:
           rmshell/build.sh
           rmnews/build.sh
           rmdoom/build.sh
+          rmgb/build.sh
           scripts/build-llama.sh
           scripts/build-stockfish.sh
-          file rmshell/rmshell rmshell/rmreturn rmnews/rmnews rmdoom/rmdoom rmllm/llama-server rmllm/llama-bench stockfish/stockfish
+          file rmshell/rmshell rmshell/rmreturn rmnews/rmnews rmdoom/rmdoom rmgb/rmgb rmllm/llama-server rmllm/llama-bench stockfish/stockfish
       - name: Package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v4
@@ -58,7 +62,12 @@ jobs:
           [ "v$V" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME does not match VERSION $V"; exit 1; }
           # release notes: this version's section of CHANGELOG.md
           awk -v v="$V" '/^## /{p = ($2 == v)} p' CHANGELOG.md | tail -n +2 > notes.md
-          gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.sha256 --title "OpenMove $V" --notes-file notes.md
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "OpenMove $V" --notes-file notes.md
+            gh release upload "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.sha256 --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.sha256 --title "OpenMove $V" --notes-file notes.md
+          fi
 
   # Full-page browsing: the optional Chromium download (installed from Browser settings, not part of the package)
   chromium:
@@ -74,4 +83,20 @@ jobs:
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" dist-chromium/*.tar.gz dist-chromium/*.sha256
+        run: gh release upload "$GITHUB_REF_NAME" dist-chromium/*.tar.gz dist-chromium/*.sha256 --clobber
+
+  # Headphone audio: the optional bluealsa/mpg123/espeak-ng download (installed from Settings › Bluetooth or Music)
+  audio:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q debootstrap debian-archive-keyring curl
+      - name: Build the audio rootfs
+        run: sudo scripts/build-audio-rootfs.sh dist-audio && ls -la dist-audio
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist-audio/*.tar.gz dist-audio/*.sha256 --clobber

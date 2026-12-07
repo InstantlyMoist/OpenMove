@@ -3,7 +3,7 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
-## Unreleased
+## 0.5.1
 
 - Game Boy (Apps › Games, Action & fun): a Game Boy and Game Boy Color emulator (the SameBoy core, MIT) with
   multi-touch buttons; Bluetooth keyboards and controllers work too. B/W, grey or colour display, sound on Bluetooth
