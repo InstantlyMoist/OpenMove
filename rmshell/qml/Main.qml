@@ -284,7 +284,7 @@ Rectangle {
         { n: "09", label: "All apps",   page: "apps" } ]
     readonly property var appTabs: [
         ["Apps", [
-            ["Everyday", [["Notes", "notes"], ["Chat (AI)", "app:Chat"], ["Shopping", "app:Shopping"], ["Habits", "app:Habits"], ["Tally", "app:Tally"], ["Calculator", "calc"], ["Sensors", "app:Sensors"], ["Converter", "app:Converter"], ["Tip & Split", "app:TipSplit"], ["Currency", "app:Currency"], ["Graph", "app:Graph"], ["Flashcards", "app:Flashcards"], ["Typing", "app:TypingTrainer"]]],
+            ["Everyday", [["Notes", "notes"], ["Notebooks", "app:Notebooks"], ["Chat (AI)", "app:Chat"], ["Shopping", "app:Shopping"], ["Habits", "app:Habits"], ["Tally", "app:Tally"], ["Calculator", "calc"], ["Sensors", "app:Sensors"], ["Converter", "app:Converter"], ["Tip & Split", "app:TipSplit"], ["Currency", "app:Currency"], ["Graph", "app:Graph"], ["Flashcards", "app:Flashcards"], ["Typing", "app:TypingTrainer"]]],
             ["Time", [["Calendar", "calendar"], ["Timer", "timer"], ["Stopwatch", "app:Stopwatch"], ["Pomodoro", "app:Pomodoro"], ["World Clock", "app:WorldClock"], ["Countdowns", "app:Countdowns"], ["Desk Clock", "app:DeskClock"], ["Chess Clock", "app:ChessClock"]]],
             ["Calm", [["Journal", "app:Journal"], ["Breathe", "app:Breathe"], ["Quotes", "app:Quotes"], ["Dice & Coin", "app:Dice"], ["Oracle Ball", "app:OracleBall"], ["Settings", "app:Settings"], ["System", "system"], ["Sleep", "sleep"]]] ]],
         ["Know", [
@@ -664,11 +664,50 @@ Rectangle {
                     MouseArea { anchors.fill: parent; onClicked: root.go("weather") }
                 }
             }
+            Component {                              // most recent reMarkable notebooks (top panel: light, bottom panel: black)
+                id: notebooksPanel
+                Item {
+                    id: nbp
+                    property bool dark: false
+                    width: 858; height: dark ? (parent ? parent.height : 600) : nbHead.height + 10 + 330
+                    readonly property var docs: sys.recentDocuments(4)
+                    Item {
+                        id: nbHead; width: 858; height: 44
+                        Rectangle { width: parent.width; height: 3; color: nbp.dark ? "white" : "black" }
+                        Rectangle { y: 18; width: 12; height: 12; radius: 6; color: root.accent }
+                        Text { x: 22; y: 14; text: "NOTEBOOKS"; font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 4; color: nbp.dark ? "white" : "black" }
+                        Text { y: 14; anchors.right: parent.right; text: "OPEN ALL ›"; font.family: root.sans; font.pixelSize: 17; font.weight: Font.Bold; font.letterSpacing: 3; color: nbp.dark ? "#999" : "#777" }
+                        MouseArea { anchors.fill: parent; onClicked: sys.openNotebooks() }
+                    }
+                    Row {
+                        anchors.top: nbHead.bottom; anchors.topMargin: 10; spacing: 14
+                        Repeater {
+                            model: nbp.docs
+                            Item {
+                                width: 204; height: 330
+                                Rectangle { width: 204; height: 250; color: nbp.dark ? "#222" : "#f1f1ee"; border.width: 1; border.color: nbp.dark ? "#666" : "#bbb"
+                                    Image { anchors.fill: parent; anchors.margins: 2; fillMode: Image.PreserveAspectFit; asynchronous: false
+                                            source: modelData.thumb ? "file://" + modelData.thumb : "" }
+                                    Text { visible: !modelData.thumb; anchors.centerIn: parent; text: root.caps(modelData.type || "notes"); font.family: root.sans
+                                           font.pixelSize: 17; font.weight: Font.Bold; font.letterSpacing: 3; color: "#888" }
+                                }
+                                Text { y: 256; width: 204; height: 48; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.9
+                                       text: modelData.name; font.family: root.serif; font.pixelSize: 24; font.weight: Font.DemiBold; color: nbp.dark ? "white" : "black" }
+                                Text { y: 306; text: modelData.pages + (modelData.pages === 1 ? " PAGE" : " PAGES"); font.family: root.sans; font.pixelSize: 13
+                                       font.weight: Font.Bold; font.letterSpacing: 2; color: "#888" }
+                                MouseArea { anchors.fill: parent; onClicked: sys.openDocument(modelData.id) }
+                            }
+                        }
+                    }
+                    Serif { visible: nbp.docs.length === 0; y: 70; width: 858; font.pixelSize: 30; color: "#777"; wrapMode: Text.WordWrap
+                            text: "No notebooks yet. Tap the heading to open the reMarkable app." }
+                }
+            }
             Loader {
                 id: topPanel
                 anchors.top: appGrid.bottom; anchors.topMargin: 24
                 width: 858
-                sourceComponent: root.homeTop === "none" ? null : ({ models: modelsPanel, forecast: forecastPanel })[root.homeTop] || headlinesPanel
+                sourceComponent: root.homeTop === "none" ? null : ({ models: modelsPanel, forecast: forecastPanel, notebooks: notebooksPanel })[root.homeTop] || headlinesPanel
             }
 
             // ── 112 nearby: halftone fade, then a black panel to the bottom edge ──
@@ -757,9 +796,10 @@ Rectangle {
                 }
                 Loader {
                     x: 48; y: 30; width: 858; height: parent.height - 60
-                    sourceComponent: root.homeBottom === "nearby112" ? nearbyPanel : todayPanel
+                    sourceComponent: root.homeBottom === "nearby112" ? nearbyPanel : root.homeBottom === "notebooks" ? notebooksPanel : todayPanel
+                    onLoaded: if (root.homeBottom === "notebooks") item.dark = true
                 }
-                MouseArea { anchors.fill: parent; onClicked: root.go(root.homeBottom === "nearby112" ? "p2000" : "app:Quotes") }
+                MouseArea { anchors.fill: parent; enabled: root.homeBottom !== "notebooks"; onClicked: root.go(root.homeBottom === "nearby112" ? "p2000" : "app:Quotes") }
             }
         }
     }
