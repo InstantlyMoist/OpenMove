@@ -3,6 +3,34 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## 0.2.0
+
+- The release bundle now includes the offline AI runtime (llama.cpp) and Stockfish. Only the AI
+  models are a separate download.
+- Updates from the tablet: Settings → Data & about → Check for updates. Installs, keeps your
+  settings and data, and can roll back. 0.1.0 can't update itself, so use `scripts/deploy.sh` once.
+- OpenMove copies its services into a new reMarkable OS while the tablet shuts down after an
+  update, so it comes back by itself. `scripts/repair.sh` if it doesn't.
+- Sudoku: write digits with the pen, scribble to clear. Settings for highlighting, showing
+  mistakes and the default difficulty.
+- Recent notebooks: a home screen panel and a Notebooks app with thumbnails.
+- Notes: send a note to your reMarkable library as a PDF.
+- Phone page: add news feeds, shopping items, journal notes and books from a phone on the same
+  Wi‑Fi. Off by default, PIN protected, switches itself off after 15 minutes.
+- "Today" sleep screen: date, weather, next holiday, headlines and battery.
+- Handwriting keyboard (experimental, off by default): write letters and digits one at a time.
+- Fast screen updates (experimental, off by default): quicker e-ink refresh while you tap and
+  scroll, then a clean redraw.
+- Chess: play as black or a random side.
+- More public holidays: France, Belgium, Canada, Australia, Ireland, Spain, Italy, Austria,
+  Switzerland.
+- Switch to turn off reMarkable's crash reports and metrics while OpenMove runs.
+- About 20 layout fixes found by a screenshot audit of every page (clipped text, overlapping
+  labels, rows past the edge, small text and touch targets).
+- Fixed: day-of-year was one day short after the spring clock change.
+- Developer side: Main.qml split into page files, unit tests run on every build, a screenshot
+  tool (`scripts/shoot-all.sh`).
+
 ## 0.1.0
 
 First release.
