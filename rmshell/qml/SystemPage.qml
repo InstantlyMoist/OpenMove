@@ -5,14 +5,26 @@ Item {
     property bool confirmOff: false
     property bool bootLauncher: sys.bootToLauncher()
     property bool cpuFast: sys.cpuFast()
+    property var rows: []
+    // rebuilt only when a value differs: sys.refresh() re-announces the status every 30 s
+    function setRows() {
+        var r = [["Battery", sys.battery + "%" + (sys.charging ? ", charging" : "")], ["Network", sys.network],
+                 ["Storage", sp.info.storage], ["Temperature", sp.info.temperature], ["Uptime", sp.info.uptime],
+                 ["OS build", sp.info.os], ["Kernel", sp.info.kernel], ["News", sys.newsUpdated ? "updated " + sys.newsUpdated : "never"]]
+        if (JSON.stringify(r) !== JSON.stringify(sp.rows)) sp.rows = r
+    }
+    Component.onCompleted: setRows()
+    Connections {
+        target: sys
+        function onStatusChanged() { sp.setRows() }
+        function onHeadlinesChanged() { sp.setRows() }
+    }
     Header { id: sh; title: "System" }
     Column {
         anchors.top: sh.bottom; anchors.topMargin: 30
         spacing: 18
         Repeater {
-            model: [["Battery", sys.battery + "%" + (sys.charging ? ", charging" : "")], ["Network", sys.network],
-                    ["Storage", sp.info.storage], ["Temperature", sp.info.temperature], ["Uptime", sp.info.uptime],
-                    ["OS build", sp.info.os], ["Kernel", sp.info.kernel], ["News", sys.newsUpdated ? "updated " + sys.newsUpdated : "never"]]
+            model: sp.rows
             Row {
                 Text { text: modelData[0]; width: 290; font.family: root.sans; font.pixelSize: 32; color: "#555" }
                 Text { text: modelData[1]; width: 568; font.family: root.sans; font.pixelSize: 32; elide: Text.ElideRight }

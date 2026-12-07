@@ -27,6 +27,24 @@ Rectangle {
         var sp = setting("apps.startPage", "home")
         if ((startPage === "" || startPage === "home") && sp !== "home") page = sp
         if (startPage.indexOf("#quick") >= 0) quick.open()          // screenshot hook: "home#quick"
+        wxData = live.weather; aiData = live.ai; newsData = sys.headlines
+    }
+
+    // Services re-announce their data on every timer (headlines on each 30 s sys.refresh, weather every 5 min)
+    // even when nothing changed. These copies only change when the content does, so the lists bound to them
+    // are not rebuilt: a rebuilt list repaints its whole area on the e-ink panel.
+    property var wxData: ({})
+    property var aiData: []
+    property var newsData: []
+    function sameOr(cur, next) { return JSON.stringify(cur) === JSON.stringify(next) ? cur : next }
+    Connections {
+        target: live
+        function onWeatherChanged() { root.wxData = root.sameOr(root.wxData, live.weather) }
+        function onAiChanged() { root.aiData = root.sameOr(root.aiData, live.ai) }
+    }
+    Connections {
+        target: sys
+        function onHeadlinesChanged() { root.newsData = root.sameOr(root.newsData, sys.headlines) }
     }
 
     // ── settings: sys.config (config.json) read/write by dotted path ─────────

@@ -3,18 +3,18 @@ Item {
     id: np
     property int pageNo: 0
     readonly property int perPage: 5
-    readonly property int pages: Math.max(1, Math.ceil(sys.headlines.length / perPage))
+    readonly property int pages: Math.max(1, Math.ceil(root.newsData.length / perPage))
     Header { id: hdr; title: "News" }
     Column {
         anchors.top: hdr.bottom; anchors.topMargin: 20
         width: parent.width; spacing: 26
         Text {
-            visible: sys.headlines.length === 0
+            visible: root.newsData.length === 0
             text: "No headlines yet. Connect to Wi-Fi and tap Refresh."
             font.family: root.sans; font.pixelSize: 32; width: parent.width; wrapMode: Text.WordWrap
         }
         Repeater {
-            model: sys.headlines.slice(np.pageNo * np.perPage, (np.pageNo + 1) * np.perPage)
+            model: root.newsData.slice(np.pageNo * np.perPage, (np.pageNo + 1) * np.perPage)
             Item {
                 width: 858; height: nc.height
                 Column {

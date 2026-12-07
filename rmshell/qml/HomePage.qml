@@ -199,9 +199,9 @@ Item {
             Item {                                   // the latest drop, big
                 id: hero
                 anchors.top: modelsHead.bottom; anchors.topMargin: 10
-                width: 858; height: live.ai.length ? 132 : 0
-                visible: live.ai.length > 0
-                property var m: live.ai.length ? live.ai[0] : ({})
+                width: 858; height: root.aiData.length ? 132 : 0
+                visible: root.aiData.length > 0
+                property var m: root.aiData.length ? root.aiData[0] : ({})
                 Text { text: "LATEST DROP  ·  " + root.caps(hero.m.source || "") + "  ·  " + root.caps(root.ago(hero.m.when || ""))
                        font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 3; color: root.accent }
                 Text { y: 22; width: parent.width; elide: Text.ElideRight; text: hero.m.title || ""
@@ -213,7 +213,7 @@ Item {
                 id: models
                 anchors.top: hero.bottom; anchors.topMargin: 0
                 Repeater {
-                    model: live.ai.slice(1, 4)
+                    model: root.aiData.slice(1, 4)
                     Item {
                         width: 858; height: 60
                         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#ccc"; visible: index < 2 }
@@ -236,7 +236,7 @@ Item {
         id: headlinesPanel
         Item {
             width: 858; height: hlRows.y + hlRows.height
-            readonly property var hl: sys.headlines
+            readonly property var hl: root.newsData
             Item {
                 id: hlHead; width: 858; height: 44
                 Rectangle { width: parent.width; height: 3; color: "black" }
@@ -279,7 +279,7 @@ Item {
         id: forecastPanel
         Item {
             width: 858; height: 340
-            readonly property var days: (live.weather.daily || []).slice(0, 7)
+            readonly property var days: (root.wxData.daily || []).slice(0, 7)
             Rectangle { width: parent.width; height: 3; color: "black" }
             Rectangle { y: 18; width: 12; height: 12; radius: 6; color: root.blue }
             Text { x: 22; y: 14; text: "THIS WEEK"; font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 4 }

@@ -2,7 +2,8 @@ import QtQuick
 Item {
     id: cal
     property int offset: 0
-    readonly property date first: new Date(root.now.getFullYear(), root.now.getMonth() + offset, 1)
+    readonly property int monthKey: root.now.getFullYear() * 12 + root.now.getMonth()     // changes once a month, not every minute
+    readonly property date first: new Date(Math.floor(monthKey / 12), monthKey % 12 + offset, 1)
     readonly property var hol: root.holidays(first.getFullYear())
     readonly property date gridStart: new Date(first.getFullYear(), first.getMonth(), 1 - ((first.getDay() - root.weekStart + 7) % 7))
     function holidayOf(d) { for (var i = 0; i < hol.length; i++) if (root.sameDay(hol[i][0], d)) return hol[i][1]; return "" }
