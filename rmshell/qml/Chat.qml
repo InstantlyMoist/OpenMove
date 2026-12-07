@@ -72,7 +72,7 @@ Item {
             Repeater { model: [["fast", "Fast · 0.5B"], ["smart", "Smart · 1.5B"]]
                 Btn { width: 420; height: 80; size: 26; label: modelData[1]; filled: llm.model === modelData[0]
                       onClicked: { llm.model = modelData[0]; llm.warm() } } } }
-        Caps { visible: !ch.typing && llm.hasSmart; color: "#999"; font.pixelSize: 15
+        Caps { visible: !ch.typing && llm.hasSmart; color: "#999"; font.pixelSize: 18
                text: llm.model === "smart" ? "SMARTER, ~3 WORDS/S · TAKES ~10 S TO LOAD" : "QUICK, ~10 WORDS/S · MAKES MORE MISTAKES" }
     }
 }

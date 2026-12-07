@@ -99,7 +99,7 @@ Item {
         Caps { width: 120; anchors.verticalCenter: parent.verticalCenter; text: "CHIP" }
         Repeater {
             model: cr.chips
-            Btn { width: 160; height: 96; size: 34; label: modelData; filled: cr.chip === modelData; dim: bank.chips < modelData; onClicked: cr.chip = modelData }
+            Btn { width: 152; height: 96; size: 34; label: modelData; filled: cr.chip === modelData; dim: bank.chips < modelData; onClicked: cr.chip = modelData }
         }
     }
 
@@ -115,6 +115,6 @@ Item {
         x: 40; y: 1230; spacing: 18
         Btn { visible: bank.chips < 10; width: 778; height: 96; size: 30; label: "Out of chips · refill 1000"; onClicked: bank.add(1000 - bank.chips) }
     }
-    Caps { x: 40; y: 1360; width: 778; color: "#777"; font.pixelSize: 15
+    Caps { x: 40; y: 1360; width: 778; color: "#777"; font.pixelSize: 18; font.letterSpacing: 1.5; wrapMode: Text.WordWrap
            text: "WON " + cr.wins + "   ·   LOST " + cr.losses + "   ·   ROLLS " + cr.rolls + "   ·   HOUSE EDGE ON LINE 1.4%" }
 }

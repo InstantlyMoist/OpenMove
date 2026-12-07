@@ -30,7 +30,7 @@ Item {
                 Rectangle {
                     width: 421; height: 112; radius: 14; border.width: 3; border.color: "black"; color: "white"
                     Serif { x: 20; y: 12; width: 381; elide: Text.ElideRight; text: modelData.name; font.pixelSize: 38; font.weight: Font.DemiBold }
-                    Caps { x: 20; y: 72; width: 381; elide: Text.ElideRight; text: modelData.sub; color: "#666"; font.pixelSize: 13 }
+                    Caps { x: 20; y: 72; width: 381; elide: Text.ElideRight; text: modelData.sub; color: "#555"; font.pixelSize: 18; font.letterSpacing: 0.5 }
                     MouseArea { anchors.fill: parent; onClicked: fa.open(index) }
                 }
             }
@@ -43,7 +43,7 @@ Item {
         anchors.top: hd.bottom; anchors.topMargin: 16; width: 858; height: 1440
         Serif { id: ttl; x: 0; y: 0; width: 700; text: fa.topic ? fa.topic.name : ""; font.pixelSize: 60; font.weight: Font.DemiBold }
         Caps { x: 0; y: 0; width: 858; horizontalAlignment: Text.AlignRight; text: "CALL 112"; color: root.accent; font.pixelSize: 18 }
-        Caps { id: subl; x: 2; y: 72; width: 858; elide: Text.ElideRight; text: fa.topic ? fa.topic.sub.toUpperCase() : ""; color: root.blue; font.pixelSize: 16 }
+        Caps { id: subl; x: 2; y: 72; width: 858; elide: Text.ElideRight; text: fa.topic ? fa.topic.sub.toUpperCase() : ""; color: root.blue; font.pixelSize: 18 }
         Rectangle { y: 110; width: 858; height: 3; color: "black" }
         Item {
             id: body

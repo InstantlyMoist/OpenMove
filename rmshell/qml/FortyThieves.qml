@@ -93,7 +93,7 @@ Item {
                 Repeater { model: ft.tab[colBox.c] || []
                     Card { y: index * (ft.tab[colBox.c].length > 12 ? 26 : 40); rank: modelData.r; suit: modelData.s; s: 0.66
                            picked: ft.sel !== null && ft.sel.kind === "tab" && ft.sel.c === colBox.c && index === ft.tab[colBox.c].length - 1 } } } } }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: ft.hint.toUpperCase(); color: root.accent; font.pixelSize: 17 }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: ft.hint.toUpperCase(); color: root.accent; font.pixelSize: 18 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
         NewBtn { width: 274; caption: "New deal"; filledWhen: ft.isWon(); busy: ft.moves > 0 && !ft.isWon(); onConfirmed: ft.newGame() }
         Btn { width: 274; label: "Undo"; dim: !ft.undoStack.length; onClicked: ft.undo() } }

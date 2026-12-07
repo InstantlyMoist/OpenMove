@@ -57,7 +57,7 @@ Item {
             Caps { text: aq.metric.label + " NOW"; color: "#666"; font.pixelSize: 20 }
             Serif { visible: aq.nowBand !== null; text: aq.nowBand ? aq.nowBand.name : ""; font.pixelSize: 44; font.weight: Font.DemiBold
                     color: aq.nowBand ? aq.nowBand.color : "black" }
-            Caps { text: aq.metric.unit.toUpperCase(); color: "#777"; font.pixelSize: 16; width: 500; elide: Text.ElideRight }
+            Caps { text: aq.metric.unit.toUpperCase(); color: "#777"; font.pixelSize: 18; width: 500; elide: Text.ElideRight }
         }
     }
 
@@ -130,14 +130,14 @@ Item {
             Item {
                 height: 30; width: 30 + lbl.implicitWidth
                 Rectangle { x: 0; y: 4; width: 22; height: 22; color: modelData.color }
-                Caps { id: lbl; x: 30; height: 30; verticalAlignment: Text.AlignVCenter; text: modelData.name; color: "#333"; font.pixelSize: 16 }
+                Caps { id: lbl; x: 30; height: 30; verticalAlignment: Text.AlignVCenter; text: modelData.name; color: "#333"; font.pixelSize: 18 }
             }
         }
     }
 
     Caps {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 34; anchors.horizontalCenter: parent.horizontalCenter
-        color: "#999"; font.pixelSize: 15
+        color: "#999"; font.pixelSize: 18
         text: feed.status === "error" ? "COULD NOT REACH OPEN-METEO. NO SAVED FORECAST." : "HOURLY FORECAST · OPEN-METEO · TIMES IN LOCAL HOURS"
     }
 }

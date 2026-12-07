@@ -111,8 +111,8 @@ Item {
             }
         }
     }
-    Serif { id: st; anchors.top: board.bottom; anchors.topMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: 44; font.weight: Font.DemiBold
+    Serif { id: st; anchors.top: board.bottom; anchors.topMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+            font.pixelSize: 40; font.weight: Font.DemiBold
             color: kn.result === "You win!" ? root.green : kn.result !== "" ? root.accent : "black"
             text: kn.result !== "" ? kn.result
                   : kn.phase === "open" ? "Opening: tap a blue-ringed black stone to remove it"
@@ -122,9 +122,9 @@ Item {
             font.pixelSize: 26; color: "#777"
             text: "Black " + K.moves(kn.b, "b").length + " jumps · White " + K.moves(kn.b, "w").length + " jumps · red ring = stone taken" }
     Row {
-        anchors.bottom: parent.bottom; width: 858
-        Btn { width: 429; label: "New game"; filled: kn.result !== ""; onClicked: kn.reset() }
-        Btn { width: 429; label: "Level: " + ["Easy", "Medium", "Hard"][kn.level]
+        anchors.bottom: parent.bottom; width: 858; spacing: 12
+        Btn { width: 423; label: "New game"; filled: kn.result !== ""; onClicked: kn.reset() }
+        Btn { width: 423; label: "Level: " + ["Easy", "Medium", "Hard"][kn.level]
               onClicked: { kn.level = (kn.level + 1) % 3; kn.save() } }
     }
 }

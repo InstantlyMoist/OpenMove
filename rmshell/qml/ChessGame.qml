@@ -118,9 +118,9 @@ Item {
                        color: (p === "K" || p === "k") && cg.status !== "" && cg.status !== "stalemate" && ((p === "K") === cg.st.w) ? root.accent : "black" }
                 Rectangle { visible: parent.isTarget; anchors.centerIn: parent; width: parent.p ? 96 : 30; height: width; radius: width / 2
                             color: parent.p ? "transparent" : root.accent; border.width: parent.p ? 6 : 0; border.color: root.accent }
-                Text { visible: index % 8 === 0; x: 4; y: 2; text: 8 - r; font.family: "Noto Sans"; font.pixelSize: 15; font.weight: Font.Bold; color: dark ? "white" : "#888" }
+                Text { visible: index % 8 === 0; x: 4; y: 2; text: 8 - r; font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; color: dark ? "white" : "#888" }
                 Text { visible: index >= 56; anchors.right: parent.right; anchors.rightMargin: 5; anchors.bottom: parent.bottom; text: "abcdefgh"[f]
-                       font.family: "Noto Sans"; font.pixelSize: 15; font.weight: Font.Bold; color: dark ? "white" : "#888" }
+                       font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; color: dark ? "white" : "#888" }
                 MouseArea { anchors.fill: parent; onClicked: cg.tap(bi) }
             }
         }
@@ -137,6 +137,6 @@ Item {
         NewBtn { width: 210; caption: "New game"; busy: cg.history.length > (cg.meWhite ? 0 : 1) && cg.status !== "mate" && cg.status !== "stalemate"; onConfirmed: cg.newGame() }
         Btn { width: 150; label: "Undo"; dim: cg.thinking || cg.history.length - (cg.st.w === cg.meWhite ? 2 : 1) < (cg.meWhite ? 0 : 1); onClicked: cg.undo() }
         Btn { width: 190; size: 26; label: cg.sideSet === "white" ? "As White" : cg.sideSet === "black" ? "As Black" : "Random side"; onClicked: cg.nextSide() }
-        Btn { width: 238; label: cg.levels[cg.level][0]; size: 26; onClicked: { cg.level = (cg.level + 1) % cg.levels.length; cg.save() } }
+        Btn { width: 254; label: cg.levels[cg.level][0]; size: 26; onClicked: { cg.level = (cg.level + 1) % cg.levels.length; cg.save() } }
     }
 }

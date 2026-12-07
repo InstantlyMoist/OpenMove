@@ -90,20 +90,20 @@ Item {
                         readonly property bool isLetter: ci >= 0
                         readonly property string g: isLetter && cg.guess.length === 26 ? cg.guess[ci] : ""
                         readonly property bool wrong: cg.checked && isLetter && g !== "" && g !== cg.inv[ci]
-                        width: isLetter ? 38 : 18; height: 100
+                        width: isLetter ? 44 : 22; height: 112
                         Rectangle { anchors.fill: parent; anchors.margins: 1; radius: 6; visible: cell.isLetter && cell.ci === cg.sel
                                     color: "#cfe0f7" }
                         Text {
-                            visible: cell.isLetter; anchors.horizontalCenter: parent.horizontalCenter; y: 4
-                            text: cell.c.ch; font.family: "Noto Sans"; font.pixelSize: 22; font.weight: Font.DemiBold; color: "#777"
+                            visible: cell.isLetter; anchors.horizontalCenter: parent.horizontalCenter; y: 2
+                            text: cell.c.ch; font.family: "Noto Sans"; font.pixelSize: 28; font.weight: Font.DemiBold; color: "#666"
                         }
                         Text {
-                            anchors.horizontalCenter: parent.horizontalCenter; y: cell.isLetter ? 30 : 40
+                            anchors.horizontalCenter: parent.horizontalCenter; y: cell.isLetter ? 34 : 44
                             text: cell.isLetter ? cell.g : cell.c.ch
-                            font.family: "EB Garamond"; font.pixelSize: cell.isLetter ? 50 : 36; font.weight: Font.DemiBold
+                            font.family: "EB Garamond"; font.pixelSize: cell.isLetter ? 56 : 40; font.weight: Font.DemiBold
                             color: cg.won && cell.isLetter ? "#178a3c" : cell.wrong ? root.accent : "black"
                         }
-                        Rectangle { visible: cell.isLetter; x: 3; width: parent.width - 6; y: 92; height: 4; color: "black" }
+                        Rectangle { visible: cell.isLetter; x: 3; width: parent.width - 6; y: 104; height: 4; color: "black" }
                         MouseArea { anchors.fill: parent; enabled: cell.isLetter; onClicked: cg.select(cell.ci) }
                     }
                 }

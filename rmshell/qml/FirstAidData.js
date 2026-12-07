@@ -13,7 +13,7 @@ var TOPICS = [
       "<b>6. AED.</b> Switch it on and follow the voice prompts. Attach the pads to bare skin and stand clear while it analyses and shocks.\n" +
       "<b>7. Continue</b> until help arrives, the person breathes normally, or you are exhausted. Swap rescuers about every 2 minutes if you can." },
 
-  { name: "CPR child", sub: "Children (about 1 to puberty) and infants",
+  { name: "CPR child", sub: "Ages 1 to puberty, and infants",
     text: "<b>Same sequence:</b> check, call 112, start CPR, use an AED.\n\n" +
       "<b>Child (roughly 1 year to puberty)</b>\n" +
       "• Compress with the heel of one or two hands to about one third of chest depth (about 5 cm).\n" +
@@ -119,7 +119,7 @@ var TOPICS = [
       "<b>Do not</b> make the person vomit, give salt water or milk, or give anything by mouth if they are drowsy or convulsing.\n\n" +
       "<b>Carbon monoxide</b> (from a fire, generator or engine in a closed space): get everyone into fresh air, open doors and windows, and call 112." },
 
-  { name: "Unconscious", sub: "Recovery position and breathing checks",
+  { name: "Unconscious", sub: "Recovery position, breathing",
     text: "<b>Unconscious but breathing normally:</b> do not leave them alone. Call 112.\n\n" +
       "<b>Recovery position</b>\n" +
       "1. Kneel beside the person. Straighten the leg nearest you.\n" +

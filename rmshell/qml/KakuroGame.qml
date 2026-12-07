@@ -27,7 +27,7 @@ Item {
     readonly property real cell: 858 / n
     AppHeader { id: hd; title: "Kakuro"; note: kk.n + "×" + kk.n }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 2; width: 858; font.pixelSize: 27; color: "#777"; wrapMode: Text.WordWrap
-            text: "Each run adds up to its clue (across ▸ top right, down ▾ bottom left) · no digit twice in a run" }
+            text: "Each run adds up to its clue (▸ across, ▾ down) · no repeats in a run" }
     Grid { id: grid; anchors.top: sub.bottom; anchors.topMargin: 14; columns: kk.n
         Repeater { model: kk.puz ? kk.puz.cells : []
             Rectangle { width: kk.cell; height: kk.cell; border.width: 1; border.color: "#888"
