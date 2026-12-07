@@ -75,7 +75,10 @@ echo "== stripping"
 inch apt-get clean
 cleanup
 rm -rf "$R/var/lib/apt/lists/"* "$R/var/cache/apt/"* "$R/var/log/"* "$R/tmp/"* "$R/root/".[!.]* 2>/dev/null || true
-rm -rf "$R/usr/share/doc" "$R/usr/share/man" "$R/usr/share/info" "$R/usr/share/lintian" "$R/usr/share/bash-completion" "$R/usr/share/doc-base"
+# keep each package's licence (usr/share/doc/<pkg>/copyright, required when redistributing), drop the rest of the docs
+find "$R/usr/share/doc" -mindepth 1 ! -type d ! -name copyright -delete 2>/dev/null || true
+find "$R/usr/share/doc" -mindepth 1 -type d -empty -delete 2>/dev/null || true
+rm -rf "$R/usr/share/man" "$R/usr/share/info" "$R/usr/share/lintian" "$R/usr/share/bash-completion" "$R/usr/share/doc-base"
 # locales: keep English and Dutch only (gettext catalogs, Chromium's .pak files)
 find "$R/usr/share/locale" -mindepth 1 -maxdepth 1 ! -name 'en*' ! -name 'nl*' ! -name locale.alias -exec rm -rf {} + 2>/dev/null || true
 find "$R" -type d -name locales -path '*chromium*' | while read -r d; do

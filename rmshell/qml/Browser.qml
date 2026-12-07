@@ -64,8 +64,8 @@ Item {
         store = s ? B.parseStore(s) : B.emptyStore()
         var p = String(root.page), h = p.indexOf("#") >= 0 ? p.split("#")[1] : ""
         if (h === "demo") { demo = true; demoAddr = "example.org/articles/quiet-screens"; var u = Qt.resolvedUrl("browser/demo.html"); browser.loadFile(u, String(u), reader, true, "html") }
-        else if (h === "search") { demo = true; browser.loadFile(Qt.resolvedUrl("browser/search.html"), B.searchUrl("duckduckgo", "e ink display"), reader, false, "search") }
-        else if (h === "portal") { demo = true; browser.loadFile(Qt.resolvedUrl("browser/portal.html"), "http://portal.example/login", reader, false, "html") }
+        else if (h === "search") { demo = true; demoAddr = "e ink display"; browser.loadFile(Qt.resolvedUrl("browser/search.html"), B.searchUrl("duckduckgo", "e ink display"), reader, false, "search") }
+        else if (h === "portal") { demo = true; demoAddr = "wifi.grandexample-hotel.com/login"; browser.loadFile(Qt.resolvedUrl("browser/portal.html"), "http://portal.example/login", reader, false, "html") }
         else if (h.indexOf("go=") === 0) { demo = true; t0 = Date.now(); go(decodeURIComponent(h.slice(3))) }      // test hook: load a real page, no data saved
         else if (h === "probe") { demo = true; t0 = Date.now(); browser.checkPortal(true) }      // test hook: log the Wi-Fi login check result
         else if (h.indexOf("full=") === 0) { demo = true; t0 = Date.now(); Qt.callLater(function () { openFull(decodeURIComponent(h.slice(5))) }) }      // test hook: open a real page in Full page

@@ -27,8 +27,8 @@
 </p>
 
 OpenMove is an open-source launcher for the reMarkable Paper Pro Move. It adds a home screen, about
-100 games, a local AI model (llama.cpp), the Stockfish chess engine, Doom and offline tools to the
-e-ink tablet, next to the stock software rather than instead of it.
+100 games, a web browser, a local AI model (llama.cpp), the Stockfish chess engine, Doom and offline
+tools to the e-ink tablet, next to the stock software rather than instead of it.
 
 The Paper Pro Move is nice hardware that mostly gets used as a notebook. I wanted more out of it,
 so this adds a home screen with the weather, news and your day, plus games, tools, reference
@@ -46,6 +46,8 @@ What's in it:
 
 - A home screen with the clock, weather, news, your day and your recent notebooks
 - About 100 games and puzzles, including chess against Stockfish, sudoku you write with the pen, solitaire and Doom
+- A Hint button in 84 games, and a warning when a game has no moves left
+- A web browser made for e-ink, with hotel and train Wi-Fi login and an optional full Chromium mode
 - A local AI (llama.cpp + Qwen) for chat, news summaries and stories, fully offline
 - Tools: notes, calendar, timers, calculator, converter, a spirit level, a ruler, a night-sky map
 - Offline reference: survival and first aid, countries, the periodic table, books
@@ -116,6 +118,26 @@ Chess runs Stockfish 17.1 on the tablet. At full strength it searches about 18 p
 and will destroy you. There are easier levels lol. You can play white, black or a random side,
 and the board shows legal moves.
 
+## A web browser for e-ink
+
+<p align="center"><img src="docs/images/browser.png" alt="Web browser on a reMarkable Paper Pro Move: Wikipedia in the text view, DuckDuckGo search results, a hotel Wi-Fi login form, and a full page rendered by Chromium" width="100%"></p>
+
+The stock software has no browser. OpenMove has one with two engines:
+
+- Text (default): pages become headings, paragraphs, lists, tables, links and forms, shown one
+  screen at a time with Prev/Next or a swipe instead of scrolling. Reader mode drops menus, sidebars
+  and cookie banners. A Wikipedia article is ready in about 0.4 s. Search goes to DuckDuckGo or
+  Wikipedia; bookmarks, history and text size are kept.
+- Full page (optional): headless Chromium runs on the tablet and the browser shows its rendering,
+  so JavaScript, logins, menus and web apps work. You tap, scroll and type on it like a normal page,
+  and a Desktop site switch is there for sites that hide things from phones (Discord's QR login).
+  It's a separate 210 MB download from Browser › Settings, it only runs while you use it, and its
+  memory is capped so it can't take the launcher down. Pages take 2–5 s; heavy sites take longer.
+
+Hotel, train and café Wi-Fi that wants you to log in first works too, which the stock software
+can't do. The launcher notices the login page, shows "Wi-Fi needs login" on the home screen, and
+opens it as a working form.
+
 ## Home screen
 
 <p align="center"><img src="docs/images/home.png" alt="Two OpenMove home screen layouts on the reMarkable: headlines with Today, and the weekly weather forecast" width="100%"></p>
@@ -153,6 +175,20 @@ remembers where you left off.
 </table>
 
 <p align="center"><img src="docs/images/games.png" alt="More reMarkable games: solitaire, Doom, traffic jam, a maze drawn with the pen, hitori, roulette, word ladder and a text adventure" width="100%"></p>
+
+### Hints, stuck detection and the pen
+
+<p align="center"><img src="docs/images/hints.png" alt="Game hints on the reMarkable: a sudoku deduction, the next solitaire move, blackjack basic strategy and a safe square in minesweeper" width="100%"></p>
+
+84 games have a Hint button. It rings one good move on the board and says why in a line: "Only 2
+fits here: 1-9 minus its row, column and box" in sudoku, the next move that turns up a card in
+solitaire, basic strategy in blackjack, the engine's move in chess. Puzzle hints are deductions
+from the clues, not peeks at the answer; revealing a square is the last resort. You can switch the
+button off.
+
+Solitaires and puzzles also tell you when the game can't go anywhere any more ("No moves left"),
+using a short look-ahead that never raises a false alarm. And you can write digits, letters and
+marks straight into 15 puzzle grids with the pen; ink shows as fast as in the notebooks.
 
 ## In case the internet ends: offline reference
 
@@ -233,6 +269,15 @@ Hobby project. It works on my tablet (Paper Pro Move, OS 3.29.1) and I use it ev
 Not yet. It's built and tested on the Paper Pro Move. The Paper Pro is the same platform with a
 bigger screen, so a port is mostly layout work; PRs welcome.
 
+### Can it browse the web? Does it run Chrome?
+Yes. The built-in Browser shows pages as clean text and handles forms, and an optional download adds
+headless Chromium for sites that need JavaScript. Expect a few seconds per page in full mode; it's
+a 2-core e-ink tablet. Some sites block automated browsers.
+
+### Can it log in to hotel or train Wi-Fi?
+Yes. It detects Wi-Fi that needs a login page and opens that page in the Browser. Simple form portals
+work in the text view; portals that need JavaScript work in the full page mode.
+
 ### Does it work with reManager, Vellum, Toltec or xovi?
 It doesn't need any of them. OpenMove installs with its own script over SSH and runs as its own
 systemd service. A Vellum package is possible; open an issue if you want one.
@@ -258,7 +303,7 @@ Yes. An app is one QML file, and the guide has the building blocks: [docs/writin
 
 ## Credits
 
-Built on Qt, llama.cpp, Qwen, Stockfish, doomgeneric, Freedoom, DejaVu and a lot of free
+Built on Qt, llama.cpp, Qwen, Stockfish, Chromium, doomgeneric, Freedoom, DejaVu and a lot of free
 public APIs. See [docs/CREDITS.md](docs/CREDITS.md). OpenMove's own code is MIT.
 
 Not affiliated with reMarkable. reMarkable and Paper Pro are their trademarks.

@@ -8,6 +8,7 @@ OpenMove's own code is MIT (see [LICENSE](../LICENSE)). It builds on, downloads 
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | offline AI server, built by `scripts/build-llama.sh` and included in the release (licence in `rmllm/`) | MIT |
 | [Qwen 2.5 Instruct](https://huggingface.co/Qwen) | the AI models (downloaded by `scripts/fetch-models.sh`) | Apache-2.0 |
 | [Stockfish](https://stockfishchess.org) | chess engine, built by `scripts/build-stockfish.sh` and included in the release with its licence; source: [sf_17.1](https://github.com/official-stockfish/Stockfish/tree/sf_17.1) | GPL-3.0 |
+| [Chromium](https://www.chromium.org) | optional Full page browsing: Debian's `chromium-headless-shell` in a separate download built by `scripts/build-chromium-rootfs.sh` (Debian trixie packages, with their licences in `/usr/share/doc` of that download) | BSD-3-Clause and others |
 | [doomgeneric](https://github.com/ozkl/doomgeneric) | Doom engine, in `rmdoom/engine` | GPL-2.0 |
 | [Freedoom](https://freedoom.github.io) | Doom game data (downloaded) | BSD-3-Clause |
 | [DejaVu fonts](https://dejavu-fonts.github.io) | chess pieces, card suits and symbols | Bitstream Vera licence |
