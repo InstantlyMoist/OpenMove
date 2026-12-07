@@ -1,5 +1,6 @@
 import QtQuick
 import "Bridges.js" as B
+import "HintsLogic.js" as HL
 Item {
     id: bg
     property int n: 7
@@ -24,7 +25,7 @@ Item {
         puz = B.generate(size)
         edges = B.edgesOf(puz.islands, size)
         br = edges.map(function() { return 0 })
-        hist = []; sel = -1; note = ""; solved = false
+        hist = []; sel = -1; note = ""; solved = false; hints = 0; clearHint()
         refresh(); save()
     }
     function refresh() {
@@ -70,14 +71,24 @@ Item {
     }
     function undo() { if (!hist.length || solved) return; br = hist[hist.length - 1]; hist = hist.slice(0, -1); sel = -1; note = ""; refresh(); save() }
     function clearAll() { if (solved) return; var h = hist.slice(); h.push(br.slice()); hist = h; br = edges.map(function() { return 0 }); sel = -1; note = ""; refresh(); save() }
-    function hint() {
+    property var hintCells: []
+    property int hintEdge: -1
+    property string hintText: ""
+    property int hints: 0
+    function clearHint() { hintCells = []; hintEdge = -1; hintText = ""; hintTimer.stop() }
+    function hint() {                  // marks the two islands and the line between them, and says why
         if (solved) return
-        for (var k = 0; k < edges.length; k++) if (br[k] > puz.sol[k]) { setBr(k, puz.sol[k]); note = "Removed a wrong bridge"; return }
-        for (k = 0; k < edges.length; k++) if (br[k] < puz.sol[k]) { setBr(k, br[k] + 1); note = "Added one correct bridge"; return }
+        var h = HL.bridges(puz.islands, edges, br, puz.sol, B.crossings(edges))
+        if (!hintText && h.kind !== "none") hints++
+        hintCells = h.cells; hintEdge = h.edge === undefined ? -1 : h.edge; hintText = h.text
+        hintTimer.restart()
     }
-    Component.onCompleted: load()
+    Timer { id: hintTimer; interval: 8000; onTriggered: bg.clearHint() }
+    onBrChanged: clearHint()
+    onSelChanged: clearHint()
+    Component.onCompleted: { load(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
 
-    AppHeader { id: hd; title: "Bridges"; note: bg.n + "×" + bg.n + " · SOLVED " + (bg.stats[bg.n] || 0) }
+    AppHeader { id: hd; title: "Bridges"; note: bg.n + "×" + bg.n + " · SOLVED " + (bg.stats[bg.n] || 0) + (bg.hints ? " · " + bg.hints + " HINT" + (bg.hints > 1 ? "S" : "") : "") }
     Row { id: sizes; anchors.top: hd.bottom; anchors.topMargin: 6; spacing: 12; anchors.horizontalCenter: parent.horizontalCenter
         Repeater { model: [7, 9, 10]
             Btn { width: 150; height: 80; size: 30; label: modelData + "×" + modelData; filled: bg.n === modelData
@@ -85,6 +96,17 @@ Item {
         Btn { width: 220; height: 80; size: 30; label: "New puzzle"; onClicked: bg.mk(bg.n) } }
     Rectangle {
         id: board; anchors.top: sizes.bottom; anchors.topMargin: 14; width: 858; height: 858; color: "white"; border.width: 2; border.color: "#bbb"
+        Repeater { model: bg.hintEdge >= 0 && bg.puz ? [bg.hintEdge] : []     // halo behind the hinted line
+            Item {
+                readonly property var e: bg.edges[modelData]
+                readonly property var ia: bg.puz.islands[e.a]
+                readonly property var ib: bg.puz.islands[e.b]
+                x: (ia.x + 0.5) * bg.cell; y: (ia.y + 0.5) * bg.cell
+                width: (ib.x - ia.x) * bg.cell; height: (ib.y - ia.y) * bg.cell
+                Rectangle { color: root.accent
+                    x: e.h ? 0 : -8; y: e.h ? -8 : 0
+                    width: e.h ? parent.width : 16; height: e.h ? 16 : parent.height }
+            } }
         Repeater { model: bg.edges.length
             Item {
                 readonly property var e: bg.edges[index]
@@ -113,14 +135,16 @@ Item {
                     color: have > s.d ? "#f7d0d2" : have === s.d ? "#d6eedc" : "white"
                     Text { anchors.centerIn: parent; text: s.d; font.family: "EB Garamond"; font.pixelSize: bg.dia * 0.62; font.weight: Font.DemiBold } }
                 MouseArea { anchors.fill: parent; onClicked: bg.tap(index) }
+                Rectangle { visible: bg.hintCells.indexOf(index) >= 0; anchors.centerIn: parent; width: bg.dia + 22; height: width; radius: width / 2
+                            color: "transparent"; border.width: 6; border.color: root.accent }
             } }
     }
     Serif { id: msg; anchors.top: board.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 34
-            wrapMode: Text.WordWrap; color: bg.solved ? root.green : bg.note ? root.accent : "#777"; font.weight: bg.solved ? Font.DemiBold : Font.Normal
-            text: bg.solved ? "Solved! Every island is linked." : bg.note ? bg.note : bg.sel >= 0 ? "Now tap a neighbouring island" : "Tap one island, then another in line with it" }
+            wrapMode: Text.WordWrap; color: bg.solved ? root.green : bg.hintText ? "black" : bg.note ? root.accent : "#777"; font.weight: bg.solved ? Font.DemiBold : Font.Normal
+            text: bg.solved ? "Solved! Every island is linked." : bg.hintText ? bg.hintText : bg.note ? bg.note : bg.sel >= 0 ? "Now tap a neighbouring island" : "Tap one island, then another in line with it" }
     Row { anchors.bottom: parent.bottom; spacing: 10; anchors.horizontalCenter: parent.horizontalCenter
         Btn { width: 204; height: 90; size: 30; label: "Undo"; dim: !bg.hist.length; onClicked: bg.undo() }
-        Btn { width: 204; height: 90; size: 30; label: "Hint"; onClicked: bg.hint() }
+        Btn { width: 204; height: 90; size: 30; label: "Hint"; visible: root.setting("games.hints", true) !== false && !bg.solved; onClicked: bg.hint() }
         Btn { width: 204; height: 90; size: 30; label: "Clear"; onClicked: bg.clearAll() }
         Btn { width: 204; height: 90; size: 30; label: "New"; filled: bg.solved; onClicked: bg.mk(bg.n) } }
 }

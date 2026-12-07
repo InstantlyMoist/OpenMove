@@ -1,5 +1,6 @@
 import QtQuick
 import "Calcudoku.js" as C
+import "HintsGrid.js" as HG
 Item {
     id: cd
     property int n: 5
@@ -20,7 +21,7 @@ Item {
         puz = C.generate(size)
         var z = [], zz = []
         for (var i = 0; i < size * size; i++) { z.push(0); zz.push(0) }
-        vals = z; notes = zz; sel = -1; solved = false; hints = 0; bad = []
+        vals = z; notes = zz; sel = -1; solved = false; hints = 0; bad = []; clearHint()
         indexCages(); save()
     }
     function indexCages() {
@@ -70,16 +71,20 @@ Item {
             for (var k = 0; k < n; k++) { nt[r * n + k] &= ~(1 << d); nt[k * n + c] &= ~(1 << d) } }
         vals = v; notes = nt; check(); save()
     }
-    function hint() {
+    property var hintCells: []
+    property string hintText: ""
+    function clearHint() { hintCells = []; hintText = ""; hintTimer.stop() }
+    function hint() {                  // marks one cell and says why; the player fills it in
         if (solved) return
-        var t = sel
-        if (t < 0 || vals[t] === puz.sol[t]) { t = -1
-            for (var i = 0; i < n * n; i++) if (vals[i] !== puz.sol[i]) { t = i; break } }
-        if (t < 0) return
-        var v = vals.slice(), nt = notes.slice(); v[t] = puz.sol[t]; nt[t] = 0
-        vals = v; notes = nt; sel = t; hints++; check(); save()
+        var h = HG.calcudoku(n, puz.cages, cageOf, vals, puz.unique === false ? null : puz.sol, sel)
+        if (!hintText && h.kind !== "none") { hints++; save() }
+        hintCells = h.cells; hintText = h.text
+        hintTimer.restart()
     }
-    Component.onCompleted: load()
+    Timer { id: hintTimer; interval: 8000; onTriggered: cd.clearHint() }
+    onValsChanged: clearHint()
+    onSelChanged: clearHint()
+    Component.onCompleted: { load(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
 
     AppHeader { id: hd; title: "Calcudoku"; note: cd.n + "×" + cd.n + " · SOLVED " + (cd.stats[cd.n] || 0) }
     Row { id: sizes; anchors.top: hd.bottom; anchors.topMargin: 6; spacing: 12; anchors.horizontalCenter: parent.horizontalCenter
@@ -120,6 +125,7 @@ Item {
                             Text { anchors.centerIn: parent; font.family: "Noto Sans"; font.pixelSize: 22; color: "#555"
                                    text: (cd.notes[ce.idx] & (1 << (index + 1))) ? (index + 1) : "" } } } }
                 MouseArea { anchors.fill: parent; onClicked: cd.sel = cd.sel === ce.idx ? -1 : ce.idx }
+                    Rectangle { visible: cd.hintCells.indexOf(index) >= 0; anchors.fill: parent; color: "transparent"; border.width: 6; border.color: root.accent }
             }
         }
         PenCells { cellsX: cd.n; cellsY: cd.n; cellW: cd.cell; cellH: cd.cell; testChar: "4"
@@ -128,15 +134,16 @@ Item {
                    onWritten: (c, v) => { if (v <= cd.n) { cd.sel = c; cd.put(v) } }
                    onCleared: (c) => { cd.sel = c; cd.put(0) } }
     }
-    Serif { id: msg; anchors.top: board.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 36
-            color: cd.solved ? root.green : cd.bad.length ? root.accent : "#777"; font.weight: cd.solved ? Font.DemiBold : Font.Normal
+    Serif { id: msg; anchors.top: board.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+            font.pixelSize: cd.hintText ? 30 : 36
+            color: cd.solved ? root.green : cd.hintText ? "black" : cd.bad.length ? root.accent : "#777"; font.weight: cd.solved ? Font.DemiBold : Font.Normal
             text: cd.solved ? "Solved!" + (cd.hints ? "  (" + cd.hints + " hint" + (cd.hints > 1 ? "s" : "") + ")" : "") :
-                  cd.bad.length ? "Red cells break a rule" : "Tap a cell, then a digit" }
+                  cd.hintText ? cd.hintText : cd.bad.length ? "Red cells break a rule" : "Tap a cell, then a digit" }
     Row { id: pad; anchors.top: msg.bottom; anchors.topMargin: 6; spacing: 8; anchors.horizontalCenter: parent.horizontalCenter
         Repeater { model: cd.n
             Btn { width: (858 - 8 * (cd.n - 1)) / cd.n; height: 88; size: 40; label: index + 1; onClicked: cd.put(index + 1) } } }
     Row { anchors.top: pad.bottom; anchors.topMargin: 8; spacing: 8; anchors.horizontalCenter: parent.horizontalCenter
         Btn { width: 276; height: 88; size: 30; label: cd.noteMode ? "Notes: ON" : "Notes: off"; filled: cd.noteMode; onClicked: cd.noteMode = !cd.noteMode }
         Btn { width: 276; height: 88; size: 30; label: "Erase"; onClicked: cd.put(0) }
-        Btn { width: 282; height: 88; size: 30; label: "Hint"; onClicked: cd.hint() } }
+        Btn { width: 282; height: 88; size: 30; label: "Hint"; visible: root.setting("games.hints", true) !== false && !cd.solved; onClicked: cd.hint() } }
 }

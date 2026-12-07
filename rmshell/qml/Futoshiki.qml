@@ -1,5 +1,6 @@
 import QtQuick
 import "FutoshikiLib.js" as L
+import "HintsGrid.js" as HG
 Item {
     id: fw
     readonly property int n: 5
@@ -11,6 +12,22 @@ Item {
     property var hRel: []
     property var vRel: []
     property var vals: []            // current values (givens included)
+    property var solV: []
+    property var hintCells: []
+    property var hintRefs: []
+    property string hintText: ""
+    property int hints: 0
+    function clearHint() { hintCells = []; hintRefs = []; hintText = ""; hintTimer.stop() }
+    function showHint() {
+        var h = HG.futoshiki(fw.n, fw.givens, fw.hRel, fw.vRel, fw.vals, fw.solV, fw.sel)
+        if (!hintText && h.kind !== "none") hints++
+        hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text
+        hintTimer.restart()
+    }
+    Timer { id: hintTimer; interval: 8000; onTriggered: fw.clearHint() }
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    onValsChanged: clearHint()
+    onSelChanged: clearHint()
     property var bad: []
     property int sel: -1
     property string msg: ""
@@ -40,7 +57,7 @@ Item {
     }
     function newPuzzle() {
         var p = L.generate(n)
-        givens = p.givens; hRel = p.H; vRel = p.V
+        givens = p.givens; hRel = p.H; vRel = p.V; solV = p.sol; hints = 0; clearHint()
         var v = []
         for (var i = 0; i < n * n; i++) v.push(p.givens[i] ? p.givens[i] : 0)
         vals = v
@@ -63,16 +80,18 @@ Item {
     Component.onCompleted: {
         try { rec = JSON.parse(sys.readData("futoshiki") || "{}") } catch (e) { rec = {} }
         newPuzzle()
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)
     }
 
     AppHeader {
         id: hd; title: "Futoshiki"
-        note: "SOLVED " + (rec[fw.n] ? rec[fw.n].solved : 0)
+        note: (fw.solved && fw.hints ? fw.hints + " HINT" + (fw.hints > 1 ? "S" : "") + " · " : "") + "SOLVED " + (rec[fw.n] ? rec[fw.n].solved : 0)
     }
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-        font.pixelSize: 34; color: fw.solved ? root.green : (fw.msg === "Keep going" ? "#777" : root.accent)
-        text: fw.msg
+        width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
+        font.pixelSize: 34; color: fw.solved ? root.green : fw.hintText ? "black" : (fw.msg === "Keep going" ? "#777" : root.accent)
+        text: fw.hintText ? fw.hintText : fw.msg
     }
     Serif {
         anchors.top: sub.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
@@ -99,6 +118,7 @@ Item {
                 color: parent.err ? root.accent : (parent.locked ? "black" : root.blue)
             }
             MouseArea { anchors.fill: parent; onClicked: fw.tap(index) }
+                Rectangle { visible: fw.hintCells.indexOf(index) >= 0; anchors.fill: parent; color: "transparent"; border.width: 8; border.color: "black" }
         }
     }
     PenCells { cellsX: fw.n; cellsY: fw.n; cellW: fw.cs + fw.gs; cellH: fw.cs + fw.gs; originX: fw.ox; originY: fw.oy; testChar: "4"
@@ -154,7 +174,8 @@ Item {
     }
     Row {
         anchors.bottom: parent.bottom; width: 858; spacing: 12
-        Btn { width: 423; label: "New puzzle"; filled: fw.solved; onClicked: fw.newPuzzle() }
-        Btn { width: 423; label: fw.showErr ? "Mistakes: on" : "Mistakes: off"; onClicked: fw.showErr = !fw.showErr }
+        Btn { width: 280; label: "New puzzle"; filled: fw.solved; onClicked: fw.newPuzzle() }
+        Btn { width: 280; label: fw.showErr ? "Mistakes: on" : "Mistakes: off"; size: 28; onClicked: fw.showErr = !fw.showErr }
+        Btn { width: 262; label: "Hint"; visible: fw.hintOn && !fw.solved; onClicked: fw.showHint() }
     }
 }

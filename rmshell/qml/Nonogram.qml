@@ -1,4 +1,5 @@
 import QtQuick
+import "HintsLogic.js" as HL
 Item {
     id: ng
     // original 10×10 pictures ("#" filled)
@@ -22,6 +23,20 @@ Item {
     property bool crossMode: false
     property bool solved: false
     property string title: ""
+    property var hintCells: []
+    property var hintRefs: []
+    property string hintText: ""
+    property int hints: 0
+    function clearHint() { hintCells = []; hintRefs = []; hintText = ""; hintTimer.stop() }
+    function showHint() {
+        var h = HL.nonogram(ng.n, ng.cells, ng.sol)
+        if (!hintText && h.kind !== "none") hints++
+        hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text
+        hintTimer.restart()
+    }
+    Timer { id: hintTimer; interval: 8000; onTriggered: ng.clearHint() }
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    onCellsChanged: clearHint()
     function clues(grid, row, k) { var out = [], run = 0
         for (var i = 0; i < n; i++) { var v = row ? grid[k * n + i] === 1 : grid[i * n + k] === 1; if (v) run++; else if (run) { out.push(run); run = 0 } }
         if (run) out.push(run); return out.length ? out : [0] }
@@ -29,7 +44,7 @@ Item {
         puzzle = p; var s = []
         if (p >= 0) { n = 10; pictures[p][1].forEach(function(r) { for (var i = 0; i < 10; i++) s.push(r[i] === "#" ? 1 : 0) }); title = "?" }
         else { n = 12; for (var i = 0; i < n * n; i++) s.push(Math.random() < 0.58 ? 1 : 0); title = "Random" }
-        sol = s; var z = []; for (var k = 0; k < n * n; k++) z.push(0); cells = z; solved = false
+        sol = s; var z = []; for (var k = 0; k < n * n; k++) z.push(0); cells = z; solved = false; hints = 0; clearHint()
     }
     function check() {
         for (var k = 0; k < n; k++) { if (clues(cells, true, k).join() !== clues(sol, true, k).join() || clues(cells, false, k).join() !== clues(sol, false, k).join()) return }
@@ -37,10 +52,10 @@ Item {
         var o = {}; try { o = JSON.parse(sys.readData("nonogram") || "{}") } catch (e) {} ; o[puzzle] = true; sys.writeData("nonogram", JSON.stringify(o))
     }
     property var doneSet: ({})
-    Component.onCompleted: { try { doneSet = JSON.parse(sys.readData("nonogram") || "{}") } catch (e) {} load(0) }
+    Component.onCompleted: { try { doneSet = JSON.parse(sys.readData("nonogram") || "{}") } catch (e) {} load(0); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     readonly property real clueW: 190
     readonly property real cell: (858 - clueW) / n
-    AppHeader { id: hd; title: "Nonograms"; note: ng.solved ? ng.title.toUpperCase() + " ✓" : (ng.puzzle >= 0 ? "PICTURE " + (ng.puzzle + 1) + "/" + ng.pictures.length : "RANDOM 12×12") }
+    AppHeader { id: hd; title: "Nonograms"; note: ng.solved ? ng.title.toUpperCase() + " ✓" + (ng.hints ? " · " + ng.hints + " HINT" + (ng.hints > 1 ? "S" : "") : "") : (ng.puzzle >= 0 ? "PICTURE " + (ng.puzzle + 1) + "/" + ng.pictures.length : "RANDOM 12×12") }
     Item {
         id: board; anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: ng.clueW + ng.n * ng.cell
         Repeater { model: ng.n     // column clues
@@ -63,6 +78,9 @@ Item {
                 readonly property int v: ng.cells[index] || 0
                 color: v === 1 ? (ng.solved ? root.blue : "#222") : "white"
                 Text { anchors.centerIn: parent; visible: parent.v === 2; text: "×"; font.pixelSize: ng.cell * 0.7; color: "#aaa" } } }
+        Repeater { model: ng.hintCells     // the hinted squares
+            Rectangle { x: ng.clueW + (modelData % ng.n) * ng.cell; y: ng.clueW + Math.floor(modelData / ng.n) * ng.cell; width: ng.cell; height: ng.cell
+                        color: "transparent"; border.width: 5; border.color: root.accent } }
         Repeater { model: ng.n / 5 + 1     // 5-cell guide lines
             Rectangle { x: ng.clueW + index * 5 * ng.cell - 2; y: ng.clueW; width: 4; height: ng.n * ng.cell; color: "black" } }
         Repeater { model: ng.n / 5 + 1
@@ -82,11 +100,12 @@ Item {
                        if (ng.solved) return
                        var want = kind === "cross" ? 2 : 1, a = ng.cells.slice(); a[c] = a[c] === want ? 0 : want; ng.cells = a; ng.check() } }
     }
-    Serif { anchors.top: board.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 44; font.weight: Font.DemiBold
-            color: ng.solved ? root.green : "#777"; text: ng.solved ? (ng.puzzle >= 0 ? "It's a " + ng.title.toLowerCase() + "!" : "Solved!") : "Fill cells so every row and column matches its numbers" ; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap }
-    Row { anchors.bottom: parent.bottom; spacing: 14
-        Btn { width: 200; label: ng.crossMode ? "Mode: ×" : "Mode: fill"; filled: ng.crossMode; size: 28; onClicked: ng.crossMode = !ng.crossMode }
-        Btn { width: 200; label: "‹ Prev"; size: 28; onClicked: ng.load(ng.puzzle <= 0 ? ng.pictures.length - 1 : ng.puzzle - 1) }
-        Btn { width: 200; label: "Next ›"; size: 28; filled: ng.solved; onClicked: ng.load(ng.puzzle < 0 || ng.puzzle >= ng.pictures.length - 1 ? 0 : ng.puzzle + 1) }
-        Btn { width: 216; label: "Random"; size: 28; onClicked: ng.load(-1) } }
+    Serif { anchors.top: board.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: ng.hintText ? 32 : 44; font.weight: Font.DemiBold
+            color: ng.solved ? root.green : ng.hintText ? "black" : "#777"; text: ng.solved ? (ng.puzzle >= 0 ? "It's a " + ng.title.toLowerCase() + "!" : "Solved!") : ng.hintText ? ng.hintText : "Fill cells so every row and column matches its numbers" ; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap }
+    Row { anchors.bottom: parent.bottom; spacing: 10
+        Btn { width: 164; label: ng.crossMode ? "Mode: ×" : "Mode: fill"; filled: ng.crossMode; size: 24; onClicked: ng.crossMode = !ng.crossMode }
+        Btn { width: 164; label: "‹ Prev"; size: 24; onClicked: ng.load(ng.puzzle <= 0 ? ng.pictures.length - 1 : ng.puzzle - 1) }
+        Btn { width: 164; label: "Next ›"; size: 24; filled: ng.solved; onClicked: ng.load(ng.puzzle < 0 || ng.puzzle >= ng.pictures.length - 1 ? 0 : ng.puzzle + 1) }
+        Btn { width: 164; label: "Random"; size: 24; onClicked: ng.load(-1) }
+        Btn { width: 164; label: "Hint"; size: 24; visible: ng.hintOn && !ng.solved; onClicked: ng.showHint() } }
 }
