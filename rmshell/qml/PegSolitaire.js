@@ -47,7 +47,7 @@ function status(b, limit) {
     var n = pegs(b)
     if (n <= 1) return "won"
     if (!anyMove(b)) return "stuck"
-    if (n <= 12 && canFinish(b, limit === undefined ? 8000 : limit) === false) return "hopeless"
+    if (n <= 12 && canFinish(b, limit === undefined ? 3000 : limit) === false) return "hopeless"
     return "play"
 }
 if (typeof module !== "undefined") module.exports = { start: start, jumps: jumps, pegs: pegs, anyMove: anyMove, apply: apply, canFinish: canFinish, status: status }

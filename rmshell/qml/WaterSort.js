@@ -114,7 +114,7 @@ function solvable(start, limit) {
 function status(tubes, limit) {
     if (solved(tubes)) return "won"
     if (legalMoves(tubes).length === 0) return "stuck"
-    return solvable(tubes, limit === undefined ? 15000 : limit) === false ? "stuck" : "play"
+    return solvable(tubes, limit === undefined ? 2500 : limit) === false ? "stuck" : "play"
 }
 if (typeof module !== "undefined") module.exports = { CAP: CAP, solved: solved, amount: amount, pour: pour, legalMoves: legalMoves, solve: solve, solvable: solvable, status: status, generate: generate }
 
