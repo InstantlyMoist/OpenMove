@@ -1,6 +1,7 @@
 import QtQuick
 import "Cards.js" as C
 import "BakersDozen.js" as BD
+import "Stuck.js" as ST
 Item {
     id: bd
     property var tab: []
@@ -11,10 +12,14 @@ Item {
     property int best: 0
     property int wins: 0
     property string hint: ""
+    // stuck: no sequence of moves gets anywhere (bounded search in Stuck.js, run once after each change)
+    property bool stuck: false
+    Timer { id: stuckT; interval: 60; running: true
+        onTriggered: bd.stuck = !(bd.isWon()) && ST.bakersDozen({ tab: bd.tab, found: bd.found }).stuck }
     function st() { return { tab: tab, found: found } }
     function isWon() { return BD.won(st()) }
     function fTop(f) { var p = found[f]; return p.length ? p[p.length - 1] : null }
-    function save() { sys.writeData("bakersdozen", JSON.stringify({ tab: tab, found: found, moves: moves, best: best, wins: wins })) }
+    function save() { stuck = false; stuckT.restart(); sys.writeData("bakersdozen", JSON.stringify({ tab: tab, found: found, moves: moves, best: best, wins: wins })) }
     function newGame() { var g = BD.deal(C.deck(1)); tab = g.tab; found = g.found; sel = -1; undoStack = []; moves = 0; save() }
     function say(t) { hint = t; hintT.restart() }
     function commit(g) {
@@ -52,7 +57,7 @@ Item {
     }
     Timer { id: hintT; interval: 3500; onTriggered: bd.hint = "" }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("bakersdozen") || "null"); if (o && o.tab) { tab = o.tab; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0 } else newGame() } catch (e) { newGame() } }
-    AppHeader { id: hd; title: "Baker's Dozen"; note: bd.isWon() ? "SOLVED IN " + bd.moves : bd.moves + " MOVES · BEST " + (bd.best || "-") }
+    AppHeader { id: hd; title: "Baker's Dozen"; note: bd.isWon() ? "SOLVED IN " + bd.moves : bd.stuck ? "NO MOVES LEFT" : bd.moves + " MOVES · BEST " + (bd.best || "-") }
     // foundations, one per suit
     Item { id: fRow; anchors.top: hd.bottom; anchors.topMargin: 12; width: 858; height: 100
         Repeater { model: 4
@@ -74,8 +79,8 @@ Item {
                 Repeater { model: bd.tab[colBox.c] || []
                     Card { y: index * (bd.tab[colBox.c].length > 9 ? 18 : 28); rank: modelData.r; suit: modelData.s; s: 0.58
                            picked: bd.sel === colBox.c && index === bd.tab[colBox.c].length - 1 } } } } }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: bd.hint.toUpperCase(); color: root.accent; font.pixelSize: 18 }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (bd.hint || (bd.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 18 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
-        NewBtn { width: 274; caption: "New deal"; filledWhen: bd.isWon(); busy: bd.moves > 0 && !bd.isWon(); onConfirmed: bd.newGame() }
+        NewBtn { width: 274; caption: "New deal"; filledWhen: bd.isWon() || bd.stuck; busy: bd.moves > 0 && !bd.isWon(); onConfirmed: bd.newGame() }
         Btn { width: 274; label: "Undo"; dim: !bd.undoStack.length; onClicked: bd.undo() } }
 }

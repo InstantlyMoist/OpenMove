@@ -1,6 +1,7 @@
 import QtQuick
 import "Cards.js" as C
 import "FortyThieves.js" as FT
+import "Stuck.js" as ST
 Item {
     id: ft
     property var tab: []
@@ -13,10 +14,14 @@ Item {
     property int best: 0
     property int wins: 0
     property string hint: ""
+    // stuck: no sequence of moves gets anywhere (bounded search in Stuck.js, run once after each change)
+    property bool stuck: false
+    Timer { id: stuckT; interval: 60; running: true
+        onTriggered: ft.stuck = !(ft.isWon()) && ST.fortyThieves({ tab: ft.tab, stock: ft.stock, waste: ft.waste, found: ft.found }).stuck }
     function st() { return { tab: tab, stock: stock, waste: waste, found: found } }
     function isWon() { return FT.won(st()) }
     function fTop(f) { var p = found[f]; return p && p.length ? p[p.length - 1] : null }
-    function save() { sys.writeData("fortythieves", JSON.stringify({ tab: tab, stock: stock, waste: waste, found: found, moves: moves, best: best, wins: wins })) }
+    function save() { stuck = false; stuckT.restart(); sys.writeData("fortythieves", JSON.stringify({ tab: tab, stock: stock, waste: waste, found: found, moves: moves, best: best, wins: wins })) }
     function newGame() { var g = FT.deal(C.deck(2)); tab = g.tab; stock = g.stock; waste = g.waste; found = g.found; sel = null; undoStack = []; moves = 0; save() }
     function say(t) { hint = t; hintT.restart() }
     function commit(g, counts) {
@@ -67,7 +72,7 @@ Item {
     }
     Timer { id: hintT; interval: 3500; onTriggered: ft.hint = "" }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("fortythieves") || "null"); if (o && o.tab) { tab = o.tab; stock = o.stock; waste = o.waste; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0 } else newGame() } catch (e) { newGame() } }
-    AppHeader { id: hd; title: "Forty Thieves"; note: ft.isWon() ? "SOLVED IN " + ft.moves : ft.moves + " MOVES · BEST " + (ft.best || "-") }
+    AppHeader { id: hd; title: "Forty Thieves"; note: ft.isWon() ? "SOLVED IN " + ft.moves : ft.stuck ? "NO MOVES LEFT" : ft.moves + " MOVES · BEST " + (ft.best || "-") }
     // top row: stock, waste, then the eight foundations
     Item { id: topRow; anchors.top: hd.bottom; anchors.topMargin: 12; width: 858; height: 111
         Repeater { model: 10
@@ -93,8 +98,8 @@ Item {
                 Repeater { model: ft.tab[colBox.c] || []
                     Card { y: index * (ft.tab[colBox.c].length > 12 ? 26 : 40); rank: modelData.r; suit: modelData.s; s: 0.66
                            picked: ft.sel !== null && ft.sel.kind === "tab" && ft.sel.c === colBox.c && index === ft.tab[colBox.c].length - 1 } } } } }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: ft.hint.toUpperCase(); color: root.accent; font.pixelSize: 18 }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (ft.hint || (ft.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 18 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
-        NewBtn { width: 274; caption: "New deal"; filledWhen: ft.isWon(); busy: ft.moves > 0 && !ft.isWon(); onConfirmed: ft.newGame() }
+        NewBtn { width: 274; caption: "New deal"; filledWhen: ft.isWon() || ft.stuck; busy: ft.moves > 0 && !ft.isWon(); onConfirmed: ft.newGame() }
         Btn { width: 274; label: "Undo"; dim: !ft.undoStack.length; onClicked: ft.undo() } }
 }

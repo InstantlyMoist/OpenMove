@@ -1,6 +1,7 @@
 import QtQuick
 import "Cards.js" as C
 import "Canfield.js" as CF
+import "Stuck.js" as ST
 Item {
     id: cf
     property var res: []
@@ -15,10 +16,14 @@ Item {
     property int best: 0
     property int wins: 0
     property string hint: ""
+    // stuck: no sequence of moves gets anywhere (bounded search in Stuck.js, run once after each change)
+    property bool stuck: false
+    Timer { id: stuckT; interval: 60; running: true
+        onTriggered: cf.stuck = !(cf.isWon()) && ST.canfield({ res: cf.res, stock: cf.stock, waste: cf.waste, tab: cf.tab, found: cf.found, base: cf.base }).stuck }
     readonly property var rankNames: ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
     function st() { return { res: res, stock: stock, waste: waste, found: found, tab: tab, base: base } }
     function isWon() { return CF.won(st()) }
-    function save() { sys.writeData("canfield", JSON.stringify({ res: res, stock: stock, waste: waste, found: found, tab: tab, base: base, moves: moves, best: best, wins: wins })) }
+    function save() { stuck = false; stuckT.restart(); sys.writeData("canfield", JSON.stringify({ res: res, stock: stock, waste: waste, found: found, tab: tab, base: base, moves: moves, best: best, wins: wins })) }
     function newGame() { var g = CF.deal(C.deck(1)); res = g.res; stock = g.stock; waste = g.waste; found = g.found; tab = g.tab; base = g.base; sel = null; undoStack = []; moves = 0; save() }
     function say(t) { hint = t; hintT.restart() }
     function commit(g, counts) {
@@ -75,7 +80,7 @@ Item {
     }
     Timer { id: hintT; interval: 3500; onTriggered: cf.hint = "" }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("canfield") || "null"); if (o && o.tab) { res = o.res; stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; base = o.base; moves = o.moves; best = o.best || 0; wins = o.wins || 0 } else newGame() } catch (e) { newGame() } }
-    AppHeader { id: hd; title: "Canfield"; note: cf.isWon() ? "SOLVED IN " + cf.moves : cf.moves + " MOVES · BEST " + (cf.best || "-") }
+    AppHeader { id: hd; title: "Canfield"; note: cf.isWon() ? "SOLVED IN " + cf.moves : cf.stuck ? "NO MOVES LEFT" : cf.moves + " MOVES · BEST " + (cf.best || "-") }
     // top row: reserve, stock, waste, gap, four foundations
     Item { id: topRow; anchors.top: hd.bottom; anchors.topMargin: 12; width: 858; height: 155
         Repeater { model: 7
@@ -113,8 +118,8 @@ Item {
                     Card { y: index * 36; rank: modelData.r; suit: modelData.s; s: 0.92
                            picked: cf.sel !== null && cf.sel.kind === "tab" && cf.sel.c === colBox.c && index >= cf.sel.i
                            MouseArea { anchors.fill: parent; onClicked: cf.tapTab(colBox.c, index) } } } } } }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: cf.hint.toUpperCase(); color: root.accent; font.pixelSize: 17 }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (cf.hint || (cf.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 17 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
-        NewBtn { width: 274; caption: "New deal"; filledWhen: cf.isWon(); busy: cf.moves > 0 && !cf.isWon(); onConfirmed: cf.newGame() }
+        NewBtn { width: 274; caption: "New deal"; filledWhen: cf.isWon() || cf.stuck; busy: cf.moves > 0 && !cf.isWon(); onConfirmed: cf.newGame() }
         Btn { width: 274; label: "Undo"; dim: !cf.undoStack.length; onClicked: cf.undo() } }
 }
