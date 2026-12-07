@@ -1,5 +1,6 @@
 import QtQuick
 import "Cards.js" as C
+import "Stuck.js" as ST
 Item {
     id: so
     property var stock: []
@@ -13,50 +14,14 @@ Item {
     property string hint: ""
     readonly property bool won: found.every(function(f) { return f.length === 13 })
     readonly property real cw: 122
-    // stuck: no move left that gets the game anywhere (checked after every change)
-    readonly property bool stuck: !won && !hasProgress(stock, waste, tab, found, anyToEmpty)
-    function reachable(st, wa) {               // deck cards you can get to by cycling the stock
-        if (root.setting("games.klondikeDraw", 1) !== 3) return wa.concat(st)
-        var s = st.slice(), w = wa.slice(), out = [], seen = {}
-        function add(c) { var k = c.r + "-" + c.s; if (!seen[k]) { seen[k] = true; out.push(c) } }
-        if (w.length) add(w[w.length - 1])
-        for (var guard = 0; guard < 2 * (s.length + w.length) + 4; guard++) {
-            if (s.length) { for (var n = 0; n < 3 && s.length; n++) w.push(s.pop()); add(w[w.length - 1]) }
-            else if (w.length) { s = w.reverse(); w = [] }
-            else break
-        }
-        return out
-    }
-    function hasProgress(st, wa, tb, fd, anyEmpty) {
-        function fits(card, f) { var t = fd[f][fd[f].length - 1]; return t ? (t.s === card.s && card.r === t.r + 1) : card.r === 1 }
-        function home(card) { for (var f = 0; f < 4; f++) if (fits(card, f)) return true; return false }
-        function onTab(card, c, from) {
-            if (c === from) return false
-            var t = tb[c][tb[c].length - 1]
-            return t ? (t.up && red(t) !== red(card) && t.r === card.r + 1) : (anyEmpty || card.r === 13)
-        }
-        for (var c = 0; c < 7; c++) { var col = tb[c]; if (col.length && col[col.length - 1].up && home(col[col.length - 1])) return true }
-        var deck = reachable(st, wa)
-        for (var i = 0; i < deck.length; i++) {
-            if (home(deck[i])) return true
-            for (c = 0; c < 7; c++) if (onTab(deck[i], c, -1)) return true
-        }
-        for (c = 0; c < 7; c++) {
-            col = tb[c]
-            for (var k = 0; k < col.length; k++) {
-                if (!col[k].up) continue
-                var revealsHidden = k > 0 && !col[k - 1].up
-                var freesHome = k > 0 && col[k - 1].up && home(col[k - 1])
-                if (!revealsHidden && !freesHome) continue      // moving it would change nothing (e.g. a whole column to an empty one)
-                for (var d = 0; d < 7; d++) if (onTab(col[k], d, c)) return true
-            }
-        }
-        return false
-    }
+    // stuck: no sequence of moves gets anywhere (bounded search in Stuck.js, run once after each change)
+    property bool stuck: false
+    Timer { id: stuckT; interval: 60; running: true
+        onTriggered: so.stuck = !so.won && ST.klondike({ stock: so.stock, waste: so.waste, tab: so.tab, found: so.found }, { draw: root.setting("games.klondikeDraw", 1) === 3 ? 3 : 1, anyToEmpty: so.anyToEmpty }).stuck }
     function red(c) { return c.s === 1 || c.s === 2 }
     function snapshot() { var u = undoStack.slice(); u.push(JSON.stringify({ stock: stock, waste: waste, found: found, tab: tab, moves: moves })); undoStack = u.slice(-60) }
     function restore(j) { var o = JSON.parse(j); stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; moves = o.moves; sel = null }
-    function save() { sys.writeData("solitaire", JSON.stringify({ stock: stock, waste: waste, found: found, tab: tab, moves: moves, anyToEmpty: anyToEmpty })) }
+    function save() { stuck = false; stuckT.restart(); sys.writeData("solitaire", JSON.stringify({ stock: stock, waste: waste, found: found, tab: tab, moves: moves, anyToEmpty: anyToEmpty })) }
     Timer { id: hintTimer; interval: 4000; onTriggered: so.hint = "" }
     function newGame() {
         var d = C.deck(1), t = [[], [], [], [], [], [], []]

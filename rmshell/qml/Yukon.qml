@@ -1,6 +1,7 @@
 import QtQuick
 import "Cards.js" as C
 import "Yukon.js" as Y
+import "Stuck.js" as ST
 Item {
     id: yk
     property var tab: []
@@ -11,8 +12,12 @@ Item {
     property int best: 0
     property int wins: 0
     property string hint: ""
+    // stuck: no sequence of moves gets anywhere (bounded search in Stuck.js, run once after each change)
+    property bool stuck: false
+    Timer { id: stuckT; interval: 60; running: true
+        onTriggered: yk.stuck = !(yk.isWon()) && ST.yukon({ tab: yk.tab, found: yk.found }).stuck }
     function isWon() { return found.every(function(f) { return f.length === 13 }) }
-    function save() { sys.writeData("yukon", JSON.stringify({ tab: tab, found: found, moves: moves, best: best, wins: wins })) }
+    function save() { stuck = false; stuckT.restart(); sys.writeData("yukon", JSON.stringify({ tab: tab, found: found, moves: moves, best: best, wins: wins })) }
     function newGame() { tab = Y.deal(C.deck(1)); found = [[], [], [], []]; sel = null; undoStack = []; moves = 0; save() }
     function say(t) { hint = t; hintT.restart() }
     function commit(t, f) {
@@ -60,7 +65,7 @@ Item {
     }
     Timer { id: hintT; interval: 3500; onTriggered: yk.hint = "" }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("yukon") || "null"); if (o && o.tab) { tab = o.tab; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0 } else newGame() } catch (e) { newGame() } }
-    AppHeader { id: hd; title: "Yukon"; note: yk.isWon() ? "SOLVED IN " + yk.moves : yk.moves + " MOVES · BEST " + (yk.best || "-") }
+    AppHeader { id: hd; title: "Yukon"; note: yk.isWon() ? "SOLVED IN " + yk.moves : yk.stuck ? "NO MOVES LEFT" : yk.moves + " MOVES · BEST " + (yk.best || "-") }
     // foundations, one per suit (spades, hearts, diamonds, clubs)
     Row { id: fRow; anchors.top: hd.bottom; anchors.topMargin: 12; x: 8; spacing: 11
         Repeater { model: 4
@@ -82,8 +87,8 @@ Item {
                     Card { y: yk.yOf(colBox.c, index); rank: modelData.r; suit: modelData.s; up: modelData.up; s: 0.92
                            picked: yk.sel !== null && yk.sel.col === colBox.c && index >= yk.sel.idx
                            MouseArea { anchors.fill: parent; onClicked: yk.tapCol(colBox.c, index) } } } } } }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: yk.hint.toUpperCase(); color: root.accent; font.pixelSize: 18 }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (yk.hint || (yk.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 18 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
-        NewBtn { width: 274; caption: "New deal"; filledWhen: yk.isWon(); busy: yk.moves > 0 && !yk.isWon(); onConfirmed: yk.newGame() }
+        NewBtn { width: 274; caption: "New deal"; filledWhen: yk.isWon() || yk.stuck; busy: yk.moves > 0 && !yk.isWon(); onConfirmed: yk.newGame() }
         Btn { width: 274; label: "Undo"; dim: !yk.undoStack.length; onClicked: yk.undo() } }
 }

@@ -1,5 +1,6 @@
 import QtQuick
 import "Cards.js" as C
+import "Stuck.js" as ST
 Item {
     id: sp
     property int suits: 1
@@ -10,7 +11,11 @@ Item {
     property var undoStack: []
     property int moves: 0
     property string hint: ""
-    function save() { sys.writeData("spider", JSON.stringify({ tab: tab, stock: stock, done: done, moves: moves, suits: suits })) }
+    // stuck: no sequence of moves gets anywhere (bounded search in Stuck.js, run once after each change)
+    property bool stuck: false
+    Timer { id: stuckT; interval: 60; running: true
+        onTriggered: sp.stuck = !(sp.done === 8) && ST.spider({ tab: sp.tab, stock: sp.stock, done: sp.done }).stuck }
+    function save() { stuck = false; stuckT.restart(); sys.writeData("spider", JSON.stringify({ tab: tab, stock: stock, done: done, moves: moves, suits: suits })) }
     function newGame() {
         var d = []
         for (var k = 0; k < 8; k++) { var su = suits === 1 ? 0 : suits === 2 ? (k % 2 ? 1 : 0) : k % 4; for (var r = 1; r <= 13; r++) d.push({ r: r, s: su }) }
@@ -55,7 +60,7 @@ Item {
     }
     Timer { id: hintT; interval: 3500; onTriggered: sp.hint = "" }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("spider") || "null"); if (o && o.tab) { tab = o.tab; stock = o.stock; done = o.done; moves = o.moves; suits = o.suits || 1 } else newGame() } catch (e) { newGame() } }
-    AppHeader { id: hd; title: "Spider"; note: sp.done === 8 ? "SOLVED · " + sp.moves + " MOVES" : sp.done + "/8 RUNS · " + sp.moves + " MOVES" }
+    AppHeader { id: hd; title: "Spider"; note: sp.done === 8 ? "SOLVED · " + sp.moves + " MOVES" : sp.stuck ? "NO MOVES LEFT" : sp.done + "/8 RUNS · " + sp.moves + " MOVES" }
     Item {
         id: tableau; anchors.top: hd.bottom; anchors.topMargin: 14; width: 858; height: 1250
         Repeater { model: 10
@@ -74,10 +79,10 @@ Item {
             }
         }
     }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: sp.hint.toUpperCase(); color: root.accent; font.pixelSize: 18 }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: (sp.hint || (sp.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 18 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 14
         Btn { width: 250; size: 28; label: "Deal row (" + Math.floor(sp.stock.length / 10) + ")"; dim: !sp.stock.length; filled: sp.stock.length > 0; onClicked: sp.dealRow() }
         Btn { width: 190; size: 28; label: "Undo"; dim: !sp.undoStack.length; onClicked: if (sp.undoStack.length) { var u = sp.undoStack.slice(), o = JSON.parse(u.pop()); sp.tab = o.tab; sp.stock = o.stock; sp.done = o.done; sp.moves = o.moves; sp.undoStack = u; sp.sel = null; sp.save() } }
         Btn { width: 190; size: 26; label: sp.suits + (sp.suits === 1 ? " suit" : " suits"); onClicked: { sp.suits = sp.suits === 1 ? 2 : sp.suits === 2 ? 4 : 1; sp.newGame() } }
-        NewBtn { width: 186; size: 28; caption: "New"; busy: sp.moves > 0 && sp.done < 8; onConfirmed: sp.newGame() } }
+        NewBtn { width: 186; size: 28; caption: "New"; filledWhen: sp.stuck; busy: sp.moves > 0 && sp.done < 8; onConfirmed: sp.newGame() } }
 }

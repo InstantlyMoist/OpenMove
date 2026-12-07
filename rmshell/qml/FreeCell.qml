@@ -1,5 +1,6 @@
 import QtQuick
 import "Cards.js" as C
+import "Stuck.js" as ST
 Item {
     id: fc
     property var tab: []
@@ -9,9 +10,13 @@ Item {
     property var undoStack: []
     property int moves: 0
     property string hint: ""
+    // stuck: no sequence of moves gets anywhere (bounded search in Stuck.js, run once after each change)
+    property bool stuck: false
+    Timer { id: stuckT; interval: 60; running: true
+        onTriggered: fc.stuck = !(fc.won) && ST.freecell({ tab: fc.tab, cells: fc.cells, found: fc.found }).stuck }
     readonly property bool won: found.every(function(f) { return f.length === 13 })
     function red(c) { return c.s === 1 || c.s === 2 }
-    function save() { sys.writeData("freecell", JSON.stringify({ tab: tab, cells: cells, found: found, moves: moves })) }
+    function save() { stuck = false; stuckT.restart(); sys.writeData("freecell", JSON.stringify({ tab: tab, cells: cells, found: found, moves: moves })) }
     function newGame() { var d = C.deck(1), t = [[], [], [], [], [], [], [], []]; for (var i = 0; i < 52; i++) t[i % 8].push(d[i])
                          tab = t; cells = [null, null, null, null]; found = [[], [], [], []]; sel = null; undoStack = []; moves = 0; save() }
     function snap() { var u = undoStack.slice(); u.push(JSON.stringify({ tab: tab, cells: cells, found: found, moves: moves })); undoStack = u.slice(-60) }
@@ -41,7 +46,7 @@ Item {
     }
     Timer { id: hintT; interval: 3500; onTriggered: fc.hint = "" }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("freecell") || "null"); if (o && o.tab) { tab = o.tab; cells = o.cells; found = o.found; moves = o.moves } else newGame() } catch (e) { newGame() } }
-    AppHeader { id: hd; title: "FreeCell"; note: fc.won ? "SOLVED IN " + fc.moves : fc.moves + " MOVES" }
+    AppHeader { id: hd; title: "FreeCell"; note: fc.won ? "SOLVED IN " + fc.moves : fc.stuck ? "NO MOVES LEFT" : fc.moves + " MOVES" }
     Row { id: topRow; anchors.top: hd.bottom; anchors.topMargin: 10; spacing: 6
         Repeater { model: 4
             Item { width: 102; height: 143
@@ -71,9 +76,9 @@ Item {
                            picked: fc.sel !== null && fc.sel.src === "tab" && fc.sel.col === parent.c && index >= fc.sel.idx
                            MouseArea { anchors.fill: parent; onClicked: fc.tapTab(parent.parent.c, index) } } } } }
     }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: fc.hint.toUpperCase(); color: root.accent; font.pixelSize: 17 }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: (fc.hint || (fc.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 17 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
-        NewBtn { width: 274; caption: "New deal"; filledWhen: fc.won; busy: fc.moves > 0 && !fc.won; onConfirmed: fc.newGame() }
+        NewBtn { width: 274; caption: "New deal"; filledWhen: fc.won || fc.stuck; busy: fc.moves > 0 && !fc.won; onConfirmed: fc.newGame() }
         Btn { width: 274; label: "Undo"; dim: !fc.undoStack.length; onClicked: if (fc.undoStack.length) { var u = fc.undoStack.slice(), o = JSON.parse(u.pop()); fc.tab = o.tab; fc.cells = o.cells; fc.found = o.found; fc.moves = o.moves; fc.undoStack = u; fc.sel = null; fc.save() } }
         Btn { width: 274; label: "Auto home"; onClicked: fc.autoAll() } }
 }
