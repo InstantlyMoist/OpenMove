@@ -4,3 +4,5 @@
 #include "../epfb.h"
 EPFramebuffer *EPFramebuffer::instance() { return nullptr; }
 void EPFramebuffer::swapBuffers(QRect, EPScreenMode, QFlags<EPFramebuffer::UpdateFlag>) {}
+void EPFramebuffer::pushGlobalScreenMode(EPScreenMode) {}
+void EPFramebuffer::popGlobalScreenMode() {}
