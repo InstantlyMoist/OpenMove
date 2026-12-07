@@ -3,7 +3,7 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
-## Unreleased
+## 0.5.2
 
 - Installing from Windows: docs/install-windows.md (Command Prompt and the built-in ssh; the tablet unpacks and installs the
   release itself). self-update.sh can now do a complete first install: `--default` makes OpenMove the startup screen,
