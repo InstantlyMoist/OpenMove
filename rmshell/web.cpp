@@ -1,0 +1,560 @@
+#include "web.h"
+#include "sys.h"
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkInterface>
+#include <QRandomGenerator>
+#include <QRegularExpression>
+#include <QDateTime>
+#include <QDir>
+#include <QUrl>
+#include <QMap>
+#include <zlib.h>
+
+static const qint64 MAX_UPLOAD = 50LL * 1024 * 1024;
+static const qint64 MAX_FORM = 64 * 1024;
+static const int IDLE_MINUTES = 15;
+static const int MAX_CONNS = 4;
+
+extern const char *WEB_PAGE;
+extern const char *WEB_LOGIN;
+
+// ── text extraction ──────────────────────────────────────────────────────────
+// Paragraphs separated by a blank line, runs of white space collapsed (like BooksLib.clean).
+QString webReflow(const QString &text) {
+    QString t = text; t.replace("\r\n", "\n"); t.replace('\r', '\n');
+    if (t.startsWith(QChar(0xFEFF))) t.remove(0, 1);
+    static const QRegularExpression para("\n\\s*\n");
+    QStringList out;
+    for (const QString &p : t.split(para)) {
+        const QString q = p.simplified();
+        if (!q.isEmpty()) out << q;
+    }
+    return out.join("\n\n");
+}
+
+static bool inflateData(const uchar *src, qint64 n, qint64 expect, QByteArray *out, bool zlibHeader) {
+    const qint64 cap = 120LL * 1024 * 1024;
+    z_stream z{};
+    if (inflateInit2(&z, zlibHeader ? 15 : -15) != Z_OK) return false;
+    z.next_in = const_cast<Bytef *>(src); z.avail_in = uInt(n);
+    out->clear();
+    char buf[65536];
+    int r = Z_OK;
+    while (r == Z_OK) {
+        z.next_out = reinterpret_cast<Bytef *>(buf); z.avail_out = sizeof buf;
+        r = inflate(&z, Z_NO_FLUSH);
+        out->append(buf, int(sizeof buf - z.avail_out));
+        if (out->size() > cap || (expect > 0 && out->size() > expect + 1024)) { r = Z_DATA_ERROR; break; }
+    }
+    inflateEnd(&z);
+    return r == Z_STREAM_END || (zlibHeader && !out->isEmpty());
+}
+static quint32 le32(const QByteArray &b, qint64 o) { return quint32(uchar(b[int(o)])) | quint32(uchar(b[int(o) + 1])) << 8 | quint32(uchar(b[int(o) + 2])) << 16 | quint32(uchar(b[int(o) + 3])) << 24; }
+static quint16 le16(const QByteArray &b, qint64 o) { return quint16(uchar(b[int(o)]) | uchar(b[int(o) + 1]) << 8); }
+
+struct ZipEntry { qint64 off, csize, usize; int method; };
+static QMap<QString, ZipEntry> zipIndex(const QByteArray &z) {
+    QMap<QString, ZipEntry> m;
+    int e = -1;
+    for (int i = int(z.size()) - 22; i >= 0 && i > int(z.size()) - 22 - 65536; --i)
+        if (le32(z, i) == 0x06054b50) { e = i; break; }
+    if (e < 0) return m;
+    int n = le16(z, e + 10);
+    qint64 p = le32(z, e + 16);
+    for (int i = 0; i < n && p + 46 <= z.size() && le32(z, p) == 0x02014b50; ++i) {
+        int nl = le16(z, p + 28), el = le16(z, p + 30), cl = le16(z, p + 32);
+        if (p + 46 + nl > z.size()) break;
+        ZipEntry ze{ qint64(le32(z, p + 42)), qint64(le32(z, p + 20)), qint64(le32(z, p + 24)), le16(z, p + 10) };
+        m.insert(QString::fromUtf8(z.mid(int(p) + 46, nl)), ze);
+        p += 46 + nl + el + cl;
+    }
+    return m;
+}
+static QByteArray zipRead(const QByteArray &z, const QMap<QString, ZipEntry> &idx, const QString &name) {
+    auto it = idx.constFind(name);
+    if (it == idx.constEnd() || it->usize > 100LL * 1024 * 1024) return {};
+    qint64 o = it->off;
+    if (o + 30 > z.size() || le32(z, o) != 0x04034b50) return {};
+    qint64 d = o + 30 + le16(z, o + 26) + le16(z, o + 28);
+    if (d < 0 || d + it->csize > z.size()) return {};
+    if (it->method == 0) return z.mid(int(d), int(it->csize));
+    QByteArray out;
+    return it->method == 8 && inflateData(reinterpret_cast<const uchar *>(z.constData()) + d, it->csize, it->usize, &out, false) ? out : QByteArray();
+}
+static QString decodeEntities(QString t) {
+    static const QRegularExpression num("&#(x?)([0-9A-Fa-f]+);");
+    QString out; int last = 0;
+    auto it = num.globalMatch(t);
+    while (it.hasNext()) {
+        auto m = it.next();
+        out += t.mid(last, m.capturedStart() - last);
+        bool ok = false; uint c = m.captured(2).toUInt(&ok, m.captured(1).isEmpty() ? 10 : 16);
+        if (ok && c > 0 && c < 0x110000) out += QString::fromUcs4(reinterpret_cast<const char32_t *>(&c), 1);
+        last = m.capturedEnd();
+    }
+    out += t.mid(last);
+    out.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'")
+       .replace("&mdash;", QString(QChar(0x2014))).replace("&ndash;", QString(QChar(0x2013))).replace("&hellip;", QString(QChar(0x2026)))
+       .replace("&amp;", "&");
+    return out;
+}
+static QString htmlToText(const QString &html) {
+    const auto opt = QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption;
+    QString t = html;
+    t.remove(QRegularExpression("<head\\b.*?</head>", opt));
+    t.remove(QRegularExpression("<script\\b.*?</script>", opt));
+    t.remove(QRegularExpression("<style\\b.*?</style>", opt));
+    t.replace(QRegularExpression("<br\\s*/?>|</(p|div|h[1-6]|li|tr|blockquote|section)>", opt), "\n\n");
+    t.remove(QRegularExpression("<[^>]*>", opt));
+    return decodeEntities(t);
+}
+static QString attr(const QString &tag, const QString &name) {
+    const auto m = QRegularExpression("\\b" + name + "\\s*=\\s*[\"']([^\"']*)[\"']").match(tag);
+    return m.hasMatch() ? m.captured(1) : QString();
+}
+QString webEpubText(const QByteArray &zip, QString *title, QString *author) {
+    const auto idx = zipIndex(zip);
+    if (idx.isEmpty()) return {};
+    const auto opt = QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption;
+    const QString cont = QString::fromUtf8(zipRead(zip, idx, "META-INF/container.xml"));
+    const QString opfPath = attr(cont.mid(cont.indexOf("<rootfile")), "full-path");
+    const QString opf = QString::fromUtf8(zipRead(zip, idx, opfPath));
+    if (opfPath.isEmpty() || opf.isEmpty()) return {};
+    auto m = QRegularExpression("<dc:title[^>]*>(.*?)</dc:title>", opt).match(opf);
+    if (m.hasMatch()) *title = decodeEntities(m.captured(1)).simplified();
+    m = QRegularExpression("<dc:creator[^>]*>(.*?)</dc:creator>", opt).match(opf);
+    if (m.hasMatch()) *author = decodeEntities(m.captured(1)).simplified();
+    QHash<QString, QString> manifest;
+    auto it = QRegularExpression("<item\\b[^>]*>", opt).globalMatch(opf);
+    while (it.hasNext()) { const QString tag = it.next().captured(0); manifest.insert(attr(tag, "id"), attr(tag, "href")); }
+    const QString dir = opfPath.contains('/') ? opfPath.left(opfPath.lastIndexOf('/') + 1) : QString();
+    QString all;
+    it = QRegularExpression("<itemref\\b[^>]*>", opt).globalMatch(opf);
+    while (it.hasNext()) {
+        QString href = manifest.value(attr(it.next().captured(0), "idref"));
+        if (href.isEmpty()) continue;
+        href = QDir::cleanPath(dir + QUrl::fromPercentEncoding(href.section('#', 0, 0).toUtf8()));
+        const QByteArray b = zipRead(zip, idx, href);
+        if (b.isEmpty()) continue;
+        all += htmlToText(QString::fromUtf8(b)) + "\n\n";
+        if (all.size() > 60 * 1024 * 1024) break;
+    }
+    return webReflow(all);
+}
+
+// Plain PDF text: FlateDecode streams, BT..ET blocks, (string) operands. Fonts with custom
+// encodings give garbage; the caller rejects results that do not look like text.
+static QString pdfStreamText(const QByteArray &s) {
+    QString out, cur;
+    const int n = int(s.size());
+    for (int i = 0; i < n; ++i) {
+        const char c = s[i];
+        if (c == '(') {
+            int depth = 1; ++i;
+            for (; i < n && depth > 0; ++i) {
+                char d = s[i];
+                if (d == '\\' && i + 1 < n) {
+                    char e = s[++i];
+                    if (e == 'n') cur += '\n'; else if (e == 'r' || e == 't' || e == 'b' || e == 'f') cur += ' ';
+                    else if (e >= '0' && e <= '7') { int v = e - '0'; for (int k = 0; k < 2 && i + 1 < n && s[i + 1] >= '0' && s[i + 1] <= '7'; ++k) v = v * 8 + (s[++i] - '0'); cur += QChar(v & 0xff); }
+                    else cur += QChar(uchar(e));
+                } else if (d == '(') { ++depth; cur += '('; }
+                else if (d == ')') { if (--depth > 0) cur += ')'; }
+                else cur += QChar(uchar(d));
+            }
+            --i;
+        } else if (c == '-' || (c >= '0' && c <= '9')) {
+            int j = i; while (j < n && (s[j] == '-' || s[j] == '.' || (s[j] >= '0' && s[j] <= '9'))) ++j;
+            if (j > i && !cur.isEmpty() && s.mid(i, j - i).toDouble() < -200) cur += ' ';
+            i = j - 1;
+        } else if (c == 'T' && i + 1 < n && (s[i + 1] == 'd' || s[i + 1] == 'D' || s[i + 1] == '*' || s[i + 1] == 'm')) { cur += '\n'; }
+        else if (c == 'E' && i + 1 < n && s[i + 1] == 'T') { cur += '\n'; out += cur; cur.clear(); }
+    }
+    return out + cur;
+}
+QString webPdfText(const QByteArray &pdf) {
+    QString all;
+    int pos = 0;
+    while (all.size() < 60 * 1024 * 1024) {
+        int s = pdf.indexOf("stream", pos);
+        if (s < 0) break;
+        int d = s + 6;
+        if (d < pdf.size() && pdf[d] == '\r') ++d;
+        if (d < pdf.size() && pdf[d] == '\n') ++d;
+        int e = pdf.indexOf("endstream", d);
+        if (e < 0) break;
+        const int dictStart = qMax(0, pdf.lastIndexOf("obj", s));
+        const QByteArray dict = pdf.mid(dictStart, s - dictStart);
+        pos = e + 9;
+        QByteArray data;
+        if (dict.contains("FlateDecode")) {
+            if (!inflateData(reinterpret_cast<const uchar *>(pdf.constData()) + d, e - d, 0, &data, true)) continue;
+        } else if (dict.contains("/Filter")) continue;
+        else data = pdf.mid(d, e - d);
+        if (!data.contains("BT")) continue;
+        all += pdfStreamText(data) + "\n\n";
+    }
+    return webReflow(all);
+}
+static bool looksLikeText(const QString &t) {
+    if (t.size() < 200) return false;
+    int good = 0, bad = 0;
+    for (QChar c : t) { if (c.isSpace()) continue; if (c.isLetterOrNumber() || QString(".,;:'\"!?-()").contains(c)) ++good; else ++bad; }
+    return good > 0 && bad * 5 < good;
+}
+
+// ── helpers ──────────────────────────────────────────────────────────────────
+static QHash<QString, QString> parseForm(const QByteArray &body) {
+    QHash<QString, QString> m;
+    for (const QByteArray &kv : body.split('&')) {
+        const int e = kv.indexOf('=');
+        if (e < 0) continue;
+        auto dec = [](QByteArray v) { v.replace('+', ' '); return QUrl::fromPercentEncoding(v); };
+        m.insert(dec(kv.left(e)), dec(kv.mid(e + 1)));
+    }
+    return m;
+}
+static QString clean(const QString &s, int max) {   // no control characters (newlines stay), trimmed, limited
+    QString o;
+    for (QChar c : s) o += (c.unicode() < 32 && c != '\n') || c == QChar(0x7f) ? QChar(' ') : c;
+    return o.trimmed().left(max);
+}
+static bool sameSecret(const QByteArray &a, const QByteArray &b) {
+    if (a.isEmpty() || a.size() != b.size()) return false;
+    int d = 0; for (int i = 0; i < a.size(); ++i) d |= a[i] ^ b[i];
+    return d == 0;
+}
+
+WebServer::WebServer(Sys *sys, QObject *parent) : QObject(parent), m_sys(sys) {
+    bool ok = false;
+    const int p = qEnvironmentVariableIntValue("RMSHELL_WEB_PORT", &ok);
+    if (ok && p > 0 && p < 65536) m_port = quint16(p);
+    connect(&m_server, &QTcpServer::newConnection, this, &WebServer::onNewConnection);
+    m_idle.setInterval(20000);
+    connect(&m_idle, &QTimer::timeout, this, &WebServer::checkIdle);
+    connect(sys, &Sys::configChanged, this, &WebServer::sync);
+    // never start a launcher with the page already on: a stale "enabled" means nothing
+    if (sys->config().value("web").toMap().value("enabled").toBool()) turnOffSetting();
+}
+
+void WebServer::turnOffSetting() { m_sys->setConfig(QVariantMap{{"web", QVariantMap{{"enabled", false}}}}); }
+
+void WebServer::sync() {
+    const bool want = m_sys->config().value("web").toMap().value("enabled").toBool();
+    if (want && !running()) {
+        if (!start()) QTimer::singleShot(0, this, [this] { turnOffSetting(); });
+    } else if (!want && running()) stop();
+}
+
+QHostAddress WebServer::wifiAddress() const {
+    const QNetworkInterface wl = QNetworkInterface::interfaceFromName("wlan0");
+    if (wl.isValid() && (wl.flags() & QNetworkInterface::IsUp))
+        for (const QNetworkAddressEntry &e : wl.addressEntries())
+            if (e.ip().protocol() == QAbstractSocket::IPv4Protocol) return e.ip();
+    return {};
+}
+
+bool WebServer::start() {
+    m_addr = wifiAddress();
+    if (m_addr.isNull()) { m_message = "No Wi-Fi connection."; emit changed(); return false; }
+    if (!m_server.listen(m_addr, m_port)) { m_message = "Could not listen on port " + QString::number(m_port) + "."; emit changed(); return false; }
+    m_pin = QString("%1").arg(QRandomGenerator::system()->bounded(1000000), 6, 10, QChar('0'));
+    QByteArray t; for (int i = 0; i < 4; ++i) t += QByteArray::number(QRandomGenerator::system()->generate64(), 16);
+    m_token = QString::fromLatin1(t);
+    m_url = "http://" + m_addr.toString() + ":" + QString::number(m_port);
+    m_message.clear(); m_fails = 0; m_lockUntil = 0; m_lockSecs = 30;
+    m_lastRequest = QDateTime::currentMSecsSinceEpoch();
+    m_idle.start();
+    emit changed();
+    return true;
+}
+
+void WebServer::stop(const QString &msg) {
+    m_server.close();
+    m_idle.stop();
+    const auto socks = m_conns.keys();
+    m_conns.clear();
+    for (QTcpSocket *s : socks) { s->abort(); s->deleteLater(); }
+    m_pin.clear(); m_url.clear(); m_token.clear();
+    m_message = msg;
+    emit changed();
+}
+
+void WebServer::checkIdle() {
+    if (QDateTime::currentMSecsSinceEpoch() - m_lastRequest > IDLE_MINUTES * 60 * 1000LL) {
+        stop("Switched off after 15 minutes without use.");
+        turnOffSetting();
+        return;
+    }
+    if (wifiAddress() != m_addr) {   // Wi-Fi lost, or back with another address
+        stop(wifiAddress().isNull() ? "Wi-Fi connection lost." : "Wi-Fi address changed. Switch it on again.");
+        turnOffSetting();
+    }
+}
+
+void WebServer::onNewConnection() {
+    while (QTcpSocket *s = m_server.nextPendingConnection()) {
+        if (m_conns.size() >= MAX_CONNS) { s->abort(); s->deleteLater(); continue; }
+        Conn c; c.started = QDateTime::currentMSecsSinceEpoch();
+        c.timeout = new QTimer(s); c.timeout->setSingleShot(true); c.timeout->setInterval(20000);   // no data for 20 s
+        connect(c.timeout, &QTimer::timeout, s, [this, s] { m_conns.remove(s); s->abort(); s->deleteLater(); });
+        c.timeout->start();
+        m_conns.insert(s, c);
+        connect(s, &QTcpSocket::readyRead, this, [this, s] { onReadyRead(s); });
+        connect(s, &QTcpSocket::disconnected, this, [this, s] { m_conns.remove(s); s->deleteLater(); });
+    }
+}
+
+void WebServer::onReadyRead(QTcpSocket *s) {
+    auto it = m_conns.find(s);
+    if (it == m_conns.end()) return;
+    Conn &c = *it;
+    c.buf += s->readAll();
+    c.timeout->start();
+    if (QDateTime::currentMSecsSinceEpoch() - c.started > 10 * 60 * 1000LL) { m_conns.remove(s); s->abort(); s->deleteLater(); return; }
+    if (!c.headersDone) {
+        const int e = c.buf.indexOf("\r\n\r\n");
+        if (e < 0) { if (c.buf.size() > 16384) { reply(s, 431, "text/plain", "Headers too large"); m_conns.remove(s); } return; }
+        const QList<QByteArray> lines = c.buf.left(e).split('\n');
+        const QList<QByteArray> rl = lines.value(0).trimmed().split(' ');
+        if (rl.size() != 3 || !rl[2].startsWith("HTTP/1.")) { reply(s, 400, "text/plain", "Bad request"); m_conns.remove(s); return; }
+        c.method = QString::fromLatin1(rl[0]); c.path = QString::fromLatin1(rl[1]);
+        for (int i = 1; i < lines.size(); ++i) {
+            const int k = lines[i].indexOf(':');
+            if (k > 0) c.headers.insert(QString::fromLatin1(lines[i].left(k)).trimmed().toLower(), QString::fromUtf8(lines[i].mid(k + 1)).trimmed());
+        }
+        c.bodyStart = e + 4;
+        c.headersDone = true;
+        if (c.headers.contains("transfer-encoding")) { reply(s, 411, "text/plain", "Length required"); m_conns.remove(s); return; }
+        c.length = c.headers.value("content-length").toLongLong();
+        const QString path = c.path.section('?', 0, 0);
+        const qint64 limit = path == "/upload" ? MAX_UPLOAD + 64 * 1024 : MAX_FORM;
+        if (c.length < 0 || c.length > limit) { reply(s, 413, "text/plain", "Too large"); m_conns.remove(s); return; }
+        if (c.method == "POST" && !c.headers.contains("content-length")) { reply(s, 411, "text/plain", "Length required"); m_conns.remove(s); return; }
+        // unauthenticated posts are refused before any body is read
+        if (c.method == "POST" && path != "/login" && !authed(c)) { reply(s, 401, "text/plain", "PIN required"); m_conns.remove(s); return; }
+        if (c.headers.value("expect").toLower() == "100-continue" && c.length > 0) { s->write("HTTP/1.1 100 Continue\r\n\r\n"); c.continued = true; }
+    }
+    if (c.buf.size() - c.bodyStart >= c.length) {
+        Conn done = c;
+        m_conns.remove(s);
+        done.timeout = nullptr;
+        handle(s, done);
+    }
+}
+
+bool WebServer::authed(const Conn &c) const {
+    if (m_token.isEmpty()) return false;
+    for (const QString &part : c.headers.value("cookie").split(';')) {
+        const QString p = part.trimmed();
+        if (p.startsWith("sid=") && sameSecret(p.mid(4).toLatin1(), m_token.toLatin1())) return true;
+    }
+    return false;
+}
+
+void WebServer::reply(QTcpSocket *s, int code, const QByteArray &type, const QByteArray &body, const QByteArray &extra) {
+    static const QMap<int, const char *> names = {{200, "OK"}, {303, "See Other"}, {400, "Bad Request"}, {401, "Unauthorized"}, {403, "Forbidden"},
+        {404, "Not Found"}, {405, "Method Not Allowed"}, {411, "Length Required"}, {413, "Payload Too Large"}, {429, "Too Many Requests"},
+        {431, "Request Header Fields Too Large"}, {500, "Internal Server Error"}};
+    QByteArray h = "HTTP/1.1 " + QByteArray::number(code) + " " + names.value(code, "OK") + "\r\nContent-Type: " + type +
+        "\r\nContent-Length: " + QByteArray::number(body.size()) +
+        "\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n"
+        "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'self'\r\n" + extra + "\r\n";
+    s->write(h + body);
+    s->disconnectFromHost();
+}
+void WebServer::json(QTcpSocket *s, int code, const QJsonValue &v) {
+    reply(s, code, "application/json; charset=utf-8", QJsonDocument(v.toObject()).toJson(QJsonDocument::Compact));
+}
+
+QByteArray WebServer::shoppingJson() const {
+    const QJsonObject need = QJsonDocument::fromJson(m_sys->readData("shopping").toUtf8()).object();
+    QJsonArray a; for (auto it = need.begin(); it != need.end(); ++it) a << it.key();
+    return QJsonDocument(QJsonObject{{"items", a}}).toJson(QJsonDocument::Compact);
+}
+
+void WebServer::shopping(QTcpSocket *s, const QHash<QString, QString> &f) {
+    QJsonObject need = QJsonDocument::fromJson(m_sys->readData("shopping").toUtf8()).object();
+    const QString add = clean(f.value("add"), 60).replace('\n', ' '), rem = f.value("remove");
+    if (!add.isEmpty()) need.insert(add, true);
+    else if (!rem.isEmpty()) need.remove(rem);
+    else { json(s, 400, QJsonObject{{"error", "Nothing to add."}}); return; }
+    if (need.size() > 300) { json(s, 400, QJsonObject{{"error", "The list is full."}}); return; }
+    m_sys->writeData("shopping", QString::fromUtf8(QJsonDocument(need).toJson(QJsonDocument::Compact)));
+    emit dataChanged("shopping");
+    reply(s, 200, "application/json; charset=utf-8", shoppingJson());
+}
+
+void WebServer::feeds(QTcpSocket *s, const QHash<QString, QString> &f) {
+    QString name = clean(f.value("name"), 60).replace('|', ' ').replace('\n', ' ').simplified();
+    const QString url = f.value("url").trimmed();
+    const QUrl u(url, QUrl::StrictMode);
+    if (!u.isValid() || (u.scheme() != "http" && u.scheme() != "https") || u.host().isEmpty() || url.size() > 500 ||
+        url.contains('|') || url.contains(QRegularExpression("[\\s\\x00-\\x1f]"))) {
+        json(s, 400, QJsonObject{{"error", "That is not a web address (http:// or https://)."}}); return;
+    }
+    if (name.isEmpty()) name = u.host();
+    QString cur = m_sys->readConfigFile("feeds.conf");
+    for (const QString &l : cur.split('\n'))
+        if (l.section('|', 1, 1).trimmed() == url) { json(s, 200, QJsonObject{{"ok", true}, {"note", "Already in the list."}}); return; }
+    if (!cur.isEmpty() && !cur.endsWith('\n')) cur += '\n';
+    cur += name + "|" + url + "|5\n";
+    if (!m_sys->writeConfigFile("feeds.conf", cur)) { json(s, 500, QJsonObject{{"error", "Could not save."}}); return; }
+    emit dataChanged("feeds");
+    json(s, 200, QJsonObject{{"ok", true}, {"note", "Added. Shows up at the next news refresh."}});
+}
+
+void WebServer::note(QTcpSocket *s, const QHash<QString, QString> &f) {
+    const QString text = clean(f.value("text"), 20000);
+    if (text.isEmpty()) { json(s, 400, QJsonObject{{"error", "Nothing to add."}}); return; }
+    const QString key = QDate::currentDate().toString("yyyy-MM-dd");   // Journal's date key
+    QJsonObject e = QJsonDocument::fromJson(m_sys->readData("journal").toUtf8()).object();
+    const QString old = e.value(key).toString();
+    e.insert(key, old.isEmpty() ? text : old + "\n\n" + text);
+    m_sys->writeData("journal", QString::fromUtf8(QJsonDocument(e).toJson(QJsonDocument::Compact)));
+    emit dataChanged("journal");
+    json(s, 200, QJsonObject{{"ok", true}, {"note", "Added to today's Journal entry."}});
+}
+
+void WebServer::upload(QTcpSocket *s, const Conn &c) {
+    const QString ct = c.headers.value("content-type");
+    const auto bm = QRegularExpression("boundary=\"?([^\";]+)\"?").match(ct);
+    if (!ct.startsWith("multipart/form-data") || !bm.hasMatch() || bm.captured(1).size() > 200) { json(s, 400, QJsonObject{{"error", "Expected a file upload."}}); return; }
+    const QByteArray body = c.buf.mid(c.bodyStart, int(c.length));
+    const QByteArray delim = "--" + bm.captured(1).toLatin1();
+    int p = body.indexOf(delim);
+    QByteArray fileData; QString filename; bool found = false;
+    while (p >= 0 && !found) {
+        int hs = p + delim.size();
+        if (body.mid(hs, 2) == "--") break;
+        hs += 2;                                                   // CRLF after the boundary
+        const int he = body.indexOf("\r\n\r\n", hs);
+        if (he < 0) break;
+        const QByteArray head = body.mid(hs, he - hs);
+        const int next = body.indexOf("\r\n" + delim, he + 4);
+        if (next < 0) break;
+        const auto fm = QRegularExpression("filename=\"([^\"]*)\"").match(QString::fromUtf8(head));
+        if (fm.hasMatch()) { filename = fm.captured(1); fileData = body.mid(he + 4, next - (he + 4)); found = true; }
+        p = next + 2;
+    }
+    if (!found || fileData.isEmpty()) { json(s, 400, QJsonObject{{"error", "No file received."}}); return; }
+    // The client's file name only gives the title and the type; no file is ever created under it.
+    const QString base = filename.section('/', -1).section('\\', -1);
+    const QString ext = base.section('.', -1).toLower();
+    const int dot = base.lastIndexOf('.');
+    QString stem = base.left(dot > 0 ? dot : base.size());
+    QString title = clean(stem.replace('_', ' ').replace('-', ' '), 100).simplified();
+    QString author = "Uploaded";
+    QString text;
+    if (ext == "txt") {
+        text = webReflow(QString::fromUtf8(fileData));
+    } else if (ext == "epub") {
+        QString t, a;
+        text = webEpubText(fileData, &t, &a);
+        if (!t.isEmpty()) title = clean(t, 120).simplified();
+        if (!a.isEmpty()) author = clean(a, 80).simplified();
+    } else if (ext == "pdf") {
+        if (!fileData.startsWith("%PDF")) { json(s, 400, QJsonObject{{"error", "That is not a PDF."}}); return; }
+        text = webPdfText(fileData);
+        if (!looksLikeText(text)) { json(s, 400, QJsonObject{{"error", "No readable text in that PDF (scanned, or unusual fonts). EPUB or txt works better."}}); return; }
+    } else { json(s, 400, QJsonObject{{"error", "Only .epub, .pdf and .txt files."}}); return; }
+    if (text.size() < 200) { json(s, 400, QJsonObject{{"error", "Could not find any text in that file."}}); return; }
+    if (title.isEmpty()) title = "Untitled";
+    const QString id = "u" + QString::number(QDateTime::currentMSecsSinceEpoch());
+    m_sys->writeData("book_" + id, text);
+    const QJsonArray lib = QJsonDocument::fromJson(m_sys->readData("books_lib").toUtf8()).array();
+    QJsonArray out; out << QJsonObject{{"id", id}, {"title", title}, {"author", author}, {"pages", int(text.size() / 1100) + 1}, {"page", 0}};
+    for (const QJsonValue &v : lib) out << v;
+    m_sys->writeData("books_lib", QString::fromUtf8(QJsonDocument(out).toJson(QJsonDocument::Compact)));
+    emit dataChanged("books_lib");
+    json(s, 200, QJsonObject{{"ok", true}, {"note", "Added to Books: " + title}});
+}
+
+void WebServer::handle(QTcpSocket *s, Conn &c) {
+    m_lastRequest = QDateTime::currentMSecsSinceEpoch();
+    const QString path = c.path.section('?', 0, 0);
+    const QByteArray body = c.buf.mid(c.bodyStart, int(c.length));
+    // a browser sends Origin on cross-site posts: it has to be this page
+    const QString origin = c.headers.value("origin");
+    if (c.method == "POST" && !origin.isEmpty() && origin.section("//", 1) != c.headers.value("host")) { reply(s, 403, "text/plain", "Forbidden"); return; }
+
+    if (path == "/login") {
+        if (c.method != "POST") { reply(s, 405, "text/plain", "POST only"); return; }
+        if (m_lastRequest < m_lockUntil) { reply(s, 429, "text/html; charset=utf-8", QByteArray(WEB_LOGIN).replace("@ERR@", "Too many wrong PINs. Wait a bit.")); return; }
+        if (sameSecret(parseForm(body).value("pin").trimmed().toLatin1(), m_pin.toLatin1())) {
+            m_fails = 0;
+            reply(s, 303, "text/plain", "", "Location: /\r\nSet-Cookie: sid=" + m_token.toLatin1() + "; Path=/; HttpOnly; SameSite=Strict\r\n");
+        } else {
+            if (++m_fails >= 5) { m_fails = 0; m_lockUntil = m_lastRequest + m_lockSecs * 1000; m_lockSecs = qMin<qint64>(m_lockSecs * 2, 3600); }
+            reply(s, 403, "text/html; charset=utf-8", QByteArray(WEB_LOGIN).replace("@ERR@", "Wrong PIN."));
+        }
+        return;
+    }
+    if (!authed(c)) {
+        if (c.method == "GET" && path == "/") reply(s, 200, "text/html; charset=utf-8", QByteArray(WEB_LOGIN).replace("@ERR@", ""));
+        else reply(s, c.method == "GET" ? 404 : 401, "text/plain", c.method == "GET" ? "Not found" : "PIN required");
+        return;
+    }
+    if (path == "/" && c.method == "GET") { reply(s, 200, "text/html; charset=utf-8", WEB_PAGE); return; }
+    if (path == "/shopping") {
+        if (c.method == "GET") reply(s, 200, "application/json; charset=utf-8", shoppingJson());
+        else if (c.method == "POST") shopping(s, parseForm(body));
+        else reply(s, 405, "text/plain", "Method not allowed");
+        return;
+    }
+    if (c.method != "POST") { reply(s, path == "/feeds" || path == "/note" || path == "/upload" ? 405 : 404, "text/plain", "Not found"); return; }
+    if (path == "/feeds") feeds(s, parseForm(body));
+    else if (path == "/note") note(s, parseForm(body));
+    else if (path == "/upload") upload(s, c);
+    else reply(s, 404, "text/plain", "Not found");
+}
+
+// ── the pages ────────────────────────────────────────────────────────────────
+const char *WEB_LOGIN = R"HTML(<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenMove</title><style>
+body{font-family:Georgia,serif;margin:0;padding:24px;max-width:480px;margin:auto;color:#111}
+h1{font-size:28px}input,button{font:inherit;font-size:22px;padding:12px;width:100%;box-sizing:border-box;margin-top:12px}
+button{background:#111;color:#fff;border:0;border-radius:8px}.e{color:#b00}
+</style></head><body><h1>OpenMove</h1><p>Enter the PIN shown on the tablet (Settings, Phone page).</p>
+<form method="post" action="/login"><input name="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="PIN" autofocus>
+<button>Open</button></form><p class="e">@ERR@</p></body></html>)HTML";
+
+const char *WEB_PAGE = R"HTML(<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenMove</title><style>
+body{font-family:Georgia,serif;margin:0 auto;padding:16px;max-width:560px;color:#111;background:#fafafa}
+h1{font-size:28px;margin:8px 0}h2{font-size:20px;margin:0 0 8px}
+section{background:#fff;border:1px solid #ccc;border-radius:10px;padding:14px;margin:14px 0}
+input,textarea,button{font:inherit;font-size:18px;padding:10px;width:100%;box-sizing:border-box;margin-top:8px;border:1px solid #888;border-radius:8px;background:#fff}
+button{background:#111;color:#fff;border:0}ul{list-style:none;padding:0;margin:0}
+li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:6px 0}
+li button{width:auto;margin:0;padding:6px 12px;background:#eee;color:#111}.m{color:#555;min-height:1.2em;margin:6px 0 0}
+</style></head><body><h1>OpenMove</h1>
+<section><h2>Shopping list</h2><ul id="sl"></ul>
+<input id="si" placeholder="Add an item" maxlength="60"><button id="sb">Add</button><p class="m" id="sm"></p></section>
+<section><h2>News feed</h2><input id="fn" placeholder="Name" maxlength="60"><input id="fu" placeholder="https://example.com/feed.xml" inputmode="url">
+<button id="fb">Add feed</button><p class="m" id="fm"></p></section>
+<section><h2>Note</h2><textarea id="nt" rows="4" placeholder="Added to today's Journal entry"></textarea>
+<button id="nb">Add note</button><p class="m" id="nm"></p></section>
+<section><h2>Book</h2><input id="bf" type="file" accept=".epub,.pdf,.txt"><button id="bb">Upload (epub, pdf, txt, max 50 MB)</button><p class="m" id="bm"></p></section>
+<script>
+function $(i){return document.getElementById(i)}
+function enc(o){return Object.keys(o).map(function(k){return encodeURIComponent(k)+"="+encodeURIComponent(o[k])}).join("&")}
+function post(url,o,cb){var x=new XMLHttpRequest();x.open("POST",url);x.setRequestHeader("Content-Type","application/x-www-form-urlencoded");
+x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}cb(x.status,j)};x.onerror=function(){cb(0,{error:"No connection"})};x.send(enc(o))}
+function list(j){var u=$("sl");u.textContent="";(j.items||[]).forEach(function(n){var l=document.createElement("li"),s=document.createElement("span"),b=document.createElement("button");
+s.textContent=n;b.textContent="Remove";b.onclick=function(){post("/shopping",{remove:n},function(c,r){list(r)})};l.appendChild(s);l.appendChild(b);u.appendChild(l)})}
+function load(){var x=new XMLHttpRequest();x.open("GET","/shopping");x.onload=function(){if(x.status==200)list(JSON.parse(x.responseText));else location.reload()};x.send()}
+function say(id,c,j){$(id).textContent=j.error||j.note||(c==200?"Done.":"Failed.")}
+$("sb").onclick=function(){var v=$("si").value;post("/shopping",{add:v},function(c,j){if(c==200){list(j);$("si").value="";$("sm").textContent=""}else say("sm",c,j)})};
+$("fb").onclick=function(){post("/feeds",{name:$("fn").value,url:$("fu").value},function(c,j){say("fm",c,j);if(c==200){$("fn").value="";$("fu").value=""}})};
+$("nb").onclick=function(){post("/note",{text:$("nt").value},function(c,j){say("nm",c,j);if(c==200)$("nt").value=""})};
+$("bb").onclick=function(){var f=$("bf").files[0];if(!f){$("bm").textContent="Pick a file first.";return}
+if(f.size>50*1024*1024){$("bm").textContent="That file is over 50 MB.";return}
+var d=new FormData();d.append("file",f);var x=new XMLHttpRequest();x.open("POST","/upload");
+x.upload.onprogress=function(e){if(e.lengthComputable)$("bm").textContent="Uploading "+Math.round(e.loaded/e.total*100)+"%"};
+x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}say("bm",x.status,j);if(x.status==200)$("bf").value=""};
+x.onerror=function(){$("bm").textContent="Upload failed."};x.send(d)};
+load();
+</script></body></html>)HTML";

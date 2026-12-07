@@ -46,6 +46,7 @@ cover sleep, fast CPU, clean screen, sleep now).
 | `ai` | `model` (fast/smart), `length` (short/normal/long), `creativity` (precise/balanced/creative), `style` (plain/friendly/concise), `language` (auto or a language name) | fast, normal, balanced, plain, auto |
 | `updates` | `check`: look for a new release once a week when Settings opens and show a notice (never installs by itself) | false |
 | `privacy` | `telemetry`: reMarkable's crash reports and metrics (Memfault); false stops them while OpenMove runs | true |
+| `web` | `enabled`: the phone page (below). Always off after a launcher restart, and switches itself off after 15 minutes without use | false |
 
 News sources and the 112 radius are edited from Settings › News too (they live in `feeds.conf`
 and `p2000.conf`).
@@ -78,6 +79,23 @@ municipality=Amsterdam
 
 That's latitude, longitude and radius in metres. The optional `municipality` line makes street
 lookups for alerts without coordinates more accurate. Then turn on *112 Nearby* in Settings.
+
+## Phone page
+
+Settings › Phone page starts a small web server so you can add things from a phone instead of
+typing on e-ink. It shows an address like `http://192.168.1.20:8080` and a 6-digit PIN; open the
+address on a phone on the same Wi-Fi and enter the PIN. A new PIN is made each time you switch it on.
+
+- Add a news feed (appended to `feeds.conf`), add or remove shopping items, add a note (appended to
+  today's Journal entry), and upload a book (`.epub`, `.pdf` or `.txt`, up to 50 MB). Books are converted
+  to plain text and appear in the Books app. PDFs only work if they contain real text, not scans.
+- It listens on the Wi-Fi address only (not the USB network), is off by default, and switches
+  itself off after 15 minutes without a request or when Wi-Fi goes away. Five wrong PINs lock logins
+  for a while. There is no encryption (plain HTTP), so anyone on your network who has the PIN can use it.
+  It can only touch the shopping list, Journal, Books library and `feeds.conf`; nothing else on the
+  tablet can be read or written through it.
+- `RMSHELL_WEB_PORT` changes the port (default 8080). For testing, `RMSHELL_HOME` and `RMNEWS_HOME`
+  point the launcher at other data folders than `/home/root/rmshell` and `/home/root/rmnews`.
 
 ## Other files
 

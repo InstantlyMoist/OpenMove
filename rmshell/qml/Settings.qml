@@ -11,6 +11,7 @@ Item {
         ["Apps", "Apps & games", "Start page, hidden apps, game options"],
         ["Input", "Keyboard & input", "Keyboard layout and touch options"],
         ["News", "News", "Sources, headlines, 112 Nearby"],
+        ["Web", "Phone page", "Add feeds, list items, notes and books from a phone"],
         ["AI", "Offline AI", "Model, answer length, style"],
         ["Data", "Data & about", "Storage, reset app data, version"]
     ]

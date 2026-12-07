@@ -20,7 +20,7 @@ else
   LIBS="-L$V -L$V/plugins/scenegraph -Wl,--allow-shlib-undefined -l:libqsgepaper.so"
 fi
 for h in $(grep -l Q_OBJECT *.h); do /usr/lib/qt6/libexec/moc $h -o moc_${h%.h}.cpp; done
-g++ -O2 -Wall -Wextra -fPIE -std=c++17 -DOPENMOVE_VERSION="\"'"$VER"'\"" $INC *.cpp -o rmshell $LIBS -lQt6Core -lQt6Gui -lQt6Quick -lQt6Qml -lQt6Network 2>&1 | grep -E "error|warning" || true
+g++ -O2 -Wall -Wextra -fPIE -std=c++17 -DOPENMOVE_VERSION="\"'"$VER"'\"" $INC *.cpp -o rmshell $LIBS -lQt6Core -lQt6Gui -lQt6Quick -lQt6Qml -lQt6Network -lz 2>&1 | grep -E "error|warning" || true
 test -s rmshell
 patchelf --set-interpreter /lib/ld-linux-aarch64.so.1 --force-rpath --set-rpath /usr/lib/plugins/scenegraph rmshell
 cp rmshell "'$R'/"
