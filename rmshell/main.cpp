@@ -11,6 +11,7 @@
 #include "sys.h"
 #include "live.h"
 #include "browser.h"
+#include "cdp.h"
 #include "browserparse.h"
 #include "ink.h"
 #include "pen.h"
@@ -666,7 +667,10 @@ int main(int argc, char **argv) {
     Engine engine;
     WebServer web(&sys);
     Browser browser(&sys);
+    auto *cdpFrames = new CdpFrames;                  // owned by the QML engine below
+    Cdp cdp(HOME, cdpFrames);
     QQuickView view;
+    view.engine()->addImageProvider("cdp", cdpFrames);
     view.rootContext()->setContextProperty("sys", &sys);
     view.rootContext()->setContextProperty("live", &live);
     view.rootContext()->setContextProperty("notes", &notes);
@@ -674,6 +678,7 @@ int main(int argc, char **argv) {
     view.rootContext()->setContextProperty("engine", &engine);
     view.rootContext()->setContextProperty("web", &web);
     view.rootContext()->setContextProperty("browser", &browser);
+    view.rootContext()->setContextProperty("cdp", &cdp);
     // captive portal check: when the network state changes (Wi-Fi comes up, a new address), at most once a minute; also once at start
     if (qEnvironmentVariableIsEmpty("RMSHELL_SHOT")) {
         auto lastNet = std::make_shared<QString>();
@@ -708,7 +713,21 @@ int main(int argc, char **argv) {
         // RMSHELL_SHOT_COUNT=n with RMSHELL_SHOT_EVERY=ms grabs n frames (put %1 in the path for the frame number)
         const int count = qMax(1, qEnvironmentVariableIntValue("RMSHELL_SHOT_COUNT"));
         const int every = qMax(100, qEnvironmentVariableIsEmpty("RMSHELL_SHOT_EVERY") ? 1000 : qEnvironmentVariableIntValue("RMSHELL_SHOT_EVERY"));
-        for (int i = 0; i < count; ++i) {
+        // RMSHELL_SHOT_FRAMES=n: instead of a fixed time, grab `delay` ms after the n-th Full-page frame arrived (90 s at most)
+        const int waitFrames = qEnvironmentVariableIntValue("RMSHELL_SHOT_FRAMES");
+        if (waitFrames > 0) {
+            auto seen = std::make_shared<int>(0);
+            auto grab = [&view, shot]() {
+                const bool ok = view.grabWindow().save(shot);
+                fprintf(stderr, "[rmshell] shot %s %s\n", qPrintable(shot), ok ? "ok" : "failed");
+                QGuiApplication::exit(ok ? 0 : 1);
+            };
+            QObject::connect(&cdp, &Cdp::frameChanged, &app, [seen, waitFrames, delay, grab, &app]() {
+                if (++*seen == waitFrames) QTimer::singleShot(delay, &app, grab);
+            });
+            QTimer::singleShot(90000, &app, grab);
+        }
+        else for (int i = 0; i < count; ++i) {
             QTimer::singleShot(delay + i * every, &app, [&view, shot, i, count]() {
                 const QString f = count > 1 ? shot.arg(i, 3, 10, QChar('0')) : shot;
                 const bool ok = view.grabWindow().save(f);

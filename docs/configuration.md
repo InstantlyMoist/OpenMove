@@ -66,6 +66,12 @@ in memory until the launcher stops. Bookmarks and the last 100 pages are saved i
 - `browser.reader`: keep only the article (`<article>`/`<main>`), without menus, footers and cookie banners. Pages
   with a login form keep the form either way.
 - `browser.fontSize`: set with A- and A+.
+- `browser.engine`: `text` (default) or `full`. Full page shows the real page, with JavaScript, as pictures from headless
+  Chromium running on the tablet (`rmshell/cdp.cpp`, `chromium-run.sh`). Needs the Chromium rootfs in
+  `/home/root/rmshell/chromium/` (built by `scripts/build-chromium-rootfs.sh`; the in-app installer downloads it from the
+  release). Chromium starts on first use in its own systemd unit `openmove-chromium` (MemoryMax 900M), stops when the
+  Browser closes or after 5 minutes idle. "Open full page" appears on text pages that need JavaScript.
+- `browser.fullKeepProfile` (default `false`): keep Full page cookies and logins between sessions.
 
 ### Wi-Fi logins (captive portals)
 

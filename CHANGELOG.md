@@ -5,6 +5,9 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 
 ## Unreleased
 
+- Browser: optional "Full page" engine. Real pages with JavaScript, shown as grey pictures from headless Chromium driven over
+  the DevTools protocol; tap, scroll, type and back/forward work. Chromium is a separate download (Browser settings), runs only
+  on demand in its own memory-capped systemd unit. Settings: `browser.engine`, `browser.fullKeepProfile`.
 - New app: Browser (Know › Read & learn). A fast text-first reader for the web with no JavaScript: pages become
   headings, paragraphs, lists, tables, links and forms shown one page at a time (swipe or Prev/Next, A- / A+ for text
   size). Address bar with search (DuckDuckGo or Wikipedia), back/forward, reader mode, bookmarks, history, optional

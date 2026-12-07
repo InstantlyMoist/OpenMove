@@ -11,7 +11,7 @@ Silicon Mac:
 ```sh
 limactl create --name rmbuild --vm-type vz template://ubuntu-24.04
 limactl start rmbuild
-limactl shell rmbuild sudo apt-get install -y g++ make cmake git patchelf qt6-base-dev qt6-declarative-dev
+limactl shell rmbuild sudo apt-get install -y g++ make cmake git patchelf qt6-base-dev qt6-declarative-dev qt6-websockets-dev
 ```
 
 The scripts default to that VM. On a native aarch64 machine (a Raspberry Pi 5, an Ampere

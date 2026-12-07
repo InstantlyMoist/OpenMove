@@ -1,7 +1,8 @@
 import QtQuick
 import "BrowserLib.js" as B
 // Browser: a text-first reader for the web. Pages become plain blocks (headings, paragraphs, lists, links, forms),
-// shown one page at a time. No JavaScript, images off by default. See docs/apps.md.
+// shown one page at a time. No JavaScript, images off by default. The "Full page" engine (cdp, rmshell/cdp.cpp) shows the
+// real page, JavaScript and all, as pictures from headless Chromium. See docs/apps.md.
 Item {
     id: br
     // ── state ──
@@ -34,17 +35,28 @@ Item {
     property int pg: 0
     property int anchorBlock: -1
     property int lpg: 0                          // list page (start, bookmarks, history)
+    property bool fullMode: false                // the page on screen comes from the Full page engine (Chromium)
+    property int fullFrame0: 0                   // cdp.frame when this Full page visit began: older frames are of another page
+    property string fullMsg: ""                  // Chromium could not start / crashed
+    property bool fullSheet: false               // the "Install Full-page browsing" sheet
+    property string fullWant: ""                 // address to open in Full page once it is installed
+    property string instText: ""                 // install progress / result
+    property var tapAfter: null                  // test hook: tap this {x, y} once the first Full page frame is there
     readonly property int fontSize: Math.max(22, Math.min(46, root.setting("browser.fontSize", 31)))
     readonly property bool reader: root.setting("browser.reader", true)
     readonly property bool images: demo ? true : root.setting("browser.images", false)
     readonly property string engine: root.setting("browser.search", "duckduckgo")
     readonly property int pageH: body.height
     readonly property bool onPage: view === "page" && doc !== null
+    readonly property bool onFull: view === "page" && fullMode
+    readonly property bool useFull: root.setting("browser.engine", "text") === "full"
+    readonly property bool fullShown: onFull ? true : onPage ? false : useFull          // what the Text | Full switch shows
+    readonly property bool needsJs: onPage && !fullMode && doc.needsJs === true
     readonly property bool listView: view === "start" || view === "bookmarks" || view === "history"
     readonly property var listItems: view === "history" ? store.history : store.bookmarks
     readonly property int perPage: Math.max(3, Math.floor((body.height - (view === "start" ? 130 : 20)) / 96))
     readonly property int listPages: Math.max(1, Math.ceil(listItems.length / perPage))
-    readonly property bool isMarked: doc !== null && !failed && B.hasBookmark(store.bookmarks, shownUrl)
+    readonly property bool isMarked: (onFull || (doc !== null && !failed)) && B.hasBookmark(store.bookmarks, shownUrl)
     readonly property string addrText: demoAddr !== "" && view === "page" ? demoAddr : B.shortUrl(shownUrl)
 
     Component.onCompleted: {
@@ -56,6 +68,13 @@ Item {
         else if (h === "portal") { demo = true; browser.loadFile(Qt.resolvedUrl("browser/portal.html"), "http://portal.example/login", reader, false, "html") }
         else if (h.indexOf("go=") === 0) { demo = true; t0 = Date.now(); go(decodeURIComponent(h.slice(3))) }      // test hook: load a real page, no data saved
         else if (h === "probe") { demo = true; t0 = Date.now(); browser.checkPortal(true) }      // test hook: log the Wi-Fi login check result
+        else if (h.indexOf("full=") === 0) { demo = true; t0 = Date.now(); Qt.callLater(function () { openFull(decodeURIComponent(h.slice(5))) }) }      // test hook: open a real page in Full page
+        else if (h.indexOf("fulltap=") === 0) {                                                                                 // ... and tap at x,y once it has loaded
+            demo = true; t0 = Date.now()
+            var q = decodeURIComponent(h.slice(8)).split(","), ty = parseInt(q.pop()), tx = parseInt(q.pop())
+            tapAfter = { x: tx, y: ty }; Qt.callLater(function () { openFull(q.join(",")) })
+        }
+        else if (h === "fullsheet") { demo = true; fullSheet = true }
         else if (h === "typing") { demo = true; startAddr() }
         else if (h === "menu") { demo = true; menuOpen = true }
         else if (h === "settings") { demo = true; view = "settings" }
@@ -63,7 +82,7 @@ Item {
         else if (root.browserGoto !== "") { var g = root.browserGoto; root.browserGoto = ""; go(g) }
         if (!demo) browser.checkPortal(false)
     }
-    Component.onDestruction: browser.stop()
+    Component.onDestruction: { browser.stop(); cdp.stop() }
 
     function clone(o) { var r = {}; for (var k in o) r[k] = o[k]; return r }
     function save() { if (!demo) sys.writeData("browser", B.serializeStore(store)) }
@@ -77,10 +96,33 @@ Item {
         while (ks.length > 8) { delete c[ks.shift()] }
         cache = c; cacheKeys = ks
     }
-    function open(url, how) {
+    function open(url, how, eng) {
+        if (how === "push" && (eng || (useFull && cdp.installed ? "full" : "text")) === "full") { openFull(url); return }
+        if (fullMode) { fullMode = false; cdp.stop() }
         typing = false; menuOpen = false; sheet = null; picker = null
         pending = how; status = "loading"; shownUrl = url
         browser.load(url, reader, images)
+    }
+    // ── Full page engine ──
+    function openFull(url) {
+        typing = false; menuOpen = false; sheet = null; picker = null
+        if (!cdp.installed) { fullWant = url; fullSheet = true; return }
+        browser.stop()
+        cdp.setKeepProfile(root.setting("browser.fullKeepProfile", false))
+        if (!fullMode) fullFrame0 = cdp.frame
+        fullMode = true; fullMsg = ""; failed = false; view = "page"; status = "loading"; shownUrl = url
+        cdp.setViewport(858, body.height)
+        cdp.navigate(url)
+    }
+    function leaveFull() {                       // back to the text page we came from, or the start page
+        fullMode = false; fullMsg = ""; status = ""; cdp.stop()
+        var c = B.navCur(nav)
+        if (doc && c) { view = "page"; shownUrl = c.url } else { doc = null; view = "start"; shownUrl = "" }
+    }
+    function setEngine(e) {
+        if (e === "full" && !cdp.installed) { fullWant = view === "page" ? shownUrl : ""; fullSheet = true; return }
+        root.setSetting("browser.engine", e)
+        if (view === "page" && shownUrl !== "" && !failed && (e === "full") !== fullMode) open(shownUrl, "push", e)
     }
     function go(input) {
         var c = B.classify(input, engine)
@@ -93,8 +135,11 @@ Item {
         pending = "push"; status = "loading"; shownUrl = browser.portalUrl !== "" ? browser.portalUrl : "http://connectivitycheck.gstatic.com/generate_204"
         browser.loadPortal(reader)
     }
-    function reload() { if (shownUrl !== "") open(shownUrl, "reload") }
-    function stopLoading() { browser.stop(); status = "" }
+    function reload() {
+        if (fullMode && view === "page") { status = "loading"; cdp.reload(); return }
+        if (shownUrl !== "") open(shownUrl, "reload")
+    }
+    function stopLoading() { browser.stop(); if (fullMode) cdp.stopLoading(); status = "" }
     function showError(url, msg) {
         status = ""; failed = true; view = "page"; shownUrl = url
         setDoc({ title: "", url: url, kind: "error", links: [], forms: [], images: [],
@@ -134,12 +179,34 @@ Item {
             else if (browser.internet === "portal") br.notice = ""
         }
     }
+    Connections {
+        target: cdp
+        function onUrlChanged() { if (br.fullMode && cdp.url !== "" && cdp.url !== "about:blank") br.shownUrl = cdp.url }
+        function onLoadingChanged() { if (br.fullMode) br.status = cdp.loading ? "loading" : "" }
+        function onLoaded(url, title) {
+            if (!br.fullMode) return
+            if (br.t0 > 0) console.log("[browser] full page ready after " + (Date.now() - br.t0) + " ms: " + url)
+            if (!br.demo) {
+                br.store = { bookmarks: br.store.bookmarks, history: B.addRecent(br.store.history, { title: title || url, url: url }) }
+                br.save()
+            }
+            if (br.tapAfter) { var t = br.tapAfter; br.tapAfter = null; cdp.tap(t.x, t.y) }
+        }
+        function onFailed(msg) { if (br.fullMode) { br.fullMsg = msg; br.status = "" } }
+        function onFocusInfo(info) { if (br.fullMode && info.kind) br.startCdpField(info) }
+        function onInstallProgress(t) { br.instText = t }
+        function onInstallFinished(ok, msg) {
+            br.instText = msg
+            if (ok && br.fullWant !== "") { var u = br.fullWant; br.fullWant = ""; br.fullSheet = false; br.openFull(u) }
+        }
+    }
+    Connections { target: body; function onHeightChanged() { cdp.setViewport(858, body.height) } }
     Connections { target: br; function onFontSizeChanged() { br.anchorBlock = br.pages[br.pg] ? br.pages[br.pg].block : -1; Qt.callLater(br.recalc) } }
     Connections { target: br; function onPageHChanged() { Qt.callLater(br.recalc) } }
 
     // ── history ──
-    readonly property bool canBack: view !== "start" && (view !== "page" || failed || nav.idx >= 0)
-    readonly property bool canFwd: view === "page" && !failed ? B.canFwd(nav) : (view === "start" && nav.idx === -1 && nav.stack.length > 0)
+    readonly property bool canBack: onFull || (view !== "start" && (view !== "page" || failed || nav.idx >= 0))
+    readonly property bool canFwd: onFull ? cdp.canGoForward : view === "page" && !failed ? B.canFwd(nav) : (view === "start" && nav.idx === -1 && nav.stack.length > 0)
     function showEntry(e, how) {
         var d = cache[cacheKey(e.url)]
         if (d) showDoc(d, how, e.pg || 0)
@@ -148,21 +215,28 @@ Item {
     function goBack() {
         if (view !== "page" && view !== "start") { view = doc ? "page" : "start"; return }
         if (status === "loading") { stopLoading(); return }
+        if (onFull) { if (cdp.canGoBack) cdp.back(); else leaveFull(); return }
         if (failed) { failed = false; var c = B.navCur(nav); if (c) showEntry(c, "back"); else { doc = null; view = "start" } return }
         if (nav.idx > 0) { nav = B.navBack(nav); showEntry(B.navCur(nav), "back") }
         else if (nav.idx === 0) { nav = { stack: nav.stack, idx: -1 }; doc = null; view = "start"; shownUrl = "" }
     }
     function goFwd() {
+        if (onFull) { if (cdp.canGoForward) cdp.forward(); return }
         if (view === "start" && nav.idx === -1 && nav.stack.length > 0) { nav = B.navFwd(nav); showEntry(B.navCur(nav), "fwd"); return }
         if (B.canFwd(nav)) { nav = B.navFwd(nav); showEntry(B.navCur(nav), "fwd") }
     }
     function menuPick(k) {
         menuOpen = false; lpg = 0
         if (k === "portal") { browser.checkPortal(true); openPortal() }
+        else if (k === "engine") { if (view === "page" && shownUrl !== "") open(shownUrl, "push", fullMode ? "text" : "full") }
         else if (k === "start") { nav = { stack: nav.stack, idx: -1 }; doc = null; failed = false; view = "start"; shownUrl = "" }
         else view = k
     }
     function toggleMark() {
+        if (onFull) {
+            store = { bookmarks: B.toggleBookmark(store.bookmarks, { title: cdp.title || shownUrl, url: shownUrl }), history: store.history }
+            save(); return
+        }
         if (!doc || failed) return
         store = { bookmarks: B.toggleBookmark(store.bookmarks, { title: doc.search ? B.shortUrl(doc.url) : (doc.title || doc.url), url: shownUrl }), history: store.history }
         save()
@@ -176,8 +250,14 @@ Item {
         var v = formVals[b.form] ? formVals[b.form][b.fi] : ""
         kb.text = v === undefined ? "" : String(v); kb.shift = false; kb.caps = false; typing = true
     }
-    function commitTyping() {
+    function startCdpField(info) {
+        target = "cdp"; showPw = false
+        editB = { label: info.label || "Text field", name: info.label, kind: info.type === "password" ? "password" : "text" }
+        kb.text = info.value || ""; kb.shift = kb.text === ""; kb.caps = false; typing = true
+    }
+    function commitTyping(submit) {
         if (target === "addr") { var t = kb.text; typing = false; go(t) }
+        else if (target === "cdp") { var v = kb.text; typing = false; cdp.setFocusedText(v, submit === true) }
         else { setField(editB.form, editB.fi, kb.text); typing = false }
     }
     function setField(form, fi, v) {
@@ -216,6 +296,7 @@ Item {
         else pg = Math.min(pg, p.length - 1)
     }
     function turn(d) {
+        if (onFull) { root.touch(); cdp.scrollPage(d); return }
         if (onPage) { var np = Math.max(0, Math.min(pages.length - 1, pg + d)); if (np !== pg) { pg = np; nav = B.navSet(nav, { pg: np }) } }
         else if (listView) lpg = Math.max(0, Math.min(listPages - 1, lpg + d))
     }
@@ -232,7 +313,7 @@ Item {
     }
 
     // ── layout ──
-    AppHeader { id: hd; title: "Browser"; note: br.status === "loading" ? "LOADING" : br.onPage && br.pages.length > 1 ? "PAGE " + (br.pg + 1) + " / " + br.pages.length : "" }
+    AppHeader { id: hd; title: "Browser"; note: br.status === "loading" ? "LOADING" : br.onFull ? "FULL PAGE" : br.onPage && br.pages.length > 1 ? "PAGE " + (br.pg + 1) + " / " + br.pages.length : "" }
 
     Rectangle {                                   // address bar
         id: addr; anchors.top: hd.bottom; anchors.topMargin: 4; width: 858; height: 84; radius: 16; border.width: 3
@@ -246,13 +327,14 @@ Item {
     Row {                                         // toolbar
         id: bar; anchors.top: addr.bottom; anchors.topMargin: 10; spacing: 10
         Repeater {
-            model: [["‹ Back", "back"], ["Fwd ›", "fwd"], ["Reload", "reload"], ["Mark", "mark"], ["Reader", "reader"], ["Menu", "menu"]]
+            model: [["‹ Back", "back"], ["Fwd ›", "fwd"], ["Reload", "reload"], ["Mark", "mark"], ["Reader", "reader"], ["Text", "engine"], ["Menu", "menu"]]
             Btn {
-                width: (858 - 50) / 6; height: 80; size: 22
-                label: modelData[1] === "reload" ? (br.status === "loading" ? "Stop" : "Reload") : modelData[1] === "mark" ? (br.isMarked ? "Marked" : "Mark") : modelData[0]
-                filled: modelData[1] === "reader" ? br.reader : modelData[1] === "mark" ? br.isMarked : modelData[1] === "menu" ? br.menuOpen : false
+                width: (858 - 60) / 7; height: 80; size: 21
+                label: modelData[1] === "reload" ? (br.status === "loading" ? "Stop" : "Reload") : modelData[1] === "mark" ? (br.isMarked ? "Marked" : "Mark")
+                     : modelData[1] === "engine" ? (br.fullShown ? "Full" : "Text") : modelData[0]
+                filled: modelData[1] === "engine" ? br.fullShown : modelData[1] === "reader" ? br.reader && !br.onFull : modelData[1] === "mark" ? br.isMarked : modelData[1] === "menu" ? br.menuOpen : false
                 dim: modelData[1] === "back" ? !br.canBack && br.status !== "loading" : modelData[1] === "fwd" ? !br.canFwd
-                   : modelData[1] === "reload" ? br.shownUrl === "" && br.status !== "loading" : modelData[1] === "mark" ? !br.onPage || br.failed : false
+                   : modelData[1] === "reload" ? br.shownUrl === "" && br.status !== "loading" : modelData[1] === "mark" ? !(br.onPage || br.onFull) || br.failed : modelData[1] === "reader" ? br.onFull : false
                 onClicked: {
                     var k = modelData[1]
                     if (k === "back") br.goBack()
@@ -260,6 +342,7 @@ Item {
                     else if (k === "reload") { if (br.status === "loading") br.stopLoading(); else br.reload() }
                     else if (k === "mark") br.toggleMark()
                     else if (k === "reader") br.setReader(!br.reader)
+                    else if (k === "engine") br.setEngine(br.fullShown ? "text" : "full")
                     else br.menuOpen = !br.menuOpen
                 }
             }
@@ -274,9 +357,17 @@ Item {
         Btn { visible: br.notice === ""; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 200; height: 60; size: 24; label: "Log in"; filled: true; onClicked: br.openPortal() }
         Btn { visible: br.notice !== ""; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 120; height: 60; size: 24; label: "OK"; onClicked: br.notice = "" }
     }
+    Rectangle {                                   // this text page needs JavaScript: offer the Full page engine
+        id: jsBanner
+        visible: br.needsJs; anchors.top: banner.bottom; anchors.topMargin: visible ? 10 : 0; width: 858; height: visible ? 76 : 0
+        radius: 14; border.width: 3; border.color: root.accent
+        Text { x: 22; anchors.verticalCenter: parent.verticalCenter; text: br.portalActive ? "This login page needs JavaScript" : "This page needs JavaScript"
+               font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold }
+        Btn { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 280; height: 60; size: 24; label: "Open full page"; filled: true; onClicked: br.openFull(br.shownUrl) }
+    }
     Caps {                                        // status line
-        id: st; anchors.top: banner.bottom; anchors.topMargin: 8; width: 858; height: 28; elide: Text.ElideRight; font.pixelSize: 18; color: "#666"
-        text: br.status === "loading" ? ("LOADING " + B.host(br.shownUrl).toUpperCase() + " …") : br.onPage ? ((br.doc.title || "").toUpperCase()) : ""
+        id: st; anchors.top: jsBanner.bottom; anchors.topMargin: 8; width: 858; height: 28; elide: Text.ElideRight; font.pixelSize: 18; color: "#666"
+        text: br.status === "loading" ? ("LOADING " + B.host(br.shownUrl).toUpperCase() + " …") : br.onFull ? (cdp.title || "").toUpperCase() : br.onPage ? ((br.doc.title || "").toUpperCase()) : ""
     }
 
     // ── body ──
@@ -286,7 +377,7 @@ Item {
 
         // a page
         Item {
-            id: vp; visible: br.onPage; width: 858; clip: true
+            id: vp; visible: br.onPage && !br.fullMode; width: 858; clip: true
             height: br.pages[br.pg] ? Math.min(body.height, br.pages[br.pg].end - br.pages[br.pg].start) : body.height
             Column {
                 id: col; width: 858; y: br.pages[br.pg] ? -br.pages[br.pg].start : 0
@@ -297,9 +388,9 @@ Item {
                 }
             }
         }
-        Serif { visible: br.status === "loading" && !br.onPage; y: 20; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 40; color: "#555"; text: "Loading…" }
+        Serif { visible: br.status === "loading" && !br.onPage && !br.fullMode; y: 20; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 40; color: "#555"; text: "Loading…" }
         MouseArea {                               // taps, lng presses and page swipes
-            anchors.fill: parent; enabled: br.onPage
+            anchors.fill: parent; enabled: br.onPage && !br.fullMode
             property real x0: 0; property real y0: 0; property bool held: false
             onPressed: function (m) { x0 = m.x; y0 = m.y; held = false }
             onPressAndHold: function (m) { if (Math.abs(m.x - x0) < 20 && Math.abs(m.y - y0) < 20) { held = true; br.tapPage(m.x, m.y, true) } }
@@ -308,6 +399,30 @@ Item {
                 var dx = m.x - x0, dy = m.y - y0
                 if (Math.abs(dx) > 110 && Math.abs(dx) > 2 * Math.abs(dy)) br.turn(dx < 0 ? 1 : -1)
                 else if (Math.abs(dx) < 25 && Math.abs(dy) < 25) { root.touch(); br.tapPage(m.x, m.y, false) }
+            }
+        }
+
+        // Full page: the newest frame from Chromium, one e-ink update per frame
+        Item {
+            id: fp; visible: br.onFull; anchors.fill: parent; clip: true
+            readonly property bool haveFrame: cdp.frame > br.fullFrame0
+            Image {
+                visible: fp.haveFrame; width: 858; height: parent.height; cache: false; asynchronous: false; smooth: false
+                fillMode: Image.PreserveAspectFit; horizontalAlignment: Image.AlignLeft; verticalAlignment: Image.AlignTop
+                source: fp.haveFrame ? "image://cdp/" + cdp.frame : ""
+            }
+            Serif { visible: !fp.haveFrame; y: 20; width: 858; wrapMode: Text.WordWrap; font.pixelSize: br.fullMsg !== "" ? 30 : 40; color: "#555"
+                    text: br.fullMsg !== "" ? br.fullMsg : cdp.state === "starting" ? "Starting the browser…" : "Loading…" }
+            MouseArea {
+                anchors.fill: parent
+                property real x0: 0; property real y0: 0
+                onPressed: function (m) { x0 = m.x; y0 = m.y }
+                onReleased: function (m) {
+                    var dx = m.x - x0, dy = m.y - y0
+                    if (Math.abs(dx) > 110 && Math.abs(dx) > 2 * Math.abs(dy)) br.turn(dx < 0 ? 1 : -1)
+                    else if (Math.abs(dy) > 110 && Math.abs(dy) > 2 * Math.abs(dx)) br.turn(dy < 0 ? 1 : -1)
+                    else if (Math.abs(dx) < 25 && Math.abs(dy) < 25) { root.touch(); cdp.tap(Math.round(m.x), Math.round(m.y)) }
+                }
             }
         }
 
@@ -343,7 +458,17 @@ Item {
             SetChoice { label: "SEARCH ENGINE"; path: "browser.search"; dflt: "duckduckgo"; options: [["duckduckgo", "DuckDuckGo"], ["wikipedia", "Wikipedia"]] }
             SetToggle { label: "IMAGES"; path: "browser.images"; dflt: false; note: "Loads up to 10 pictures per page in grey. Slower." }
             SetToggle { label: "READER MODE"; path: "browser.reader"; dflt: true; note: "Only the article, without menus, footers and banners." }
+            SetChoice { label: "ENGINE"; path: "browser.engine"; dflt: "text"; options: [["text", "Text"], ["full", "Full page"]] }
             SetToggle { label: "WI-FI LOGIN CHECK"; path: "browser.portalCheck"; dflt: true; note: "Asks connectivitycheck.gstatic.com when the network changes, to notice hotel or train Wi-Fi that needs a login." }
+            Column { spacing: 8; width: 858
+                Caps { width: 858; height: 36; text: "FULL-PAGE BROWSING"; color: "#777" }
+                Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 24; color: "#555"
+                        text: br.instText !== "" ? br.instText : cdp.installed ? "Installed" + (cdp.installedVersion !== "" ? " (Chromium " + cdp.installedVersion + ")" : "") + ". Starts when you open a page in Full page." : "Not installed. Shows real web pages with JavaScript, using Chromium." }
+                Btn { width: 858; height: 80; size: 26; dim: cdp.installBusy
+                      label: cdp.installBusy ? "Working…" : cdp.installed ? "Full-page browsing: Remove" : "Full-page browsing: Install (about 270 MB download)"
+                      onClicked: { if (cdp.installBusy) return; br.instText = ""; if (cdp.installed) cdp.removeInstall(); else cdp.install() } }
+            }
+            SetToggle { label: "KEEP FULL-PAGE LOGINS"; path: "browser.fullKeepProfile"; dflt: false; note: "Keep cookies and logins of Full page on the tablet. Off: forgotten when Chromium stops." }
             Row { spacing: 10
                 Btn { width: 424; height: 80; size: 26; label: "Clear history"; onClicked: { br.store = { bookmarks: br.store.bookmarks, history: [] }; br.save() } }
                 Btn { width: 424; height: 80; size: 26; label: "Log in to Wi-Fi"; onClicked: br.openPortal() } }
@@ -372,7 +497,7 @@ Item {
             }
         }
         Column {
-            width: 858; spacing: 12; visible: br.target === "field"
+            width: 858; spacing: 12; visible: br.target === "field" || br.target === "cdp"
             Caps { width: 858; elide: Text.ElideRight; text: br.editB ? (br.editB.label || br.editB.name || "").toUpperCase() : ""; color: "#555" }
             Rectangle { width: 858; height: 90; radius: 14; border.width: 3
                 Text { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 818; elide: Text.ElideLeft; textFormat: Text.PlainText; font.family: root.sans; font.pixelSize: 32
@@ -380,7 +505,7 @@ Item {
             Row { spacing: 10
                 Btn { visible: br.editB !== null && br.editB.kind === "password"; width: 200; height: 80; size: 26; label: br.showPw ? "Hide" : "Show"; onClicked: br.showPw = !br.showPw }
                 Btn { width: 200; height: 80; size: 26; label: "Clear"; onClicked: kb.text = "" }
-                Btn { width: 200; height: 80; size: 26; label: "Done"; filled: true; onClicked: br.commitTyping() } }
+                Btn { width: 200; height: 80; size: 26; label: "Done"; filled: true; onClicked: br.commitTyping(false) } }
         }
     }
     Column {
@@ -388,19 +513,20 @@ Item {
         Row { visible: br.target === "addr"; spacing: 10
             Repeater { model: ["Clear", "www.", ".com", "/", ".org"]
                 Btn { width: (858 - 40) / 5; height: 76; size: 26; label: modelData; onClicked: { if (modelData === "Clear") kb.text = ""; else kb.text += modelData } } } }
-        Keyboard { id: kb; onEnter: br.commitTyping(); onHide: br.typing = false }
+        Keyboard { id: kb; onEnter: br.commitTyping(true); onHide: br.typing = false }
     }
 
     // ── bottom row ──
     Row {
         id: navRow; anchors.bottom: parent.bottom; spacing: 12; visible: !br.typing && br.view !== "settings"
-        Btn { width: 210; height: 84; label: "‹ Prev"; dim: br.onPage ? br.pg === 0 : br.lpg === 0; onClicked: br.turn(-1) }
+        Btn { width: 210; height: 84; label: "‹ Prev"; dim: br.onFull ? cdp.scrollY <= 0 : br.onPage ? br.pg === 0 : br.lpg === 0; onClicked: br.turn(-1) }
         Text { width: 110; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.family: root.sans; font.pixelSize: 30
-               text: br.onPage ? (br.pg + 1) + "/" + br.pages.length : (br.lpg + 1) + "/" + br.listPages }
-        Btn { width: 210; height: 84; label: "Next ›"; dim: br.onPage ? br.pg >= br.pages.length - 1 : br.lpg >= br.listPages - 1; onClicked: br.turn(1) }
-        Btn { visible: br.onPage; width: 140; height: 84; label: "A−"; dim: br.fontSize <= 22; onClicked: br.setFont(-3) }
-        Btn { visible: br.onPage; width: 140; height: 84; label: "A+"; dim: br.fontSize >= 46; onClicked: br.setFont(3) }
-        Btn { visible: !br.onPage && br.view !== "start"; width: 296; height: 84; label: "Done"; onClicked: br.view = br.doc ? "page" : "start" }
+               text: br.onFull ? (cdp.scrollMax > 0 ? Math.round(100 * cdp.scrollY / cdp.scrollMax) + "%" : "") : br.onPage ? (br.pg + 1) + "/" + br.pages.length : (br.lpg + 1) + "/" + br.listPages }
+        Btn { width: 210; height: 84; label: "Next ›"; dim: br.onFull ? cdp.scrollY >= cdp.scrollMax - 2 : br.onPage ? br.pg >= br.pages.length - 1 : br.lpg >= br.listPages - 1; onClicked: br.turn(1) }
+        Btn { visible: br.onPage && !br.fullMode; width: 140; height: 84; label: "A−"; dim: br.fontSize <= 22; onClicked: br.setFont(-3) }
+        Btn { visible: br.onPage && !br.fullMode; width: 140; height: 84; label: "A+"; dim: br.fontSize >= 46; onClicked: br.setFont(3) }
+        Btn { visible: br.onFull; width: 292; height: 84; label: "Top"; dim: cdp.scrollY <= 0; onClicked: { root.touch(); cdp.scrollPage(-1000) } }
+        Btn { visible: !br.onPage && !br.onFull && br.view !== "start"; width: 296; height: 84; label: "Done"; onClicked: br.view = br.doc ? "page" : "start" }
     }
 
     // ── menu, link sheet, select picker ──
@@ -411,7 +537,7 @@ Item {
             x: 858 - 430; y: bar.y + bar.height + 6; width: 430; height: mcol.height + 32; radius: 16; border.width: 3; color: "white"
             Column { id: mcol; x: 16; y: 16; spacing: 10
                 Repeater {
-                    model: [["Start page", "start"], ["Bookmarks", "bookmarks"], ["History", "history"], ["Log in to Wi-Fi", "portal"], ["Settings", "settings"]]
+                    model: [[br.fullMode ? "Open text view" : "Open full page", "engine"], ["Start page", "start"], ["Bookmarks", "bookmarks"], ["History", "history"], ["Log in to Wi-Fi", "portal"], ["Settings", "settings"]]
                     Btn { width: 398; height: 84; size: 28; label: modelData[0]; onClicked: br.menuPick(modelData[1]) }
                 }
             }
@@ -430,6 +556,23 @@ Item {
                     Btn { width: 200; height: 84; label: "Open"; filled: true; onClicked: { var u = br.sheet.url; br.sheet = null; br.open(u, "push") } }
                     Btn { width: 400; height: 84; size: 26; label: "Copy to address bar"; onClicked: { var u = br.sheet.url; br.sheet = null; br.startAddr(); kb.text = u } }
                     Btn { width: 188; height: 84; size: 26; label: "Cancel"; onClicked: br.sheet = null } }
+            }
+        }
+    }
+    Item {                                        // Full page is not installed
+        anchors.fill: parent; visible: br.fullSheet; z: 48
+        MouseArea { anchors.fill: parent }
+        Rectangle {
+            anchors.bottom: parent.bottom; width: 858; height: fcol.height + 40; radius: 16; border.width: 3; color: "white"
+            Column { id: fcol; x: 20; y: 20; width: 818; spacing: 14
+                Caps { text: "FULL PAGE"; color: root.blue }
+                Serif { width: 818; wrapMode: Text.WordWrap; font.pixelSize: 28
+                        text: "Full page shows real web pages, with JavaScript, logins and menus, as pictures from a Chromium browser that runs on the tablet. It is slower than Text and needs a one-time download of about 270 MB and 600 MB of space. While you use it, Chromium takes about 400 MB of memory; it stops when you close the Browser." }
+                Serif { visible: br.instText !== ""; width: 818; wrapMode: Text.WordWrap; font.pixelSize: 26; color: "#444"; text: br.instText }
+                Row { spacing: 10
+                    Btn { width: 400; height: 84; size: 26; dim: cdp.installBusy; label: cdp.installBusy ? "Working…" : "Install (about 270 MB)"; filled: true
+                          onClicked: { if (cdp.installBusy) return; br.instText = ""; cdp.install() } }
+                    Btn { width: 400; height: 84; size: 26; label: cdp.installBusy ? "Hide" : "Not now"; onClicked: { br.fullSheet = false; br.fullWant = "" } } }
             }
         }
     }
