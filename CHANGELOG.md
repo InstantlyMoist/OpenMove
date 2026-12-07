@@ -3,6 +3,24 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## 0.3.1
+
+- A Hint button in 84 games. It rings one good next move on the board and says why in one line;
+  the mark clears on your next move. Settings › Apps & games › "Hint button in games" hides it.
+  The number of hints used shows when you win.
+  - Patience games: the first move of a path that makes progress (foundations and face-down
+    cards first), or "draw from the stock".
+  - Logic puzzles (Sudoku, Killer, Kakuro, Calcudoku, Futoshiki, Skyscrapers, Nonograms, Binary,
+    Hitori, Star Battle, Tents, Light Up, Bridges, Mines): a real deduction with its reason, such
+    as "Only 2 fits here", then a wrong entry, then a reveal as the last resort.
+  - Other puzzles: solver-backed steps for Box Pusher, Traffic Jam, Water Sort, Lights Out, Slide
+    Puzzle, Hanoi, Peg Solitaire, Knight's Tour and more; a strong 2048 move.
+  - Board games: the move the game's own engine would play for you; chess asks Stockfish.
+  - Cards and dice: basic strategy in Blackjack, exact best hold in Video Poker, win chance in
+    Hold'em, and keep-or-bank advice in Yacht, Farkle and Pig.
+  - Word games: a fitting guess in Five Letters, a word's start in Word Hive, Word Grid and Word
+    Search, the next ladder word, a free letter in Hangman, and 50/50 in Trivia.
+
 ## 0.3.0
 
 - Games tell you when you're stuck: "NO MOVES LEFT" in the header, a hint to undo or start again,
