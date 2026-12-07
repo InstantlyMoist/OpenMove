@@ -9,13 +9,17 @@
 # Nothing outside $OM_CHROMIUM (default /home/root/rmshell/chromium) is modified; / is never touched.
 #   <port>   DevTools port on 127.0.0.1; a third argument is the launcher pid to watch
 #   keep     keep cookies and logins in $OM_CHROMIUM/../chromium-profile (default: a RAM-backed profile that is gone at the end)
-# Environment: OM_CHROMIUM (install folder), OM_CHROMIUM_UA (user agent override)
+# Environment: OM_CHROMIUM (install folder), OM_CHROMIUM_UA (user agent override), OM_AUDIO (Bluetooth audio add-on)
+# Sound: when the Bluetooth audio add-on is installed, pages play on the connected headphones through its bluealsa
+# ALSA plugin (copied into this rootfs) and the host D-Bus, converted to the headphones' rate (see audio-run.sh).
 D=${OM_CHROMIUM:-/home/root/rmshell/chromium}
 R=$D/rootfs
 PROFILE=$(dirname "$D")/chromium-profile
+AU=${OM_AUDIO:-$(dirname "$D")/audio}/rootfs
+PLUG=usr/lib/aarch64-linux-gnu/alsa-lib/libasound_module_pcm_bluealsa.so
 
 cleanup() {
-  for m in dev/shm dev/pts dev sys proc etc/resolv.conf tmp profile; do
+  for m in dev/shm dev/pts dev sys proc etc/resolv.conf tmp profile run/dbus; do
     umount "$R/$m" 2>/dev/null || umount -l "$R/$m" 2>/dev/null
   done
 }
@@ -58,7 +62,20 @@ else
   UDD=/tmp/chr-profile
 fi
 
-chroot "$R" /usr/bin/env HOME=/tmp /usr/bin/chromium-headless-shell \
+# Bluetooth sound (optional: without it Chromium plays into nothing, as before)
+SOUND=
+if [ -f "$AU/$PLUG" ] && [ -S /run/dbus/system_bus_socket ]; then
+  mkdir -p "$R/run/dbus" "$(dirname "$R/$PLUG")"
+  cmp -s "$AU/$PLUG" "$R/$PLUG" || cp "$AU/$PLUG" "$R/$PLUG"
+  if mount --bind /run/dbus "$R/run/dbus"; then
+    sink=$(chroot "$AU" /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/bluealsa-cli list-pcms 2>/dev/null | grep '/a2dpsrc/sink$' | head -n 1)
+    rate=$([ -n "$sink" ] && chroot "$AU" /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/bluealsa-cli info "$sink" 2>/dev/null | sed -n 's/^Sampling: \([0-9]*\).*/\1/p')
+    printf 'pcm.!default {\n type plug\n slave { pcm { type bluealsa device "00:00:00:00:00:00" profile "a2dp" } rate %s channels 2 format S16_LE }\n}\n' "${rate:-48000}" > "$R/tmp/.asoundrc"
+    SOUND="--alsa-output-device=default --autoplay-policy=no-user-gesture-required"
+  fi
+fi
+
+chroot "$R" /usr/bin/env HOME=/tmp /usr/bin/chromium-headless-shell $SOUND \
   --no-sandbox --disable-gpu --disable-dev-shm-usage --hide-scrollbars \
   --window-size=477,848 --force-device-scale-factor=2 \
   --remote-debugging-address=127.0.0.1 --remote-debugging-port="$PORT" \
