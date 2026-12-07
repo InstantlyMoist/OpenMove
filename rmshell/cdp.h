@@ -107,6 +107,9 @@ private:
     void updateTitle();
     void scheduleSettle(int ms);
     void capture(std::function<void()> done = {});
+    void watch();
+    void watchTick(int gen);
+    int m_watchGen = 0;
     void afterInput(int firstMs, bool checkFocus);
     void applyViewport();
     void setState(State s);

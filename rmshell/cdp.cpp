@@ -40,7 +40,7 @@ Cdp::Cdp(const QString &home, CdpFrames *frames, QObject *parent) : QObject(pare
         evalValue("document.title", [this](const QJsonValue &v) {
             const QString t = v.toString();
             if (t != m_title) { m_title = t; emit titleChanged(); }
-            capture([this] { setLoading(false); updateNav(); emit loaded(m_url, m_title); if (m_tapFocus) { m_tapFocus = false; focusedIsInput(); } });
+            capture([this] { setLoading(false); updateNav(); emit loaded(m_url, m_title); if (m_tapFocus) { m_tapFocus = false; focusedIsInput(); } watch(); });
         });
     });
     connect(&m_fallback, &QTimer::timeout, this, [this] { if (m_loading && m_state == Ready) m_settle.start(0); });   // load never fired
@@ -188,6 +188,7 @@ void Cdp::setKeepProfile(bool keep) {
 }
 
 void Cdp::stop() {
+    ++m_watchGen;                                // ends the page watch
     m_idle.stop();
     m_restore = false;
     if (m_state == Off) return;
@@ -268,6 +269,21 @@ void Cdp::updateNav() {
 }
 
 // ── pictures ────────────────────────────────────────────────────────────────
+// pages that keep drawing after "load" (app shells, login QR codes, live feeds): look again a few times,
+// then every 15 s while the page is open. Only a changed picture reaches the screen.
+void Cdp::watch() {
+    const int gen = ++m_watchGen;
+    static const int steps[] = {1500, 3000, 6000, 12000};
+    for (int i = 0; i < 4; i++)
+        QTimer::singleShot(steps[i], this, [this, gen] { if (gen == m_watchGen && m_state == Ready && !m_loading) capture(); });
+    QTimer::singleShot(12000, this, [this, gen] { watchTick(gen); });
+}
+void Cdp::watchTick(int gen) {
+    if (gen != m_watchGen || m_state != Ready) return;
+    if (!m_loading) capture();
+    QTimer::singleShot(15000, this, [this, gen] { watchTick(gen); });
+}
+
 void Cdp::capture(std::function<void()> done) {
     if (m_state != Ready) return;
     if (done) m_capDone << done;
@@ -280,11 +296,14 @@ void Cdp::capture(std::function<void()> done) {
         QImage img = QImage::fromData(QByteArray::fromBase64(r["data"].toString().toLatin1()));
         if (!img.isNull()) {
             img = img.convertToFormat(QImage::Format_Grayscale8);       // e-ink: no colour to carry around
-            m_hash = qHashBits(img.constBits(), img.sizeInBytes());
-            m_frames->set(img);
-            ++m_frameNo;
-            m_hasFrame = true;
-            emit frameChanged();
+            const quint64 h = qHashBits(img.constBits(), img.sizeInBytes());
+            if (h != m_hash || !m_hasFrame) {                           // unchanged picture: no e-ink refresh
+                m_hash = h;
+                m_frames->set(img);
+                ++m_frameNo;
+                m_hasFrame = true;
+                emit frameChanged();
+            }
         }
         if (m_capAgain) { capture(); return; }
         const auto d = m_capDone;
