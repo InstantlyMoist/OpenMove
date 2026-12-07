@@ -16,6 +16,22 @@ Item {
     property int best: 0
     property int wins: 0
     property string hint: ""
+    property var hm: null                    // hinted move (see Stuck.js hint()), marked on the board
+    property string hmText: ""
+    property int hints: 0
+    readonly property string hintNote: hints > 0 ? " \u00b7 " + hints + (hints === 1 ? " HINT" : " HINTS") : ""
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    Timer { id: hmT; interval: 8000; onTriggered: cf.clearHm() }
+    function clearHm() { hm = null; hmText = "" }
+    onSelChanged: clearHm()
+    function showHint() {
+        if (isWon()) return
+        var h = ST.hint("canfield", { res: res, stock: stock, waste: waste, tab: tab, found: found, base: base }, {})
+        if (h.mv && !hmText) hints++
+        hm = h.mv; hmText = h.text; hmT.restart()
+    }
+    function hmCard(c, i) { return hm !== null && ((hm.from.k === "tab" && hm.from.c === c && i >= hm.from.i) || (hm.to && hm.to.k === "tab" && hm.to.c === c && i === tab[c].length - 1)) }
+    function hmEmpty(c) { return hm !== null && hm.to && hm.to.k === "tab" && hm.to.c === c && tab[c].length === 0 }
     // stuck: no sequence of moves gets anywhere (bounded search in Stuck.js, run once after each change)
     property bool stuck: false
     Timer { id: stuckT; interval: 60; running: true
@@ -23,8 +39,8 @@ Item {
     readonly property var rankNames: ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
     function st() { return { res: res, stock: stock, waste: waste, found: found, tab: tab, base: base } }
     function isWon() { return CF.won(st()) }
-    function save() { stuck = false; stuckT.restart(); sys.writeData("canfield", JSON.stringify({ res: res, stock: stock, waste: waste, found: found, tab: tab, base: base, moves: moves, best: best, wins: wins })) }
-    function newGame() { var g = CF.deal(C.deck(1)); res = g.res; stock = g.stock; waste = g.waste; found = g.found; tab = g.tab; base = g.base; sel = null; undoStack = []; moves = 0; save() }
+    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("canfield", JSON.stringify({ res: res, stock: stock, waste: waste, found: found, tab: tab, base: base, moves: moves, best: best, wins: wins })) }
+    function newGame() { hints = 0; var g = CF.deal(C.deck(1)); res = g.res; stock = g.stock; waste = g.waste; found = g.found; tab = g.tab; base = g.base; sel = null; undoStack = []; moves = 0; save() }
     function say(t) { hint = t; hintT.restart() }
     function commit(g, counts) {
         var u = undoStack.slice(); u.push(JSON.stringify({ st: st(), moves: moves })); undoStack = u.slice(-80)
@@ -79,8 +95,9 @@ Item {
         if (g) commit(g, false)
     }
     Timer { id: hintT; interval: 3500; onTriggered: cf.hint = "" }
-    Component.onCompleted: { try { var o = JSON.parse(sys.readData("canfield") || "null"); if (o && o.tab) { res = o.res; stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; base = o.base; moves = o.moves; best = o.best || 0; wins = o.wins || 0 } else newGame() } catch (e) { newGame() } }
-    AppHeader { id: hd; title: "Canfield"; note: cf.isWon() ? "SOLVED IN " + cf.moves : cf.stuck ? "NO MOVES LEFT" : cf.moves + " MOVES · BEST " + (cf.best || "-") }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("canfield") || "null"); if (o && o.tab) { res = o.res; stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; base = o.base; moves = o.moves; best = o.best || 0; wins = o.wins || 0 } else newGame() } catch (e) { newGame() }
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
+    AppHeader { id: hd; title: "Canfield"; note: cf.isWon() ? "SOLVED IN " + cf.moves + cf.hintNote : cf.stuck ? "NO MOVES LEFT" : cf.moves + " MOVES · BEST " + (cf.best || "-") }
     // top row: reserve, stock, waste, gap, four foundations
     Item { id: topRow; anchors.top: hd.bottom; anchors.topMargin: 12; width: 858; height: 155
         Repeater { model: 7
@@ -106,20 +123,23 @@ Item {
                        suit: visible ? cf.found[index - 3][cf.found[index - 3].length - 1].s : 0; s: 0.92 }
                 Text { visible: index >= 3 && cf.found[index - 3].length === 0; anchors.centerIn: parent; text: cf.rankNames[cf.base]
                        font.family: "EB Garamond"; font.pixelSize: 62; color: "#ccc" }
+                Rectangle { visible: cf.hm !== null && ((index === 0 && cf.hm.from.k === "res") || (index === 1 && cf.hm.from.k === "stock") || (index === 2 && cf.hm.from.k === "waste") || (index >= 3 && cf.hm.to !== null && cf.hm.to.k === "found" && cf.hm.to.f === index - 3)); anchors.fill: parent; anchors.margins: -5; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
                 MouseArea { anchors.fill: parent
                     onClicked: { if (index === 0) cf.tapRes(); else if (index === 1) cf.drawStock(); else if (index === 2) cf.tapWaste(); else if (index >= 3) cf.tapFound(index - 3) } } } } }
     // four tableau piles
     Item { id: tabl; anchors.top: topRow.bottom; anchors.topMargin: 44; width: 858; height: 900
         Repeater { model: 4
             Item { id: colBox; readonly property int c: index; x: index * 122; width: 110; height: tabl.height
-                Rectangle { width: 110; height: 155; radius: 10; color: "transparent"; border.color: "#ddd"; border.width: 2 }
+                Rectangle { width: 110; height: 155; radius: 10; color: "transparent"; border.color: cf.hmEmpty(colBox.c) ? root.accent : "#ddd"; border.width: cf.hmEmpty(colBox.c) ? 5 : 2 }
                 MouseArea { anchors.fill: parent; onClicked: cf.tapTab(colBox.c, -1) }
                 Repeater { model: cf.tab[colBox.c] || []
                     Card { y: index * 36; rank: modelData.r; suit: modelData.s; s: 0.92
                            picked: cf.sel !== null && cf.sel.kind === "tab" && cf.sel.c === colBox.c && index >= cf.sel.i
+                           Rectangle { visible: cf.hmCard(colBox.c, index); anchors.fill: parent; anchors.margins: -5; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
                            MouseArea { anchors.fill: parent; onClicked: cf.tapTab(colBox.c, index) } } } } } }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (cf.hint || (cf.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 17 }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (cf.hmText || cf.hint || (cf.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 17 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
         NewBtn { width: 274; caption: "New deal"; filledWhen: cf.isWon() || cf.stuck; busy: cf.moves > 0 && !cf.isWon(); onConfirmed: cf.newGame() }
-        Btn { width: 274; label: "Undo"; dim: !cf.undoStack.length; onClicked: cf.undo() } }
+        Btn { width: 274; label: "Undo"; dim: !cf.undoStack.length; onClicked: cf.undo() }
+        Btn { visible: cf.hintOn; width: 274; label: "Hint"; onClicked: cf.showHint() } }
 }

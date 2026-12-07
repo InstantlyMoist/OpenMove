@@ -14,6 +14,22 @@ Item {
     property int best: 0
     property int wins: 0
     property string hint: ""
+    property var hm: null                    // hinted move (see Stuck.js hint()), marked on the board
+    property string hmText: ""
+    property int hints: 0
+    readonly property string hintNote: hints > 0 ? " \u00b7 " + hints + (hints === 1 ? " HINT" : " HINTS") : ""
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    Timer { id: hmT; interval: 8000; onTriggered: ft.clearHm() }
+    function clearHm() { hm = null; hmText = "" }
+    onSelChanged: clearHm()
+    function showHint() {
+        if (isWon()) return
+        var h = ST.hint("fortyThieves", { tab: tab, stock: stock, waste: waste, found: found }, {})
+        if (h.mv && !hmText) hints++
+        hm = h.mv; hmText = h.text; hmT.restart()
+    }
+    function hmCard(c, i) { return hm !== null && ((hm.from.k === "tab" && hm.from.c === c && i >= hm.from.i) || (hm.to && hm.to.k === "tab" && hm.to.c === c && i === tab[c].length - 1)) }
+    function hmEmpty(c) { return hm !== null && hm.to && hm.to.k === "tab" && hm.to.c === c && tab[c].length === 0 }
     // stuck: no sequence of moves gets anywhere (bounded search in Stuck.js, run once after each change)
     property bool stuck: false
     Timer { id: stuckT; interval: 60; running: true
@@ -21,8 +37,8 @@ Item {
     function st() { return { tab: tab, stock: stock, waste: waste, found: found } }
     function isWon() { return FT.won(st()) }
     function fTop(f) { var p = found[f]; return p && p.length ? p[p.length - 1] : null }
-    function save() { stuck = false; stuckT.restart(); sys.writeData("fortythieves", JSON.stringify({ tab: tab, stock: stock, waste: waste, found: found, moves: moves, best: best, wins: wins })) }
-    function newGame() { var g = FT.deal(C.deck(2)); tab = g.tab; stock = g.stock; waste = g.waste; found = g.found; sel = null; undoStack = []; moves = 0; save() }
+    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("fortythieves", JSON.stringify({ tab: tab, stock: stock, waste: waste, found: found, moves: moves, best: best, wins: wins })) }
+    function newGame() { hints = 0; var g = FT.deal(C.deck(2)); tab = g.tab; stock = g.stock; waste = g.waste; found = g.found; sel = null; undoStack = []; moves = 0; save() }
     function say(t) { hint = t; hintT.restart() }
     function commit(g, counts) {
         var u = undoStack.slice(); u.push(JSON.stringify({ st: st(), moves: moves })); undoStack = u.slice(-80)
@@ -71,8 +87,9 @@ Item {
         if (g) commit(g, false); else say("No redeal: the stock is used up")
     }
     Timer { id: hintT; interval: 3500; onTriggered: ft.hint = "" }
-    Component.onCompleted: { try { var o = JSON.parse(sys.readData("fortythieves") || "null"); if (o && o.tab) { tab = o.tab; stock = o.stock; waste = o.waste; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0 } else newGame() } catch (e) { newGame() } }
-    AppHeader { id: hd; title: "Forty Thieves"; note: ft.isWon() ? "SOLVED IN " + ft.moves : ft.stuck ? "NO MOVES LEFT" : ft.moves + " MOVES · BEST " + (ft.best || "-") }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("fortythieves") || "null"); if (o && o.tab) { tab = o.tab; stock = o.stock; waste = o.waste; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0 } else newGame() } catch (e) { newGame() }
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
+    AppHeader { id: hd; title: "Forty Thieves"; note: ft.isWon() ? "SOLVED IN " + ft.moves + ft.hintNote : ft.stuck ? "NO MOVES LEFT" : ft.moves + " MOVES · BEST " + (ft.best || "-") }
     // top row: stock, waste, then the eight foundations
     Item { id: topRow; anchors.top: hd.bottom; anchors.topMargin: 12; width: 858; height: 111
         Repeater { model: 10
@@ -88,18 +105,21 @@ Item {
                        rank: visible ? ft.fTop(index - 2).r : 1; suit: visible ? ft.fTop(index - 2).s : 0; s: 0.66 }
                 Text { visible: index >= 2 && ft.fTop(index - 2) === null; anchors.centerIn: parent; text: ["♠", "♥", "♦", "♣"][Math.max(0, index - 2) % 4]
                        font.family: "DejaVu Sans"; font.pixelSize: 40; color: "#ccc" }
+                Rectangle { visible: ft.hm !== null && ((index === 0 && ft.hm.from.k === "stock") || (index === 1 && ft.hm.from.k === "waste") || (index >= 2 && ft.hm.to !== null && ft.hm.to.k === "found" && ft.hm.to.f === index - 2)); anchors.fill: parent; anchors.margins: -4; radius: 10; color: "transparent"; border.width: 5; border.color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: { if (index === 0) ft.drawStock(); else if (index === 1) ft.tapWaste(); else ft.tapFound(index - 2) } } } } }
     // ten tableau piles
     Item { id: tabl; anchors.top: topRow.bottom; anchors.topMargin: 30; width: 858; height: 960
         Repeater { model: 10
             Item { id: colBox; readonly property int c: index; x: index * 85; width: 80; height: tabl.height
-                Rectangle { width: 80; height: 111; radius: 8; color: "transparent"; border.color: "#ddd"; border.width: 2 }
+                Rectangle { width: 80; height: 111; radius: 8; color: "transparent"; border.color: ft.hmEmpty(colBox.c) ? root.accent : "#ddd"; border.width: ft.hmEmpty(colBox.c) ? 5 : 2 }
                 MouseArea { anchors.fill: parent; onClicked: ft.tapTab(colBox.c) }
                 Repeater { model: ft.tab[colBox.c] || []
                     Card { y: index * (ft.tab[colBox.c].length > 12 ? 26 : 40); rank: modelData.r; suit: modelData.s; s: 0.66
-                           picked: ft.sel !== null && ft.sel.kind === "tab" && ft.sel.c === colBox.c && index === ft.tab[colBox.c].length - 1 } } } } }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (ft.hint || (ft.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 18 }
+                           picked: ft.sel !== null && ft.sel.kind === "tab" && ft.sel.c === colBox.c && index === ft.tab[colBox.c].length - 1
+                           Rectangle { visible: ft.hmCard(colBox.c, index); anchors.fill: parent; anchors.margins: -4; radius: 10; color: "transparent"; border.width: 5; border.color: root.accent } } } } } }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (ft.hmText || ft.hint || (ft.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 18 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
         NewBtn { width: 274; caption: "New deal"; filledWhen: ft.isWon() || ft.stuck; busy: ft.moves > 0 && !ft.isWon(); onConfirmed: ft.newGame() }
-        Btn { width: 274; label: "Undo"; dim: !ft.undoStack.length; onClicked: ft.undo() } }
+        Btn { width: 274; label: "Undo"; dim: !ft.undoStack.length; onClicked: ft.undo() }
+        Btn { visible: ft.hintOn; width: 274; label: "Hint"; onClicked: ft.showHint() } }
 }

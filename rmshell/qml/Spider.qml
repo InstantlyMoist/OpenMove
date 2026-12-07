@@ -11,12 +11,28 @@ Item {
     property var undoStack: []
     property int moves: 0
     property string hint: ""
+    property var hm: null                    // hinted move (see Stuck.js hint()), marked on the board
+    property string hmText: ""
+    property int hints: 0
+    readonly property string hintNote: hints > 0 ? " \u00b7 " + hints + (hints === 1 ? " HINT" : " HINTS") : ""
+    readonly property bool hintOn: root.setting("games.hints", true) !== false
+    Timer { id: hmT; interval: 8000; onTriggered: sp.clearHm() }
+    function clearHm() { hm = null; hmText = "" }
+    onSelChanged: clearHm()
+    function showHint() {
+        if (done === 8) return
+        var h = ST.hint("spider", { tab: tab, stock: stock, done: done }, {})
+        if (h.mv && !hmText) hints++
+        hm = h.mv; hmText = h.text; hmT.restart()
+    }
+    function hmCard(c, i) { return hm !== null && ((hm.from.k === "tab" && hm.from.c === c && i >= hm.from.i) || (hm.to && hm.to.k === "tab" && hm.to.c === c && i === tab[c].length - 1)) }
+    function hmEmpty(c) { return hm !== null && hm.to && hm.to.k === "tab" && hm.to.c === c && tab[c].length === 0 }
     // stuck: no sequence of moves gets anywhere (bounded search in Stuck.js, run once after each change)
     property bool stuck: false
     Timer { id: stuckT; interval: 60; running: true
         onTriggered: sp.stuck = !(sp.done === 8) && ST.spider({ tab: sp.tab, stock: sp.stock, done: sp.done }).stuck }
-    function save() { stuck = false; stuckT.restart(); sys.writeData("spider", JSON.stringify({ tab: tab, stock: stock, done: done, moves: moves, suits: suits })) }
-    function newGame() {
+    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("spider", JSON.stringify({ tab: tab, stock: stock, done: done, moves: moves, suits: suits })) }
+    function newGame() { hints = 0;
         var d = []
         for (var k = 0; k < 8; k++) { var su = suits === 1 ? 0 : suits === 2 ? (k % 2 ? 1 : 0) : k % 4; for (var r = 1; r <= 13; r++) d.push({ r: r, s: su }) }
         for (var i = d.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = d[i]; d[i] = d[j]; d[j] = x }
@@ -59,8 +75,9 @@ Item {
         stock = s; tab = tidy(t); moves++; sel = null; save()
     }
     Timer { id: hintT; interval: 3500; onTriggered: sp.hint = "" }
-    Component.onCompleted: { try { var o = JSON.parse(sys.readData("spider") || "null"); if (o && o.tab) { tab = o.tab; stock = o.stock; done = o.done; moves = o.moves; suits = o.suits || 1 } else newGame() } catch (e) { newGame() } }
-    AppHeader { id: hd; title: "Spider"; note: sp.done === 8 ? "SOLVED · " + sp.moves + " MOVES" : sp.stuck ? "NO MOVES LEFT" : sp.done + "/8 RUNS · " + sp.moves + " MOVES" }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("spider") || "null"); if (o && o.tab) { tab = o.tab; stock = o.stock; done = o.done; moves = o.moves; suits = o.suits || 1 } else newGame() } catch (e) { newGame() }
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
+    AppHeader { id: hd; title: "Spider"; note: sp.done === 8 ? "SOLVED · " + sp.moves + " MOVES" + sp.hintNote : sp.stuck ? "NO MOVES LEFT" : sp.done + "/8 RUNS · " + sp.moves + " MOVES" }
     Item {
         id: tableau; anchors.top: hd.bottom; anchors.topMargin: 14; width: 858; height: 1250
         Repeater { model: 10
@@ -69,20 +86,23 @@ Item {
                 readonly property var col: sp.tab[index] || []
                 readonly property real step: col.length > 16 ? 36 : 46
                 x: index * 86; width: 82; height: parent.height
-                Rectangle { width: 82; height: 115; radius: 8; color: "transparent"; border.color: "#ddd"; border.width: 2 }
+                Rectangle { width: 82; height: 115; radius: 8; color: "transparent"; border.color: sp.hmEmpty(parent.c) ? root.accent : "#ddd"; border.width: sp.hmEmpty(parent.c) ? 5 : 2 }
                 MouseArea { anchors.fill: parent; onClicked: sp.tap(parent.c, -1) }
                 Repeater { model: parent.col
                     Card { readonly property real yy: { var y = 0; for (var k = 0; k < index; k++) y += parent.col[k].up ? parent.step : 16; return y }
                            y: yy; rank: modelData.r; suit: modelData.s; up: modelData.up; s: 0.68
                            picked: sp.sel !== null && sp.sel.col === parent.c && index >= sp.sel.idx
+                           Rectangle { visible: sp.hmCard(parent.parent.c, index); anchors.fill: parent; anchors.margins: -4; radius: 10; color: "transparent"; border.width: 5; border.color: root.accent }
                            MouseArea { anchors.fill: parent; onClicked: sp.tap(parent.parent.c, index) } } }
             }
         }
     }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: (sp.hint || (sp.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 18 }
-    Row { id: btns; anchors.bottom: parent.bottom; spacing: 14
-        Btn { width: 250; size: 28; label: "Deal row (" + Math.floor(sp.stock.length / 10) + ")"; dim: !sp.stock.length; filled: sp.stock.length > 0; onClicked: sp.dealRow() }
-        Btn { width: 190; size: 28; label: "Undo"; dim: !sp.undoStack.length; onClicked: if (sp.undoStack.length) { var u = sp.undoStack.slice(), o = JSON.parse(u.pop()); sp.tab = o.tab; sp.stock = o.stock; sp.done = o.done; sp.moves = o.moves; sp.undoStack = u; sp.sel = null; sp.save() } }
-        Btn { width: 190; size: 26; label: sp.suits + (sp.suits === 1 ? " suit" : " suits"); onClicked: { sp.suits = sp.suits === 1 ? 2 : sp.suits === 2 ? 4 : 1; sp.newGame() } }
-        NewBtn { width: 186; size: 28; caption: "New"; filledWhen: sp.stuck; busy: sp.moves > 0 && sp.done < 8; onConfirmed: sp.newGame() } }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: (sp.hmText || sp.hint || (sp.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 18 }
+    Row { id: btns; anchors.bottom: parent.bottom; spacing: sp.hintOn ? 12 : 14
+        Btn { width: sp.hintOn ? 220 : 250; size: 28; label: "Deal row (" + Math.floor(sp.stock.length / 10) + ")"; dim: !sp.stock.length; filled: sp.stock.length > 0; onClicked: sp.dealRow()
+              Rectangle { visible: sp.hm !== null && sp.hm.deal === true; anchors.fill: parent; anchors.margins: -6; radius: 18; color: "transparent"; border.width: 5; border.color: root.accent } }
+        Btn { width: sp.hintOn ? 140 : 190; size: 28; label: "Undo"; dim: !sp.undoStack.length; onClicked: if (sp.undoStack.length) { var u = sp.undoStack.slice(), o = JSON.parse(u.pop()); sp.tab = o.tab; sp.stock = o.stock; sp.done = o.done; sp.moves = o.moves; sp.undoStack = u; sp.sel = null; sp.save() } }
+        Btn { width: sp.hintOn ? 150 : 190; size: 26; label: sp.suits + (sp.suits === 1 ? " suit" : " suits"); onClicked: { sp.suits = sp.suits === 1 ? 2 : sp.suits === 2 ? 4 : 1; sp.newGame() } }
+        NewBtn { width: sp.hintOn ? 140 : 186; size: 28; caption: "New"; filledWhen: sp.stuck; busy: sp.moves > 0 && sp.done < 8; onConfirmed: sp.newGame() }
+        Btn { visible: sp.hintOn; width: 140; size: 28; label: "Hint"; onClicked: sp.showHint() } }
 }
