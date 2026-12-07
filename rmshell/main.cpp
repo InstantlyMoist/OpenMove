@@ -40,6 +40,7 @@
 #include <QTimer>
 #include <QStorageInfo>
 #include <QNetworkInterface>
+#include <QNetworkProxy>
 #include <QSysInfo>
 #include <QDateTime>
 #include <QImage>
@@ -629,6 +630,18 @@ int main(int argc, char **argv) {
         if (qEnvironmentVariableIsEmpty("TZ") && !tz.isEmpty()) { qputenv("TZ", tz.toUtf8()); tzset(); }
     }
     QGuiApplication app(argc, argv);
+    // screenshot mode (RMSHELL_SHOT): the model-list fetches (Hugging Face, OpenRouter) (rate limited, slow) goes to a dead local proxy and
+    // fails at once; Llm::startServer also stays off. Other fetches (weather, news) still run so the shots show real data.
+    if (!qEnvironmentVariableIsEmpty("RMSHELL_SHOT")) {
+        struct ShotProxy : QNetworkProxyFactory {
+            QList<QNetworkProxy> queryProxy(const QNetworkProxyQuery &q) override {
+                if (q.url().host().contains("huggingface") || q.url().host().contains("openrouter"))
+                    return {QNetworkProxy(QNetworkProxy::HttpProxy, "127.0.0.1", 9)};
+                return {QNetworkProxy(QNetworkProxy::NoProxy)};
+            }
+        };
+        QNetworkProxyFactory::setApplicationProxyFactory(new ShotProxy);
+    }
     for (const char *f : {"/usr/share/fonts/ttf/noto/NotoSans-VariableFont_wdth,wght.ttf",
                           "/usr/share/fonts/ttf/ebgaramond/EBGaramond-VariableFont_wght.ttf",
                           "/usr/share/fonts/ttf/noto/NotoSansJP-VariableFont_wght.ttf"})      // card suits
