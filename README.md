@@ -23,9 +23,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero.png" alt="OpenMove on a reMarkable Paper Pro Move: home screen, the games tab and chess against Stockfish" width="100%">
+  <img src="docs/images/hero.png" alt="OpenMove launcher on a reMarkable Paper Pro Move e-ink tablet: home screen with weather and news, the games tab, and chess against Stockfish" width="100%">
 </p>
 
+OpenMove is an open-source launcher for the reMarkable Paper Pro Move. It adds a home screen, about
+100 games, a local AI model (llama.cpp), the Stockfish chess engine, Doom and offline tools to the
+e-ink tablet, next to the stock software rather than instead of it.
 
 The Paper Pro Move is nice hardware that mostly gets used as a notebook. I wanted more out of it,
 so this adds a home screen with the weather, news and your day, plus games, tools, reference
@@ -36,7 +39,7 @@ A device you paid for should do what you want. Fork it, break it, make it better
 
 <table>
 <tr>
-<td width="42%"><img src="docs/images/demo.gif" alt="OpenMove on the tablet: the apps, games, chess, sudoku, the sleep screen, settings and the spirit level"></td>
+<td width="42%"><img src="docs/images/demo.gif" alt="OpenMove on a reMarkable Paper Pro Move: the app list, games, chess, sudoku, the sleep screen, settings and the spirit level"></td>
 <td>
 
 What's in it:
@@ -81,12 +84,16 @@ the top-right corner and tap Notebooks to get back.
 
 ---
 
-## A local AI, on an e-ink tablet
+## A local AI on the reMarkable, fully offline
 
-<p align="center"><img src="docs/images/ai.png" alt="Chat, AI news summaries, Ask Wiki and Story Time running on the tablet" width="100%"></p>
+<table>
+<tr>
+<td width="44%"><img src="docs/images/ai-chat.gif" alt="A language model writing a poem on a reMarkable Paper Pro Move, offline, with llama.cpp"></td>
+<td>
 
 OpenMove runs [llama.cpp](https://github.com/ggml-org/llama.cpp) with Qwen 2.5 on the tablet's
-own two ARM cores. No internet, no API key.
+own two ARM cores. No internet, no API key, nothing leaves the device. The recording on the left
+is the tablet answering in real time.
 
 - Chat: ask anything with the on-screen keyboard. Conversations are saved.
 - News summaries: one tap gives a 2–3 sentence summary of an article, in the article's language.
@@ -97,12 +104,21 @@ There are two models: Fast (0.5B, about 11 tokens/s) and Smart (1.5B, about 3 to
 small, so they get things wrong. Answer length, style and language are in Settings. Benchmarks and
 what didn't work are in [docs/ai.md](docs/ai.md).
 
-Chess has Stockfish 17.1 too. At full strength it searches about 18 plies in 3 seconds and will
-destroy you. There are easier levels lol.
+</td>
+</tr>
+</table>
+
+<p align="center"><img src="docs/images/ai.png" alt="Offline AI apps on the reMarkable: chat, AI news summaries, Ask Wiki and Story Time" width="100%"></p>
+
+## Chess against Stockfish
+
+Chess runs Stockfish 17.1 on the tablet. At full strength it searches about 18 plies in 3 seconds
+and will destroy you. There are easier levels lol. You can play white, black or a random side,
+and the board shows legal moves.
 
 ## Home screen
 
-<p align="center"><img src="docs/images/home.png" alt="Two home screen layouts: headlines with Today, and the weekly forecast" width="100%"></p>
+<p align="center"><img src="docs/images/home.png" alt="Two OpenMove home screen layouts on the reMarkable: headlines with Today, and the weekly weather forecast" width="100%"></p>
 
 Clock, weather with a daylight bar, battery and moon phase up top, then nine favourite apps and
 two panels:
@@ -115,9 +131,12 @@ Almost everything on it can be changed: which apps are on the tiles, a compact c
 status items show, and what the sleep screen shows. On first start it asks for your city, which
 sets the weather, time zone, night sky and air quality.
 
-## Games
+## Games and puzzles for e-ink
 
-<p align="center"><img src="docs/images/games.png" alt="Solitaire, Doom, Traffic Jam, Maze, Hitori, Roulette, Word Ladder and Adventure" width="100%"></p>
+<table>
+<tr>
+<td width="40%"><img src="docs/images/games.gif" alt="Games on a reMarkable Paper Pro Move: backgammon, mahjong, traffic jam, roulette, water sort, nonograms, mill, reversi and cryptograms"></td>
+<td>
 
 About 100 games and puzzles made for e-ink: no animations, big tap targets, and each one
 remembers where you left off.
@@ -129,9 +148,15 @@ remembers where you left off.
 - Words: five-letter guessing, word hive, word ladder, cryptograms, jumble, hangman, trivia.
 - Doom, on e-ink, with the [Freedoom](https://freedoom.github.io) data or your own WAD.
 
-## In case the internet ends
+</td>
+</tr>
+</table>
 
-<p align="center"><img src="docs/images/know.png" alt="Survival guide, first aid, knots and a game rules sheet" width="100%"></p>
+<p align="center"><img src="docs/images/games.png" alt="More reMarkable games: solitaire, Doom, traffic jam, a maze drawn with the pen, hitori, roulette, word ladder and a text adventure" width="100%"></p>
+
+## In case the internet ends: offline reference
+
+<p align="center"><img src="docs/images/know.png" alt="Offline survival guide, first aid, knots and a game rules sheet on the reMarkable" width="100%"></p>
 
 Every game has a ? button with the full rules, so if WW3 ever comes you'll at least know how to
 play all of them. There's also offline reference:
@@ -147,7 +172,7 @@ play all of them. There's also offline reference:
 
 ## Tools
 
-<p align="center"><img src="docs/images/tools.png" alt="Sensors spirit level, weather, night sky and markets" width="100%"></p>
+<p align="center"><img src="docs/images/tools.png" alt="reMarkable tools: spirit level from the accelerometer, weather, night sky map and markets" width="100%"></p>
 
 Notes with the pen, calculator, converter, timers, pomodoro, world clock, calendar with public
 holidays, shopping list, habits, journal, flashcards, graphing, currency, markets...
@@ -177,7 +202,7 @@ Full list: [docs/apps.md](docs/apps.md).
   release folder.
 - Uninstall: `sh /home/root/rmshell/uninstall.sh` on the tablet.
 
-## News
+## News and RSS feeds
 
 Headlines on the home screen, a News app with a reader, and every hour a 4-page newspaper PDF
 (The Daily Move) in your reMarkable library to scribble on. Pick sources in Settings › News from
@@ -204,6 +229,10 @@ Hobby project. It works on my tablet (Paper Pro Move, OS 3.29.1) and I use it ev
 
 ## FAQ
 
+### Does it work on the reMarkable Paper Pro, Paper Pure or reMarkable 2?
+Not yet. It's built and tested on the Paper Pro Move. The Paper Pro is the same platform with a
+bigger screen, so a port is mostly layout work; PRs welcome.
+
 ### Does it work with reManager, Vellum, Toltec or xovi?
 It doesn't need any of them. OpenMove installs with its own script over SSH and runs as its own
 systemd service. A Vellum package is possible; open an issue if you want one.
@@ -223,6 +252,9 @@ live data.
 ### Does it drain the battery?
 It shouldn't. When it sleeps the tablet really suspends, the front light goes off, and it wakes
 when you open the cover. Auto-sleep is on by default.
+
+### Can I write my own apps?
+Yes. An app is one QML file, and the guide has the building blocks: [docs/writing-apps.md](docs/writing-apps.md).
 
 ## Credits
 

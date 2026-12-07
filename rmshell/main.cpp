@@ -685,11 +685,17 @@ int main(int argc, char **argv) {
     if (!qEnvironmentVariableIsEmpty("RMSHELL_SHOT")) {
         const QString shot = QString::fromLocal8Bit(qgetenv("RMSHELL_SHOT"));
         const int delay = qEnvironmentVariableIsEmpty("RMSHELL_SHOT_DELAY") ? 1500 : qEnvironmentVariableIntValue("RMSHELL_SHOT_DELAY");
-        QTimer::singleShot(delay, &app, [&view, shot]() {
-            const bool ok = view.grabWindow().save(shot);
-            fprintf(stderr, "[rmshell] shot %s %s\n", qPrintable(shot), ok ? "ok" : "failed");
-            QGuiApplication::exit(ok ? 0 : 1);
-        });
+        // RMSHELL_SHOT_COUNT=n with RMSHELL_SHOT_EVERY=ms grabs n frames (put %1 in the path for the frame number)
+        const int count = qMax(1, qEnvironmentVariableIntValue("RMSHELL_SHOT_COUNT"));
+        const int every = qMax(100, qEnvironmentVariableIsEmpty("RMSHELL_SHOT_EVERY") ? 1000 : qEnvironmentVariableIntValue("RMSHELL_SHOT_EVERY"));
+        for (int i = 0; i < count; ++i) {
+            QTimer::singleShot(delay + i * every, &app, [&view, shot, i, count]() {
+                const QString f = count > 1 ? shot.arg(i, 3, 10, QChar('0')) : shot;
+                const bool ok = view.grabWindow().save(f);
+                fprintf(stderr, "[rmshell] shot %s %s\n", qPrintable(f), ok ? "ok" : "failed");
+                if (i == count - 1) QGuiApplication::exit(ok ? 0 : 1);
+            });
+        }
     }
 
     if (pipe2(g_sigpipe, O_CLOEXEC | O_NONBLOCK) == 0) {

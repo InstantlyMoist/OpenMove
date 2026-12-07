@@ -53,7 +53,8 @@ bool Llm::available() const {
 
 void Llm::startServer() {
     if (m_proc.state() != QProcess::NotRunning) return;
-    if (!qEnvironmentVariableIsEmpty("RMSHELL_SHOT")) return;   // screenshot mode: no AI server (and no killall)
+    // screenshot mode: no AI server (and no killall), unless RMSHELL_SHOT_LLM=1 (for AI demo recordings)
+    if (!qEnvironmentVariableIsEmpty("RMSHELL_SHOT") && qEnvironmentVariableIsEmpty("RMSHELL_SHOT_LLM")) return;
     if (!available()) { setStatus("missing"); emit failed("AI model not installed"); return; }
     QProcess::execute("/bin/sh", {"-c", "killall llama-server 2>/dev/null; true"});   // leftover from a crash
     m_proc.setWorkingDirectory(DIR);

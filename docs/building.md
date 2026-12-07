@@ -107,3 +107,17 @@ rmdoom/             doomgeneric with a framebuffer backend
 scripts/            deploy, news, build and download helpers
 docs/               you are here
 ```
+
+## Screenshots
+
+`scripts/shoot-all.sh <dir> [page ...]` renders pages offscreen on the tablet (software scene
+graph, private copy of the build) and copies the PNGs back. It never touches the running launcher.
+With no page names it renders every page. The hook behind it, for one-off use:
+
+- `RMSHELL_SHOT=<file.png>` grabs the window after `RMSHELL_SHOT_DELAY` ms (default 1500) and quits.
+- `RMSHELL_SHOT_COUNT=<n>` and `RMSHELL_SHOT_EVERY=<ms>` grab a series; put `%1` in the file name
+  for the frame number. `ffmpeg` turns the frames into a GIF.
+- The AI server stays off in screenshot mode unless `RMSHELL_SHOT_LLM=1` (that's how
+  `docs/images/ai-chat.gif` was recorded). Set `RMSHELL_HOME` to a scratch folder so the run
+  doesn't write into your real chat history.
+
