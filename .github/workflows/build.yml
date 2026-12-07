@@ -59,3 +59,19 @@ jobs:
           # release notes: this version's section of CHANGELOG.md
           awk -v v="$V" '/^## /{p = ($2 == v)} p' CHANGELOG.md | tail -n +2 > notes.md
           gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.sha256 --title "OpenMove $V" --notes-file notes.md
+
+  # Full-page browsing: the optional Chromium download (installed from Browser settings, not part of the package)
+  chromium:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q debootstrap debian-archive-keyring curl xz-utils
+      - name: Build the Chromium rootfs
+        run: sudo scripts/build-chromium-rootfs.sh dist-chromium && ls -la dist-chromium
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist-chromium/*.tar.gz dist-chromium/*.sha256

@@ -3,21 +3,21 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
-## Unreleased
+## 0.4.0
 
-- Marker battery: the level read by the pen holder shows on the home status line, in Quick
-  settings, on the System page and the sleep screen (the last known level when the pen is off the holder).
-
-- Browser: optional "Full page" engine. Real pages with JavaScript, shown as grey pictures from headless Chromium driven over
-  the DevTools protocol; tap, scroll, type and back/forward work. Chromium is a separate download (Browser settings), runs only
-  on demand in its own memory-capped systemd unit. Settings: `browser.engine`, `browser.fullKeepProfile`.
-- New app: Browser (Know › Read & learn). A fast text-first reader for the web with no JavaScript: pages become
-  headings, paragraphs, lists, tables, links and forms shown one page at a time (swipe or Prev/Next, A- / A+ for text
-  size). Address bar with search (DuckDuckGo or Wikipedia), back/forward, reader mode, bookmarks, history, optional
-  grey images, forms (text, password, tick boxes, choice lists, GET and POST) and a Wi-Fi login helper: the launcher
-  notices hotel/train/café Wi-Fi that needs a login (home screen, quick settings, Settings › Power & sleep) and opens
-  its page in the Browser. Settings: `browser.search`, `browser.images`, `browser.reader`, `browser.fontSize`,
-  `browser.portalCheck`, `browser.portalProbe`. `rmshell --browser-parse file.html` prints the parsed blocks.
+- New app: Browser (Know › Read & learn). A fast text-first reader for the web: pages become headings,
+  paragraphs, lists, tables, links and forms, shown one page at a time (swipe or Prev/Next, A- / A+).
+  Search (DuckDuckGo or Wikipedia), back/forward, reader mode, bookmarks, history, optional grey images, and
+  forms (text, password, tick boxes, choice lists, GET and POST).
+- Wi-Fi logins: the launcher notices hotel, train and café Wi-Fi that needs a login (home screen, Quick
+  settings, Settings › Power & sleep) and opens its login page in the Browser.
+- Optional Full page mode: real pages with JavaScript, logins and menus, from a Chromium browser that runs on
+  the tablet. It is a separate download of about 220 MB (Browser › Settings › Install), not part of OpenMove;
+  Remove deletes it. Chromium only runs while you use it, with its memory capped, and stops when you leave.
+- Marker battery: the level read by the pen holder shows on the home status line, in Quick settings, on the
+  System page and the sleep screen (the last known level while the pen is off the holder).
+- Settings: `browser.search`, `browser.images`, `browser.reader`, `browser.fontSize`, `browser.portalCheck`,
+  `browser.portalProbe`, `browser.engine`, `browser.fullKeepProfile`.
 
 ## 0.3.1
 

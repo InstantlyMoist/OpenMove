@@ -465,7 +465,7 @@ Item {
                 Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 24; color: "#555"
                         text: br.instText !== "" ? br.instText : cdp.installed ? "Installed" + (cdp.installedVersion !== "" ? " (Chromium " + cdp.installedVersion + ")" : "") + ". Starts when you open a page in Full page." : "Not installed. Shows real web pages with JavaScript, using Chromium." }
                 Btn { width: 858; height: 80; size: 26; dim: cdp.installBusy
-                      label: cdp.installBusy ? "Working…" : cdp.installed ? "Full-page browsing: Remove" : "Full-page browsing: Install (about 270 MB download)"
+                      label: cdp.installBusy ? "Working…" : cdp.installed ? "Full-page browsing: Remove" : "Full-page browsing: Install (about 220 MB download)"
                       onClicked: { if (cdp.installBusy) return; br.instText = ""; if (cdp.installed) cdp.removeInstall(); else cdp.install() } }
             }
             SetToggle { label: "KEEP FULL-PAGE LOGINS"; path: "browser.fullKeepProfile"; dflt: false; note: "Keep cookies and logins of Full page on the tablet. Off: forgotten when Chromium stops." }
@@ -567,10 +567,10 @@ Item {
             Column { id: fcol; x: 20; y: 20; width: 818; spacing: 14
                 Caps { text: "FULL PAGE"; color: root.blue }
                 Serif { width: 818; wrapMode: Text.WordWrap; font.pixelSize: 28
-                        text: "Full page shows real web pages, with JavaScript, logins and menus, as pictures from a Chromium browser that runs on the tablet. It is slower than Text and needs a one-time download of about 270 MB and 600 MB of space. While you use it, Chromium takes about 400 MB of memory; it stops when you close the Browser." }
+                        text: "Full page shows real web pages, with JavaScript, logins and menus, as pictures from a Chromium browser that runs on the tablet. It is slower than Text and needs a one-time download of about 220 MB and 450 MB of space. While you use it, Chromium takes about 400 MB of memory; it stops when you close the Browser." }
                 Serif { visible: br.instText !== ""; width: 818; wrapMode: Text.WordWrap; font.pixelSize: 26; color: "#444"; text: br.instText }
                 Row { spacing: 10
-                    Btn { width: 400; height: 84; size: 26; dim: cdp.installBusy; label: cdp.installBusy ? "Working…" : "Install (about 270 MB)"; filled: true
+                    Btn { width: 400; height: 84; size: 26; dim: cdp.installBusy; label: cdp.installBusy ? "Working…" : "Install (about 220 MB)"; filled: true
                           onClicked: { if (cdp.installBusy) return; br.instText = ""; cdp.install() } }
                     Btn { width: 400; height: 84; size: 26; label: cdp.installBusy ? "Hide" : "Not now"; onClicked: { br.fullSheet = false; br.fullWant = "" } } }
             }
