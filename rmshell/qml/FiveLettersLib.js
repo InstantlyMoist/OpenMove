@@ -29,3 +29,27 @@ function letterStates(guesses, answer) {
     })
     return s
 }
+
+// Hint: a good next guess from the common word list that fits every clue so far.
+// Returns {word, left} (left = how many words still fit) or null.
+function hint(guesses, answer, list) {
+    if (!guesses.length) return { word: list.indexOf("crane") >= 0 ? "crane" : list[0], left: list.length }
+    var fb = guesses.map(function(g) { return score(g, answer).join("") })
+    var cands = list.filter(function(w) {
+        for (var i = 0; i < guesses.length; i++) if (score(guesses[i], w).join("") !== fb[i]) return false
+        return true
+    })
+    if (!cands.length) return null
+    if (cands.length <= 2) return { word: cands[0], left: cands.length }
+    var gs = cands.length > 40 ? cands.filter(function(_, i) { return i % Math.ceil(cands.length / 40) === 0 }) : cands
+    var ts = cands.length > 300 ? cands.filter(function(_, i) { return i % Math.ceil(cands.length / 300) === 0 }) : cands
+    var best = null, bestN = -1
+    gs.forEach(function(g) {
+        var seen = {}, n = 0
+        ts.forEach(function(t) { var k = score(g, t).join(""); if (!seen[k]) { seen[k] = 1; n++ } })
+        if (n > bestN) { bestN = n; best = g }
+    })
+    return { word: best, left: cands.length }
+}
+
+if (typeof module !== "undefined") module.exports = { answers: answers, score: score, hint: hint }

@@ -187,3 +187,13 @@ function score(enc, key, guess) {
     for (var i = 0; i < used.length; i++) if (guess[used[i]] === inv[used[i]]) ok++
     return { ok: ok, total: used.length }
 }
+
+// Hint: the most frequent cipher letter (index) that is not solved yet, or -1. inv = inverse(key).
+function hintLetter(enc, inv, guess) {
+    var cnt = {}, best = -1
+    for (var i = 0; i < enc.length; i++) { var q = L.indexOf(enc[i]); if (q >= 0) cnt[q] = (cnt[q] || 0) + 1 }
+    for (var k = 0; k < 26; k++) if (cnt[k] && guess[k] !== inv[k] && (best < 0 || cnt[k] > cnt[best])) best = k
+    return best
+}
+
+if (typeof module !== "undefined") module.exports = { L: L, QUOTES: QUOTES, randomKey: randomKey, encrypt: encrypt, inverse: inverse, usedCipher: usedCipher, score: score, hintLetter: hintLetter }

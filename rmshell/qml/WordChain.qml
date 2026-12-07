@@ -1,5 +1,7 @@
 import QtQuick
 import "WordChain.js" as WC
+import "FiveLettersLib.js" as FL
+import "Jumble.js" as JB
 Item {
     id: wc
     property var idx: null                // word index, built from the word list on first use
@@ -11,6 +13,10 @@ Item {
     property int wins: 0
     property int losses: 0
     property bool over: false
+    property int hints: 0                 // hints used this game (not saved)
+    property string hintWord: ""          // suggested word while its mark shows
+    property string hintKey: ""
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
     property string msg: "Type any word to open the chain"
     readonly property int count: chain.length
     readonly property var recent: chain.slice(Math.max(0, chain.length - 7))
@@ -22,11 +28,12 @@ Item {
     }
     function newGame() {
         if (!ensureIdx()) { msg = "Word list unavailable"; return }
-        used = ({}); chain = []; required = ""; over = false
+        used = ({}); chain = []; required = ""; over = false; hints = 0; hintKey = ""; clearHint()
         msg = "Type any word to open the chain"
     }
     function endGame(text, youWon) {
-        over = true; msg = text
+        over = true; msg = text + (youWon && hints > 0 ? " (" + hints + (hints === 1 ? " hint" : " hints") + " used)" : "")
+        clearHint()
         if (youWon) wins++; else losses++
         if (chain.length > best) best = chain.length
         save()
@@ -36,6 +43,7 @@ Item {
         if (over) { msg = "Game over. Tap New game"; return false }
         var w = raw.trim().toLowerCase()
         if (!w.length) return false
+        clearHint()
         var why = WC.check(idx, w, required, used)
         if (why) { msg = why; return false }
         var u = used; u[w] = true; used = u
@@ -50,21 +58,35 @@ Item {
         save()
         return true
     }
+    function clearHint() { hintWord = ""; hintT.stop() }
+    function hint() {
+        if (over) { msg = "Game over. Tap New game"; return }
+        if (!ensureIdx()) return
+        var w = WC.suggest(idx, required, used, FL.answers.concat(JB.BANK))
+        if (!w) { msg = "No hint: no word starts with " + required.toUpperCase(); return }
+        var key = chain.length + ":" + w
+        if (hintKey !== key) { hintKey = key; hints++ }
+        hintWord = w; hintT.restart()
+        msg = "Try " + w.toUpperCase() + ". It ends in " + w[w.length - 1].toUpperCase() + ", a hard letter for the tablet to follow"
+    }
+    Timer { id: hintT; interval: 8000; onTriggered: wc.hintWord = "" }
     function giveUp() { if (!over) endGame("You gave up. Tablet wins", false) }
     function setLevel(l) { level = l; save(); msg = (l === "hard" ? "Hard" : "Easy") + " tablet. Start a new game to use it" }
     Component.onCompleted: {
         try { var o = JSON.parse(sys.readData("wordchain") || "null"); if (o) { best = o.best || 0; wins = o.wins || 0; losses = o.losses || 0; level = o.level || "easy" } } catch (e) {}
         newGame()
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint)
     }
 
     AppHeader { id: hd; title: "Word Chain"; note: "BEST " + wc.best + " · " + wc.wins + " W · " + wc.losses + " L" }
 
     Row {
         id: ctlRow
-        y: hd.y + hd.height + 16; x: 19; spacing: 19
-        Btn { width: 260; label: "Tablet: " + (wc.level === "hard" ? "Hard" : "Easy"); size: 28; onClicked: wc.setLevel(wc.level === "hard" ? "easy" : "hard") }
-        Btn { width: 260; label: "New game"; size: 28; filled: wc.over; onClicked: wc.newGame() }
-        Btn { width: 260; label: "Give up"; size: 28; dim: wc.over || wc.count === 0; onClicked: wc.giveUp() }
+        y: hd.y + hd.height + 16; x: 19; spacing: 10
+        Btn { width: wc.hintsOn ? 200 : 260; label: "Tablet: " + (wc.level === "hard" ? "Hard" : "Easy"); size: wc.hintsOn ? 24 : 28; onClicked: wc.setLevel(wc.level === "hard" ? "easy" : "hard") }
+        Btn { width: wc.hintsOn ? 200 : 260; label: "New game"; size: wc.hintsOn ? 24 : 28; filled: wc.over; onClicked: wc.newGame() }
+        Btn { width: wc.hintsOn ? 200 : 260; label: "Give up"; size: wc.hintsOn ? 24 : 28; dim: wc.over || wc.count === 0; onClicked: wc.giveUp() }
+        Btn { width: 200; label: "Hint"; size: 24; visible: wc.hintsOn; dim: wc.over; onClicked: wc.hint() }
     }
 
     Caps {
@@ -110,12 +132,14 @@ Item {
         }
     }
 
+    Rectangle { visible: wc.hintWord !== ""; x: 59; y: typing.y - 4; width: 740; height: typing.height + 8; radius: 10
+                color: "transparent"; border.width: 5; border.color: root.accent }
     Text {
         id: typing
         y: 934; width: 858; horizontalAlignment: Text.AlignHCenter
         font.family: "EB Garamond"; font.pixelSize: 56; font.weight: Font.DemiBold
-        color: kb.text.length ? "black" : "#bbb"
-        text: kb.text.length ? kb.text.toUpperCase() : "type a word"
+        color: kb.text.length ? "black" : wc.hintWord !== "" ? root.accent : "#bbb"
+        text: kb.text.length ? kb.text.toUpperCase() : wc.hintWord !== "" ? wc.hintWord.toUpperCase() : "type a word"
     }
 
     Serif {

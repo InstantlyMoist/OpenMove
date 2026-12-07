@@ -8,6 +8,10 @@ Item {
     property var steps: []                // words typed/hinted after the start word
     property bool solved: false
     property bool hinted: false
+    property int hints: 0                 // hints used on this ladder (not saved)
+    property string hintFor: ""           // step already counted as a hint
+    property string hintNext: ""          // suggested next word while its mark shows
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
     property int solvedCount: 0
     property int perfect: 0               // solved in the fewest possible steps, no hints
     property string msg: "Change one letter at a time to reach the goal"
@@ -31,7 +35,7 @@ Item {
         if (!ensurePrep()) { msg = "Word list unavailable"; return }
         var g = W.generate(prep, 3, len === 3 ? 4 : 6, Math.random)
         if (!g) { msg = "Could not build a puzzle, try again"; return }
-        puz = g; steps = []; solved = false; hinted = false
+        puz = g; steps = []; solved = false; hinted = false; hints = 0; hintFor = ""; clearHint()
         msg = "Start at " + g.start.toUpperCase() + ", reach " + g.target.toUpperCase()
         save()
     }
@@ -40,7 +44,7 @@ Item {
         solved = true; hinted = wasHinted; solvedCount++
         var n = steps.length
         if (!wasHinted && n === optimal) perfect++
-        msg = "Solved in " + n + (n === 1 ? " step" : " steps") + ". Fewest possible: " + optimal + "."
+        msg = "Solved in " + n + (n === 1 ? " step" : " steps") + ". Fewest possible: " + optimal + "." + (hints > 0 ? " " + hints + (hints === 1 ? " hint" : " hints") + " used." : "")
         save()
     }
     // Returns true when the word was accepted onto the ladder.
@@ -52,29 +56,36 @@ Item {
         if (W.diff(cur(), w) !== 1) { msg = "Change exactly one letter from " + cur().toUpperCase(); return false }
         if (rows.indexOf(w) >= 0) { msg = w.toUpperCase() + " is already on the ladder"; return false }
         if (!prep || !prep.set[w]) { msg = w.toUpperCase() + " is not in the word list"; return false }
+        clearHint()
         steps = steps.concat([w])
         if (w === puz.target) finish(hinted)
         else { msg = "Good. Keep going"; save() }
         return true
     }
+    function clearHint() { hintNext = ""; hintT.stop() }
     function hint() {
         if (solved || !puz) return
-        var path = W.shortestPath(cur(), puz.target, prep.set, 8)
-        if (!path || path.length < 2) { msg = "No hint from here. Try Undo"; return }
-        hinted = true
-        steps = steps.concat([path[1]])
-        if (path[1] === puz.target) finish(true)
-        else { msg = "Hint added " + path[1].toUpperCase(); save() }
+        var used = {}
+        rows.forEach(function(r) { used[r] = true })
+        var w = W.nextStep(cur(), puz.target, prep.set, used, 8)
+        if (!w) { msg = "No hint from here. Try Undo"; return }
+        var key = cur() + ">" + w
+        if (hintFor !== key) { hintFor = key; hints++ }
+        hinted = true; hintNext = w; hintT.restart()
+        msg = "Try " + w.toUpperCase() + ": change one letter of " + cur().toUpperCase()
+        save()
     }
+    Timer { id: hintT; interval: 8000; onTriggered: wl.hintNext = "" }
     function undo() {
         if (solved || !steps.length) return
-        steps = steps.slice(0, -1); msg = "Undone"; save()
+        steps = steps.slice(0, -1); msg = "Undone"; clearHint(); save()
     }
     function cycleLength() {
         len = len === 3 ? 4 : len === 4 ? 5 : 3
         prep = null; newPuzzle()
     }
     Component.onCompleted: {
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint)
         try {
             var o = JSON.parse(sys.readData("wordladder") || "null")
             if (o && o.puz && o.len) {
@@ -86,7 +97,7 @@ Item {
         newPuzzle()
     }
 
-    AppHeader { id: hd; title: "Word Ladder"; note: wl.solvedCount + " SOLVED · " + wl.perfect + " PERFECT" }
+    AppHeader { id: hd; title: "Word Ladder"; note: wl.solvedCount + " SOLVED · " + (wl.solved && wl.hints > 0 ? wl.hints + (wl.hints === 1 ? " HINT" : " HINTS") : wl.perfect + " PERFECT") }
 
     Text {
         id: goal
@@ -130,11 +141,14 @@ Item {
         Repeater {
             model: wl.len
             Rectangle {
+                readonly property bool hl: wl.hintNext !== ""
+                readonly property bool ghost: hl && kb.text.length <= index
                 width: wl.boxW; height: 76; radius: 8; color: "white"
-                border.width: 3; border.color: kb.text.length > index ? "black" : "#bbb"
+                border.width: hl ? 6 : 3; border.color: hl ? root.accent : kb.text.length > index ? "black" : "#bbb"
                 Text {
-                    anchors.centerIn: parent; text: kb.text.length > index ? kb.text[index].toUpperCase() : ""
+                    anchors.centerIn: parent; text: kb.text.length > index ? kb.text[index].toUpperCase() : ghost ? wl.hintNext[index].toUpperCase() : ""
                     font.family: "EB Garamond"; font.pixelSize: 54; font.weight: Font.DemiBold
+                    color: parent.ghost ? (wl.hintNext[index] !== wl.cur()[index] ? root.accent : "#999") : "black"
                 }
             }
         }
@@ -156,7 +170,7 @@ Item {
         id: btns
         y: kb.y - 96 - 14; x: (858 - width) / 2; spacing: 19
         Btn { width: 200; label: "Length " + wl.len; size: 28; onClicked: wl.cycleLength() }
-        Btn { width: 200; label: "Hint"; size: 30; dim: wl.solved; onClicked: wl.hint() }
+        Btn { width: 200; label: "Hint"; size: 30; visible: wl.hintsOn; dim: wl.solved; onClicked: wl.hint() }
         Btn { width: 200; label: "Undo"; size: 30; dim: wl.solved || wl.steps.length === 0; onClicked: wl.undo() }
         Btn { width: 200; label: "New"; size: 30; filled: wl.solved; onClicked: wl.newPuzzle() }
     }

@@ -33,3 +33,16 @@ function rank(score, max) {
     for (var i = 0; i < ranks.length; i++) if (pct >= ranks[i][1]) r = i
     return r
 }
+
+// Hint: the shortest word not found yet (alphabetical among equals). Returns {word, len, start} or null.
+function hint(list, found) {
+    var best = null
+    for (var i = 0; i < list.length; i++) {
+        var w = list[i]
+        if (found.indexOf(w) >= 0) continue
+        if (!best || w.length < best.length || (w.length === best.length && w < best)) best = w
+    }
+    return best ? { word: best, len: best.length, start: best.slice(0, 2) } : null
+}
+
+if (typeof module !== "undefined") module.exports = { mask: mask, prepare: prepare, solve: solve, points: points, hint: hint }

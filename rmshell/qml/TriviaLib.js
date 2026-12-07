@@ -113,3 +113,12 @@ function fromApi(json, rnd) {
         return make(decode(r.category).replace(/^[^:]+: /, ""), decode(r.question), decode(r.correct_answer), r.incorrect_answers.map(decode), rnd)
     })
 }
+
+// 50/50: indices of two wrong options to strike out. q = {opts, ans}.
+function fifty(q, rnd) {
+    var wrong = []
+    for (var i = 0; i < q.opts.length; i++) if (i !== q.ans) wrong.push(i)
+    return shuffle(wrong, rnd).slice(0, 2).sort()
+}
+
+if (typeof module !== "undefined") module.exports = { bank: bank, make: make, offline: offline, fifty: fifty }

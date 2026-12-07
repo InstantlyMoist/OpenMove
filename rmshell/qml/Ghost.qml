@@ -13,6 +13,10 @@ Item {
     property int wins: 0
     property int losses: 0
     property var history: []              // recent round results, newest first
+    property int hints: 0                 // hints used this match (not saved)
+    property string hintKey: ""
+    property string hintLetter: ""        // suggested letter while its key is ringed
+    readonly property bool hintsOn: root.setting("games.hints", true) !== false
     property string msg: "Add a letter. Never complete a word of four or more letters"
     readonly property string spell: "GHOST"
 
@@ -42,28 +46,37 @@ Item {
     }
     function play(c) {
         if (over || roundOver || turn !== "you") return
+        clearHint()
         var nf = frag + c
         if (!G.isPrefix(idx, nf)) { endRound("tablet", nf.toUpperCase() + " starts no word, so you lose the round"); return }
         if (G.completes(idx, nf)) { endRound("tablet", nf.toUpperCase() + " is a word, so you lose the round"); return }
         frag = nf
         tabletTurn()
     }
+    function clearHint() { hintLetter = ""; hintT.stop() }
     function hint() {
         if (over || roundOver || turn !== "you") return
-        var s = G.safeLetters(idx, frag)
-        msg = s.length ? "Safe to add: " + s.map(function(x) { return x.toUpperCase() }).join(" ")
-                       : "No safe letter here. Any letter you add loses the round"
+        var h = G.hint(idx, frag)
+        if (!h) { msg = "No hint: no safe letter here. Any letter you add loses the round"; return }
+        var key = frag + ">" + h.letter
+        if (hintKey !== key) { hintKey = key; hints++ }
+        hintLetter = h.letter; hintT.restart()
+        msg = "Play " + h.letter.toUpperCase() + ". It is safe and leaves the tablet "
+            + (h.left === 0 ? "no safe reply" : h.left === 1 ? "one safe reply" : h.left + " safe replies")
     }
+    Timer { id: hintT; interval: 8000; onTriggered: gh.hintLetter = "" }
     function nextRound() {
         if (over) { newMatch(); return }
         if (!roundOver) return
         // The player who lost the last round starts the next one.
         var who = loser
+        clearHint()
         frag = ""; roundOver = false; loser = ""; turn = who
         msg = "Add a letter. Never complete a word of four or more letters"
         if (who === "tablet") tabletTurn()
     }
     function newMatch() {
+        hints = 0; hintKey = ""; clearHint()
         youL = 0; tabL = 0; over = false; roundOver = false; frag = ""; history = []; turn = "you"; loser = ""
         msg = "New match. Add a letter. Never complete a word of four or more letters"
     }
@@ -71,9 +84,10 @@ Item {
         try { var o = JSON.parse(sys.readData("ghost") || "null"); if (o) { wins = o.wins || 0; losses = o.losses || 0 } } catch (e) {}
         ensure()
         newMatch()
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint)
     }
 
-    AppHeader { id: hd; title: "Ghost"; note: gh.wins + " W · " + gh.losses + " L" }
+    AppHeader { id: hd; title: "Ghost"; note: gh.wins + " W · " + gh.losses + " L" + (gh.over && gh.youL < 5 && gh.hints > 0 ? " · " + gh.hints + (gh.hints === 1 ? " HINT" : " HINTS") : "") }
 
     Column {
         y: hd.y + hd.height + 26; x: 60; width: 738; spacing: 18
@@ -126,7 +140,7 @@ Item {
     Row {
         id: actions
         y: 760; x: (858 - width) / 2; spacing: 19
-        Btn { width: 400; label: "Hint"; size: 30; dim: gh.roundOver || gh.over; onClicked: gh.hint() }
+        Btn { width: 400; label: "Hint"; size: 30; visible: gh.hintsOn; dim: gh.roundOver || gh.over; onClicked: gh.hint() }
         Btn { width: 438; label: gh.over ? "New match" : "Next round"; size: 30; filled: gh.roundOver || gh.over
               dim: !gh.roundOver && !gh.over; onClicked: gh.nextRound() }
     }
@@ -146,7 +160,9 @@ Item {
             model: "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")
             Btn {
                 width: 114; height: 84; size: 34; label: modelData
+                readonly property bool hl: gh.hintLetter === modelData.toLowerCase()
                 dim: gh.roundOver || gh.over || gh.turn !== "you"
+                border.width: hl ? 8 : 3; border.color: hl ? root.accent : dim ? "#bbb" : "black"
                 onClicked: gh.play(modelData.toLowerCase())
             }
         }
