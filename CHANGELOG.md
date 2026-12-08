@@ -3,6 +3,12 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## 0.7.2
+
+### Fixed
+- Back on the app list goes to the home screen again (0.7.1 sent it back to the app list).
+- The AI release tracker now also lists models that OpenRouter only offers free.
+
 ## 0.7.1
 
 ### New

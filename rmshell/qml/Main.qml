@@ -79,7 +79,10 @@ Rectangle {
         if (!hub(page) && page !== "sleep" && hub(prevPage)) appFrom = prevPage === "home" ? "home" : "apps"
         prevPage = page
     }
-    function backTo(p) { return p === "apps" || p === "home" ? appFrom : p }
+    function backTo(p) {          // on the app list itself, back always means home
+        if (page === "home" || page.indexOf("apps") === 0) return p
+        return p === "apps" || p === "home" ? appFrom : p
+    }
     function backLabel(p) { return backTo(p) === "home" ? "‹ Home" : "‹ Apps" }
     function mustStayAwake() {
         return awakePages.indexOf(page) >= 0 || appKeepAwake || player.state === "playing" || player.state === "loading" || web.running || llm.status === "thinking" || engine.busy

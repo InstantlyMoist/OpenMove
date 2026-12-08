@@ -151,9 +151,16 @@ static QVariantList parseHf(const QByteArray &json, const QString &source, int t
 // OpenRouter's public model list: every new API model (closed and open), with its release time
 static QVariantList parseOpenRouter(const QByteArray &json, int take) {
     QList<QJsonObject> models;
-    for (const QJsonValue &v : QJsonDocument::fromJson(json).object().value("data").toArray()) {
-        const QJsonObject m = v.toObject();
-        const QString id = m.value("id").toString();
+    QSet<QString> ids;
+    const QJsonArray data = QJsonDocument::fromJson(json).object().value("data").toArray();
+    for (const QJsonValue &v : data) ids.insert(v.toObject().value("id").toString());
+    for (const QJsonValue &v : data) {
+        QJsonObject m = v.toObject();
+        QString id = m.value("id").toString();
+        if (id.endsWith(":free") && !ids.contains(id.chopped(5))) {     // a model only offered free still counts
+            id.chop(5); m["id"] = id;
+            m["name"] = m.value("name").toString().remove(QRegularExpression(" \\(free\\)$"));
+        }
         if (id.startsWith('~') || id.contains(':') || id.startsWith("stealth/") || id.startsWith("openrouter/")) continue;
         models << m;
     }
