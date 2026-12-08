@@ -3,6 +3,15 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## Unreleased
+
+### Fixed
+- Writing with the pen could crash the launcher on other OS versions (seen on 3.27): the fast ink path
+  looked for the screen image at a fixed place in the display engine. It's now found safely at startup,
+  and if it can't be found, ink and games draw the normal (slower) way instead of crashing.
+- Back from an app goes to where you opened it: a home screen shortcut returns to the home screen,
+  the app list to the app list.
+
 ## 0.7.0
 
 ### New

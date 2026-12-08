@@ -40,7 +40,7 @@ Item {
     }
     Row {
         y: 753; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
-        Btn { width: 150; height: 84; size: 26; label: "‹ Apps"; onClicked: root.go("apps") }
+        Btn { width: 150; height: 84; size: 26; label: root.backLabel("apps"); onClicked: root.go(root.backTo("apps")) }
         Btn { width: 190; height: 84; size: 26; label: cc.presets[cc.presetIdx][2]; onClicked: { cc.presetIdx = (cc.presetIdx + 1) % cc.presets.length; cc.reset() } }
         Btn { width: 190; height: 84; size: 26; label: cc.paused ? "Resume" : "Pause"; dim: cc.turn < 0; onClicked: if (cc.turn >= 0) cc.paused = !cc.paused }
         Btn { width: 150; height: 84; size: 26; label: "Reset"; onClicked: cc.reset() }

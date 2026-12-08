@@ -12,9 +12,51 @@
 #include <unistd.h>
 #include <linux/input.h>
 #include <cstdio>
+#include <cstring>
 
 #include <QPainter>
 #include "epfb.h"
+
+// ── finding the engine's image ──────────────────────────────────────────────
+// A wrong guess must not crash, so memory is probed before it is read: write() to a pipe fails with
+// EFAULT on an address that isn't mapped, where reading it directly would be a segfault.
+static bool readable(const void *p, size_t n) {
+    static int fds[2] = {-1, -1};
+    if (fds[0] < 0 && ::pipe2(fds, O_CLOEXEC | O_NONBLOCK) != 0) { fds[0] = -1; return false; }
+    const ssize_t w = ::write(fds[1], p, n);
+    char buf[512];
+    while (::read(fds[0], buf, sizeof buf) > 0) {}
+    return w == (ssize_t)n;
+}
+
+static QImage *imageAt(EPFramebuffer *fb, int off) {
+    if (!readable((char *)fb + off, sizeof(void *))) return nullptr;
+    QImage *img = *(QImage **)((char *)fb + off);
+    if (!img || (quintptr(img) & 7) || !readable(img, sizeof(QImage))) return nullptr;
+    void *d = nullptr;                                          // QImage's only data member, its d-pointer, comes last
+    memcpy(&d, (char *)img + sizeof(QImage) - sizeof(void *), sizeof d);
+    if (!d || (quintptr(d) & 7) || !readable(d, 64)) return nullptr;
+    const QImage::Format f = img->format();
+    if (f != QImage::Format_RGB32 && f != QImage::Format_ARGB32 && f != QImage::Format_ARGB32_Premultiplied) return nullptr;
+    if (img->width() < 954 || img->width() > 1100 || img->height() < 1696 || img->height() > 1800) return nullptr;
+    const uchar *bits = img->constBits();
+    if (!bits || !readable(bits, 256) || !readable(bits + qsizetype(img->bytesPerLine()) * (img->height() - 1), 256)) return nullptr;
+    return img;
+}
+
+QImage *epTarget() {
+    static int off = -2;                                        // -2: not looked for yet, -1: not found
+    EPFramebuffer *fb = EPFramebuffer::instance();
+    if (!fb || off == -1) return nullptr;
+    if (off >= 0) return *(QImage **)((char *)fb + off);
+    QList<int> tries{0xb0};
+    for (int o = 0; o <= 0x300; o += 8) if (o != 0xb0) tries << o;
+    for (int o : std::as_const(tries))
+        if (imageAt(fb, o)) { off = o; fprintf(stderr, "[rmshell] engine image at +0x%x\n", o); return *(QImage **)((char *)fb + o); }
+    off = -1;
+    fprintf(stderr, "[rmshell] engine image not found: fast ink and game drawing are off\n");
+    return nullptr;
+}
 
 QQuickItem *g_inkItem = nullptr;
 QRectF g_penEcho;

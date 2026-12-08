@@ -89,7 +89,7 @@ Item {
 
     function goList() { impTicket++; mode = "list"; closeKb(); confirmDel = false; ingsOpen = false }
     function back() {
-        if (mode === "list") root.go("apps")
+        if (mode === "list") root.go(root.backTo("apps"))
         else if (mode === "cook") { mode = "view"; ingsOpen = false; timerEnd = 0; closeKb() }
         else goList()
     }
@@ -173,7 +173,7 @@ Item {
     Item {
         id: hdr; x: 0; y: 0; width: 858; height: 120
         Btn { x: 0; y: 12; width: 240; height: 96; size: 30
-              label: fc.mode === "list" ? "‹ Apps" : fc.mode === "cook" ? "‹ Stop" : "‹ Back"
+              label: fc.mode === "list" ? root.backLabel("apps") : fc.mode === "cook" ? "‹ Stop" : "‹ Back"
               onClicked: fc.back() }
         Serif { x: 264; y: 0; width: fc.mode === "cook" ? 320 : 594; height: 120; elide: Text.ElideRight
                 verticalAlignment: Text.AlignVCenter; text: fc.headTitle; font.pixelSize: 50; font.weight: Font.DemiBold }

@@ -27,8 +27,7 @@ inline void epPopMode(EPFramebuffer *fb) {
     static Fn f = (Fn)dlsym(RTLD_DEFAULT, "_ZN13EPFramebuffer19popGlobalScreenModeEv");
     if (f && fb) f(fb);
 }
-// what the engine shows: RGB32, 960×1696 (954 visible columns)
-inline QImage *epTarget() {
-    EPFramebuffer *fb = EPFramebuffer::instance();
-    return fb ? *(QImage **)((char *)fb + 0xb0) : nullptr;
-}
+// what the engine shows: RGB32, 960×1696 (954 visible columns). Its place inside EPFramebuffer differs between
+// OS versions (+0xb0 on the ones we know), so it is found once by probing, and nullptr means "not found":
+// callers then repaint through the scene graph (slower ink, no crash). Defined in pen.cpp.
+QImage *epTarget();

@@ -70,7 +70,17 @@ Rectangle {
     property bool appKeepAwake: false
     property string browserGoto: ""        // set before go("app:Browser"): "portal" or an address to open
     function openBrowser(what) { browserGoto = what || ""; go("app:Browser") }
-    onPageChanged: appKeepAwake = false
+    // back from an app goes where it was opened from: the home screen (a shortcut) or the app list
+    property string appFrom: page === "home" ? "home" : "apps"
+    property string prevPage: page
+    onPageChanged: {
+        appKeepAwake = false
+        var hub = function (p) { return p === "home" || p.indexOf("apps") === 0 }
+        if (!hub(page) && page !== "sleep" && hub(prevPage)) appFrom = prevPage === "home" ? "home" : "apps"
+        prevPage = page
+    }
+    function backTo(p) { return p === "apps" || p === "home" ? appFrom : p }
+    function backLabel(p) { return backTo(p) === "home" ? "‹ Home" : "‹ Apps" }
     function mustStayAwake() {
         return awakePages.indexOf(page) >= 0 || appKeepAwake || player.state === "playing" || player.state === "loading" || web.running || llm.status === "thinking" || engine.busy
             || (sys.charging && !sys.lidClosed && setting("power.awakeCharging", false))

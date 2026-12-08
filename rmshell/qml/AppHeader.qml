@@ -13,7 +13,7 @@ Item {
     readonly property url rulesUrl: Qt.resolvedUrl("rules/" + h.appName + ".qml")
     Loader { id: rulesSrc; source: sys.fileExists(h.rulesUrl) ? h.rulesUrl : ""; visible: false }
     readonly property bool hasRules: rulesSrc.status === Loader.Ready && rulesSrc.item && rulesSrc.item.text !== undefined
-    Btn { id: bk; label: h.back === "home" ? "‹ Home" : "‹ Apps"; width: 220; anchors.verticalCenter: parent.verticalCenter; onClicked: root.go(h.back) }
+    Btn { id: bk; label: root.backLabel(h.back); width: 220; anchors.verticalCenter: parent.verticalCenter; onClicked: root.go(root.backTo(h.back)) }
     TextMetrics { id: tmBig; font.family: "EB Garamond"; font.pixelSize: 62; font.weight: Font.DemiBold; text: h.title }
     TextMetrics { id: tmNote; font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 3; text: h.note }
     readonly property real titleRoom: (h.hasRules ? 528 : 610) - (h.note ? Math.min(tmNote.width + 40, 380) : 0)

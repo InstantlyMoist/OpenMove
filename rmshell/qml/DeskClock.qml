@@ -17,6 +17,6 @@ Item {
     }
     Caps { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter
            text: "TAP TO LEAVE"; color: "#aaa"; font.pixelSize: 20 }
-    MouseArea { anchors.fill: parent; onClicked: root.go("apps") }
+    MouseArea { anchors.fill: parent; onClicked: root.go(root.backTo("apps")) }
 }
 }

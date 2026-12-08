@@ -38,8 +38,8 @@ Item {
 
     Item {
         id: hd; width: 858; height: 120
-        Btn { id: bk; label: sg.cat ? "‹ Settings" : "‹ Apps"; width: 220; anchors.verticalCenter: parent.verticalCenter
-              onClicked: sg.cat ? sg.cat = "" : root.go("apps") }
+        Btn { id: bk; label: sg.cat ? "‹ Settings" : root.backLabel("apps"); width: 220; anchors.verticalCenter: parent.verticalCenter
+              onClicked: sg.cat ? sg.cat = "" : root.go(root.backTo("apps")) }
         Text { anchors.left: bk.right; anchors.leftMargin: 28; anchors.verticalCenter: parent.verticalCenter
                text: sg.title(); font.family: root.serif; font.pixelSize: 58; font.weight: Font.DemiBold }
     }

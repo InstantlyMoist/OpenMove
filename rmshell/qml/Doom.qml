@@ -37,7 +37,7 @@ Item {
         id: game
         x: 0; y: 0; width: 954; height: 596
         Component.onCompleted: start()
-        onFinished: { if (game.wad !== "") root.go("apps") }
+        onFinished: { if (game.wad !== "") root.go(root.backTo("apps")) }
     }
     Rectangle { x: 0; y: 596; width: 954; height: 1100; color: "white" }
     Text { visible: !game.running && game.wad === ""; anchors.centerIn: game; color: "white"; font.family: "EB Garamond"; font.pixelSize: 40
@@ -58,7 +58,7 @@ Item {
                     onPressed: if (modelData[1] > 0) game.key(modelData[1], true)
                     onReleased: if (modelData[1] > 0) game.key(modelData[1], false)
                     onClicked: {
-                        if (modelData[1] === -1) { game.stop(); root.go("apps") }
+                        if (modelData[1] === -1) { game.stop(); root.go(root.backTo("apps")) }
                         else if (modelData[1] === -2) { dm.run = !dm.run; game.key(0xb6, dm.run) }
                         else if (modelData[1] === -3) game.mode = (game.mode + 1) % 3
                         else if (modelData[1] === -4) rulesHdr.rulesOpen = true
