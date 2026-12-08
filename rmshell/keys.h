@@ -45,6 +45,7 @@ private:
     QWindow *m_window = nullptr;
     qreal m_cx = 477, m_cy = 848;
     bool m_cursorShown = false, m_held = false;
+    int m_heldFd = -1;
     QTimer m_cursorTick, m_cursorHide;
     QMap<QString, Dev> m_devs;   // by /dev/input/eventN
     QTimer m_rescan;

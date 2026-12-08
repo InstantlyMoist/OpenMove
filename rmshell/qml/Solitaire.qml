@@ -75,6 +75,7 @@ Item {
         return moveTo("found", cards[0].s)
     }
     function tapStock() {
+        if (!stock.length && !waste.length) { sel = null; return }
         snapshot(); sel = null
         if (stock.length) { var s = stock.slice(), w = waste.slice(), n = root.setting("games.klondikeDraw", 1) === 3 ? 3 : 1
             while (n-- > 0 && s.length) { var c = s.pop(); c.up = true; w.push(c) }

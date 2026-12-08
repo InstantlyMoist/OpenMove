@@ -22,21 +22,22 @@ Item {
         Rectangle { width: parent.width; height: 3; color: "black" }
         Caps { y: 14; text: "RAIN · NEXT 2 HOURS" }
         Text { y: 10; anchors.right: parent.right; text: root.rainSummary(wp.w.rain2h); font.family: root.serif; font.pixelSize: 28; color: root.accent }
+        readonly property int rn: Math.max(1, (wp.w.rain2h || []).length)
         Row {
             y: 56; height: 130; spacing: 4
             Repeater {
                 model: wp.w.rain2h || []
                 Item {
-                    width: (858 - 4 * 23) / 24; height: 130
+                    width: (858 - 4 * (rainBox.rn - 1)) / rainBox.rn; height: 130
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width
                                 height: Math.max(2, 130 * Math.min(1, Math.sqrt(modelData.mmh / 8))); color: modelData.mmh >= 2 ? root.blue : modelData.mmh >= 0.1 ? "#6fa3e0" : "#ccc" }
                 }
             }
         }
         Repeater {
-            model: (wp.w.rain2h || []).length ? [0, 6, 12, 18, 23] : []
+            model: (wp.w.rain2h || []).length ? [0, 1, 2, 3, 4] : []
             Caps { y: 196; x: index === 4 ? 858 - width : index * 858 / 4 - (index ? width / 2 : 0)
-                   text: root.hm(wp.w.rain2h[modelData].time); font.pixelSize: 18; color: "#777" }
+                   text: root.hm(wp.w.rain2h[Math.round(modelData * (rainBox.rn - 1) / 4)].time); font.pixelSize: 18; color: "#777" }
         }
     }
     Item {

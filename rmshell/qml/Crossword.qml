@@ -98,15 +98,16 @@ Item {
     function isSolvedDaily(sz) {
         var d = new Date()
         var k = CW.dailyKey(d.getFullYear(), d.getMonth() + 1, d.getDate(), sz)
-        return !!(store.games[k] && store.games[k].done)
+        return !!(store.daily[k] || (store.games[k] && store.games[k].done))
     }
 
     // ── playing ──────────────────────────────────────────────────────────────
     function afterChange() {
         if (!done && CW.isSolved(g, entry)) {
             done = true
-            store.solved = (store.solved || 0) + 1
-            if (key.indexOf("daily-") === 0) store.daily[key] = true
+            var isDaily = key.indexOf("daily-") === 0
+            if (!(isDaily && store.daily[key])) store.solved = (store.solved || 0) + 1
+            if (isDaily) store.daily[key] = true
             msg = "Solved in " + timeText + (rev.indexOf("r") >= 0 ? ", with some help" : "") + "!"
         }
         saveGame()

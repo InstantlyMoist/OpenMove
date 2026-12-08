@@ -43,6 +43,7 @@ Item {
         step++
         root.touch()
     }
+    function reset(n) { settle.stop(); strokes = []; wipe.visible = false; step = n }
     Timer { id: settle; interval: 800; onTriggered: ht.commit() }
 
     AppHeader { id: hdr; title: "Teach my handwriting"; back: "app:Settings#input" }
@@ -78,9 +79,9 @@ Item {
     Row {
         id: r1
         anchors.top: pad.bottom; anchors.topMargin: 16; spacing: 12
-        Btn { width: 275; height: 80; size: 26; label: "Digits 1-9"; filled: !ht.letters; onClicked: { ht.letters = false; ht.step = 0 } }
-        Btn { width: 275; height: 80; size: 26; label: "Letters a-z"; filled: ht.letters; onClicked: { ht.letters = true; ht.step = 0 } }
-        Btn { width: 275; height: 80; size: 26; label: "Skip"; onClicked: if (!ht.finished) ht.step++ }
+        Btn { width: 275; height: 80; size: 26; label: "Digits 1-9"; filled: !ht.letters; onClicked: { ht.letters = false; ht.reset(0) } }
+        Btn { width: 275; height: 80; size: 26; label: "Letters a-z"; filled: ht.letters; onClicked: { ht.letters = true; ht.reset(0) } }
+        Btn { width: 275; height: 80; size: 26; label: "Skip"; onClicked: if (!ht.finished) ht.reset(ht.step + 1) }
     }
     Text {
         id: counts

@@ -7,11 +7,12 @@ Item {
         if (k === "C") { expr = ""; result = ""; return }
         if (k === "Del") { expr = expr.slice(0, -1); return }
         if (k === "=") { evaluate(); return }
-        if (result !== "" && expr === "") expr = /[+−×÷]/.test(k) ? result : ""
+        if (result !== "" && result !== "error" && expr === "") expr = /[+−×÷]/.test(k) ? result : ""
         expr += k
     }
     function evaluate() {
         var js = expr.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-")
+        if (js.trim() === "") return
         if (!/^[0-9+\-*/(). ]+$/.test(js)) { result = "error"; return }
         try {
             var v = Function('"use strict"; return (' + js + ')')()

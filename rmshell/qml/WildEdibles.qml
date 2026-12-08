@@ -66,6 +66,7 @@ Item {
         Text { x: 0; y: 84; width: 858; wrapMode: Text.WordWrap; font.family: "EB Garamond"; font.pixelSize: 31; lineHeight: 1.2
                text: "These plants and fungi cause serious poisoning or harm. Know them so you can avoid them." }
         Column {
+            id: dangerCol
             x: 0; y: 240; width: 858; spacing: 18
             Repeater {
                 model: ED.DANGER
@@ -76,7 +77,7 @@ Item {
                 }
             }
         }
-        Caps { x: 0; y: 1166; width: 858; wrapMode: Text.WordWrap; color: "#777"; font.pixelSize: 15
+        Caps { x: 0; y: dangerCol.y + dangerCol.height + 16; width: 858; wrapMode: Text.WordWrap; color: "#777"; font.pixelSize: 15
                text: "Learn plants with a local expert or guide. In an emergency, call 112 or your local poison information centre." }
         Btn { x: 0; y: 1300; width: 274; height: 96; size: 30; label: "‹ Plants"; onClicked: we.sel = -1 }
     }

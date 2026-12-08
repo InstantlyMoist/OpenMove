@@ -46,7 +46,7 @@ Item {
             if (o && o.puz && o.puz.islands) {
                 n = o.n; puz = o.puz; edges = B.edgesOf(puz.islands, n)
                 br = o.br && o.br.length === edges.length ? o.br : edges.map(function() { return 0 })
-                refresh(); return
+                var st = stats; refresh(); stats = st; return
             }
         } catch (e) {}
         mk(7)

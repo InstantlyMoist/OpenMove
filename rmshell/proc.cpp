@@ -81,7 +81,7 @@ FileDownload::FileDownload(QObject *parent) : QObject(parent) {}
 
 void FileDownload::start(const QString &url, const QString &path, const QString &sha256) {
     if (m_reply) return;
-    m_path = path; m_sha = sha256.toLower(); m_got = 0; m_total = 0; m_status = 0;
+    m_path = path; m_sha = sha256.toLower(); m_got = 0; m_total = 0; m_status = 0; setProperty("noSpace", false);
     QDir().mkpath(QFileInfo(path).path());
     m_file.setFileName(path + ".part");
     if (!m_file.open(QIODevice::ReadWrite)) { done(false, "Can't write to " + QFileInfo(path).path()); return; }
@@ -101,14 +101,14 @@ void FileDownload::start(const QString &url, const QString &path, const QString 
     connect(m_reply, &QNetworkReply::readyRead, this, [this]() {
         const QByteArray b = m_reply->readAll();
         if (m_status >= 400) return;                       // an error page, not the file
-        if (m_file.write(b) != b.size()) { m_reply->abort(); return; }
+        if (m_file.write(b) != b.size()) { setProperty("noSpace", true); m_reply->abort(); return; }
         m_got += b.size();
     });
     connect(m_reply, &QNetworkReply::downloadProgress, this, [this](qint64 got, qint64 total) {
         Q_UNUSED(got);
         if (total > 0) m_total = m_have + total;
         if (m_total > 0 && QStorageInfo(QFileInfo(m_path).path()).bytesAvailable() < (m_total - m_have - m_got) + 50 * 1024 * 1024) {
-            m_reply->abort(); return;
+            setProperty("noSpace", true); m_reply->abort(); return;
         }
         emit progress();
     });
@@ -122,7 +122,7 @@ void FileDownload::start(const QString &url, const QString &path, const QString 
         // 416: the .part already holds everything (stopped between the last byte and the rename): check it and finish
         const bool whole = m_status == 416 && m_have > 0;
         if (whole) m_total = m_have;
-        else if (r->error() == QNetworkReply::OperationCanceledError) { done(false, "Stopped. Start again to continue where it left off."); return; }
+        else if (r->error() == QNetworkReply::OperationCanceledError) { done(false, property("noSpace").toBool() ? "Not enough free space on the tablet." : "Stopped. Start again to continue where it left off."); return; }
         if (!whole && r->error() != QNetworkReply::NoError) { done(false, "Download failed: " + r->errorString() + ". Start again to continue."); return; }
         if (!m_sha.isEmpty()) {
             QFile f(m_path + ".part");

@@ -107,7 +107,7 @@ function pegPlay(st, p, c) {
     } else {
         scores[p] += 1; event.go = true                   // the other player says go: last card scores 1
         series = []; total = 0
-        turn = hands[p].length ? p : o
+        turn = hands[o].length ? o : p
     }
     return { hands: hands, series: series, total: total, scores: scores, turn: turn, event: event }
 }

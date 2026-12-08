@@ -48,8 +48,8 @@ Item {
             else pn.handleMsg(data)
         }
         onJoined: (id, name) => pn.refreshRoster()
-        onLeft: (id) => pn.refreshRoster()
-        onPeersChanged: pn.peers = lan.peers
+        onLeft: (id) => { pn.refreshRoster(); pn.playerLeft(id) }
+        onPeersChanged: { pn.peers = lan.peers; pn.peerPage = Math.min(pn.peerPage, Math.max(0, Math.ceil(pn.peers.length / 5) - 1)) }
         onDisconnected: (why) => { pn.notice = why; pn.stage = "hub"; pn.game = "" }
     }
 
@@ -207,6 +207,8 @@ Item {
         if (!ww || ww.winner) return []
         var out = []
         var alive = ww.players.filter(function (p) { return p.alive })
+        var me = ww.players.filter(function (p) { return p.id === meId })[0]
+        if (!me || !me.alive) return []
         var night = ww.phase === "night"
         var wantsAct = night && myRole && ["wolf", "seer", "healer"].indexOf(myRole) >= 0 && myActed !== ww.day
         var wantsVote = !night && myRole && myVoted !== ww.day
@@ -233,6 +235,11 @@ Item {
         publishWords()
     }
     function publishWords() { broadcast({ k: "words", view: T.publicView(G.words) }) }
+
+    function playerLeft(id) {
+        if (!lan.isHost || !G.words || G.words.over) return
+        if (G.words.turn === id) wordsMove(id, { k: "pass" })
+    }
 
     function wordsMove(from, m) {
         var g = G.words, r
@@ -413,7 +420,7 @@ Item {
             Btn { width: 260; label: "‹ Prev"; dim: pn.peerPage === 0; size: 30; onClicked: pn.peerPage = Math.max(0, pn.peerPage - 1) }
             Btn { width: 260; label: "Search again"; size: 30; onClicked: lan.browse() }
             Btn { width: 260; label: "Next ›"; dim: (pn.peerPage + 1) * 5 >= pn.peers.length; size: 30
-                  onClicked: pn.peerPage += 1 }
+                  onClicked: if ((pn.peerPage + 1) * 5 < pn.peers.length) pn.peerPage += 1 }
         }
         Btn { width: 800; height: 90; label: "‹ Back"; dim: true; size: 30; onClicked: pn.stage = "hub" }
     }
@@ -645,7 +652,7 @@ Item {
                     }
                 }
             }
-            Btn { visible: pn.qv && pn.qv.mode === "buzz" && pn.qv.phase === "asking" && !pn.qv.buzzed && !pn.isHost
+            Btn { visible: pn.qv && !pn.qv.over && pn.qv.mode === "buzz" && pn.qv.phase === "asking" && !pn.qv.buzzed && !pn.isHost
                   width: 820; height: 130; filled: true; size: 42; label: "BUZZ IN"; onClicked: pn.submit({ k: "buzz" }) }
             Text { visible: pn.qv && pn.qv.phase === "asking" && !pn.isHost; width: 820; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 24; color: "#555"
                    text: pn.qv ? "Answered so far: " + pn.qv.answered.length + " of " + pn.roster.length : "" }

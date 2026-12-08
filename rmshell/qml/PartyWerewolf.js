@@ -137,7 +137,7 @@ function publicView(state) {
         var p = state.players[id]
         return { id: id, alive: p.alive, role: p.alive ? null : p.role }
     })
-    return { phase: state.phase, day: state.day, players: players, winner: state.winner, lastNight: state.lastNight || null, lastDay: state.lastDay || null }
+    return { phase: state.phase, day: state.day, players: players, winner: state.winner, lastNight: state.lastNight ? { victim: state.lastNight.victim, saved: state.lastNight.saved } : null, lastDay: state.lastDay || null }
 }
 
 // The private card a player sees for their own role.

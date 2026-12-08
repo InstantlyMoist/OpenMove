@@ -44,7 +44,8 @@ Item {
         sel = legal.some(function(m) { return m.path[0] === i }) ? i : -1
     }
     Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
-        try { var o = JSON.parse(sys.readData("draughts") || "null"); if (o && o.b) { b = o.b; level = o.level } } catch (e) {} }
+        try { var o = JSON.parse(sys.readData("draughts") || "null"); if (o && o.b) { b = o.b; level = o.level
+            if (!D.moves(b, "w").length) result = "Computer wins"; else if (!D.moves(b, "b").length) result = "You win!" } } catch (e) {} }
     AppHeader { id: hd; title: "Draughts"; note: dr.hints > 0 && dr.result === "You win!" ? dr.hints + (dr.hints === 1 ? " HINT" : " HINTS") : "DAMMEN · 10×10" }
     Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 4
         Repeater { model: [["YOU · WHITE", "w"], ["TABLET · BLACK", "b"]]

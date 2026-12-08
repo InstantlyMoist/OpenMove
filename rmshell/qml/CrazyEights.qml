@@ -35,7 +35,7 @@ Item {
     function draw(p) {
         if (p === 0) clearHint()
         var s = stock.slice(), pl = pile.slice()
-        if (!s.length) { if (pl.length <= 1) return false; var t = pl.pop(); s = C.deck(0).concat(pl); for (var i = s.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = s[i]; s[i] = s[j]; s[j] = x } pl = [t] }
+        if (!s.length) { if (pl.length <= 1) return false; var t = pl.pop(); s = pl; for (var i = s.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = s[i]; s[i] = s[j]; s[j] = x } pl = [t] }
         var h = hands.map(function(x) { return x.slice() }); h[p].push(s.pop()); h[p] = p === 0 ? sortH(h[p]) : h[p]; hands = h; stock = s; pile = pl; return true
     }
     function play(p, c, newSuit) {

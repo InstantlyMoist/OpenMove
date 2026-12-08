@@ -5,7 +5,7 @@
 . "$(dirname "$0")/common.sh"
 set -e
 D="$REPO/rmllm"; mkdir -p "$D"; cd "$D"
-get() { [ -s "$2" ] || curl -L --fail -o "$2" "https://huggingface.co/Qwen/$1/resolve/main/$2"; }
+get() { [ -s "$2" ] || { curl -L --fail --retry 3 -o "$2.part" "https://huggingface.co/Qwen/$1/resolve/main/$2" && mv "$2.part" "$2"; }; }
 get Qwen2.5-0.5B-Instruct-GGUF qwen2.5-0.5b-instruct-q4_0.gguf
 get Qwen2.5-1.5B-Instruct-GGUF qwen2.5-1.5b-instruct-q4_0.gguf
 rm_ssh 'mkdir -p /home/root/rmshell/llm'

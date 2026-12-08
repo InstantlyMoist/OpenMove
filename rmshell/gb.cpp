@@ -72,6 +72,7 @@ void GbView::start(const QString &file) {
     });
     connect(m_proc, &QProcess::readyReadStandardError, this, [this]() { fprintf(stderr, "[rmshell] gb: %s", m_proc->readAllStandardError().constData()); });
     connect(m_proc, &QProcess::finished, this, [this]() { stop(); emit finished(); });
+    connect(m_proc, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) { stop(); emit finished(); } });
     m_proc->start(m_dir + "/rmgb", {m_dir + "/roms/" + file, m_dir + "/saves", m_dir + "/boot"});
     m_lastFrame = 0; m_frames = 0; m_fpsClock.start(); m_sincePresent.start();
     m_poll.start();

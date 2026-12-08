@@ -127,10 +127,11 @@ Item {
         rec = { w: rec.w, l: rec.l + 1 }
         msg = ""; save(); touch()
     }
+    readonly property bool canUndo: { for (var i = 0; i < hist.length; i++) if (!vsAI || hist[i].turn === me) return true; return false }
     function undo() {
         if (over || !hist.length) return
         var h = hist.slice(), s = null
-        if (vsAI) { while (h.length) { s = h.pop(); if (s.turn === me) break } }
+        if (vsAI) { while (h.length) { var c = h.pop(); if (c.turn === me) { s = c; break } } }
         else s = h.pop()
         if (!s) return
         b = s.b; turn = s.turn; ko = s.ko; passes = s.passes; caps = s.caps; last = s.last; moveNo = s.moveNo
@@ -175,6 +176,7 @@ Item {
 
     // ---- problems ----
     function probStart(idx) {
+        replyTimer.stop()
         var list = P.PROBLEMS
         pIdx = idx
         var p = list[idx]
@@ -419,7 +421,7 @@ Item {
         x: 0; y: 1190; spacing: 14; width: go.side
         Row { spacing: 18; visible: !go.over
             Btn { width: 274; label: "Pass"; dim: go.vsAI && go.turn !== go.me; onClicked: { if (!(go.vsAI && go.turn !== go.me)) { go.preview = -1; go.doPass() } } }
-            Btn { width: 274; label: "Undo"; dim: go.hist.length === 0; onClicked: go.undo() }
+            Btn { width: 274; label: "Undo"; dim: !go.canUndo; onClicked: go.undo() }
             Btn { width: 274; label: "Territory"; size: 30; onClicked: go.estimate() } }
         Row { spacing: 18; visible: !go.over
             Btn { width: 274; label: "‹ Menu"; onClicked: { go.preview = -1; go.view = "menu"; go.touch() } }
@@ -434,6 +436,6 @@ Item {
         x: 0; y: 1190; spacing: 18
         Btn { width: 274; label: "Retry"; onClicked: go.probRetry() }
         Btn { width: 274; label: "Next ›"; filled: go.pStage === 1; dim: go.pStage !== 1; onClicked: if (go.pStage === 1) go.probNext() }
-        Btn { width: 274; label: "‹ List"; onClicked: { go.probMode = false; go.view = "problems"; go.pPage = Math.floor(go.pIdx / go.pPerPage); go.touch() } }
+        Btn { width: 274; label: "‹ List"; onClicked: { replyTimer.stop(); go.probMode = false; go.view = "problems"; go.pPage = Math.floor(go.pIdx / go.pPerPage); go.touch() } }
     }
 }

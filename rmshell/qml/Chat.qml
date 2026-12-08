@@ -64,7 +64,7 @@ Item {
             MouseArea { anchors.fill: parent; onClicked: ch.typing = true } }
         Keyboard { id: kb; visible: ch.typing; onEnter: ch.send(kb.text); onHide: ch.typing = false }
         Row { visible: !ch.typing; spacing: 18
-            Btn { width: 274; label: llm.status === "thinking" ? "Stop" : "Type"; filled: llm.status === "thinking"; onClicked: llm.status === "thinking" ? llm.stop() : ch.typing = true }
+            Btn { width: 274; label: llm.status === "thinking" ? "Stop" : "Type"; filled: llm.status === "thinking"; onClicked: { if (llm.status === "thinking") { llm.stop(); if (ch.live) { ch.msgs = ch.msgs.concat([{ role: "assistant", content: ch.live }]); ch.save() } ch.live = "" } else ch.typing = true } }
             Btn { width: 274; label: "Again"; dim: !ch.msgs.length || llm.status === "thinking"
                   onClicked: { var m = ch.msgs.slice(); while (m.length && m[m.length - 1].role === "assistant") m.pop(); if (!m.length) return; var q = m.pop().content; ch.msgs = m; ch.send(q) } }
             Btn { width: 274; label: "New chat"; onClicked: { llm.stop(); ch.msgs = []; ch.live = ""; ch.err = ""; ch.save(); ch.typing = true } } }

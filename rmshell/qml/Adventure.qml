@@ -20,7 +20,7 @@ Item {
     function load() { try { var o = JSON.parse(sys.readData("adventure") || "{}"); wins = o.wins || 0
         if (o.story && (o.phase === "play" || o.phase === "won" || o.phase === "dead")) { hp = o.hp; depth = o.depth; inv = o.inv || []; story = o.story; choices = o.choices || []; phase = o.phase } } catch (e) {} }
     function begin() {
-        hp = 10; depth = 0; inv = []; story = ""; choices = []; err = ""; lastChoice = ""; pendingNote = ""
+        hp = 10; depth = 0; inv = []; story = ""; choices = []; err = ""; lastChoice = ""; pendingNote = ""; snap = null
         narrate("The adventure begins at dusk at the lamplighters' guild; the apprentice descends a spiral stair into the tunnels.", { kind: "none", text: "The adventure begins." })
     }
     // Offline AI settings (Settings > Offline AI); defaults give the original behaviour
@@ -29,7 +29,7 @@ Item {
     function aiStyle() { var s = root.setting("ai.style", "plain"); return s === "friendly" ? " Be warm and friendly." : s === "concise" ? " Be very concise: one or two short sentences." : "" }
     function aiLang() { var l = root.setting("ai.language", "auto"); return l === "auto" ? "" : " Write in " + l + "." }
     function narrate(prompt, ev) {
-        phase = "thinking"; live = ""; err = ""; asking = true
+        phase = "thinking"; live = ""; err = ""; asking = true; lastKind = ev.kind
         var status = "HP " + hp + "/10. Depth " + depth + " of 10. Pack: " + (inv.length ? inv.join(", ") : "empty") + "."
         var fin = ev.kind === "goal" ? " This is the last scene: give only the paragraph, no choices." : ev.kind === "dead" ? " The player collapses; this is the last scene: give only the paragraph, no choices." : ""
         llm.ask([{ role: "system", content: world + aiStyle() + aiLang() }, { role: "user", content: status + "\n" + prompt + "\nEVENT: " + ev.text + (pendingNote ? " " + pendingNote : "") + fin }], aiTokens(190), aiTemp(0.8))
@@ -38,13 +38,15 @@ Item {
         if (phase !== "play") return
         lastChoice = choices[i]
         var ev = A.rollEvent(Math.random(), Math.random(), depth)
+        snap = { hp: hp, depth: depth, inv: inv, note: pendingNote, kind: lastKind }
         var n = A.applyEvent({ hp: hp, depth: depth, inv: inv }, ev)
         hp = n.hp; depth = n.depth; inv = n.inv; pendingNote = n.note
         if (hp <= 0) ev = { kind: "dead", text: "The player is badly hurt and collapses.", dmg: 0, item: "" }
         narrate("The player chose: " + lastChoice + ".", ev)
-        lastKind = ev.kind
     }
     property string lastKind: ""
+    property var snap: null
+    function rollback() { if (snap) { hp = snap.hp; depth = snap.depth; inv = snap.inv; pendingNote = snap.note; lastKind = snap.kind; snap = null } }
     function use(name) {
         if (phase !== "play") return
         var n = A.useItem({ hp: hp, depth: depth, inv: inv }, name); if (!n) return
@@ -57,12 +59,12 @@ Item {
         if (lastKind === "goal") { phase = "won"; wins++; choices = [] }
         else if (lastKind === "dead") { phase = "dead"; choices = [] }
         else { phase = "play"; choices = t.choices }
-        lastKind = ""; live = ""; save()
+        lastKind = ""; snap = null; live = ""; save()
     }
     Connections { target: llm
         function onToken(t) { if (ad.asking) ad.live += t }
         function onFinished(t) { if (ad.asking) ad.finish(t) }
-        function onFailed(e) { if (!ad.asking) return; ad.asking = false; ad.err = "The AI could not answer (" + e + ")."; ad.phase = ad.story ? "play" : "title"; if (ad.story && !ad.choices.length) ad.choices = A.parseTurn("").choices; ad.live = "" } }
+        function onFailed(e) { if (!ad.asking) return; ad.asking = false; ad.rollback(); ad.err = "The AI could not answer (" + e + ")."; ad.phase = ad.story ? "play" : "title"; if (ad.story && !ad.choices.length) ad.choices = A.parseTurn("").choices; ad.live = "" } }
     Component.onCompleted: { load(); llm.warm() }
 
     AppHeader { id: hd; title: "Adventure"; note: phase === "title" ? "THE MOON LANTERN" : "DEPTH " + depth + " / 10" }
@@ -73,6 +75,7 @@ Item {
         Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 36; color: "#333"; lineHeight: 1.15
                 text: "Brasswick's Moon Lantern has been stolen, and the streetlamps are failing. You are an apprentice lamplighter. Climb down into the tunnels beneath the clockwork city and bring it home.\n\nThe local AI tells the story and offers three choices each turn. Your health, depth and pack are tracked for real: ten steps down, ten health." }
         Caps { color: "#999"; text: "VICTORIES: " + ad.wins }
+        Serif { visible: ad.err !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: root.accent; text: ad.err }
         Btn { visible: ad.story !== "" && ad.choices.length > 0 && ad.hp > 0; width: 420; height: 110; label: "Continue"; size: 38; onClicked: ad.phase = "play" }
         Btn { width: 420; height: 110; label: llm.status === "loading" ? "Waking the AI…" : "Begin"; filled: true; size: 38; onClicked: ad.begin() } }
 
@@ -115,7 +118,7 @@ Item {
                 Text { anchors.centerIn: parent; font.family: "Noto Sans"; font.pixelSize: 32; font.weight: Font.DemiBold; text: ad.phase === "won" ? "You brought the lantern home!" : "You fell in the dark." } }
             Row { spacing: 18
                 Btn { width: 420; label: ad.phase === "thinking" ? "Stop" : "New adventure"; filled: ad.phase === "won" || ad.phase === "dead"
-                      onClicked: { if (ad.phase === "thinking") { ad.asking = false; llm.stop(); ad.live = ""; ad.phase = ad.story ? "play" : "title"; if (ad.story && !ad.choices.length) ad.choices = A.parseTurn("").choices } else ad.begin() } }
+                      onClicked: { if (ad.phase === "thinking") { ad.asking = false; llm.stop(); ad.rollback(); ad.live = ""; ad.phase = ad.story ? "play" : "title"; if (ad.story && !ad.choices.length) ad.choices = A.parseTurn("").choices } else ad.begin() } }
                 Btn { width: 420; label: "Quit to title"; dim: ad.phase === "thinking"; onClicked: { if (ad.phase !== "thinking") { ad.phase = "title"; ad.save() } } } } }
     }
     Timer { interval: 500; running: String(root.page).indexOf("#demo") >= 0; onTriggered: ad.begin() }   // README screenshots

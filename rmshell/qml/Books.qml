@@ -108,7 +108,7 @@ Item {
     function saveWords() { sys.writeData("books_words", JSON.stringify(saved)) }
     function toggleSave() {
         if (!lookWord || lookState !== "found") return
-        if (isSaved(lookWord)) { saved = saved.filter(function(e) { return e.w !== lookWord }); flashMsg = "Removed from saved words" }
+        if (isSaved(lookWord)) { saved = saved.filter(function(e) { return e.w !== lookWord }); savedPage = Math.min(savedPage, Math.max(0, Math.ceil(saved.length / 5) - 1)); flashMsg = "Removed from saved words" }
         else {
             var senses = lookSenses.slice(0, 8).map(function(s) { return [s[0], s[1], []] })
             saved = [{ w: lookWord, senses: senses, book: cur ? cur.title : "", fc: false }].concat(saved)
@@ -199,7 +199,7 @@ Item {
             var rest = lib.filter(function(e) { return e.id !== b.id })
             rest.unshift(entry)
             lib = rest; saveLib(); dl = ""
-            openBook(entry)
+            if (mode === "results") openBook(entry)
         }
         x.open("GET", b.url); x.send()
     }
@@ -250,6 +250,7 @@ Item {
         if (!cur) return
         sys.writeData("book_" + cur.id, "")
         lib = lib.filter(function(e) { return e.id !== cur.id })
+        libPage = Math.min(libPage, Math.max(0, Math.ceil(lib.length / 5) - 1))
         saveLib(); cur = null; pages = []; mode = "lib"
     }
 

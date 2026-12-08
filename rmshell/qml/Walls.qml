@@ -75,7 +75,7 @@ Item {
         afterMove("b")
     }
     function reset() {
-        st = W.start(); turn = "a"; wallMode = false; pend = null; result = ""; thinking = false; hints = 0; clearHint()
+        st = W.start(); turn = "a"; wallMode = false; pend = null; result = ""; thinking = false; hints = 0; clearHint(); ai.stop()
         save()
     }
     Timer { id: ai; interval: 500; onTriggered: wl.aiMove() }

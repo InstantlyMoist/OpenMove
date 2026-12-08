@@ -124,7 +124,7 @@ Item {
     Timer { id: bot; interval: 900; onTriggered: if (cr.phase === 1 && cr.peg && cr.peg.turn === 1) cr.botPeg() }
     Component.onCompleted: {
         try { var o = JSON.parse(sys.readData("cribbage") || "null")
-            if (o && o.scores && Math.max(o.scores[0], o.scores[1]) < 121) { handNo = o.handNo || 0; wins = o.wins || 0; losses = o.losses || 0; scores = o.scores.slice(0, 2) }
+            if (o) { wins = o.wins || 0; losses = o.losses || 0; if (o.scores && Math.max(o.scores[0], o.scores[1]) < 121) { handNo = o.handNo || 0; scores = o.scores.slice(0, 2) } }
         } catch (e) {}
         dealer = handNo % 2 === 0 ? 1 : 0
         deal()

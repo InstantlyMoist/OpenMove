@@ -12,14 +12,14 @@ Item {
     // display currency from Settings (config.json "currency": eur, usd, gbp, ...)
     readonly property string cur: (sys.config.currency || "eur").toLowerCase()
     readonly property string sym: ({ eur: "€", usd: "$", gbp: "£", jpy: "¥", chf: "CHF", cad: "C$", aud: "A$" })[cur] || cur.toUpperCase()
-    function eur(x) {
+    function fmt(x) {
         if (x === undefined || x === null) return "–"
         return sym + " " + (x >= 1000 ? Math.round(x).toLocaleString(Qt.locale(), "f", 0) : x >= 1 ? x.toLocaleString(Qt.locale(), "f", 2) : x.toPrecision(3))
     }
     function big(x) {
         if (!x) return "–"
         return x >= 1e12 ? sym + " " + (x / 1e12).toFixed(2) + " T" : x >= 1e9 ? sym + " " + (x / 1e9).toFixed(1) + " B"
-             : x >= 1e6 ? sym + " " + (x / 1e6).toFixed(1) + " M" : eur(x)
+             : x >= 1e6 ? sym + " " + (x / 1e6).toFixed(1) + " M" : fmt(x)
     }
     function pct(x) { return x === undefined || x === null ? "–" : (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(1) + "%" }
     function firstSentences(t, n) { t = (t || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " "); var m = t.match(/[^.!?]+[.!?]+/g) || [t]; return m.slice(0, n).join("").trim() }
@@ -58,7 +58,7 @@ Item {
                     Caps { y: 22; text: modelData.market_cap_rank; color: "#777"; font.pixelSize: 18 }
                     Column { x: 46; y: 18; spacing: 0
                         Serif { text: modelData.name; font.pixelSize: 40; font.weight: Font.DemiBold; width: 280; elide: Text.ElideRight }
-                        Serif { text: mk[mk.cur](modelData.current_price); font.pixelSize: 34; color: "#333" } }
+                        Serif { text: mk.fmt(modelData.current_price); font.pixelSize: 34; color: "#333" } }
                     Canvas {
                         x: 340; y: 22; width: 300; height: 96
                         property var pts: modelData.sparkline_in_7d ? modelData.sparkline_in_7d.price : []
@@ -105,7 +105,7 @@ Item {
         }
         Row {
             id: priceRow; anchors.top: dh.bottom; anchors.topMargin: 6; spacing: 24
-            Text { text: mk[mk.cur](det.last); font.family: "EB Garamond"; font.pixelSize: 100; font.weight: Font.DemiBold }
+            Text { text: mk.fmt(det.last); font.family: "EB Garamond"; font.pixelSize: 100; font.weight: Font.DemiBold }
             Column { anchors.verticalCenter: parent.verticalCenter; spacing: 4
                 Text { text: mk.pct(det.change); font.family: "Noto Sans"; font.pixelSize: 38; font.weight: Font.Bold; color: det.col }
                 Caps { text: "OVER " + ["24 HOURS", "7 DAYS", "30 DAYS", "90 DAYS", "1 YEAR"][mk.range]; color: "#777"; font.pixelSize: 18 } }
@@ -137,7 +137,7 @@ Item {
                     var gp = lo + sp * g / 4, gy = Y(gp)
                     c.strokeStyle = g === 0 ? "#999" : "#ddd"; c.lineWidth = g === 0 ? 2 : 1
                     c.beginPath(); c.moveTo(L, gy); c.lineTo(R, gy); c.stroke()
-                    c.fillStyle = "#777"; c.fillText(mk[mk.cur](gp), R + 12, gy + 6)
+                    c.fillStyle = "#777"; c.fillText(mk.fmt(gp), R + 12, gy + 6)
                 }
                 // date labels
                 c.textAlign = "center"
@@ -164,7 +164,7 @@ Item {
                     var mi = marks[k][0], mx = X(pts[mi][0]), my = Y(v[mi])
                     c.fillStyle = marks[k][1]; c.beginPath(); c.arc(mx, my, 9, 0, 2 * Math.PI); c.fill()
                     c.textAlign = mx > R - 120 ? "right" : mx < 120 ? "left" : "center"
-                    c.fillText((k ? "LOW " : "HIGH ") + mk[mk.cur](v[mi]), mx, my + marks[k][2])
+                    c.fillText((k ? "LOW " : "HIGH ") + mk.fmt(v[mi]), mx, my + marks[k][2])
                 }
                 // last price dot
                 c.fillStyle = col; c.beginPath(); c.arc(X(t1), Y(v[v.length - 1]), 12, 0, 2 * Math.PI); c.fill()
@@ -174,8 +174,8 @@ Item {
             id: stats; anchors.top: big.bottom; anchors.topMargin: 16; columns: 2; columnSpacing: 40
             Repeater {
                 model: det.m ? [["Market cap", mk.big(det.m.market_cap[mk.cur])], ["Volume 24h", mk.big(det.m.total_volume[mk.cur])],
-                                ["24h low", mk[mk.cur](det.m.low_24h[mk.cur])], ["24h high", mk[mk.cur](det.m.high_24h[mk.cur])],
-                                ["All-time high", mk[mk.cur](det.m.ath[mk.cur])], ["From ATH", mk.pct(det.m.ath_change_percentage[mk.cur])],
+                                ["24h low", mk.fmt(det.m.low_24h[mk.cur])], ["24h high", mk.fmt(det.m.high_24h[mk.cur])],
+                                ["All-time high", mk.fmt(det.m.ath[mk.cur])], ["From ATH", mk.pct(det.m.ath_change_percentage[mk.cur])],
                                 ["1h", mk.pct(det.m.price_change_percentage_1h_in_currency ? det.m.price_change_percentage_1h_in_currency[mk.cur] : null)],
                                 ["Supply", det.m.circulating_supply ? Math.round(det.m.circulating_supply).toLocaleString(Qt.locale(), "f", 0) : "–"]] : []
                 Item { width: 409; height: 58

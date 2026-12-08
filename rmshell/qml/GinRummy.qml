@@ -111,7 +111,7 @@ Item {
     }
     function knock() {
         clearHint()
-        if (sel < 0 || selDw < 0 || selDw > 10) return
+        if (sel < 0 || sel === takenId || selDw < 0 || selDw > 10) return
         var c = ph.filter(function(x) { return x.id === sel })[0]
         ph = ph.filter(function(x) { return x.id !== sel }); disc = disc.concat([c]); sel = -1; takenId = -1
         resolve(GR.showdown(ph, bh), "p")

@@ -104,5 +104,5 @@ rl.on("close", () => {
 JS
 )
 
-$DEC "$SRC" | OUT_FILE="$OUT" node -e "$PROG"
+$DEC < "$SRC" | OUT_FILE="$OUT" node -e "$PROG"
 echo "Wrote $OUT ($(wc -c < "$OUT") bytes)"

@@ -58,7 +58,7 @@ Item {
         sel = legal.some(function(m) { return m.from === i }) ? i : -1
     }
     function reset() {
-        b = B.start(); turn = "w"; sel = -1; last = null; result = ""; thinking = false; hints = 0; clearHint()
+        ai.stop(); b = B.start(); turn = "w"; sel = -1; last = null; result = ""; thinking = false; hints = 0; clearHint()
         save()
     }
     Timer { id: ai; interval: 400; onTriggered: bt.aiMove() }

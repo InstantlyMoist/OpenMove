@@ -62,7 +62,8 @@ Item {
             for (var k = 0; k < 9; k++) { var j1 = r * 9 + k, j2 = k * 9 + c, j3 = (r - r % 3 + Math.floor(k / 3)) * 9 + c - c % 3 + k % 3
                 if ((j1 !== i && vals[j1] === v) || (j2 !== i && vals[j2] === v) || (j3 !== i && vals[j3] === v)) { b.push(i); break } } }
         cages.forEach(function(cg) { var vs = cg.cells.map(function(x) { return ks.vals[x] }), sum = vs.reduce(function(a, x) { return a + x }, 0)
-            if (sum > cg.sum || (vs.every(function(x) { return x }) && sum !== cg.sum)) cg.cells.forEach(function(x) { if (ks.vals[x] && b.indexOf(x) < 0) b.push(x) }) })
+            var dup = vs.some(function(x, i) { return x && vs.indexOf(x) !== i })
+            if (dup || sum > cg.sum || (vs.every(function(x) { return x }) && sum !== cg.sum)) cg.cells.forEach(function(x) { if (ks.vals[x] && b.indexOf(x) < 0) b.push(x) }) })
         bad = b; solved = vals.indexOf(0) < 0 && !b.length
     }
     Component.onCompleted: { newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }

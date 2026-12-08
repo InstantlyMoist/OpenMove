@@ -4,6 +4,7 @@ Item {
     property int pageNo: 0
     readonly property int perPage: 9
     readonly property int pages: Math.max(1, Math.ceil(live.p2000.length / perPage))
+    onPagesChanged: if (pageNo > pages - 1) pageNo = pages - 1
     Header { id: ph; title: "112 Nearby" }
     Text { id: pst; anchors.top: ph.bottom; anchors.topMargin: 6; text: live.p2000Status; font.family: root.sans; font.pixelSize: 24; color: "#555" }
     Column {

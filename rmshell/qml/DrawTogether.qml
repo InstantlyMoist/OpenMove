@@ -394,6 +394,7 @@ Item {
         property int pg: 0
         readonly property var found: lan.peers
         readonly property int pages: DT.pageCount(found.length, 5)
+        onPagesChanged: if (pg > pages - 1) pg = Math.max(0, pages - 1)
         Text { x: 20; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 36; font.weight: Font.DemiBold
                text: browseView.found.length ? "Tables nearby" : "Looking for tables nearby..." }
         Text { x: 20; y: 56; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 24; color: "#555"
@@ -573,9 +574,11 @@ Item {
             x: 20; y: 1110; width: 818; height: 96; size: 30; filled: true
             label: "Send"; dim: (dt.ph.kind === "draw" ? dt.phStrokes.length === 0 : dt.phText.trim() === "")
             onClicked: {
-                if (dt.ph.kind === "draw") { if (dt.phStrokes.length === 0) return; dt.act({ t: "submit", step: dt.ph.step, kind: "draw", strokes: dt.phStrokes }) }
-                else { if (dt.phText.trim() === "") return; dt.act({ t: "submit", step: dt.ph.step, kind: "text", text: dt.phText }) }
+                var m
+                if (dt.ph.kind === "draw") { if (dt.phStrokes.length === 0) return; m = { t: "submit", step: dt.ph.step, kind: "draw", strokes: dt.phStrokes } }
+                else { if (dt.phText.trim() === "") return; m = { t: "submit", step: dt.ph.step, kind: "text", text: dt.phText } }
                 dt.phSent = true
+                dt.act(m)
             }
         }
         Text {

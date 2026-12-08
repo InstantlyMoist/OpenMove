@@ -60,6 +60,10 @@ Item {
     function peerIds() { var ids = [], cl = lan.clients; for (var i = 0; i < cl.length; i++) ids.push(cl[i].id); return ids }
     function timerLabel(v) { return v ? v + " seconds per turn" : "off" }
     function clockText() { tk.tick; return tk.board ? (tk.board.on ? TL.clock(TL.remainingNow(tk.board, Date.now())) : "No timer") : "" }
+    Connections {
+        target: lan
+        function onPeersChanged() { tk.pg = Math.min(tk.pg, Math.max(0, Math.ceil(lan.peers.length / 4) - 1)) }
+    }
     function pageOf(list, size) { return list.slice(pg * size, pg * size + size) }
     function screenTitle() {
         return { connect: "Connect tablets", cats: "Send a file", files: "Choose a file", to: "Send to",
@@ -140,6 +144,7 @@ Item {
         mode = "to"
     }
     function startSend() {
+        if (out && (out.state === "waiting" || out.state === "sending")) { mode = "sending"; return }
         if (!lan.connected) { note = "Connect to another tablet first."; mode = "connect"; return }
         var path = tf.home + "/" + cat.rel + "/" + pick
         var size = tf.size(path)
@@ -262,7 +267,7 @@ Item {
     // ── screens ──
     AppHeader { id: hd; title: "Tablet Link"; note: lan.connected ? (lan.isHost ? "HOSTING" : "LINKED") : "NOT LINKED" }
 
-    Btn { id: backBtn; visible: tk.mode !== "menu" && !tk.inc; x: 0; y: 140; label: "‹ Menu"; width: 220; height: 96
+    Btn { id: backBtn; visible: tk.mode !== "menu" && !tk.inc && !(tk.mode === "sending" && tk.out !== null && (tk.out.state === "waiting" || tk.out.state === "sending")); x: 0; y: 140; label: "‹ Menu"; width: 220; height: 96
           onClicked: tk.goMenu() }
     Text { visible: tk.mode !== "menu"; x: 250; y: 150; width: 600; elide: Text.ElideRight; text: tk.screenTitle()
            font.family: root.serif; font.pixelSize: 44; font.weight: Font.DemiBold }

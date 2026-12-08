@@ -14,7 +14,7 @@ Grid {
             onClicked: {
                 var v = pad.value
                 if (modelData === "Del") v = v.slice(0, -1)
-                else if (modelData === "." ) { if (v.indexOf(".") < 0) v = (v === "" ? "0" : v) + "." }
+                else if (modelData === "." ) { if (v.indexOf(".") < 0 && v.length < pad.maxLen) v = (v === "" ? "0" : v) + "." }
                 else if (v.length < pad.maxLen) v = (v === "0" ? "" : v) + modelData
                 pad.value = v
             }

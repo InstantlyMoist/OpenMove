@@ -45,7 +45,7 @@ Item {
         clearInk()
     }
     function nextWeak() {
-        var k = HP.nextWeak(prog, keyList, "")
+        var k = HP.nextWeak(prog, keyList, view === "practice" ? curKey : "")
         if (!k) { msg = "No weak ones to repeat yet. A character scoring under 65 shows up here."; return }
         for (var i = 0; i < keyList.length; i++) if (keyList[i] === k) { openSet(modeId, i); return }
     }
@@ -60,6 +60,7 @@ Item {
     }
     function check() {
         if (!cur) return
+        if (!userStrokes.length) { msg = "Write the character in the box first."; return }
         msg = ""
         var box = userStrokes.map(function (st) { return st.map(function (p) { return [(p[0] - SQX) / S, (p[1] - SQY) / S] }) })
         var r = HP.score(box, cur.strokes, cur.maxY)
@@ -148,7 +149,7 @@ Item {
                 label: modelData.name
                 filled: modelData.id === "progress"
                 onClicked: {
-                    if (modelData.id === "progress") { hp.view = "progress" }
+                    if (modelData.id === "progress") { hp.msg = ""; hp.view = "progress" }
                     else hp.openSet(modelData.id, 0)
                 }
             }
@@ -269,7 +270,7 @@ Item {
         visible: hp.view === "progress"
         anchors.fill: parent
         AppHeader { id: hdr3; title: "My Progress"; note: "PER CHARACTER" }
-        Btn { id: setsBtn; anchors.top: hdr3.bottom; anchors.topMargin: 6; width: 280; height: 80; size: 26; label: "‹ Choose a set"; onClicked: hp.view = "menu" }
+        Btn { id: setsBtn; anchors.top: hdr3.bottom; anchors.topMargin: 6; width: 280; height: 80; size: 26; label: "‹ Choose a set"; onClicked: { hp.msg = ""; hp.view = "menu" } }
         Text {
             id: setName
             anchors.top: setsBtn.bottom; anchors.topMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter
@@ -286,6 +287,7 @@ Item {
             }
         }
         Text {
+            id: hintText
             anchors.top: sumText.bottom; anchors.topMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter
             font.family: root.sans; font.pixelSize: 22; color: "#555"
             text: "Tap a character to practise it. Shaded tiles are weak (under 65) and come back when you tap Weak ones."
@@ -299,7 +301,7 @@ Item {
                 readonly property string key: HP.keyOf(hp.modeId, modelData.id)
                 readonly property bool weak: HP.isWeak(hp.prog, key)
                 readonly property bool done: HP.bestOf(hp.prog, key) >= HP.WEAK_BELOW
-                x: (index % 6) * 143; y: 340 + Math.floor(index / 6) * 118
+                x: (index % 6) * 143; y: hintText.y + hintText.height + 14 + Math.floor(index / 6) * 118
                 width: 139; height: 112; radius: 12
                 border.width: 3; border.color: "#000"
                 color: weak ? "#fbe8bf" : (done ? "#d6eedc" : "#fff")
@@ -314,6 +316,11 @@ Item {
                 }
                 MouseArea { anchors.fill: parent; onClicked: hp.openSet(hp.modeId, index) }
             }
+        }
+        Text {
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 130; width: 858; horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 24; color: "#555"
+            text: hp.msg; visible: hp.msg !== ""
         }
         Btn {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 30; width: 858; height: 90; size: 28

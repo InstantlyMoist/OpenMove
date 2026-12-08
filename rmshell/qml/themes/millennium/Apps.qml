@@ -98,7 +98,7 @@ Item {
             Text { x: 80; height: 88; verticalAlignment: Text.AlignVCenter; text: "start"; color: "white"; font.family: pg.ff; font.italic: true; font.bold: true; font.pixelSize: 44; style: Text.Raised; styleColor: "#1f6d0e" }
             MouseArea { anchors.fill: parent; onClicked: root.go("home") } }
         Rectangle { x: 560; y: 0; width: 394; height: 88; color: "#1c8fe6"; border.width: 2; border.color: "#0a56c8"
-            Text { anchors.centerIn: parent; text: root.clock(root.now) + "   " + sys.battery + "%"; color: "white"; font.family: pg.ff; font.bold: true; font.pixelSize: 32 } }
+            Text { anchors.centerIn: parent; text: root.clock(root.now) + (sys.battery >= 0 ? "   " + sys.battery + "%" : ""); color: "white"; font.family: pg.ff; font.bold: true; font.pixelSize: 32 } }
         Text { x: 250; width: 290; height: 88; verticalAlignment: Text.AlignVCenter; text: "All Programs"; color: "white"; font.family: pg.ff; font.pixelSize: 26; font.weight: Font.DemiBold; opacity: 0.9 }
     }
 }

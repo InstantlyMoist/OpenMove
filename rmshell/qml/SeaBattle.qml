@@ -36,7 +36,7 @@ Item {
                     for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) { var nr = rr + dr, nc = cc + dc; if (nr >= 0 && nr < 10 && nc >= 0 && nc < 10 && g[nr * 10 + nc]) return false } return true })
                 if (ok) cells.forEach(function(x) { g[x] = s + 1 }) } }
         return g }
-    function reset() { mine = place(); theirs = place(); var z = []; for (var i = 0; i < 100; i++) z.push(0); shotsAt = z.slice(); shotsMe = z.slice(); hunt = []; myTurn = true; over = 0; msg = "Fire at the enemy grid"; hints = 0; clearHint() }
+    function reset() { mine = place(); theirs = place(); var z = []; for (var i = 0; i < 100; i++) z.push(0); shotsAt = z.slice(); shotsMe = z.slice(); ai.stop(); hunt = []; myTurn = true; over = 0; msg = "Fire at the enemy grid"; hints = 0; clearHint() }
     function sunk(grid, shots, id) { for (var i = 0; i < 100; i++) if (grid[i] === id && shots[i] !== 2) return false; return true }
     function allSunk(grid, shots) { for (var i = 0; i < 100; i++) if (grid[i] && shots[i] !== 2) return false; return true }
     function fire(i) {

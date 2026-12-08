@@ -57,7 +57,7 @@ Item {
         tab = key; pageNo = 0; typing = false
         if (key === "favs") return
         var c = cache()[key]
-        if (c && Array.isArray(c.items) && (key !== "search" || c.q === query)) { results = c.items; fromCache = true; rstatus = c.items.length ? "" : "empty" }
+        if (c && Array.isArray(c.items) && (key !== "search" || c.q === query) && (key !== "near" || c.q === country)) { results = c.items; fromCache = true; rstatus = c.items.length ? "" : "empty" }
         else { results = []; fromCache = false }
         if (key === "search" && !query) { rstatus = ""; return }
         fetch(key, 0)
@@ -91,7 +91,7 @@ Item {
             results = items; fromCache = false
             rstatus = items.length ? "" : "empty"
             var c = cache()
-            c[key] = { label: label(key), q: key === "search" ? query : "", items: items }
+            c[key] = { label: label(key), q: key === "search" ? query : key === "near" ? country : "", items: items }
             c.last = { tab: key, q: query }
             sys.writeData("radio_cache", JSON.stringify(c))
         }
@@ -178,7 +178,7 @@ Item {
         Text { anchors.top: prompt.bottom; anchors.topMargin: 36; width: 858; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                font.family: root.serif; font.pixelSize: 56; text: kb.text.length ? kb.text + "▏" : "…"; color: kb.text.length ? "black" : "#aaa" }
     }
-    Keyboard { id: kb; visible: ra.typing; anchors.bottom: parent.bottom; onEnter: ra.search(); onHide: { ra.typing = false; if (!ra.query) ra.show("popular") } }
+    Keyboard { id: kb; visible: ra.typing; anchors.bottom: parent.bottom; onEnter: ra.search(); onHide: { ra.typing = false; ra.show(ra.query ? "search" : "popular") } }
 
     // ── stations ──
     Item {

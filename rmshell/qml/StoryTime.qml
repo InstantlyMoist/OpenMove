@@ -65,7 +65,7 @@ Item {
                 if (s.done) st.job = ""; else st.askOptions()
             } else if (st.job === "opts") { st.opts = S.parseOptions(t); st.job = ""; st.live = "" }
         }
-        function onFailed(e) { if (!st.job) return; var j = st.job; st.job = ""; st.live = ""
+        function onFailed(e) { if (!st.job) return; var j = st.job; st.job = ""; st.live = ""; if (st.pageIdx >= st.story.pages.length) st.pageIdx = Math.max(0, st.story.pages.length - 1)
             if (j === "opts" || st.story.pages.length) st.opts = S.parseOptions(""); if (j !== "opts") st.err = "The storyteller lost the thread (" + e + "). Try again." } }
     Component.onCompleted: { try { saved = JSON.parse(sys.readData("storytime") || "[]") } catch (e) { saved = [] } llm.warm() }
 
@@ -116,7 +116,7 @@ Item {
                 Btn { width: 274; label: "‹ Prev"; dim: st.pageIdx === 0; onClicked: if (st.pageIdx > 0) st.pageIdx-- }
                 Btn { width: 274; label: "Next ›"; dim: st.pageIdx >= st.story.pages.length - 1; onClicked: if (st.pageIdx < st.story.pages.length - 1) st.pageIdx++ }
                 Btn { width: 274; label: st.busy ? "Stop" : st.err && st.story.pages.length === 0 ? "Retry" : "Menu"; filled: st.busy
-                      onClicked: { if (st.busy) { var j = st.job; st.job = ""; llm.stop(); st.live = ""; if (j === "opts" || st.story.pages.length) st.opts = S.parseOptions(""); else st.view = "menu" }
+                      onClicked: { if (st.busy) { var j = st.job; st.job = ""; llm.stop(); st.live = ""; if (st.pageIdx >= st.story.pages.length) st.pageIdx = Math.max(0, st.story.pages.length - 1); if (j === "opts" || st.story.pages.length) st.opts = S.parseOptions(""); else st.view = "menu" }
                                    else if (st.err && st.story.pages.length === 0) st.startStory(); else st.view = "menu" } } } }
     }
     Timer { interval: 500; running: String(root.page).indexOf("#demo") >= 0; onTriggered: st.startStory() }   // README screenshots

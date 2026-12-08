@@ -85,6 +85,7 @@ Item {
         turn = "b"; save()
     }
     function reset() {
+        ai.stop()
         b = K.start(); phase = "open"; turn = "b"; sel = -1; last = null; result = ""; thinking = false; hints = 0; clearHint()
         save()
     }

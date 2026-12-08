@@ -5,15 +5,16 @@ Item {
     function nextHoliday(name) {
         var y = root.now.getFullYear(), today = new Date(y, root.now.getMonth(), root.now.getDate())
         for (var yy = y; yy <= y + 1; yy++) { var h = root.holidays(yy); for (var i = 0; i < h.length; i++) if (h[i][1] === name && h[i][0] >= today) return h[i][0] }
-        return today
+        return null
     }
     function weekend() { var d = new Date(root.now.getFullYear(), root.now.getMonth(), root.now.getDate()); while (d.getDay() !== 6) d.setDate(d.getDate() + 1); return d }
     readonly property var events: {
         var tick = root.now
-        var l = [["Weekend", weekend()], ["Sinterklaas", nextHoliday("Sinterklaas (pakjesavond)")], ["Christmas", nextHoliday("Christmas Day")],
+        var l = [["Weekend", weekend()], ["Sinterklaas", nextHoliday("Sinterklaas")], ["Christmas", nextHoliday("Christmas Day")],
                  ["New Year", nextDate(0, 1)], ["Valentine's Day", nextDate(1, 14)], ["Easter", nextHoliday("Easter Sunday")],
                  ["King's Day", nextHoliday("King's Day")], ["Liberation Day", nextHoliday("Liberation Day")], ["Summer", nextDate(5, 21)],
                  ["Halloween", nextDate(9, 31)], ["Winter", nextDate(11, 21)]]
+        l = l.filter(function(e) { return e[1] !== null })
         var today = new Date(root.now.getFullYear(), root.now.getMonth(), root.now.getDate())
         l = l.map(function(e) { return [e[0], e[1], Math.round((e[1] - today) / 86400000)] })
         l.sort(function(a, b) { return a[2] - b[2] })

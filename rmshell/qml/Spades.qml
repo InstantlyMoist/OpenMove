@@ -39,6 +39,7 @@ Item {
     }
     function save() { sys.writeData("spades", JSON.stringify({ scores: scores, bags: bags, handNo: handNo, wins: wins, losses: losses })) }
     function deal() {
+        collect.stop(); bot.stop()
         var d = S.deck(), h = [[], [], [], []]
         for (var i = 0; i < 52; i++) h[i % 4].push(d[i])
         hands = h.map(function(x) { return S.sortHand(x) })
@@ -101,10 +102,11 @@ Item {
     }
     Timer { id: botBidT; interval: 700; onTriggered: { if (sp.phase === 0 && sp.bidSeat !== 0) { var r = S.botBid(sp.hands[sp.bidSeat]); sp.placeBid(sp.bidSeat, r.bid, r.nil) } } }
     Timer { id: bot; interval: 650; onTriggered: if (sp.phase === 1 && sp.turn > 0) sp.botMove() }
-    Timer { id: collect; interval: 1300; onTriggered: sp.endTrick() }
+    Timer { id: collect; interval: 1300; onTriggered: if (sp.phase === 1 && sp.trick.length === 4) sp.endTrick() }
     Component.onCompleted: {
         try { var o = JSON.parse(sys.readData("spades") || "null")
-            if (o && o.scores && Math.max(o.scores[0], o.scores[1]) < 500) { scores = o.scores; bags = o.bags || [0, 0]; handNo = o.handNo || 0; wins = o.wins || 0; losses = o.losses || 0 }
+            if (o) { wins = o.wins || 0; losses = o.losses || 0
+                if (o.scores && Math.max(o.scores[0], o.scores[1]) < 500) { scores = o.scores; bags = o.bags || [0, 0]; handNo = o.handNo || 0 } }
         } catch (e) {}
         dealer = handNo % 4
         deal()

@@ -61,7 +61,7 @@ Item {
                         anchors.centerIn: parent; spacing: 20
                         Text { text: "Delete this note?"; font.family: root.serif; font.pixelSize: 34; anchors.horizontalCenter: parent.horizontalCenter }
                         Button { width: 220; filled: true; label: "Delete"; anchors.horizontalCenter: parent.horizontalCenter
-                                 onClicked: { notes.remove(modelData.id); lib.confirmDelete = ""; lib.items = notes.list() } }
+                                 onClicked: { notes.remove(modelData.id); lib.confirmDelete = ""; lib.items = notes.list(); lib.pageNo = Math.min(lib.pageNo, lib.pages - 1) } }
                         Button { width: 220; label: "Keep"; anchors.horizontalCenter: parent.horizontalCenter; onClicked: lib.confirmDelete = "" }
                     }
                 }

@@ -42,7 +42,7 @@ Item {
     readonly property bool canSwap: swapRule && !swapped && moveNo === 1 && me === 2 && turn === 2 && winner === 0
     function colName(c) { return c === 1 ? "Red" : "Blue" }
     function save() { sys.writeData("hexconnect", JSON.stringify({ b: b, turn: turn, me: me, swapRule: swapRule, moveNo: moveNo, winner: winner, last: last, first: first, chain: chain, rec: rec, swapped: swapped })) }
-    function snap() { var h = hist.slice(); h.push({ b: b, turn: turn, me: me, moveNo: moveNo, last: last, first: first, swapped: swapped }); hist = h }
+    function snap() { var h = hist.slice(); h.push({ b: b, turn: turn, me: me, moveNo: moveNo, last: last, first: first, swapped: swapped, rec: rec }); hist = h }
     function reset(side) {
         me = side; b = H.newBoard(); turn = 1; moveNo = 0; winner = 0; last = -1; first = -1; swapped = false; chain = []; hist = []; msg = ""; hints = 0; clearHint()
         save(); if (turn !== me) ai.start()
@@ -70,7 +70,7 @@ Item {
         if (!hist.length) return
         var h = hist.slice(), s
         while (h.length) { s = h.pop(); if (s.turn === s.me) break }
-        b = s.b; turn = s.turn; me = s.me; moveNo = s.moveNo; last = s.last; first = s.first; swapped = s.swapped
+        b = s.b; turn = s.turn; me = s.me; moveNo = s.moveNo; last = s.last; first = s.first; swapped = s.swapped; rec = s.rec || rec
         hist = h; winner = 0; chain = []; msg = ""; save()
         if (turn !== me) ai.start()
     }

@@ -10,7 +10,7 @@ Item {
         Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(root.now, "mm")
                font.family: "EB Garamond"; font.pixelSize: 440; font.weight: Font.DemiBold; color: "white"; height: 520 }
         Caps { anchors.horizontalCenter: parent.horizontalCenter; color: "#aaa"; font.pixelSize: 28; font.letterSpacing: 8
-               text: (Qt.formatDate(root.now, root.setting("region.dateFormat", "dmy") === "mdy" ? "dddd MMMM d" : "dddd d MMMM") + (root.clock24 ? "" : "  ·  " + Qt.formatTime(root.now, "AP"))).toUpperCase() }
+               text: (Qt.formatDate(root.now, { "mdy": "dddd MMMM d", "ymd": "dddd yyyy-MM-dd" }[root.setting("region.dateFormat", "dmy")] || "dddd d MMMM") + (root.clock24 ? "" : "  ·  " + Qt.formatTime(root.now, "AP"))).toUpperCase() }
         Item { width: 1; height: 30 }
         Caps { anchors.horizontalCenter: parent.horizontalCenter; color: "#777"; font.pixelSize: 22
                text: live.weather.temp !== undefined ? live.weather.temp + "°  " + (live.weather.text || "").toUpperCase() : "" }

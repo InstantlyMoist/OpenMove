@@ -52,6 +52,7 @@ Item {
         commit(m, "tablet")
     }
     function newGame() {
+        ai.stop()
         var h = [], n = 3 + Math.floor(Math.random() * 2)
         for (var i = 0; i < n; i++) h.push(1 + Math.floor(Math.random() * 7))
         heaps = h; pend = null; last = null; clearHint(); hints = 0; winner = ""; thinking = false

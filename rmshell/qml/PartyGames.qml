@@ -168,11 +168,11 @@ Item {
             }
         }
         Btn {
-            anchors.top: parent.top; anchors.topMargin: 1010; anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top; anchors.topMargin: 1030; anchors.horizontalCenter: parent.horizontalCenter
             width: 858; height: 110; label: "Deal the cards"; filled: true; visible: !pg.kbOpen
             onClicked: pg.startGame()
         }
-        Btn { anchors.top: parent.top; anchors.topMargin: 1140; anchors.horizontalCenter: parent.horizontalCenter
+        Btn { anchors.top: parent.top; anchors.topMargin: 1155; anchors.horizontalCenter: parent.horizontalCenter
               width: 420; height: 84; label: "‹ Menu"; visible: !pg.kbOpen; onClicked: pg.scr = "menu" }
     }
     Keyboard {

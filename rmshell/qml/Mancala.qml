@@ -42,7 +42,7 @@ Item {
         msg = t
         if (!over && turn === 1) ai.start()
     }
-    function tap(i) { if (over || turn !== 0 || !b[i]) return; play(i) }
+    function tap(i) { if (over || turn !== 0 || i > 5 || !b[i]) return; play(i) }
     Timer { id: ai; interval: 700; onTriggered: { if (mc.over || mc.turn !== 1) return
         play(K.bestMove(mc.b, 1, mc.depths[mc.level])) } }
     Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook

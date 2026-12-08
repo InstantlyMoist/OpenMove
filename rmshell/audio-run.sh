@@ -146,8 +146,9 @@ say)
   [ -n "$*" ] || { echo "usage: audio-run.sh say <text>" >&2; exit 2; }
   need_sink
   # text on stdin, so a leading "-" is never taken for an option
+  outconf
   printf '%s\n' "$*" | inch /usr/bin/espeak-ng -v "${OM_AUDIO_VOICE:-en}" -s "${OM_AUDIO_SPEED:-160}" --stdout |
-    outconf; inch /usr/bin/aplay -q -D omout ;;
+    inch /usr/bin/aplay -q -D omout ;;
 
 *)
   sed -n '2,/^D=/p' "$0" | sed '$d; s/^# \{0,1\}//' >&2; exit 2 ;;

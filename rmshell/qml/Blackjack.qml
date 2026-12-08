@@ -31,7 +31,7 @@ Item {
                         while (t > 21 && aces) { t -= 10; aces-- } return t }
     function soft(h) { var t = 0, aces = 0; for (var i = 0; i < h.length; i++) { t += Math.min(10, h[i].r); if (h[i].r === 1) aces++ } return aces > 0 && t + 10 <= 21 }
     function deal() {
-        if (bank.chips < bet) return
+        if (bank.chips < bet) { msg = "Not enough chips for this bet"; return }
         clearHint(); hints = 0
         stake = bet; bank.add(-bet)
         player = [draw(), draw()]; dealer = [draw(), draw()]; phase = 1; msg = ""
@@ -43,7 +43,7 @@ Item {
     function finish() {
         var p = total(player), pbj = p === 21 && player.length === 2
         var d = dealer.slice()
-        if (p <= 21 && !pbj) { while (total(d) < 17 || (total(d) === 17 && soft(d))) d.push(draw()) }
+        if (p <= 21 && !pbj) { while (total(d) < 17) d.push(draw()) }
         dealer = d
         var dt = total(d), dbj = dt === 21 && d.length === 2
         var pay = 0

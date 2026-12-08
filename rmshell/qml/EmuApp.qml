@@ -26,7 +26,8 @@ Item {
         held = now
     }
     // keyboards and controllers only report presses: press, then let go a moment later
-    function tapKey(code) { emu.key(code, true); releaseTimer.codes.push(code); releaseTimer.restart() }
+    function tapKey(code) { var i = releaseTimer.codes.indexOf(code); if (i >= 0) { emu.key(code, false); releaseTimer.codes.splice(i, 1) }
+        emu.key(code, true); releaseTimer.codes.push(code); releaseTimer.restart() }
     Timer { id: releaseTimer; interval: 140; property var codes: []
             onTriggered: { for (var i = 0; i < codes.length; i++) emu.key(codes[i], false); codes = [] } }
     Connections {

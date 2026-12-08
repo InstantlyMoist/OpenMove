@@ -21,7 +21,7 @@ Item {
     }
     Grid {
         anchors.top: display.bottom; anchors.topMargin: 12; columns: 2; columnSpacing: 40
-        Repeater { model: cu.list.filter(function(c) { return c !== cu.from }).slice(0, 10)
+        Repeater { model: cu.list.filter(function(c) { return c !== cu.from })
             Item { width: 409; height: 58
                    Rectangle { width: parent.width; height: 1; color: "#ddd" }
                    Caps { anchors.verticalCenter: parent.verticalCenter; text: modelData; color: "#777" }

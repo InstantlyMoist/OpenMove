@@ -161,6 +161,7 @@ Item {
     // a list of nearby tables, four to a page
     readonly property var tables: lan.peers
     readonly property int pages: Math.max(1, Math.ceil(tables.length / 4))
+    onPagesChanged: if (page > pages - 1) page = pages - 1
 
     Loader {
         id: tbl

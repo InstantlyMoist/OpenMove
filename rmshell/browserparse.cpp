@@ -73,7 +73,16 @@ QString decodeBody(const QByteArray &body, const QString &contentType, bool snif
         const QString r = d(body);
         return d.hasError() && cs.isEmpty() ? QString::fromLatin1(body) : r;
     }
-    if (cs.startsWith("iso-8859-1") || cs == "latin1" || cs.startsWith("windows-125") || cs == "us-ascii" || cs == "ascii") return QString::fromLatin1(body);
+    if (cs == "latin1" || cs == "us-ascii" || cs == "ascii") return QString::fromLatin1(body);
+    if (cs.startsWith("iso-8859-1") || cs == "iso8859-1") cs = "windows-1252";   // browsers treat these as windows-1252
+    if (cs == "windows-1252" || cs == "cp1252") {
+        // built-in table for 0x80-0x9F so quotes and dashes work even without ICU
+        static const ushort hi[32] = { 0x20AC, 0x81, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x8D, 0x017D, 0x8F,
+                                       0x90, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x9D, 0x017E, 0x0178 };
+        QString r = QString::fromLatin1(body);
+        for (QChar &c : r) if (c.unicode() >= 0x80 && c.unicode() <= 0x9F) c = QChar(hi[c.unicode() - 0x80]);
+        return r;
+    }
     if (auto enc = QStringConverter::encodingForName(cs.toUtf8().constData())) { QStringDecoder d(*enc); return d(body); }
     QStringDecoder d(cs.toUtf8().constData());
     if (d.isValid()) return d(body);

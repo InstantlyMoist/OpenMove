@@ -22,9 +22,9 @@ Item {
     readonly property string answer: picked.map(function(i) { return scr[i] }).join("")
 
     function save() { sys.writeData("jumble", JSON.stringify({ best: best, rounds: rounds })) }
-    function scramble() { scr = J.scramble(cw, Math.random); picked = []; hinted = false; clearHint() }
+    function scramble() { scr = J.scramble(cw, Math.random); picked = []; clearHint() }
     function newRound() {
-        words = J.pick(6, Math.random); at = 0; score = 0; results = []; over = false; hints = 0; hintKey = ""
+        words = J.pick(6, Math.random); at = 0; score = 0; results = []; over = false; hints = 0; hintKey = ""; hinted = false
         msg = "Tap the letters in order to spell the word"; scramble()
     }
     function advance() {
@@ -32,7 +32,7 @@ Item {
         if (at >= words.length) {
             over = true; rounds++; if (score > best) best = score; save(); return
         }
-        scramble()
+        hinted = false; scramble()
     }
     function tap(i) {
         if (over || picked.indexOf(i) >= 0 || picked.length >= cw.length) return

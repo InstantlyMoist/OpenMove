@@ -2,13 +2,13 @@
 // Ghost helpers: sorted word index, prefix checks, and the tablet's letter choice.
 var AZ = "abcdefghijklmnopqrstuvwxyz"
 
-// {arr: sorted words of 3 to 8 letters, set: membership}
+// {arr: sorted words of 3+ letters, set: membership}
 function build(text) {
     var arr = [], set = {}
     var lines = (text || "").split("\n")
     for (var i = 0; i < lines.length; i++) {
         var w = lines[i].trim()
-        if (w.length < 3 || w.length > 8 || !/^[a-z]+$/.test(w) || set[w]) continue
+        if (w.length < 3 || !/^[a-z]+$/.test(w) || set[w]) continue
         set[w] = true; arr.push(w)
     }
     arr.sort()

@@ -62,7 +62,7 @@ Item {
     function startGame(g, restore, fresh, label) {
         if (!fs.exists(interp)) { msg = "The story interpreter is missing on this tablet."; return }
         var same = cur !== null && cur.id === g.id
-        cur = g; ended = false; saving = ""; raw = ""; follow = true; mode = "play"; pendingLeave = false
+        cur = g; ended = false; saving = ""; raw = ""; kb.text = ""; follow = true; mode = "play"; pendingLeave = false
         if (fresh) lines = []
         else if (!same) lines = loadTranscript(g.id)
         var folder = TA.savesFolder(home, g.id)
@@ -84,7 +84,7 @@ Item {
         if (!proc.running || saving !== "") return
         saving = kind; raw = ""
         proc.write("save")
-        if (kind === "auto") leaveTimer.restart()
+        leaveTimer.restart()
     }
     function finishSave(ok) {
         note(ok ? "[Game saved]" : "[Could not save the game]")
@@ -97,13 +97,14 @@ Item {
         if (!proc.running) { finishLeave(); return }
         pendingLeave = true
         if (saving === "") doSave("auto")
+        else leaveTimer.restart()
     }
     function finishLeave() {
         pendingLeave = false
         if (leaveTimer.running) leaveTimer.stop()
         proc.stop()
         saveTranscript()
-        mode = "list"; saving = ""; raw = ""
+        mode = "list"; saving = ""; raw = ""; kb.text = ""
         refresh()
     }
     function restoreSave() {
@@ -163,7 +164,7 @@ Item {
         dlr.start(g.url, gamesDir + "/" + g.file, g.sha256)
     }
 
-    Timer { id: leaveTimer; interval: 4000; repeat: false; onTriggered: { if (ta.pendingLeave) ta.finishLeave() } }
+    Timer { id: leaveTimer; interval: 4000; repeat: false; onTriggered: { if (ta.pendingLeave) ta.finishLeave(); else ta.saving = "" } }
 
     LineProcess { id: proc
         onLine: (t) => ta.gotLine(t)

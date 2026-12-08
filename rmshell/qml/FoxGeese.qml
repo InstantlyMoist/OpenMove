@@ -85,7 +85,7 @@ Item {
         if (foxTurn) doFox(m); else doGoose(m)
     }
     function undo() {
-        if (!hist.length) return
+        if (!hist.length || result !== 0) return
         var h = hist.slice(), p
         while (h.length) { p = h.pop(); if (p.foxTurn === meFox) break }
         s = p.s; foxTurn = p.foxTurn; last = p.last; moves = p.moves; hist = h; result = 0; sel = -1; msg = ""; save()
@@ -149,7 +149,7 @@ Item {
     Column {
         anchors.bottom: parent.bottom; spacing: 14
         Row { spacing: fg.hintOn ? 12 : 18
-            Btn { width: fg.hintOn ? 205 : 274; label: "Undo"; dim: fg.hist.length === 0; onClicked: fg.undo() }
+            Btn { width: fg.hintOn ? 205 : 274; label: "Undo"; dim: fg.hist.length === 0 || fg.result !== 0; onClicked: fg.undo() }
             Btn { width: 205; visible: fg.hintOn; label: "Hint"; dim: !fg.myTurn; onClicked: fg.showHint() }
             Btn { width: fg.hintOn ? 205 : 274; label: fg.hintOn ? (fg.level === 2 ? "Hard" : "Easy") : "Level: " + (fg.level === 2 ? "hard" : "easy"); size: fg.hintOn ? 32 : 30; onClicked: { fg.level = fg.level === 2 ? 1 : 2; fg.save() } }
             Btn { width: fg.hintOn ? 205 : 274; label: "Resign"; dim: fg.result !== 0; onClicked: fg.resign() } }

@@ -76,5 +76,5 @@ Item {
     Btn { anchors.bottom: parent.bottom; anchors.left: parent.left; width: 200; size: 34; label: "Hint"; visible: ya.hintsOn; dim: ya.rolls === 0 || ya.done; onClicked: ya.showHint() }
     Btn { anchors.bottom: parent.bottom; anchors.right: parent.right; width: ya.hintsOn ? 640 : 858; filled: true; size: 34
           label: ya.done ? "Final score " + ya.total + " · new game" : ya.rolls >= 3 ? "Pick a category" : "Roll (" + (3 - ya.rolls) + " left)"
-          onClicked: { if (ya.done) { ya.card = {}; ya.rolls = 0 } else ya.roll() } }
+          onClicked: { if (ya.done) { ya.card = {}; ya.rolls = 0; ya.hints = 0 } else ya.roll() } }
 }

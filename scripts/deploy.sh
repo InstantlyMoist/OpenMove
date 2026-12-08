@@ -35,7 +35,7 @@ if [ -x rmdoc/rmdoc ]; then
   tar czf - -C rmdoc $(cd rmdoc && ls rmdoc bsdtar mutool LICENSE-libarchive.txt LICENSE-MuPDF.txt 2>/dev/null) | rm_ssh 'G=/home/root/rmshell/rmdoc; T=$(mktemp -d); mkdir -p $G && tar xzf - -C $T && for f in $T/*; do cp $f $G/$(basename $f).new && mv $G/$(basename $f).new $G/$(basename $f); done; chmod +x $G/rmdoc; rm -rf $T'
 fi
 rm_ssh 'chmod +x /home/root/rmshell/rmdoc/bsdtar /home/root/rmshell/rmdoc/mutool 2>/dev/null; true'
-[ -f rmshell/config.json ] && rm_ssh 'cat > /home/root/rmshell/config.json' < rmshell/config.json
+rm_ssh '[ -f /home/root/rmshell/config.json ]' || { [ -f rmshell/config.json ] && rm_ssh 'cat > /home/root/rmshell/config.json' < rmshell/config.json; }
 # DejaVu Sans (free licence) has the chess pieces, card suits and symbols the stock fonts lack
 if ! rm_ssh '[ -s /home/root/rmshell/fonts/DejaVuSans.ttf ]'; then
   T=$(mktemp -d)

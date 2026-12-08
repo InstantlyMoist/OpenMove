@@ -9,6 +9,7 @@ Column {
     readonly property var nearby: bt.devices.filter(function (d) { return !d.paired })
     property int nearPage: 0
     readonly property int perPage: 6
+    onNearbyChanged: nearPage = Math.min(nearPage, Math.max(0, Math.ceil(nearby.length / perPage) - 1))
     function glyph(k) { return ({ keyboard: "⌨", audio: "♫", phone: "☎", computer: "▣", mouse: "◉", gamepad: "✚" })[k] || "•" }
     function kindName(k) { return ({ keyboard: "keyboard or remote", audio: "audio", phone: "phone", computer: "computer", mouse: "mouse", gamepad: "game controller" })[k] || "device" }
     Component.onDestruction: if (bt.scanning) bt.scan(false)
@@ -44,7 +45,7 @@ Column {
     Caps { visible: sb.on; text: "MY DEVICES"; color: "#777"; font.pixelSize: 18 }
     Text { visible: sb.on && sb.mine.length === 0; width: 858; font.family: root.serif; font.pixelSize: 28; color: "#777"; text: "Nothing paired yet." }
     Repeater {
-        model: sb.on ? sb.mine.slice(0, 5) : []
+        model: sb.on ? sb.mine : []
         Item {
             width: 858; height: 92
             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#ccc" }

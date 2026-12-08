@@ -36,7 +36,7 @@ Item {
     }
     function clearHint() { hintA = hintB = -1; hintText = "" }
     function newGame() { tiles = deal(layout()); sel = -1; pairs = 0; hints = 0; clearHint() }
-    function shuffleLeft() { var rest = tiles.filter(function(t) { return !t.gone }); var d = deal(rest); if (!d) return
+    function shuffleLeft() { var rest = tiles.filter(function(t) { return !t.gone }); var d = deal(rest); if (!d) { hintText = "Shuffle can't help here. Start a new game."; return }
         var all = tiles.map(function(t) { return t.gone ? t : null }).filter(function(t) { return t }); tiles = all.concat(d); sel = -1; clearHint() }
     function tap(i) {
         var t = tiles[i]; if (!free(t, tiles)) return
@@ -77,7 +77,7 @@ Item {
     }
     Serif { anchors.bottom: ctl.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 40; font.weight: Font.DemiBold
             color: mj.remaining === 0 ? root.green : mj.stuck ? root.accent : mj.hintText !== "" ? "black" : "#777"
-            text: mj.remaining === 0 ? "Cleared!" : mj.stuck ? "No pairs left. Shuffle or start again." : mj.hintText !== "" ? mj.hintText : "Match free tiles (nothing on top, a free side)" }
+            text: mj.remaining === 0 ? "Cleared!" : mj.hintText !== "" ? mj.hintText : mj.stuck ? "No pairs left. Shuffle or start again." : "Match free tiles (nothing on top, a free side)" }
     Row { id: ctl; anchors.bottom: parent.bottom; spacing: 18
         Btn { visible: mj.hintsOn; width: 274; label: "Hint"; dim: mj.remaining === 0; onClicked: mj.hint() }
         Btn { width: 274; label: "Shuffle"; filled: mj.stuck; onClicked: mj.shuffleLeft() }

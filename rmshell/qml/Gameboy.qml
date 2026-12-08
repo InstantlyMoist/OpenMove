@@ -162,4 +162,5 @@ Item {
         }
     }
     property int page: 0
+    Connections { target: game; function onGamesChanged() { gbp.page = Math.max(0, Math.min(gbp.page, Math.ceil(game.games.length / 8) - 1)) } }
 }

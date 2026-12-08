@@ -30,7 +30,7 @@ swap_dir() {   # swap_dir <src> <dst>: copy next to it, then two renames
 snapshot() {   # keep what is installed now as rollback/
   [ -x "$D/rmshell" ] || return 0
   rm -rf "$D/rollback.tmp"; mkdir -p "$D/rollback.tmp"
-  for f in rmshell rmreturn install.sh uninstall.sh self-update.sh etcsync.sh onupdate.sh version; do
+  for f in rmshell rmreturn install.sh uninstall.sh self-update.sh etcsync.sh onupdate.sh chromium-run.sh audio-run.sh version; do
     [ -f "$D/$f" ] && cp -p "$D/$f" "$D/rollback.tmp/$f"
   done
   [ -d "$D/qml" ] && cp -r "$D/qml" "$D/rollback.tmp/qml"

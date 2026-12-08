@@ -53,7 +53,7 @@ Item {
         place(i, "X")
     }
     function reset() {
-        b = new Array(64).fill(""); turn = "you"; last = null; win = null; result = ""; thinking = false; hints = 0; clearHint()
+        ai.stop(); b = new Array(64).fill(""); turn = "you"; last = null; win = null; result = ""; thinking = false; hints = 0; clearHint()
         save()
     }
     Timer { id: ai; interval: 500; onTriggered: n3.aiMove() }

@@ -42,7 +42,7 @@ function bagOf() {
 
 // Word list text (one word per line) -> lookup object. Only plain a-z words of 2+ letters are kept.
 function dictFromText(text) {
-    var d = {}, lines = String(text).split("\n")
+    var d = Object.create(null), lines = String(text).split("\n")
     for (var i = 0; i < lines.length; i++) {
         var w = lines[i].trim().toLowerCase()
         if (w.length >= 2 && /^[a-z]+$/.test(w)) d[w] = true

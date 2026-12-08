@@ -64,10 +64,12 @@ void Browser::load(const QString &url, bool reader, bool images) {
     QUrl u(url, QUrl::TolerantMode);
     // "localhost:8080" parses with "localhost" as the scheme: only known schemes count as one
     static const QStringList schemes{"http", "https", "file", "data", "about"};
+    bool added = false;
     if (u.scheme().isEmpty() || !schemes.contains(u.scheme().toLower())) {
         const QUrl w("https://" + url, QUrl::TolerantMode);
-        if (u.scheme().isEmpty() || (w.isValid() && !w.host().isEmpty() && !url.contains("://"))) u = w;
+        if (u.scheme().isEmpty() || (w.isValid() && !w.host().isEmpty() && !url.contains("://"))) { u = w; added = true; }
     }
+    if (added && (isPlainHost(u) || m_plainHosts.contains(u.host()))) u.setScheme("http");
     const bool up = u.scheme() == "http" && !isPlainHost(u) && !m_plainHosts.contains(u.host());
     if (up) u.setScheme("https");
     start(u, QByteArray(), up);

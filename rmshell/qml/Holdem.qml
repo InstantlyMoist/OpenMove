@@ -184,7 +184,7 @@ Item {
                     Caps { text: pk.stack[parent.parent.i] > 0 || pk.contrib[parent.parent.i] > 0 ? pk.stack[parent.parent.i] + " CHIPS" : "OUT"; color: "#666"; font.pixelSize: 18 } }
                 Row { x: 16; y: 100; spacing: -50
                     Repeater { model: pk.hole[parent.parent.i]
-                        Card { rank: modelData.r; suit: modelData.s; s: 0.95; up: pk.showdown && !pk.folded[parent.parent.parent.i] } } }
+                        Card { rank: modelData.r; suit: modelData.s; s: 0.95; up: pk.showdown && !pk.folded[parent.parent.i] } } }
                 Caps { x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; text: pk.lastAct[parent.i].toUpperCase(); font.pixelSize: 18
                        color: pk.lastAct[parent.i].indexOf("Raise") === 0 || pk.lastAct[parent.i].indexOf("All") === 0 ? root.accent : "black" }
             }

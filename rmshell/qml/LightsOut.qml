@@ -21,7 +21,7 @@ Item {
         if (solved) return
         var h = G.hint(b)
         if (!h) { hintCell = -1; hintText = "No hint: this board cannot be cleared"; return }
-        hintCell = h.cell; hints++; hintTimer.restart()
+        if (hintCell < 0) hints++; hintCell = h.cell; hintTimer.restart()
         hintText = "Press the ringed light (" + h.left + (h.left === 1 ? " press" : " presses") + " clear the board)"
     }
     function setLevel(l) { level = l; save(); newPuzzle() }

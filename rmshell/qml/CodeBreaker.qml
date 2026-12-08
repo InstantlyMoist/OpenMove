@@ -38,6 +38,7 @@ Item {
         id: rows; anchors.top: sub.bottom; anchors.topMargin: 14; spacing: 8
         Repeater { model: 10
             Rectangle { width: 858; height: 96; radius: 12; color: index === cb.guesses.length && !cb.won && !cb.lost ? "#f4f4f4" : "white"; border.width: cb.hintShown && index === cb.guesses.length ? 6 : 1; border.color: cb.hintShown && index === cb.guesses.length ? "black" : "#ddd"
+                readonly property int rowIdx: index
                 readonly property var row: index < cb.guesses.length ? cb.guesses[index] : null
                 readonly property var pegs: row ? row.g : (index === cb.guesses.length ? cb.cur : [])
                 Caps { x: 16; anchors.verticalCenter: parent.verticalCenter; text: index + 1; color: "#aaa" }
@@ -46,7 +47,7 @@ Item {
                         Rectangle { width: 76; height: 76; radius: 38; readonly property int c: parent.parent.pegs[index] === undefined ? -1 : parent.parent.pegs[index]
                                     color: c < 0 ? "#eee" : cb.colors[c]; border.width: 2; border.color: "#bbb"
                             Text { anchors.centerIn: parent; visible: parent.c >= 0; text: parent.c >= 0 ? cb.letters[parent.c] : ""; color: "white"; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 30 }
-                            MouseArea { anchors.fill: parent; onClicked: if (parent.parent.parent.row === null && index < cb.cur.length) { var c = cb.cur.slice(); c.splice(index, 1); cb.clearHint(); cb.cur = c } } } } }
+                            MouseArea { anchors.fill: parent; onClicked: if (parent.parent.parent.rowIdx === cb.guesses.length && index < cb.cur.length) { var c = cb.cur.slice(); c.splice(index, 1); cb.clearHint(); cb.cur = c } } } } }
                 Grid { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; columns: 2; spacing: 8; visible: parent.row !== null
                     Repeater { model: 4
                         Rectangle { width: 28; height: 28; radius: 14; readonly property var r: parent.parent.row

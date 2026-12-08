@@ -103,7 +103,7 @@ Item {
                text: "1 = 100 · 5 = 50 · THREE OF A KIND = 100× (1s 1000) · EACH EXTRA DIE DOUBLES · STRAIGHT 1500 · THREE PAIRS 750" } }
     Row { anchors.bottom: parent.bottom; spacing: 18
         Btn { width: fk.hintsOn ? 273 : 420; size: fk.hintsOn ? 30 : 32; label: fk.over >= 0 ? "New game" : fk.rolled ? "Keep & roll" : "Roll"; filled: fk.who === 0 && (fk.over >= 0 || !fk.rolled || fk.heldPts > 0); dim: fk.who !== 0 && fk.over < 0
-              onClicked: { if (fk.over >= 0) { fk.scores = [0, 0]; fk.over = -1; fk.who = 0; fk.turnPts = 0; fk.rolled = false; fk.live = [true, true, true, true, true, true]; fk.msg = "Roll the dice" } else if (fk.who === 0 && !passT.running) fk.roll() }
+              onClicked: { if (fk.over >= 0) { fk.scores = [0, 0]; fk.over = -1; fk.who = 0; fk.turnPts = 0; fk.hints = 0; fk.rolled = false; fk.live = [true, true, true, true, true, true]; fk.msg = "Roll the dice" } else if (fk.who === 0 && !passT.running) fk.roll() }
               Rectangle { visible: fk.hintIdx.length > 0 && !fk.hintBank; anchors.fill: parent; anchors.margins: -7; radius: 20; color: "transparent"; border.width: 6; border.color: root.accent } }
         Btn { width: fk.hintsOn ? 273 : 420; size: fk.hintsOn ? 30 : 32; label: "Bank " + (fk.turnPts + (fk.rolled ? fk.heldPts : 0)); dim: fk.who !== 0 || (fk.turnPts + fk.heldPts) === 0
               onClicked: if (fk.who === 0 && fk.over < 0 && !passT.running && (fk.turnPts + fk.heldPts) > 0 && (!fk.rolled || fk.heldPts)) fk.bank()

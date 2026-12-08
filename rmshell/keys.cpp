@@ -77,7 +77,7 @@ void Keys::scan() {
                 }
             if (r < 0 && errno != EAGAIN) {          // gone (disconnected)
                 fprintf(stderr, "[rmshell] keys: %s disconnected\n", qPrintable(it->name));
-                if (m_held) button(false);             // let go of a click held on the mouse that went away
+                if (m_held && m_heldFd == it->fd) { button(false); m_heldFd = -1; }             // let go of a click held on the mouse that went away
                 it->n->setEnabled(false); it->n->deleteLater(); ::close(it->fd);
                 m_devs.erase(it);
                 emit devicesChanged();
@@ -145,7 +145,7 @@ void Keys::button(bool down) {
 }
 
 void Keys::handle(Dev &d, int code, int value) {
-    if (code == BTN_LEFT) { button(value != 0); return; }
+    if (code == BTN_LEFT) { if (value != 0 && !m_held) m_heldFd = d.fd; button(value != 0); return; }
     if (code == BTN_RIGHT || code == BTN_SIDE || code == BTN_BACK) { if (value == 1) { emit activity(); emit key("back"); } return; }
     if (code == BTN_MIDDLE || code == BTN_EXTRA || code == BTN_FORWARD) { if (value == 1) { emit activity(); emit key("next"); } return; }
     if (value != 0) emit activity();

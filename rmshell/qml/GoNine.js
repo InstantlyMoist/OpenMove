@@ -43,9 +43,9 @@ function place(b, i, c, ko) {
 function isEye(b, i, c) {
     var nb = NB[i], k
     for (k = 0; k < nb.length; k++) if (b[nb[k]] !== c) return false
-    var bad = 0, d = DG[i]
-    for (k = 0; k < 4; k++) { if (d[k] < 0) bad++; else if (b[d[k]] === 3 - c) bad++ }
-    return bad < 2
+    var enemy = 0, off = 0, d = DG[i]
+    for (k = 0; k < 4; k++) { if (d[k] < 0) off++; else if (b[d[k]] === 3 - c) enemy++ }
+    return off ? enemy === 0 : enemy < 2
 }
 // area score of a board: { b, w, own[] } own: 1 black, 2 white, 0 neutral
 function areaScore(b) {

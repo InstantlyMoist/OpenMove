@@ -39,7 +39,7 @@ Item {
     }
     function tabletTurn() {
         var c = G.tabletLetter(idx, frag, Math.random)
-        if (!c) { endRound("you", "Tablet has no safe letter. You win the round"); return }
+        if (!c) { endRound("tablet", "Tablet has no safe letter. You win the round"); return }
         frag = frag + c
         msg = "Tablet played " + c.toUpperCase() + ". Your move"
         turn = "you"
@@ -48,8 +48,8 @@ Item {
         if (over || roundOver || turn !== "you") return
         clearHint()
         var nf = frag + c
-        if (!G.isPrefix(idx, nf)) { endRound("tablet", nf.toUpperCase() + " starts no word, so you lose the round"); return }
-        if (G.completes(idx, nf)) { endRound("tablet", nf.toUpperCase() + " is a word, so you lose the round"); return }
+        if (!G.isPrefix(idx, nf)) { endRound("you", nf.toUpperCase() + " starts no word, so you lose the round"); return }
+        if (G.completes(idx, nf)) { endRound("you", nf.toUpperCase() + " is a word, so you lose the round"); return }
         frag = nf
         tabletTurn()
     }

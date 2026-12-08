@@ -35,8 +35,9 @@ Item {
     }
     function showHint() {
         if (state !== "playing") return
+        var fresh = hint < 0
         hint = L.bestColour(g, cols, rows, pal.length)
-        if (hint >= 0) { hints++; hintTimer.restart() }
+        if (hint >= 0) { if (fresh) hints++; hintTimer.restart() }
     }
     Timer { id: hintTimer; interval: 8000; onTriggered: ff.hint = -1 }
     Component.onCompleted: {

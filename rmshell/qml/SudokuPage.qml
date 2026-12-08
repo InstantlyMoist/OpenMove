@@ -15,11 +15,10 @@ Item {
     // ── hint: marks one cell and says why ──
     property var hintCells: []
     property string hintText: ""
-    property int hints: 0
     function clearHint() { hintCells = []; hintText = ""; hintTimer.stop() }
     function showHint() {
         var h = HG.sudoku(root.sdkVal, root.sdkSol, root.sdkGiven, root.sdkSel)
-        if (!hintText) hints++
+        if (!hintText) root.sdkHints++
         hintCells = h.cells; hintText = h.text
         hintTimer.restart()
     }
@@ -98,7 +97,7 @@ Item {
         settle.restart()
     }
     Timer { id: settle; interval: 350; onTriggered: sp.finishPen() }
-    AppHeader { id: sdh; title: "Sudoku"; back: "home"; note: root.sdkSolved() ? "SOLVED" + (sp.hints ? " · " + sp.hints + " HINT" + (sp.hints > 1 ? "S" : "") : "") : root.caps(root.sdkLevels[root.sdkLevel][0]) }
+    AppHeader { id: sdh; title: "Sudoku"; back: "home"; note: root.sdkSolved() ? "SOLVED" + (root.sdkHints ? " · " + root.sdkHints + " HINT" + (root.sdkHints > 1 ? "S" : "") : "") : root.caps(root.sdkLevels[root.sdkLevel][0]) }
     Item {
         id: board
         anchors.top: sdh.bottom; anchors.topMargin: 20; width: 858; height: 858
@@ -171,7 +170,7 @@ Item {
     Row {
         id: btnRow
         anchors.top: pad.bottom; anchors.topMargin: 18; spacing: 12
-        Button { width: (858 - 36) / 4; label: "New · " + root.sdkLevels[root.sdkLevel][0]; size: 24; filled: true; onClicked: { sp.hints = 0; root.sdkNew() } }
+        Button { width: (858 - 36) / 4; label: "New · " + root.sdkLevels[root.sdkLevel][0]; size: 24; filled: true; onClicked: { root.sdkHints = 0; root.sdkNew() } }
         Button { width: (858 - 36) / 4; label: "Level"; size: 26; onClicked: root.sdkLevel = (root.sdkLevel + 1) % 3 }
         Button { width: (858 - 36) / 4; label: "Check"; size: 26
                  onClicked: { var w = []; for (var i = 0; i < 81; i++) if (root.sdkVal[i] && root.sdkVal[i] !== root.sdkSol[i]) w.push(i); root.sdkWrong = w } }

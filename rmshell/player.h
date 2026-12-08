@@ -82,7 +82,7 @@ private:
     Bt *m_bt;
     QProcess *m_proc = nullptr;
     QByteArray m_buf;
-    QString m_state = "stopped", m_error, m_source, m_title, m_artist;
+    QString m_state = "stopped", m_error, m_source, m_title, m_artist, m_lastUrl;
     int m_pos = 0, m_dur = 0, m_volume = 70, m_index = -1;
     bool m_shuffle = false, m_repeat = false, m_headphones = false;
     bool m_userStop = false, m_sawPlay = false;

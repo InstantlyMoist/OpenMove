@@ -11,6 +11,7 @@ Item {
     property string themeKey: ""
     property string themeName: ""
     property int themePage: 0
+    property string notice: ""              // no-puzzles note for the menu and theme screens
     property var pz: null                   // the puzzle being solved (PL.unpack)
     property var board: null                // position on the board
     property bool meWhite: true             // the side the player is solving for
@@ -61,7 +62,7 @@ Item {
 
     // ---- starting puzzles ----
     function begin(m, i, alreadyScored) {
-        mode = m
+        mode = m; notice = ""
         pz = PL.unpack(Data.PUZZLES[i])
         scored = alreadyScored
         patch({ seen: PL.remember(stats.seen, i) })
@@ -82,13 +83,13 @@ Item {
     function startDaily() { begin("daily", PL.dailyIndex(Data.PUZZLES, today), dailyDone) }
     function startRated() {
         var i = PL.pickRated(Data.PUZZLES, stats.rating, stats.seen, Math.random)
-        if (i < 0) { msg = "No puzzles left. Try a theme."; return }
+        if (i < 0) { msg = notice = "No puzzles left. Try a theme."; return }
         begin("rated", i, false)
     }
     function startTheme(key, label) { themeKey = key; themeName = label; nextTheme() }
     function nextTheme() {
         var i = PL.pickTheme(Data.PUZZLES, themeKey, stats.rating, stats.seen, Math.random)
-        if (i < 0) { msg = "No puzzles for this theme."; screen = "themes"; return }
+        if (i < 0) { msg = notice = "No puzzles for this theme."; screen = "themes"; return }
         begin("theme", i, false)
     }
     function next() {
@@ -181,6 +182,7 @@ Item {
         id: menuGroup
         anchors.fill: parent
         visible: app.screen === "menu"
+        Caps { anchors.bottom: bDaily.top; anchors.bottomMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; color: "#a00"; text: app.notice }
         Caps { id: statLine; anchors.top: hd.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"
                text: "Solved " + app.stats.solved + " of " + app.stats.tried + "   ·   Streak " + app.stats.streak + "   ·   Best " + app.stats.best }
         Text { id: ratingBig; anchors.top: statLine.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter
@@ -209,6 +211,7 @@ Item {
         id: themeGroup
         anchors.fill: parent
         visible: app.screen === "themes"
+        Caps { anchors.top: themeHead.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; color: "#a00"; text: app.notice }
         Caps { id: themeHead; anchors.top: hd.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"
                text: "Pick a theme (page " + (app.themePage + 1) + " of " + app.themePages + ")" }
         Repeater {

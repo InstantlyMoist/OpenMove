@@ -45,7 +45,7 @@ Cdp::Cdp(const QString &home, CdpFrames *frames, QObject *parent) : QObject(pare
     });
     connect(&m_fallback, &QTimer::timeout, this, [this] { if (m_loading && m_state == Ready) m_settle.start(0); });   // load never fired
     connect(&m_idle, &QTimer::timeout, this, [this] {
-        if (m_state == Off) return;
+        if (m_state == Off) { stop(); return; }
         stop();
         m_restore = true;                    // the next tap or scroll brings the page back
     });
@@ -58,7 +58,7 @@ Cdp::Cdp(const QString &home, CdpFrames *frames, QObject *parent) : QObject(pare
 }
 
 Cdp::~Cdp() {
-    if (m_state != Off) QProcess::startDetached("/bin/systemctl", {"stop", m_unit});
+    QProcess::startDetached("/bin/systemctl", {"stop", m_unit});
 }
 
 bool Cdp::installed() const { return QFile::exists(m_dir + "/rootfs/usr/bin/chromium-headless-shell"); }
@@ -185,7 +185,6 @@ void Cdp::stop() {
     ++m_watchGen;                                // ends the page watch
     m_idle.stop();
     m_restore = false;
-    if (m_state == Off) return;
     becameOff(QString());
     QProcess::startDetached("/bin/systemctl", {"stop", m_unit});
 }
@@ -419,7 +418,8 @@ void Cdp::scrollPage(int dir) {
 
 void Cdp::tap(int x, int y) {
     if (!needReady(true)) return;
-    const double cx = x / 2.0, cy = y / 2.0;
+    const double s = m_desktop ? 1.0 : 2.0;
+    const double cx = x / s, cy = y / s;
     auto ev = [&](const char *type, int buttons) {
         call("Input.dispatchMouseEvent", {{"type", type}, {"x", cx}, {"y", cy}, {"button", "left"}, {"buttons", buttons}, {"clickCount", 1}});
     };

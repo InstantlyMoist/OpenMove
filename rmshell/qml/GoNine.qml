@@ -18,6 +18,7 @@ Item {
     property int moveNo: 0
     property string msg: ""
     property var rec: ({ w: 0, l: 0 })
+    property string counted: ""       // result recorded for the finished game
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     property int hints: 0
     property int hintPt: -1
@@ -40,11 +41,11 @@ Item {
 
     function save() {
         sys.writeData("gonine", JSON.stringify({ b: b, turn: turn, ko: ko, passes: passes, caps: caps, me: me, last: last, over: over, resigned: resigned,
-                                                 dead: dead, moveNo: moveNo, rec: rec }))
+                                                 dead: dead, moveNo: moveNo, rec: rec, counted: counted }))
     }
     function snap() { var h = hist.slice(); h.push({ b: b, turn: turn, ko: ko, passes: passes, caps: caps, last: last, moveNo: moveNo }); if (h.length > 40) h.shift(); hist = h }
     function reset(side) {
-        me = side; b = G.newBoard(); turn = 1; ko = -1; passes = 0; caps = [0, 0]; last = -1; over = false; resigned = false; dead = []; est = null
+        me = side; b = G.newBoard(); turn = 1; ko = -1; passes = 0; caps = [0, 0]; last = -1; over = false; resigned = false; dead = []; est = null; counted = ""
         hist = []; moveNo = 0; msg = ""; hints = 0; clearHint(); save()
         if (turn !== me) ai.start()
     }
@@ -69,6 +70,8 @@ Item {
         var own = G.ownership(b, turn, ko, 150, Math.random)
         dead = G.deadStones(b, own); over = true; est = null
         var s = G.scoreWithDead(b, dead), iWin = me === 1 ? s.margin > 0 : s.margin < 0
+        if (counted) return
+        counted = iWin ? "w" : "l"
         var r = { w: rec.w + (iWin ? 1 : 0), l: rec.l + (iWin ? 0 : 1) }; rec = r
         save()
     }
@@ -86,6 +89,9 @@ Item {
     function resign() {
         if (over) return
         over = true; resigned = true; dead = []; est = null
+        if (counted === "w") rec = { w: rec.w - 1, l: rec.l }
+        else if (counted === "l") rec = { w: rec.w, l: rec.l - 1 }
+        counted = "l"
         rec = { w: rec.w, l: rec.l + 1 }; save()
     }
     function undo() {
@@ -93,6 +99,8 @@ Item {
         var h = hist.slice(), s
         while (h.length) { s = h.pop(); if (s.turn === me) break }
         b = s.b; turn = s.turn; ko = s.ko; passes = s.passes; caps = s.caps; last = s.last; moveNo = s.moveNo
+        if (over && counted) rec = { w: rec.w - (counted === "w" ? 1 : 0), l: rec.l - (counted === "l" ? 1 : 0) }
+        counted = ""
         hist = h; over = false; resigned = false; dead = []; est = null; msg = ""; save()
         if (turn !== me) ai.start()
     }
@@ -113,7 +121,7 @@ Item {
             var o = JSON.parse(sys.readData("gonine") || "null")
             if (o && o.b && o.b.length === 81) {
                 b = o.b; turn = o.turn; ko = o.ko; passes = o.passes; caps = o.caps; me = o.me; last = o.last; over = o.over; resigned = !!o.resigned
-                dead = o.dead || []; moveNo = o.moveNo || 0; rec = o.rec || rec
+                dead = o.dead || []; moveNo = o.moveNo || 0; rec = o.rec || rec; counted = o.counted || ""
                 if (!over && turn !== me) ai.start()
             }
         } catch (e) {}

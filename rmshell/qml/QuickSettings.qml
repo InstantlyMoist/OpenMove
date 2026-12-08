@@ -5,7 +5,7 @@ Item {
     anchors.fill: parent
     visible: false
     property bool wifi: true
-    function open() { wifi = sys.wifiEnabled(); sys.refresh(); visible = true }
+    function open() { wifi = sys.wifiEnabled(); cpuBtn.f = sys.cpuFast(); sys.refresh(); visible = true }
     MouseArea { anchors.fill: parent; onClicked: quick.visible = false }   // tap outside closes
     Rectangle { anchors.fill: parent; color: "black"; opacity: 0.25 }
     Rectangle {
@@ -55,7 +55,7 @@ Item {
                          readonly property bool c: root.setting("power.coverSleep", true)
                          filled: c; label: "Cover sleep\n" + (c ? "on" : "off")
                          onClicked: root.setSetting("power.coverSleep", !c) }
-                Button { width: parent.bw; height: 110; size: 26
+                Button { id: cpuBtn; width: parent.bw; height: 110; size: 26
                          property bool f: sys.cpuFast()
                          filled: f; label: "Fast CPU\n" + (f ? "on" : "off")
                          onClicked: { sys.setCpuFast(!f); f = sys.cpuFast() } }

@@ -240,11 +240,12 @@ Item {
     }
     function menuPick(k) {
         menuOpen = false; lpg = 0
+        if ((k === "start" || k === "bookmarks" || k === "history" || k === "settings") && status === "loading") stopLoading()
         if (k === "portal") { browser.checkPortal(true); openPortal() }
         else if (k === "desktop") toggleDesktop()
         else if (k === "engine") { if (view === "page" && shownUrl !== "") open(shownUrl, "push", fullMode ? "text" : "full") }
-        else if (k === "start") { nav = { stack: nav.stack, idx: -1 }; doc = null; failed = false; view = "start"; shownUrl = "" }
-        else view = k
+        else if (k === "start") { if (fullMode) { fullMode = false; fullMsg = ""; status = ""; cdp.stop() } nav = { stack: nav.stack, idx: -1 }; doc = null; failed = false; view = "start"; shownUrl = "" }
+        else { if (fullMode) { fullMode = false; fullMsg = ""; status = ""; cdp.stop(); if (!doc) shownUrl = "" } view = k }
     }
     function toggleMark() {
         if (onFull) {
@@ -462,7 +463,7 @@ Item {
                     MouseArea { anchors.fill: parent; anchors.rightMargin: br.view === "bookmarks" ? 90 : 0; onClicked: br.open(modelData.url, "push") }
                     Rectangle { visible: br.view === "bookmarks"; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 76; height: 76; radius: 14; border.width: 3; border.color: "#777"
                         Text { anchors.centerIn: parent; text: "×"; font.family: root.sans; font.pixelSize: 44; color: "#555" }
-                        MouseArea { anchors.fill: parent; onClicked: { br.store = { bookmarks: B.removeAt(br.store.bookmarks, parent.parent.gi), history: br.store.history }; br.save() } } }
+                        MouseArea { anchors.fill: parent; onClicked: { br.store = { bookmarks: B.removeAt(br.store.bookmarks, parent.parent.gi), history: br.store.history }; br.lpg = Math.min(br.lpg, br.listPages - 1); br.save() } } }
                 }
             }
         }

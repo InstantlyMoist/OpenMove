@@ -5,6 +5,8 @@ Item {
     Connections { target: root; function onPageTurn(d) { np.pageNo = Math.max(0, Math.min(np.pages - 1, np.pageNo + d)) } }   // page turners and keyboards (Main.qml)
     readonly property int perPage: 5
     readonly property int pages: Math.max(1, Math.ceil(root.newsData.length / perPage))
+    onPagesChanged: if (pageNo >= pages) pageNo = pages - 1
+    property int pageAtRefresh: 0
     Header { id: hdr; title: "News" }
     Column {
         anchors.top: hdr.bottom; anchors.topMargin: 20
@@ -36,7 +38,7 @@ Item {
         Button { label: "‹ Prev"; width: 230; onClicked: np.pageNo = Math.max(0, np.pageNo - 1) }
         Text { text: (np.pageNo + 1) + " / " + np.pages; font.family: root.sans; font.pixelSize: 32; width: 150; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter }
         Button { label: "Next ›"; width: 230; onClicked: np.pageNo = Math.min(np.pages - 1, np.pageNo + 1) }
-        Button { label: "Refresh"; width: 182; size: 28; onClicked: { sys.refreshNews(); reload.restart() } }
+        Button { label: "Refresh"; width: 182; size: 28; onClicked: { sys.refreshNews(); np.pageAtRefresh = np.pageNo; reload.restart() } }
     }
-    Timer { id: reload; interval: 25000; onTriggered: { sys.refresh(); np.pageNo = 0 } }
+    Timer { id: reload; interval: 25000; onTriggered: { sys.refresh(); if (np.pageNo === np.pageAtRefresh) np.pageNo = 0 } }
 }

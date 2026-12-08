@@ -12,7 +12,7 @@ set -eu
 REGION=${1:?region path, e.g. europe/netherlands}
 ID=${2:?pack id, e.g. nl}
 OUT=${3:?output folder on this machine}
-NAME=${4:-$(basename "$REGION" | sed 's/^./\U&/')}
+NAME=${4:-$(basename "$REGION" | awk '{print toupper(substr($0,1,1)) substr($0,2)}')}
 R=$(cd "$(dirname "$0")/.." && pwd)
 VM=${BUILD_VM:-rmbuild}
 RUN="limactl shell $VM bash -c"; [ "$VM" = none ] && RUN="bash -c"

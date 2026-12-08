@@ -20,6 +20,7 @@ function points(w, set) { return (w.length === 4 ? 1 : w.length) + (mask(w) === 
 function total(list, set) { return list.reduce(function(a, w) { return a + points(w, set) }, 0) }
 function letters(set) { var s = []; for (var i = 0; i < 26; i++) if (set & (1 << i)) s.push(String.fromCharCode(97 + i)); return s }
 function pick(p, rnd) {
+    if (!p.pang.length) return null
     for (var t = 0; t < 60; t++) {
         var set = p.pang[Math.floor(rnd() * p.pang.length)], ls = letters(set)
         var centre = ls[Math.floor(rnd() * 7)], list = solve(p, set, centre)

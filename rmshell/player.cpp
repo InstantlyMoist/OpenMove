@@ -113,6 +113,7 @@ void Player::playTrack(int i) {
 void Player::playUrl(const QString &url, const QString &station) {
     if (!url.startsWith("http://") && !url.startsWith("https://")) { setState("error", "Not a web address"); return; }
     if (!ensure()) return;
+    m_lastUrl = url;
     m_index = -1; m_source = "radio"; m_artist = station; m_title = "";
     m_pos = 0; m_dur = 0; m_userStop = false; m_sawPlay = false;
     emit trackChanged(); emit positionChanged();
@@ -122,7 +123,8 @@ void Player::playUrl(const QString &url, const QString &station) {
 
 void Player::toggle() {
     if (m_state == "stopped" || m_state == "error") {
-        if (m_source == "music" && m_index >= 0) playTrack(m_index);
+        if (m_source == "radio") { if (!m_lastUrl.isEmpty()) playUrl(m_lastUrl, QString(m_artist)); }
+        else if (m_source == "music" && m_index >= 0) playTrack(m_index);
         else if (!m_tracks.isEmpty() && m_source != "radio") playTrack(0);
         return;
     }
@@ -237,6 +239,7 @@ void Player::downloadNext() {
     QNetworkRequest req(QUrl(s.value("url").toString()));
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     req.setHeader(QNetworkRequest::UserAgentHeader, "OpenMove");
+    req.setTransferTimeout(60000);
     QNetworkReply *r = m_net.get(req);
     connect(r, &QNetworkReply::finished, this, [this, r, file]() {
         r->deleteLater();

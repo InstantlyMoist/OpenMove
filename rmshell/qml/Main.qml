@@ -318,11 +318,12 @@ Rectangle {
     property var sdkVal: []
     property var sdkWrong: []
     property int sdkSel: -1
+    property int sdkHints: 0                 // hints taken on the current board (kept when the page is left)
     property int sdkLevel: 1
     readonly property var sdkLevels: [["Easy", 40], ["Medium", 32], ["Hard", 27]]
     function sdkNew() {
         var g = Sudoku.generate(sdkLevels[sdkLevel][1])
-        sdkSol = g.sol; sdkGiven = g.puz; sdkVal = g.puz.slice(); sdkWrong = []; sdkSel = -1
+        sdkSol = g.sol; sdkGiven = g.puz; sdkVal = g.puz.slice(); sdkWrong = []; sdkSel = -1; sdkHints = 0
     }
     function sdkPut(i, v) {                      // set cell i (pen input); preset cells can't be changed
         if (i < 0 || i > 80 || sdkGiven[i]) return

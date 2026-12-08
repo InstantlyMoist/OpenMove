@@ -46,8 +46,8 @@ Item {
     function saveFeeds(list) {
         var lines = header.slice()
         for (var i = 0; i < list.length; i++) lines.push(list[i][0] + "|" + list[i][1] + "|" + list[i][2])
-        if (sys.writeConfigFile("feeds.conf", lines.join("\n") + "\n")) { feeds = list; msg = "Saved. Applies at the next refresh." }
-        else msg = "Could not save feeds.conf"
+        if (sys.writeConfigFile("feeds.conf", lines.join("\n") + "\n")) { feeds = list; msg = "Saved. Applies at the next refresh."; return true }
+        msg = "Could not save feeds.conf"; return false
     }
     function hasUrl(u) { for (var i = 0; i < feeds.length; i++) if (feeds[i][1] === u) return true; return false }
     function packState(p) { var n = 0; for (var i = 0; i < p.feeds.length; i++) if (hasUrl(p.feeds[i][1])) n++; return n }
@@ -66,7 +66,8 @@ Item {
         var n = fName.replace(/\|/g, " ").trim(), u = fUrl.trim()
         if (!n || !/^https?:\/\/[^\s|]+$/.test(u)) { msg = "Enter a name and a full http(s) address."; return }
         if (hasUrl(u)) { msg = "That feed is already in the list."; return }
-        var l = feeds.slice(); l.push([n, u, 5]); saveFeeds(l)
+        var l = feeds.slice(); l.push([n, u, 5])
+        if (!saveFeeds(l)) return
         fName = ""; fUrl = ""; target = ""; tab = "feeds"; fpage = Math.floor((l.length - 1) / perPage)
     }
 

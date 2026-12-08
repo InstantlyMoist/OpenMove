@@ -666,6 +666,7 @@ function newBlackjack(seats, opts) {
             else if (pt < dt) { payout = 0; word = "Lost " + b }
             else { payout = b; word = "Push" }
             g.stacks[j] += payout
+            if (g.stacks[j] < BJ_MIN) { g.stacks[j] = opts.start || START; word += ". Fresh stack" }
             g.results[j] = word
         }
         g.bets = g.bets.map(function () { return 0 })
@@ -836,7 +837,7 @@ function newChess(seats, opts) {
     g.act = function (id, a) {
         var i = seatIndex(seats, id)
         if (i < 0) return "You're not at this table."
-        if (g.over && a.type !== "move") return "The game is over. Start a new one."
+        if (g.over && a.type !== "move" && a.type !== "again") return "The game is over. Start a new one."
         if (a.type === "again") {
             if (!g.over) return "The game is still on."
             g.st = CH.start(); g.over = false; g.winner = -1; g.last = null; g.check = false; g.drawOffer = -1; g.notice = ""
@@ -881,7 +882,7 @@ function newCheckers(seats, opts) {
     g.act = function (id, a) {
         var i = seatIndex(seats, id)
         if (i < 0) return "You're not at this table."
-        if (g.over && a.type !== "move") return "The game is over. Start a new one."
+        if (g.over && a.type !== "move" && a.type !== "again") return "The game is over. Start a new one."
         if (a.type === "again") {
             if (!g.over) return "The game is still on."
             g.b = CK.start(); g.side = "w"; g.over = false; g.winner = -1; g.last = null; g.quiet = 0; g.drawOffer = -1; g.notice = ""

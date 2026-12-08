@@ -217,19 +217,24 @@ QVariantList MapView::search(const QString &query, int limit, double nearLon, do
     struct Hit { SearchRec r; int exact; double d; };
     std::vector<Hit> hits;
     const double cl = std::cos(nearLat * M_PI / 180.0);
-    for (quint64 i = lo; i < n && hits.size() < 20000; i++) {
-        SearchRec r = rec(i);
-        const char *k = key(r);
-        if (strncmp(k, q.c_str(), q.size()) != 0) break;
-        double dx = (r.lon / 1e7 - nearLon) * cl, dy = r.lat / 1e7 - nearLat;
-        hits.push_back({r, k == blob + r.nameOff || strcmp(k, q.c_str()) == 0 ? 0 : 1, dx * dx + dy * dy});
-    }
-    std::stable_sort(hits.begin(), hits.end(), [](const Hit &a, const Hit &b) {
+    auto cmp = [](const Hit &a, const Hit &b) {
         if (a.exact != b.exact) return a.exact < b.exact;
         int ka = a.r.kind == 6 ? 2 : a.r.kind, kb = b.r.kind == 6 ? 2 : b.r.kind;
         if (ka != kb) return ka < kb;
         return a.d < b.d;
-    });
+    };
+    for (quint64 i = lo; i < n; i++) {
+        SearchRec r = rec(i);
+        const char *k = key(r);
+        if (strncmp(k, q.c_str(), q.size()) != 0) break;
+        double dx = (r.lon / 1e7 - nearLon) * cl, dy = r.lat / 1e7 - nearLat;
+        hits.push_back({r, (k == blob || (k > blob && k[-1] == '\0')) ? 0 : 1, dx * dx + dy * dy});
+        if (hits.size() >= 40000) {                              // keep the best 20000, not the first
+            std::nth_element(hits.begin(), hits.begin() + 20000, hits.end(), cmp);
+            hits.resize(20000);
+        }
+    }
+    std::stable_sort(hits.begin(), hits.end(), cmp);
     QSet<QString> seen;
     for (const Hit &h : hits) {
         if (out.size() >= limit) break;

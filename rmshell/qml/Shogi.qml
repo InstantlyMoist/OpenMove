@@ -82,6 +82,11 @@ Item {
     }
     function undo() {
         if (!stack.length || thinking) return
+        if (outcome !== "" && mode === "tablet") {      // take back the result already counted
+            var uq = rec.slice()
+            uq[outcome === "Draw by repetition" ? 2 : (winner === "b" ? 0 : 1)]--
+            rec = uq
+        }
         var s = stack.slice(), e = s.pop()
         stack = s
         restore(e)

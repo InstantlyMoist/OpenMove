@@ -27,11 +27,13 @@ Item {
     }
 
     Net { id: feed; url: AQ.url(sys.config.location.lat, sys.config.location.lon); cacheName: "air_quality" }
-    Component.onCompleted: feed.load()
+    readonly property bool hasLoc: !!sys.config.location && !(sys.config.location.lat === 0 && sys.config.location.lon === 0)
+    Component.onCompleted: if (hasLoc) feed.load()
     onMiChanged: chart.requestPaint()
     onValsChanged: chart.requestPaint()
 
     AppHeader { id: hd; title: "Air Quality"; note: (feed.status === "cached" ? "OFFLINE · " : "") + (sys.config.location.name || "SET LOCATION IN SETTINGS").toUpperCase() }
+    Serif { visible: !aq.hasLoc; x: 0; y: 400; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Set your location in Settings"; font.pixelSize: 40 }
 
     Row {
         id: mrow

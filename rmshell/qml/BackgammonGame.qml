@@ -117,7 +117,7 @@ Item {
         Btn { width: 150; height: 110; visible: bg.hintOn; label: "Hint"; dim: bg.phase !== 1; onClicked: bg.showHint() }
         Btn { width: bg.hintOn ? 190 : 220; height: 110; filled: bg.phase === 0 || bg.phase === 3; dim: bg.phase === 1 || bg.phase === 2; size: 32
               label: bg.phase === 3 ? "New game" : "Roll"
-              onClicked: { if (bg.phase === 3) { bg.st = B.start(); bg.dice = []; bg.phase = 0; bg.msg = "Roll to start" } else if (bg.phase === 0) bg.myRoll() } } }
+              onClicked: { if (bg.phase === 3) { bg.hints = 0; bg.clearHint(); bg.st = B.start(); bg.dice = []; bg.phase = 0; bg.msg = "Roll to start" } else if (bg.phase === 0) bg.myRoll() } } }
     Serif { anchors.top: offRow.bottom; anchors.topMargin: 16; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: bg.hintText && bg.phase === 1 ? 30 : 36; font.weight: Font.DemiBold
             color: bg.msg === "You win!" ? root.green : "black"
             text: (bg.hintText && bg.phase === 1 ? bg.hintText : "") || bg.msg || (bg.phase === 1 ? (bg.sel === -100 ? "Tap a checker to move" : "Tap an amber point") : "") }

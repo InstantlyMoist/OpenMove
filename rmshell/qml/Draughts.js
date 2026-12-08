@@ -12,7 +12,7 @@ function captures(b, from, who) {
         var r = Math.floor(sq / 10), c = sq % 10, found = false
         for (var d = 0; d < 4; d++) {
             var dr = DIRS[d][0], dc = DIRS[d][1], rr = r + dr, cc = c + dc
-            if (king) while (inb(rr, cc) && b[rr * 10 + cc] === "" ) { rr += dr; cc += dc }
+            if (king) while (inb(rr, cc) && (b[rr * 10 + cc] === "" || rr * 10 + cc === from)) { rr += dr; cc += dc }
             if (!inb(rr, cc)) continue
             var mid = rr * 10 + cc
             if (side(b[mid]) === "" || side(b[mid]) === who || caps.indexOf(mid) >= 0) continue

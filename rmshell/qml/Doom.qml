@@ -37,11 +37,11 @@ Item {
         id: game
         x: 0; y: 0; width: 954; height: 596
         Component.onCompleted: start()
-        onFinished: root.go("apps")
+        onFinished: { if (game.wad !== "") root.go("apps") }
     }
     Rectangle { x: 0; y: 596; width: 954; height: 1100; color: "white" }
     Text { visible: !game.running && game.wad === ""; anchors.centerIn: game; color: "white"; font.family: "EB Garamond"; font.pixelSize: 40
-           text: "Starting…" }
+           text: game.wad === "" && !game.running ? "NO GAME DATA\nRun scripts/fetch-freedoom.sh" : "Starting…" }
     // ── control strip: momentary keys + toggles ──
     Row {
         x: 30; y: 612; spacing: 8

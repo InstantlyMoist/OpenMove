@@ -65,7 +65,7 @@ Item {
         msg = "Can't pour there. Colours must match, or the tube must be empty"
     }
     function undo() {
-        if (hist.length === 0) return
+        if (hist.length === 0 || done) return
         var h = hist.slice(); var prev = h.pop()
         hist = h; tb = prev; moves = Math.max(0, moves - 1); sel = -1; hintF = -1; hintT = -1
         msg = "Undone"
@@ -144,7 +144,7 @@ Item {
         }
     }
     Row { id: r1; anchors.top: field.bottom; anchors.topMargin: 36; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
-        Btn { width: ws.hintsOn ? 274 : 417; label: "‹ Undo"; dim: ws.hist.length === 0; onClicked: ws.undo() }
+        Btn { width: ws.hintsOn ? 274 : 417; label: "‹ Undo"; dim: ws.hist.length === 0 || ws.done; onClicked: ws.undo() }
         Btn { visible: ws.hintsOn; width: 274; label: "Hint"; dim: ws.done; onClicked: ws.giveHint() }
         Btn { width: ws.hintsOn ? 274 : 417; label: "Restart"; onClicked: ws.restart() } }
     Row { id: r2; anchors.top: r1.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12

@@ -12,6 +12,7 @@ Item {
     property string hintWord: ""            // the suggested guess while its mark is showing
     property string hintAt: ""
     readonly property bool hintsOn: root.setting("games.hints", true) !== false
+    readonly property int shownStreak: st.lastDay >= FL.dayNumber(new Date()) - 1 ? st.streak : 0
     property var st: ({ played: 0, wins: 0, streak: 0, best: 0, lastDay: -1, dist: [0, 0, 0, 0, 0, 0], dailyKey: "", dailyGuesses: [], eAnswer: "", eGuesses: [] })
     readonly property bool won: guesses.length > 0 && guesses[guesses.length - 1] === answer
     readonly property bool lost: !won && guesses.length >= 6
@@ -77,7 +78,7 @@ Item {
         if (r >= guesses.length) return "white"
         var v = rows[r][c]; return v === 2 ? root.green : v === 1 ? root.amber : "#777"
     }
-    AppHeader { id: hd; title: "Five Letters"; note: "STREAK " + fl.st.streak + (fl.won && fl.hints > 0 ? " · " + fl.hints + (fl.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: "Five Letters"; note: "STREAK " + fl.shownStreak + (fl.won && fl.hints > 0 ? " · " + fl.hints + (fl.hints === 1 ? " HINT" : " HINTS") : "") }
     Row {
         id: modes; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; spacing: 14
         Btn { width: 190; height: 80; size: 28; label: "Daily"; filled: fl.mode === "daily"; onClicked: fl.startDaily() }

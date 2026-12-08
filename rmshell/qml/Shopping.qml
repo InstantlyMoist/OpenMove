@@ -14,8 +14,11 @@ Item {
     AppHeader { id: hd; title: "Shopping"; note: sh.count ? sh.count + " TO GET" : "LIST EMPTY" }
     Serif { id: hint; anchors.top: hd.bottom; anchors.topMargin: 6; color: "#777"; font.pixelSize: 28
             text: "Tap what you need. Tap again in the shop when it's in the basket." }
+    Flickable {
+        anchors.top: hint.bottom; anchors.topMargin: 20; width: 858; height: clr.y - y - 12
+        contentWidth: width; contentHeight: gr.height; clip: true; boundsBehavior: Flickable.StopAtBounds
     Grid {
-        anchors.top: hint.bottom; anchors.topMargin: 20; columns: 3; spacing: 12
+        id: gr; columns: 3; spacing: 12
         Repeater { model: sh.items
             Rectangle { width: (858 - 24) / 3; height: 92; radius: 12; border.width: 3
                 readonly property bool on: sh.need[modelData] === true
@@ -24,6 +27,7 @@ Item {
                        color: parent.on ? "white" : "black" }
                 MouseArea { anchors.fill: parent; onClicked: sh.toggle(modelData) } } }
     }
-    Btn { anchors.bottom: parent.bottom; width: 858; label: "Clear the list"; dim: sh.count === 0
+    }
+    Btn { id: clr; anchors.bottom: parent.bottom; width: 858; label: "Clear the list"; dim: sh.count === 0
           onClicked: { sh.need = {}; sys.writeData("shopping", "{}") } }
 }

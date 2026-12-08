@@ -6,6 +6,7 @@ Item {
     property int sel: -1                                 // index into launches when a launch is open
     readonly property var launches: SL.parse(feed.data)
     readonly property int pages: Math.max(1, Math.ceil(launches.length / 4))
+    onPagesChanged: if (page > pages - 1) page = pages - 1
     readonly property var rows: launches.slice(page * 4, page * 4 + 4)
     readonly property var chosen: sel >= 0 && sel < launches.length ? launches[sel] : null
     readonly property var toneColors: ({ go: "#178a3c", tbd: "#e09a00", other: "#777" })

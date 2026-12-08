@@ -43,7 +43,7 @@ Item {
         }
     }
     function play(m) {
-        stack = stack.concat([{ st: st, hist: hist, last: last }])
+        stack = stack.concat([{ st: st, hist: hist, last: last, rec: rec }])
         st = X.apply(st, m)
         last = m; sel = -1
         hist = hist.concat([X.key(st)])
@@ -80,6 +80,7 @@ Item {
     }
     function restore(e) {
         st = e.st; hist = e.hist; last = e.last; sel = -1
+        if (e.rec) rec = e.rec
         endCheck(false)
     }
     function reset() {

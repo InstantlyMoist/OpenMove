@@ -154,7 +154,7 @@ Item {
             Row { x: 0; y: 596; spacing: 16
                 Btn { width: 200; height: 96; size: 30; label: "−1°"; onClicked: fn.shiftDecl(-1) }
                 Btn { width: 200; height: 96; size: 30; label: "+1°"; onClicked: fn.shiftDecl(1) }
-                Btn { width: 200; height: 96; size: 30; label: "Zero"; dim: fn.decl === 0; onClicked: fn.decl = 0 } }
+                Btn { width: 200; height: 96; size: 30; label: "Zero"; dim: fn.decl === 0; onClicked: { fn.decl = 0; fn.save() } } }
             Text { x: 0; y: 730; width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 34
                    text: "True bearing (for the map): " + NL.magToTrue(fn.brg, fn.decl) + "°" }
             Caps { x: 4; y: 830; width: 850; wrapMode: Text.WordWrap; color: "#777"

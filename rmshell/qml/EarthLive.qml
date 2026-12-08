@@ -19,6 +19,7 @@ Item {
     }
     readonly property int perPage: 5
     readonly property int pages: Math.max(1, Math.ceil(sorted.length / perPage))
+    onPagesChanged: if (pageNo > pages - 1) pageNo = pages - 1
     readonly property var iss: {
         var d = isn.data
         if (!d || !d.iss_position) return null

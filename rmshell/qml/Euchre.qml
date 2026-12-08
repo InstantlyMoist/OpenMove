@@ -43,6 +43,7 @@ Item {
         for (var i = 0; i < 20; i++) h[i % 4].push(d[i])
         hands = h.map(function(x) { return x.slice().sort(function(a, b) { return a.s - b.s || E.value(b) - E.value(a) }) })
         upcard = d[20]; trump = -1; maker = -1; alone = false; sitOut = -1; myAlone = false
+        collect.stop(); bot.stop()
         trick = []; tricks = [0, 0]; phase = 0; asked = 0; bidSeat = (dealer + 1) % 4
         msg = "Turned up: " + cardName(upcard) + ". " + (bidSeat === 0 ? "Order it up to make " + suitNames[upcard.s].toLowerCase() + " trump, or pass." : names[bidSeat] + " is deciding…")
         if (bidSeat !== 0) botT.restart()
@@ -151,7 +152,8 @@ Item {
     Timer { id: collect; interval: 1300; onTriggered: eu.endTrick() }
     Component.onCompleted: {
         try { var o = JSON.parse(sys.readData("euchre") || "null")
-            if (o && o.scores && Math.max(o.scores[0], o.scores[1]) < 10) { scores = o.scores; handNo = o.handNo || 0; wins = o.wins || 0; losses = o.losses || 0 }
+            if (o) { wins = o.wins || 0; losses = o.losses || 0
+                if (o.scores && Math.max(o.scores[0], o.scores[1]) < 10) { scores = o.scores; handNo = o.handNo || 0 } }
         } catch (e) {}
         dealer = handNo % 4
         deal()

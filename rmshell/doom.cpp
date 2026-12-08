@@ -30,7 +30,7 @@ void DoomView::start() {
     // the original game data wins if the user copied it in; otherwise Freedoom
     for (const char *w : {"doom.wad", "doom1.wad", "doom2.wad", "DOOM.WAD", "DOOM1.WAD", "DOOM2.WAD", "freedoom1.wad", "freedoom2.wad"})
         if (QFile::exists(DIR + "/" + w)) { m_wad = w; break; }
-    if (m_wad.isEmpty()) { fprintf(stderr, "[rmshell] doom: no wad in %s\n", qPrintable(DIR)); emit finished(); return; }
+    if (m_wad.isEmpty()) { fprintf(stderr, "[rmshell] doom: no wad in %s\n", qPrintable(DIR)); emit runningChanged(); emit finished(); return; }   // the page shows NO GAME DATA
     ::unlink(FB); ::unlink(KEYS);
     ::mkfifo(KEYS, 0600);
     m_keyFd = ::open(KEYS, O_RDWR | O_NONBLOCK | O_CLOEXEC);   // RDWR: never blocks, keeps the pipe open
