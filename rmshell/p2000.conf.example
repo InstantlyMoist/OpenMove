@@ -1,2 +1,4 @@
 52.37 4.90 2000
 municipality=Amsterdam
+# optional: short forms of the town name that pager messages use, comma separated
+# aliases=adam,amstdm

@@ -463,6 +463,7 @@ public:
         m_feed = c.value(3, "http://p2000.brandweer-berkel-enschot.nl/homeassistant/rss.asp");
         for (const QString &ln : lines)
             if (ln.trimmed().startsWith("municipality=")) m_municipality = ln.trimmed().mid(13).trimmed();
+            else if (ln.trimmed().startsWith("aliases=")) m_aliases = ln.trimmed().mid(8).toLower().remove(QRegularExpression("[^a-z,]")).split(',', Qt::SkipEmptyParts);
         const QJsonObject o = QJsonDocument::fromJson(slurp(QString(DIR) + "/p2000.json")).object();
         for (const QJsonValue &v : o.value("items").toArray()) {
             const QJsonObject a = v.toObject();
@@ -476,7 +477,7 @@ public:
     bool configured() const { return m_lat != 0 && m_lon != 0; }
 
 private:
-    double m_lat = 0, m_lon = 0; int m_radius = 1000; QString m_feed, m_municipality;
+    double m_lat = 0, m_lon = 0; int m_radius = 1000; QString m_feed, m_municipality; QStringList m_aliases;
     QNetworkAccessManager m_nam;
     QTimer m_timer;
     QList<Alert> m_alerts;
@@ -601,15 +602,13 @@ private:
         return true;
     }
 
-    // Does the message name the home municipality (p2000.conf "municipality=")? Without one set, no street lookups.
+    // Does the message name the home municipality (p2000.conf "municipality=", plus "aliases=" short forms)? Without one set, no street lookups.
     bool inMunicipality(const QString &msg) const {
         if (m_municipality.isEmpty()) return false;
         auto squash = [](QString s) { return s.toLower().remove(QRegularExpression("[^a-z]")); };
         const QString m = squash(msg), name = squash(m_municipality);
         if (name.size() >= 3 && m.contains(name)) return true;
-        // short forms the pager messages use
-        static const QHash<QString, QStringList> alias{{"shertogenbosch", {"shertb", "dbosch", "denbosch"}}};
-        for (const QString &a : alias.value(name)) if (m.contains(a)) return true;
+        for (const QString &a : m_aliases) if (a.size() >= 3 && m.contains(a)) return true;   // short forms in pager messages
         return false;
     }
 

@@ -122,8 +122,10 @@ The P2000 collector runs as its own service and needs `/home/root/rmshell/p2000.
 municipality=Amsterdam
 ```
 
-That's latitude, longitude and radius in metres. The optional `municipality` line makes street
-lookups for alerts without coordinates more accurate. Then turn on *112 Nearby* in Settings.
+That's latitude, longitude and radius in metres. Alerts without coordinates are placed by looking up
+the street, but only when the message names the `municipality`. Pager messages often shorten town
+names; list those short forms on an `aliases=` line (comma separated), for example `aliases=adam`.
+Then turn on *112 Nearby* in Settings.
 
 ## Phone page
 
