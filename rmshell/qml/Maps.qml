@@ -34,6 +34,7 @@ Item {
         // screenshot hook: app:Maps#map opens the first installed region
         if (root.page.indexOf("#map") > 0 && installed.length) openPack(installed[0])
         if (root.page.indexOf("#download") > 0) screen = "download"
+        if (root.page.indexOf("#search") > 0) screen = "search"   // for screenshots
     }
     Component.onDestruction: { if (dl.running) dl.cancel() }
 
@@ -236,7 +237,7 @@ Item {
             }
         }
         Row {
-            x: 24; y: 1290; spacing: 18; visible: mp.results.length > mp.pageSize
+            x: 24; y: 330 + mp.pageSize * 104 + 10; spacing: 18; visible: mp.results.length > mp.pageSize   // above the keyboard
             Btn { width: 250; height: 90; size: 28; label: "‹ Prev"; dim: mp.pg === 0; onClicked: if (mp.pg > 0) mp.pg-- }
             Text { width: 200; height: 90; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                    font.family: "Noto Sans"; font.pixelSize: 26; text: (mp.pg + 1) + " / " + mp.pageCount(mp.results) }

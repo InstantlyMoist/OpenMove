@@ -34,7 +34,7 @@ Item {
     LineProcess { id: fs }                   // file helpers: exists, removePath, listDir, freeBytes
     LineProcess { id: mk; onFinished: (code) => ow.step() }
     LineProcess { id: tar; onFinished: (code) => ow.unpacked(code) }
-    LineProcess { id: srv; onFinished: (code) => { if (ow.serveState === "up" || ow.serveState === "starting") { ow.serveState = "failed"; ow.msg = "The offline reader stopped." } } }
+    LineProcess { id: srv }                  // only launches kiwix-serve in the background; probeT notices if it never answers
     LineProcess { id: killer }               // stops a kiwix-serve left running by an earlier visit (its pid is in serve.pid)
     FileDownload { id: dl; onFinished: (ok, text) => ow.downloaded(ok, text) }
     Timer { id: probeT; interval: 500; repeat: true; property int tries: 0
@@ -61,8 +61,9 @@ Item {
         serveState = "starting"; msg = ""
         get(W.catalogUrl(W.SERVE_BASE), function (x) {          // already running (kept by an earlier visit)?
             if (x !== null) { ow.online(x); return }
-            // sh writes its pid for a later stop, then becomes kiwix-serve
-            var args = ["-c", "echo $$ > \"$0/serve.pid\"; exec \"$0/kiwix-serve\" \"$@\"", ow.wikiDir,
+            // started in the background so it outlives this page (the Browser reads from it after the page closes);
+            // its pid goes to serve.pid for a later stop
+            var args = ["-c", "\"$0/kiwix-serve\" \"$@\" >/dev/null 2>&1 </dev/null & echo $! > \"$0/serve.pid\"", ow.wikiDir,
                         "--address=127.0.0.1", "--port=" + W.SERVE_PORT, "-n", "-m", "-z"]
             for (var i = 0; i < ow.zims.length; i++) args.push(ow.wikiDir + "/" + ow.zims[i])
             srv.start("/bin/sh", args, ow.wikiDir)

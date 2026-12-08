@@ -19,6 +19,8 @@ Item {
     property bool writing: false
     property bool hwDigits: false
     width: 858; height: 4 * kh + 3 * 10 + (numRow && !symbols && !writing ? 84 + 10 : 0)
+    // at the bottom of its parent unless the page places it (anchors, y, or a Column)
+    y: parent ? parent.height - height : 0
     readonly property var layouts: ({
         qwerty: [["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"], ["a", "s", "d", "f", "g", "h", "j", "k", "l"], ["z", "x", "c", "v", "b", "n", "m"]],
         azerty: [["a", "z", "e", "r", "t", "y", "u", "i", "o", "p"], ["q", "s", "d", "f", "g", "h", "j", "k", "l", "m"], ["w", "x", "c", "v", "b", "n"]],

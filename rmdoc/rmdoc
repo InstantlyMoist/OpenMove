@@ -16,13 +16,13 @@ case $lc in
   *.cbz|*.cbr|*.cb7|*.zip|*.rar|*.7z) kind=arc ;;
   *) echo "rmdoc: unsupported file" >&2; exit 2 ;;
 esac
-k=$(printf '%s|%s' "$f" "$(wc -c < "$f")" | cksum | cut -d' ' -f1)
+k=$(printf '%s|%s' "$f" "$(wc -c < "$f")" | md5sum | cut -c1-16)   # BusyBox here has md5sum, not cksum
 dir=$C/$k
 mkdir -p "$dir" || exit 1
 case $cmd in
 list)
   if [ $kind = pdf ]; then
-    n=$("$D/mutool" info "$f" 2>/dev/null | sed -n 's/^Pages: *//p' | head -1)
+    n=$("$D/mutool" info "$f" 2>/dev/null | sed -n 's/^Pages: *//p' | sed -n 1p)   # BusyBox head has no -1
     i=1; while [ "$i" -le "${n:-0}" ]; do echo "$i"; i=$((i + 1)); done
   else
     "$D/bsdtar" -tf "$f" 2>/dev/null | grep -iE '\.(jpe?g|png|gif|webp)$' | grep -v '__MACOSX/'
