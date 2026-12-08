@@ -34,7 +34,7 @@ fi
 # 2. systemd units: /etc is a tmpfs-backed overlay, so also write them into the
 #    real /etc on the system partition so they survive reboots
 verity() {   # dm-verity system partition: writing to it would stop it from booting
-  grep -qE 'dm-mod\.create|verity' /proc/cmdline 2>/dev/null && return 0
+  grep -q 'verity' /proc/cmdline 2>/dev/null && return 0
   case "$(awk '$2=="/" {print $1; exit}' /proc/mounts)" in /dev/dm-*|/dev/mapper/*) return 0 ;; esac
   return 1
 }
