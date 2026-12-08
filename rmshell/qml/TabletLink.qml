@@ -1,0 +1,529 @@
+import QtQuick
+import Rmshell 1.0
+import "TabletLinkLib.js" as TL
+// Tablet Link: several reMarkable tablets on the same Wi-Fi can
+//  - send a file (a Game Boy game, music, a picture, a book, a comic) to another tablet, which saves it in the right folder,
+//  - share a scoreboard with a turn timer for a board game,
+//  - show the same slides (pictures in the Slides folder) on every tablet, with one tablet turning the pages.
+// One tablet hosts ("Host a game here"), the others find it and join. The host passes messages on.
+// The pure logic (routing, chunks, scoreboard) is in TabletLinkLib.js.
+Item {
+    id: tk
+    property string mode: "menu"          // menu | connect | cats | files | to | confirm | sending | scores | present
+    property string myName: "Tablet"
+    property var roster: []               // [{id, name}]: every tablet in the link (sent by the host)
+    property string note: ""
+    property int pg: 0
+    property var cat: null                // category being browsed for sending
+    property var files: []                // file names in that folder
+    property string pick: ""              // file chosen to send
+    property int pickSize: 0
+    property var recip: null              // {id, name} chosen to receive it
+    property var out: null                // sending: {id, name, path, size, n, i, recip, cat, state, msg}
+    property var inc: null                // receiving: {id, from, fromName, name, size, cat, n, i, part, dest, state, msg}
+    property var board: null              // scoreboard (see TabletLinkLib.js)
+    property int nPlayers: 2
+    property int nTimer: 0                // seconds per turn, 0 = no timer
+    property var deck: null               // presenter slides: {names, slide}
+    property bool presenting: false       // this tablet is the presenter
+    property int slideCount: 0
+    property int tick: 0
+    readonly property bool busy: out !== null || inc !== null || (board !== null && board.running === true)
+
+    LanLink {
+        id: lan
+        game: "tabletlink"
+        info: "Tablet Link"
+        onMessage: (from, data) => tk.receive(from, data)
+        onJoined: (id, name) => tk.rosterChanged()
+        onLeft: (id) => tk.rosterChanged()
+        onDisconnected: (why) => { tk.note = why; tk.roster = []; tk.dropTransfers() }
+    }
+    TabletFiles { id: tf }
+    LineProcess { id: lp }
+    Timer { id: ticker; interval: 1000; repeat: true; running: tk.mode === "scores" && tk.board !== null && tk.board.running === true
+            onTriggered: tk.tick++ }
+
+    onBusyChanged: root.appKeepAwake = busy
+    Component.onCompleted: {
+        var ip = lan.ownAddress()
+        myName = ip ? "Tablet " + ip.split(".").pop() : "Tablet"
+    }
+
+    function patchOut(p) { var c = {}; for (var k in out) c[k] = out[k]; for (var j in p) c[j] = p[j]; out = c }
+    function patchInc(p) { var c = {}; for (var k in inc) c[k] = inc[k]; for (var j in p) c[j] = p[j]; inc = c }
+    function newId() { return Date.now().toString(36) + Math.floor(Math.random() * 1000000).toString(36) }
+    function shortName(s) { return s.length > 44 ? s.slice(0, 41) + "…" : s }
+    function catLabel(id) { var c = TL.category(id); return c ? c.label : "Received files" }
+    function hostName() { for (var i = 0; i < roster.length; i++) if (roster[i].id === "host") return roster[i].name; return "the host" }
+    function others() { var l = []; for (var i = 0; i < roster.length; i++) if (roster[i].id !== lan.myId) l.push(roster[i]); return l }
+    function peerIds() { var ids = [], cl = lan.clients; for (var i = 0; i < cl.length; i++) ids.push(cl[i].id); return ids }
+    function timerLabel(v) { return v ? v + " seconds per turn" : "off" }
+    function clockText() { tk.tick; return tk.board ? (tk.board.on ? TL.clock(TL.remainingNow(tk.board, Date.now())) : "No timer") : "" }
+    function pageOf(list, size) { return list.slice(pg * size, pg * size + size) }
+    function screenTitle() {
+        return { connect: "Connect tablets", cats: "Send a file", files: "Choose a file", to: "Send to",
+                 confirm: "Send this file?", sending: "Sending", scores: "Scoreboard & timer", present: "Presenter mode" }[mode] || ""
+    }
+    function goMenu() { mode = "menu"; pg = 0 }
+
+    // ── messages: a tablet sends everything to the host; the host passes it on ──
+    function sendEnv(to, k, p) {
+        if (!lan.connected) return false
+        var e = TL.envelope(lan.myId, to, k, p)
+        if (!lan.isHost) { lan.send(e); return true }
+        if (to === "all") { var cl = lan.clients; for (var i = 0; i < cl.length; i++) lan.sendTo(cl[i].id, e) }
+        else if (to !== "host") lan.sendTo(to, e)
+        return true
+    }
+    function receive(from, env) {
+        if (!env || env.v !== 1) return
+        if (lan.isHost) {
+            var r = TL.routeAtHost(env, from, "host", peerIds())
+            for (var i = 0; i < r.forward.length; i++) lan.sendTo(r.forward[i], env)
+            if (!r.local) return
+        } else if (!TL.forTablet(env, lan.myId)) return
+        handle(env)
+    }
+    function handle(env) {
+        var p = env.p || {}
+        switch (env.k) {
+        case "roster": roster = p.list || []; break
+        case "board": if (lan.isHost) applyBoard(p); break
+        case "boardState": board = TL.adopt(p, Date.now()); break
+        case "deck":
+            if (!p.names || !p.names.length) { if (deck && !presenting) { deck = null; if (mode === "present") mode = "menu" } break }
+            deck = { names: p.names, slide: p.slide || 0 }
+            presenting = false
+            mode = "present"
+            break
+        case "slide": if (deck) deck = TL.goSlide(deck, p.n); break
+        case "offer": onOffer(env); break
+        case "accept": if (out && out.id === p.id && out.state === "waiting") { patchOut({ state: "sending" }); sendChunk(0) } break
+        case "decline": if (out && out.id === p.id) patchOut({ state: "declined" }); break
+        case "chunk": onChunk(env); break
+        case "ack": if (out && out.id === p.id && out.state === "sending") sendChunk(p.i + 1); break
+        case "done": onDone(env); break
+        case "cancel": onCancel(env); break
+        }
+    }
+
+    // ── link ──
+    function rosterList() {
+        var l = [{ id: "host", name: myName }], cl = lan.clients
+        for (var i = 0; i < cl.length; i++) l.push({ id: cl[i].id, name: cl[i].name })
+        return l
+    }
+    function rosterChanged() {
+        if (!lan.isHost) return
+        roster = rosterList()
+        sendEnv("all", "roster", { list: roster })
+    }
+    function hostGame() {
+        if (lan.host(myName, 6)) { roster = rosterList(); note = "" }
+        else note = "Couldn't start a game here. Check the Wi-Fi and try again."
+    }
+    function browse() { lan.browse(); pg = 0 }
+    function join(p) { note = "Connecting to " + p.name + "…"; lan.join(p.host, p.port, myName) }
+    function leave() { lan.stop(); roster = []; dropTransfers(); note = "Disconnected." }
+    function dropTransfers() {
+        if (inc && inc.part) tf.removeFile(inc.part)
+        inc = null
+        if (out) patchOut({ state: "failed", msg: "The link was lost." })
+    }
+
+    // ── sending a file ──
+    function openCat(c) { cat = c; files = lp.listDir(tf.home + "/" + c.rel, TL.listPatterns(c)); pg = 0; mode = "files" }
+    function chooseFile(name) {
+        pick = name
+        pickSize = tf.size(tf.home + "/" + cat.rel + "/" + name)
+        mode = "to"
+    }
+    function startSend() {
+        if (!lan.connected) { note = "Connect to another tablet first."; mode = "connect"; return }
+        var path = tf.home + "/" + cat.rel + "/" + pick
+        var size = tf.size(path)
+        if (size <= 0) { note = "That file is empty or can't be read."; mode = "menu"; return }
+        out = { id: newId(), name: TL.safeName(pick), path: path, size: size, n: TL.chunkCount(size), i: 0,
+                recip: recip, cat: cat.id, state: "waiting", msg: "" }
+        sendEnv(recip.id, "offer", { id: out.id, name: out.name, size: size, cat: cat.id, fromName: myName })
+        mode = "sending"
+    }
+    function sendChunk(i) {
+        if (!out) return
+        if (i >= out.n) { sendEnv(out.recip.id, "done", { id: out.id }); patchOut({ i: i, state: "done" }); return }
+        var d = tf.readB64(out.path, TL.chunkOffset(i), TL.CHUNK)
+        if (d === "") { sendEnv(out.recip.id, "cancel", { id: out.id }); patchOut({ state: "failed", msg: "The file could not be read." }); return }
+        patchOut({ i: i })
+        sendEnv(out.recip.id, "chunk", { id: out.id, i: i, d: d })
+    }
+    function cancelOut() {
+        if (out && (out.state === "waiting" || out.state === "sending")) sendEnv(out.recip.id, "cancel", { id: out.id })
+        if (out) patchOut({ state: "cancelled" })
+    }
+    function outPct() { return out ? TL.percent(Math.min(out.size, out.i * TL.CHUNK), out.size) : 0 }
+    function outText() {
+        if (!out) return ""
+        var who = out.recip.name
+        switch (out.state) {
+        case "waiting": return "Waiting for " + who + " to tap Accept on their tablet. Keep Tablet Link open here."
+        case "sending": return "Sending “" + out.name + "” to " + who + ": " + outPct() + "%"
+        case "done": return "Sent “" + out.name + "” to " + who + ". It is saved in their " + catLabel(out.cat) + " folder."
+        case "declined": return who + " said no thanks."
+        case "cancelled": return "Cancelled."
+        case "failed": return out.msg || "The file didn't get there."
+        }
+        return ""
+    }
+
+    // ── receiving a file ──
+    function onOffer(env) {
+        var p = env.p
+        if (inc || out) { sendEnv(env.from, "decline", { id: p.id }); return }
+        if (lp.freeBytes(tf.home) < p.size + TL.MIN_FREE) {
+            sendEnv(env.from, "decline", { id: p.id })
+            note = "Not enough free space here for “" + p.name + "”."
+            return
+        }
+        inc = { id: p.id, from: env.from, fromName: p.fromName || "Another tablet", name: TL.safeName(p.name), size: p.size,
+                cat: p.cat, n: TL.chunkCount(p.size), i: 0, part: "", dest: "", state: "offer", msg: "" }
+    }
+    function acceptIn() {
+        if (!inc || inc.state !== "offer") return
+        var dir = tf.home + "/" + TL.destRel(inc.cat)
+        tf.mkpath(dir)
+        var name = TL.uniqueName(inc.name, function (n) { return lp.exists(dir + "/" + n) })
+        var dest = dir + "/" + name
+        tf.removeFile(dest + ".part")
+        patchInc({ dest: dest, part: dest + ".part", state: "receiving" })
+        sendEnv(inc.from, "accept", { id: inc.id })
+    }
+    function declineIn() { if (inc) sendEnv(inc.from, "decline", { id: inc.id }); inc = null }
+    function endIn(state, msg, tell) {
+        if (!inc) return
+        if (inc.part) tf.removeFile(inc.part)
+        if (tell) sendEnv(inc.from, "cancel", { id: inc.id })
+        patchInc({ state: state, msg: msg })
+    }
+    function onChunk(env) {
+        var p = env.p
+        if (!inc || inc.state !== "receiving" || inc.id !== p.id || p.i !== inc.i) return
+        if (!tf.appendB64(inc.part, p.d)) { endIn("failed", "The file could not be written. Is there room on this tablet?", true); return }
+        patchInc({ i: inc.i + 1 })
+        sendEnv(inc.from, "ack", { id: inc.id, i: p.i })
+    }
+    function onDone(env) {
+        if (!inc || inc.state !== "receiving" || inc.id !== env.p.id) return
+        if (inc.i !== inc.n || tf.size(inc.part) !== inc.size) { endIn("failed", "The file arrived incomplete.", true); return }
+        if (!tf.moveFile(inc.part, inc.dest)) { endIn("failed", "The file could not be saved.", true); return }
+        patchInc({ state: "saved" })
+    }
+    function onCancel(env) {
+        if (inc && inc.id === env.p.id && inc.state !== "saved") endIn("cancelled", "The other tablet cancelled.", false)
+        if (out && out.id === env.p.id) patchOut({ state: "cancelled" })
+    }
+    function inPct() { return inc ? TL.percent(Math.min(inc.size, inc.i * TL.CHUNK), inc.size) : 0 }
+
+    // ── scoreboard ──
+    function applyBoard(op) {
+        board = TL.reduceBoard(board, op, Date.now())
+        if (lan.isHost) sendEnv("all", "boardState", TL.snapshot(board, Date.now()))
+    }
+    function boardOp(op) {
+        if (lan.connected && !lan.isHost) sendEnv("host", "board", op)
+        else applyBoard(op)
+    }
+    function newGame() {
+        var names = []
+        for (var i = 0; i < nPlayers; i++) names.push("Player " + (i + 1))
+        boardOp({ op: "newGame", names: names, secs: nTimer || 60, on: nTimer > 0 })
+    }
+
+    // ── presenter mode ──
+    function slideNames() { var c = TL.category("slides"); return lp.listDir(tf.home + "/" + c.rel, TL.listPatterns(c)) }
+    function openPresenter() { slideCount = slideNames().length; mode = "present" }
+    function startDeck() {
+        var names = slideNames()
+        if (!names.length) return
+        deck = TL.newDeck(names)
+        presenting = true
+        sendEnv("all", "deck", { names: names, slide: 0 })
+    }
+    function stopDeck() {
+        if (presenting) sendEnv("all", "deck", { names: [] })
+        deck = null; presenting = false; goMenu()
+    }
+    function turnSlide(n) {
+        if (!deck || !presenting) return
+        deck = TL.goSlide(deck, n)
+        sendEnv("all", "slide", { n: deck.slide })
+    }
+
+    // ── screens ──
+    AppHeader { id: hd; title: "Tablet Link"; note: lan.connected ? (lan.isHost ? "HOSTING" : "LINKED") : "NOT LINKED" }
+
+    Btn { id: backBtn; visible: tk.mode !== "menu" && !tk.inc; x: 0; y: 140; label: "‹ Menu"; width: 220; height: 96
+          onClicked: tk.goMenu() }
+    Text { visible: tk.mode !== "menu"; x: 250; y: 150; width: 600; elide: Text.ElideRight; text: tk.screenTitle()
+           font.family: root.serif; font.pixelSize: 44; font.weight: Font.DemiBold }
+
+    // menu
+    Column {
+        visible: tk.mode === "menu"
+        x: 0; y: 150; width: 858; spacing: 18
+        Text {
+            width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 30; lineHeight: 1.2
+            text: lan.connected
+                  ? (lan.isHost ? "You are hosting. Tablets linked: " + Math.max(0, tk.roster.length - 1) + ". The others find this tablet under Connect tablets."
+                                : "Linked to " + tk.hostName() + " as " + tk.myName + ".")
+                  : "Not linked yet. Put two tablets on the same Wi-Fi. On one, tap Host a game here. On the other, tap Find games nearby."
+        }
+        Text { width: 858; wrapMode: Text.Wrap; visible: tk.note !== ""; text: tk.note; font.family: root.sans; font.pixelSize: 28; color: root.accent }
+        Item { width: 1; height: 12 }
+        Btn { width: 858; height: 120; label: "Connect tablets"; size: 38; onClicked: { tk.mode = "connect"; tk.pg = 0 } }
+        Btn { width: 858; height: 120; label: "Send a file to a tablet"; size: 38; onClicked: { tk.mode = "cats" } }
+        Btn { width: 858; height: 120; label: "Scoreboard & turn timer"; size: 38; onClicked: { tk.mode = "scores" } }
+        Btn { width: 858; height: 120; label: "Presenter mode (slides)"; size: 38; onClicked: tk.openPresenter() }
+        Btn { width: 858; height: 100; visible: lan.connected; dim: true; label: "Disconnect"; size: 32; onClicked: tk.leave() }
+    }
+
+    // connect
+    Column {
+        visible: tk.mode === "connect"
+        x: 0; y: 250; width: 858; spacing: 18
+        Text {
+            width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 30
+            text: lan.connected ? (lan.isHost ? "Hosting here. Waiting for other tablets to join. Joined: "
+                                                + (tk.roster.length > 1 ? tk.others().map(function (o) { return o.name }).join(", ") : "nobody yet") + "."
+                                              : "Linked to " + tk.hostName() + ".")
+                                : "Pick one tablet to host. The others tap Find games nearby, then tap the game."
+        }
+        Text { width: 858; wrapMode: Text.Wrap; visible: tk.note !== ""; text: tk.note; font.family: root.sans; font.pixelSize: 28; color: root.accent }
+        Btn { visible: !lan.connected; width: 858; height: 110; filled: true; label: "Host a game here"; size: 36; onClicked: tk.hostGame() }
+        Btn { visible: !lan.connected; width: 858; height: 110; label: "Find games nearby"; size: 36; onClicked: tk.browse() }
+        Btn { visible: lan.connected; width: 858; height: 110; dim: lan.isHost === false; label: "Leave the link"; size: 36; onClicked: tk.leave() }
+        Text { visible: !lan.connected && lan.peers.length === 0; width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 28; color: "#666"
+               text: "No games found yet. Tap Find games nearby, and check that both tablets are on the same Wi-Fi." }
+        Repeater {
+            model: lan.connected ? [] : tk.pageOf(lan.peers, 4)
+            Btn { width: 858; height: 110; label: modelData.name + "   (" + modelData.players + " of " + modelData.max + ")"
+                  size: 32; onClicked: tk.join(modelData) }
+        }
+        Row {
+            spacing: 18; visible: !lan.connected && lan.peers.length > 4
+            Btn { width: 420; height: 96; label: "‹ Prev"; size: 30; dim: tk.pg === 0; onClicked: if (tk.pg > 0) tk.pg-- }
+            Btn { width: 420; height: 96; label: "Next ›"; size: 30; dim: (tk.pg + 1) * 4 >= lan.peers.length; onClicked: if ((tk.pg + 1) * 4 < lan.peers.length) tk.pg++ }
+        }
+    }
+
+    // send: categories
+    Column {
+        visible: tk.mode === "cats"
+        x: 0; y: 250; width: 858; spacing: 16
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 30; text: "What kind of file? It will be saved in the same kind of folder on the other tablet." }
+        Repeater {
+            model: TL.CATS
+            Btn { width: 858; height: 110; label: modelData.label; size: 36; onClicked: tk.openCat(modelData) }
+        }
+    }
+
+    // send: files
+    Column {
+        visible: tk.mode === "files"
+        x: 0; y: 250; width: 858; spacing: 16
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 28
+               text: tk.files.length ? "Tap the file to send." : "No " + (tk.cat ? tk.cat.label.toLowerCase() : "files") + " here yet. Copy files into " + (tk.cat ? tk.cat.rel : "") + " under " + tf.home + " (over USB or SSH), or send some from another tablet." }
+        Repeater {
+            model: tk.pageOf(tk.files, 5)
+            Btn { width: 858; height: 100; label: tk.shortName(modelData); size: 30; onClicked: tk.chooseFile(modelData) }
+        }
+        Row {
+            spacing: 18; visible: tk.files.length > 5
+            Btn { width: 420; height: 96; label: "‹ Prev"; size: 30; dim: tk.pg === 0; onClicked: if (tk.pg > 0) tk.pg-- }
+            Btn { width: 420; height: 96; label: "Next ›"; size: 30; dim: (tk.pg + 1) * 5 >= tk.files.length; onClicked: if ((tk.pg + 1) * 5 < tk.files.length) tk.pg++ }
+        }
+    }
+
+    // send: recipient
+    Column {
+        visible: tk.mode === "to"
+        x: 0; y: 250; width: 858; spacing: 16
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 30
+               text: tk.others().length ? "Send “" + tk.shortName(tk.pick) + "” to which tablet?"
+                                        : "No other tablets are linked. Go to Connect tablets first." }
+        Repeater {
+            model: tk.others()
+            Btn { width: 858; height: 110; label: modelData.name; size: 36; onClicked: { tk.recip = modelData; tk.mode = "confirm" } }
+        }
+    }
+
+    // send: confirm
+    Column {
+        visible: tk.mode === "confirm"
+        x: 0; y: 250; width: 858; spacing: 24
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.serif; font.pixelSize: 44
+               text: "“" + tk.pick + "”" }
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 30
+               text: "Size: " + TL.formatSize(tk.pickSize) + "\nTo: " + (tk.recip ? tk.recip.name : "") + "\nIt is saved on their tablet after they tap Accept." }
+        Text { width: 858; wrapMode: Text.Wrap; visible: TL.sizeWarning(tk.pickSize) !== ""; text: TL.sizeWarning(tk.pickSize)
+               font.family: root.sans; font.pixelSize: 30; font.weight: Font.DemiBold; color: root.accent }
+        Row {
+            spacing: 18
+            Btn { width: 420; height: 120; filled: true; label: "Send"; size: 40; onClicked: tk.startSend() }
+            Btn { width: 420; height: 120; label: "Back"; size: 40; onClicked: tk.mode = "to" }
+        }
+    }
+
+    // send: progress
+    Column {
+        visible: tk.mode === "sending" && tk.out !== null
+        x: 0; y: 250; width: 858; spacing: 24
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 34; text: tk.outText() }
+        Rectangle {
+            visible: tk.out !== null && tk.out.state === "sending"
+            width: 858; height: 60; border.width: 3; border.color: "black"; color: "white"
+            Rectangle { x: 0; y: 0; height: parent.height; width: parent.width * tk.outPct() / 100; color: root.green }
+        }
+        Btn {
+            visible: tk.out !== null && (tk.out.state === "waiting" || tk.out.state === "sending")
+            width: 420; height: 120; label: "Cancel"; size: 40; onClicked: tk.cancelOut()
+        }
+        Btn {
+            visible: tk.out !== null && !(tk.out.state === "waiting" || tk.out.state === "sending")
+            width: 420; height: 120; filled: true; label: "Done"; size: 40
+            onClicked: { tk.out = null; tk.goMenu() }
+        }
+    }
+
+    // scoreboard
+    Item {
+        visible: tk.mode === "scores" && tk.board === null
+        x: 0; y: 250; width: 858; height: 1200
+        Text { id: intro; width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 30
+               text: "Start a new game for a board game with turns. Every linked tablet shows the same scores and the same turn timer. Tap a button to change a setting." }
+        Btn { y: 220; width: 858; height: 110; label: "Players: " + tk.nPlayers + "  ›"; size: 36; onClicked: tk.nPlayers = tk.nPlayers >= 6 ? 2 : tk.nPlayers + 1 }
+        Btn { y: 350; width: 858; height: 110; label: "Turn timer: " + tk.timerLabel(tk.nTimer) + "  ›"; size: 36
+              onClicked: tk.nTimer = TL.nextTimerChoice(tk.nTimer) }
+        Btn { y: 500; width: 858; height: 130; filled: true; label: "Start the game"; size: 44; onClicked: tk.newGame() }
+        Text { y: 680; width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 26; color: "#666"
+               text: tk.others().length ? "Linked tablets see this board too." : "Alone on this tablet. Connect tablets to share it." }
+    }
+    Item {
+        visible: tk.mode === "scores" && tk.board !== null
+        x: 0; y: 250; width: 858; height: 1360
+        Repeater {
+            model: tk.board ? tk.board.players : []
+            Rectangle {
+                y: index * 160; width: 858; height: 150; border.width: 3; border.color: "black"
+                color: tk.board && index === tk.board.turn ? "#d6eedc" : "white"
+                Text { x: 24; y: 12; width: 800; elide: Text.ElideRight; text: (tk.board && index === tk.board.turn ? "▶ " : "") + modelData.name
+                       font.family: root.sans; font.pixelSize: 34; font.weight: Font.DemiBold }
+                Text { x: 330; y: 40; width: 200; horizontalAlignment: Text.AlignHCenter; text: modelData.score
+                       font.family: root.serif; font.pixelSize: 80; font.weight: Font.DemiBold }
+                Btn { x: 24; y: 62; width: 200; height: 80; label: "−1"; size: 40; onClicked: tk.boardOp({ op: "score", i: index, d: -1 }) }
+                Btn { x: 634; y: 62; width: 200; height: 80; label: "+1"; size: 40; filled: true; onClicked: tk.boardOp({ op: "score", i: index, d: 1 }) }
+            }
+        }
+        Text { y: 975; width: 858; horizontalAlignment: Text.AlignHCenter
+               text: tk.board && tk.board.on ? (tk.clockText() === "0:00" ? "TIME'S UP" : tk.clockText()) : "No turn timer"
+               font.family: root.serif; font.pixelSize: 110; font.weight: Font.DemiBold
+               color: tk.board && tk.board.on && tk.clockText() === "0:00" ? root.accent : "black" }
+        Text { y: 1110; width: 858; horizontalAlignment: Text.AlignHCenter; visible: tk.board !== null
+               text: "Turn: " + (tk.board ? tk.board.players[tk.board.turn].name : "")
+               font.family: root.sans; font.pixelSize: 28; color: "#555" }
+        Row {
+            y: 1160; spacing: 18
+            Btn { width: 420; height: 110; filled: true; label: "Next turn"; size: 38; onClicked: tk.boardOp({ op: "next" }) }
+            Btn { width: 420; height: 110; visible: tk.board && tk.board.on; label: tk.board && tk.board.running ? "Pause" : "Start timer"; size: 36
+                  onClicked: tk.boardOp({ op: tk.board && tk.board.running ? "pause" : "resume" }) }
+        }
+        Row {
+            y: 1290; spacing: 18
+            Btn { width: 420; height: 96; label: "Reset scores"; size: 34; onClicked: tk.boardOp({ op: "reset" }) }
+            Btn { width: 420; height: 96; label: "New game"; size: 34; onClicked: tk.boardOp({ op: "newGame", names: tk.board.players.map(function (p) { return p.name }), secs: tk.board.secs, on: tk.board.on }) }
+        }
+    }
+
+    // presenter
+    Column {
+        visible: tk.mode === "present" && tk.deck === null
+        x: 0; y: 250; width: 858; spacing: 22
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 30
+               text: "Shows the pictures in your Slides folder, one at a time, on every linked tablet. The tablet that starts it turns the pages." }
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 26; color: "#555"
+               text: tk.slideCount ? "" : "No slides yet. Copy .png or .jpg files into " + tf.home + "/slides (over USB or SSH), or send them from another tablet with Send a file, choosing Slides." }
+        Btn { visible: tk.slideCount > 0; width: 858; height: 120; filled: true; label: "Start with " + tk.slideCount + " slides"; size: 38
+              onClicked: tk.startDeck() }
+        Btn { visible: !tk.slideCount; width: 858; height: 110; label: "Look again"; size: 36; onClicked: tk.openPresenter() }
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 26; color: "#555"
+               visible: lan.connected; text: "Linked tablets will switch to the slides when you start." }
+    }
+    Item {
+        visible: tk.mode === "present" && tk.deck !== null
+        x: 0; y: 250; width: 858; height: 1330
+        Rectangle {
+            width: 858; height: 1020; border.width: 3; border.color: "black"; color: "white"
+            Image {
+                id: slideImg
+                anchors.fill: parent; anchors.margins: 8; fillMode: Image.PreserveAspectFit; cache: false; asynchronous: true
+                source: tk.deck ? "file://" + tf.home + "/slides/" + encodeURIComponent(tk.deck.names[tk.deck.slide]) : ""
+            }
+            Text {
+                anchors.centerIn: parent; width: 760; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
+                visible: slideImg.status === Image.Error
+                text: tk.deck ? "This slide isn't on this tablet: " + tk.deck.names[tk.deck.slide] + ". Send it from the presenter with Send a file (choose Slides)." : ""
+                font.family: root.sans; font.pixelSize: 30
+            }
+        }
+        Text { y: 1040; width: 858; horizontalAlignment: Text.AlignHCenter
+               text: tk.deck ? "Slide " + (tk.deck.slide + 1) + " of " + tk.deck.names.length + (tk.presenting ? "  ·  You are presenting" : "  ·  Following the presenter")
+                             : ""
+               font.family: root.sans; font.pixelSize: 28; color: "#555" }
+        Row {
+            y: 1110; spacing: 18; visible: tk.presenting
+            Btn { width: 420; height: 110; label: "‹ Prev"; size: 36; dim: !tk.deck || tk.deck.slide === 0; onClicked: tk.turnSlide(tk.deck.slide - 1) }
+            Btn { width: 420; height: 110; filled: true; label: "Next ›"; size: 36; dim: !tk.deck || tk.deck.slide >= tk.deck.names.length - 1
+                  onClicked: tk.turnSlide(tk.deck.slide + 1) }
+        }
+        Btn { y: 1250; width: 858; height: 96; label: tk.presenting ? "Stop presenting" : "Stop following"; size: 34; dim: true; onClicked: tk.stopDeck() }
+    }
+
+    // incoming file offer, progress, result: covers the page
+    Rectangle {
+        visible: tk.inc !== null
+        anchors.fill: parent; color: "white"; z: 100
+        Column {
+            x: 0; y: 300; width: 858; spacing: 30
+            Text { width: 858; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: 28; color: "#555"
+                   text: tk.inc ? (tk.inc.state === "offer" ? "A FILE IS COMING IN" : tk.inc.state === "receiving" ? "RECEIVING" : tk.inc.state === "saved" ? "SAVED" : "NOT SAVED") : "" }
+            Text { width: 858; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; font.family: root.serif; font.pixelSize: 48; font.weight: Font.DemiBold
+                   text: tk.inc ? "“" + tk.inc.name + "”" : "" }
+            Text { width: 858; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: 30
+                   text: tk.inc ? (tk.inc.state === "offer"
+                         ? tk.inc.fromName + " wants to send you this (" + TL.formatSize(tk.inc.size) + "). It will go to " + tk.catLabel(tk.inc.cat) + " here."
+                         : tk.inc.state === "receiving" ? "From " + tk.inc.fromName + ": " + tk.inPct() + "%"
+                         : tk.inc.state === "saved" ? "Saved to " + tk.catLabel(tk.inc.cat) + " on this tablet."
+                         : tk.inc.msg) : "" }
+            Item {
+                width: 858; height: 50
+                visible: tk.inc !== null && tk.inc.state === "receiving"
+                Rectangle {
+                    x: 79; width: 700; height: 50; border.width: 3; border.color: "black"; color: "white"
+                    Rectangle { x: 0; y: 0; height: parent.height; width: parent.width * tk.inPct() / 100; color: root.green }
+                }
+            }
+            Item {
+                width: 858; height: 120
+                Row {
+                    x: 79; spacing: 18
+                    Btn { visible: tk.inc !== null && tk.inc.state === "offer"; width: 340; height: 120; filled: true; label: "Accept"; size: 40; onClicked: tk.acceptIn() }
+                    Btn { visible: tk.inc !== null && tk.inc.state === "offer"; width: 340; height: 120; label: "No thanks"; size: 40; onClicked: tk.declineIn() }
+                    Btn { visible: tk.inc !== null && tk.inc.state === "receiving"; width: 340; height: 120; label: "Cancel"; size: 40
+                          onClicked: tk.endIn("cancelled", "You cancelled.", true) }
+                    Btn { visible: tk.inc !== null && tk.inc.state !== "offer" && tk.inc.state !== "receiving"; width: 700; height: 120; filled: true; label: "OK"; size: 40
+                          onClicked: tk.inc = null }
+                }
+            }
+        }
+    }
+}

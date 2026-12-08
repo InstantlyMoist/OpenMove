@@ -14,15 +14,20 @@ Item {
     property int hints: 0
     property int hintCol: -1
     property string hintText: ""
+    // Face to face: two people at one tablet. Yellow sits at the bottom, red at the top, and the top
+    // band is turned 180 degrees so red can read it. No tablet player, no hints.
+    property bool ftf: false
+    property int toMove: 1               // face to face only: 1 yellow, 2 red
     function clearHint() { hintCol = -1; hintText = ""; hintT.stop() }
     function showHint() {
-        if (winner || thinking) return
+        if (winner || thinking || ftf) return
         var h = GH.c4Hint(g, 5); if (!h) return
         if (hintCol < 0) hints++
         hintCol = h.col; hintText = "Hint: " + h.why; hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: fr.clearHint() }
-    function reset() { var z = []; for (var i = 0; i < nr * nc; i++) z.push(0); g = z; winner = 0; line = []; hints = 0; clearHint() }
+    function reset() { var z = []; for (var i = 0; i < nr * nc; i++) z.push(0); g = z; winner = 0; line = []; hints = 0; toMove = 1; clearHint() }
+    function toggleFtf() { ftf = !ftf; reset() }
     function drop(b, c, p) { for (var r = nr - 1; r >= 0; r--) if (!b[r * nc + c]) { b[r * nc + c] = p; return r } return -1 }
     function check(b) {
         var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]]
@@ -59,6 +64,11 @@ Item {
     function play(c) {
         if (winner || thinking || g[c]) return
         clearHint()
+        if (ftf) {
+            var fb = g.slice(); drop(fb, c, toMove); g = fb
+            var fw = check(fb); if (fw) { finish(fw); return }
+            toMove = 3 - toMove; return
+        }
         var b = g.slice(); drop(b, c, 1); g = b
         var w = check(b); if (w) { finish(w); return }
         thinking = true; ai.start()
@@ -70,8 +80,16 @@ Item {
         fr.drop(b, best, 2); fr.g = b; fr.thinking = false
         var w = fr.check(b); if (w) fr.finish(w) } }
     Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
-    AppHeader { id: hd; title: "Four in a Row"; note: fr.hints > 0 && fr.winner === 1 ? fr.hints + (fr.hints === 1 ? " HINT" : " HINTS") : "" }
-    Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 10
+    AppHeader { id: hd; title: "Four in a Row"; note: fr.ftf ? "FACE TO FACE" : fr.hints > 0 && fr.winner === 1 ? fr.hints + (fr.hints === 1 ? " HINT" : " HINTS") : "" }
+    // Face to face: the top band is turned round for the player at the top of the tablet.
+    Item {
+        id: topBand; visible: fr.ftf; anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: 96
+        rotation: 180; transformOrigin: Item.Center
+        Serif { anchors.centerIn: parent; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+                font.pixelSize: 38; font.weight: Font.DemiBold; color: root.accent
+                text: "Red " + fr.score[2] + (fr.winner === 2 ? " · you win!" : fr.winner === 1 ? " · yellow wins" : fr.winner === 3 ? " · draw" : fr.toMove === 2 ? " · your move, tap a column" : " · waiting for yellow") }
+    }
+    Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 10; visible: !fr.ftf
         Repeater { model: [["YOU", 0, "#c99a00"], ["DRAWS", 1, "#777"], ["TABLET", 2, root.accent]]
             Column { width: 286
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; color: modelData[2] }
@@ -90,9 +108,12 @@ Item {
     }
     Serif { anchors.top: boardBox.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: fr.hintText && !fr.winner && !fr.thinking ? 38 : 54; font.weight: Font.DemiBold
-            text: fr.winner === 1 ? "You win!" : fr.winner === 2 ? "Tablet wins" : fr.winner === 3 ? "Draw" : fr.thinking ? "Thinking…" : fr.hintText || "Tap a column — you're yellow" }
-    Row { anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: fr.hintOn ? 274 : 420; label: ["Easy", "Medium", "Hard"][[2, 5, 7].indexOf(fr.depth)]; onClicked: fr.depth = fr.depth === 2 ? 5 : fr.depth === 5 ? 7 : 2 }
-        Btn { width: 274; visible: fr.hintOn; label: "Hint"; dim: fr.winner !== 0 || fr.thinking; onClicked: fr.showHint() }
-        Btn { width: fr.hintOn ? 274 : 420; label: "New game"; filled: fr.winner !== 0; onClicked: fr.reset() } }
+            text: fr.ftf ? "Yellow " + fr.score[0] + (fr.winner === 1 ? " · yellow wins!" : fr.winner === 2 ? " · red wins!" : fr.winner === 3 ? " · draw"
+                             : fr.toMove === 1 ? " · your move, tap a column" : " · waiting for red")
+                          : fr.winner === 1 ? "You win!" : fr.winner === 2 ? "Tablet wins" : fr.winner === 3 ? "Draw" : fr.thinking ? "Thinking…" : fr.hintText || "Tap a column — you're yellow" }
+    Row { anchors.bottom: parent.bottom; spacing: 14
+        Btn { width: 200; size: 26; visible: !fr.ftf; label: ["Easy", "Medium", "Hard"][[2, 5, 7].indexOf(fr.depth)]; onClicked: fr.depth = fr.depth === 2 ? 5 : fr.depth === 5 ? 7 : 2 }
+        Btn { width: 200; size: 26; visible: fr.hintOn && !fr.ftf; label: "Hint"; dim: fr.winner !== 0 || fr.thinking; onClicked: fr.showHint() }
+        Btn { width: 200; size: 26; label: "New game"; filled: fr.winner !== 0; onClicked: fr.reset() }
+        Btn { width: 200; size: 26; label: fr.ftf ? "Vs tablet" : "Face to face"; onClicked: fr.toggleFtf() } }
 }

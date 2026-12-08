@@ -25,6 +25,8 @@ LanLink::LanLink(QObject *parent) : QObject(parent) {
 }
 LanLink::~LanLink() { stop(); }
 
+int LanLink::port() const { return m_server ? int(m_server->serverPort()) : 0; }
+
 QString LanLink::ownAddress() {
     for (const QNetworkInterface &i : QNetworkInterface::allInterfaces()) {
         if (!(i.flags() & QNetworkInterface::IsUp) || (i.flags() & QNetworkInterface::IsLoopBack)) continue;
@@ -62,7 +64,7 @@ bool LanLink::host(const QString &name, int maxPlayers) {
     }
     connect(m_server, &QTcpServer::newConnection, this, [this]() {
         while (QTcpSocket *s = m_server->nextPendingConnection()) {
-            if (m_ids.size() + 1 >= m_max) { writeTo(s, {{"t", "full"}}); s->disconnectFromHost(); s->deleteLater(); continue; }
+            if (m_ids.size() + 1 >= m_max) { writeTo(s, {{"t", "full"}}); connect(s, &QTcpSocket::disconnected, s, &QObject::deleteLater); s->disconnectFromHost(); continue; }
             connect(s, &QTcpSocket::readyRead, this, [this, s]() { readSocket(s); });
             connect(s, &QTcpSocket::disconnected, this, [this, s]() { dropClient(s, true); });
             m_bufs[s];
@@ -129,17 +131,23 @@ void LanLink::join(const QString &host, int port, const QString &name) {
     connect(s, &QTcpSocket::connected, this, [this, s]() { writeTo(s, {{"t", "hello"}, {"name", m_name}, {"game", m_game}}); });
     connect(s, &QTcpSocket::readyRead, this, [this, s]() { readSocket(s); });
     connect(s, &QTcpSocket::disconnected, this, [this, s]() {
+        m_bufs.remove(s);
         if (s != m_conn) return;
-        m_conn->deleteLater(); m_conn = nullptr; m_myId.clear();
-        emit stateChanged(); emit disconnected("The host closed the game.");
+        dropConn("The host closed the game.");
     });
     connect(s, &QTcpSocket::errorOccurred, this, [this, s](QAbstractSocket::SocketError) {
+        m_bufs.remove(s);
         if (s != m_conn || s->state() == QAbstractSocket::ConnectedState) return;
-        const QString why = s->errorString();
-        m_conn->deleteLater(); m_conn = nullptr; m_myId.clear();
-        emit stateChanged(); emit disconnected("Couldn't connect: " + why);
+        dropConn("Couldn't connect: " + s->errorString());
     });
     s->connectToHost(host, quint16(port));
+}
+
+void LanLink::dropConn(const QString why) {
+    if (!m_conn) return;
+    m_conn->disconnect(this); m_conn->abort(); m_conn->deleteLater(); m_conn = nullptr;
+    m_myId.clear();
+    emit stateChanged(); emit disconnected(why);
 }
 
 void LanLink::writeTo(QTcpSocket *s, const QVariantMap &m) {
@@ -169,9 +177,9 @@ void LanLink::readSocket(QTcpSocket *s) {
             }
         } else {                                          // client receiving from the host
             if (t == "welcome") { m_myId = m.value("id").toString(); emit stateChanged(); emit connectedChanged(); }
-            else if (t == "full") emit disconnected("That game is full.");
-            else if (t == "wrong") emit disconnected("That's a different game.");
-            else if (t == "kick") emit disconnected("The host removed you from the game.");
+            else if (t == "full") { dropConn("That game is full."); return; }
+            else if (t == "wrong") { dropConn("That's a different game."); return; }
+            else if (t == "kick") { dropConn("The host removed you from the game."); return; }
             else if (t == "msg") emit message("host", m.value("d"));
         }
     }

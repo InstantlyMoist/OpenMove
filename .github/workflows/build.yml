@@ -44,9 +44,13 @@ jobs:
           rmnews/build.sh
           rmdoom/build.sh
           rmgb/build.sh
+          rmnes/build.sh
+          rmgg/build.sh
+          rmif/build.sh
+          rmdoc/build.sh
           scripts/build-llama.sh
           scripts/build-stockfish.sh
-          file rmshell/rmshell rmshell/rmreturn rmnews/rmnews rmdoom/rmdoom rmgb/rmgb rmllm/llama-server rmllm/llama-bench stockfish/stockfish
+          file rmshell/rmshell rmshell/rmreturn rmnews/rmnews rmdoom/rmdoom rmgb/rmgb rmnes/rmnes rmgg/rmgg rmif/dfrotz rmdoc/mutool rmdoc/bsdtar rmllm/llama-server rmllm/llama-bench stockfish/stockfish
       - name: Package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v4

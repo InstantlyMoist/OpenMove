@@ -6,9 +6,14 @@ Item {
     property int turn: 1
     property bool over: false
     property bool thinking: false
+    // Face to face: two people at one tablet, black and white take turns. Black sits at the bottom,
+    // white at the top, and the top band is turned 180 degrees for white. No tablet player, no hints.
+    property bool ftf: false
+    property int passed: 0               // face to face: 1 or 2 = that side had no move and passed
     readonly property var wts: [100, -20, 10, 5, 5, 10, -20, 100, -20, -50, -2, -2, -2, -2, -50, -20, 10, -2, 1, 1, 1, 1, -2, 10, 5, -2, 1, 0, 0, 1, -2, 5,
                               5, -2, 1, 0, 0, 1, -2, 5, 10, -2, 1, 1, 1, 1, -2, 10, -20, -50, -2, -2, -2, -2, -50, -20, 100, -20, 10, 5, 5, 10, -20, 100]
-    function reset() { var z = []; for (var i = 0; i < 64; i++) z.push(0); z[27] = z[36] = 2; z[28] = z[35] = 1; b = z; turn = 1; over = false; hints = 0; clearHint() }
+    function reset() { var z = []; for (var i = 0; i < 64; i++) z.push(0); z[27] = z[36] = 2; z[28] = z[35] = 1; b = z; turn = 1; over = false; hints = 0; passed = 0; clearHint() }
+    function toggleFtf() { ftf = !ftf; reset() }
     function flips(g, i, p) {
         if (g[i]) return []
         var out = [], r = Math.floor(i / 8), c = i % 8, o = 3 - p
@@ -35,28 +40,45 @@ Item {
         if (!moves(b, turn).length) { over = true; return }
         if (turn === 2) { thinking = true; ai.start() }
     }
-    function tap(i) { if (over || turn !== 1 || thinking || !flips(b, i, 1).length) return; b = apply(b, i, 1); turn = 2; after() }
+    function tap(i) {
+        if (ftf) {
+            if (over || thinking || !flips(b, i, turn).length) return
+            var me = turn
+            b = apply(b, i, me); turn = 3 - me; passed = 0
+            if (!moves(b, turn).length) { if (moves(b, me).length) { turn = me; passed = 3 - me } else over = true }
+            return
+        }
+        if (over || turn !== 1 || thinking || !flips(b, i, 1).length) return; b = apply(b, i, 1); turn = 2; after()
+    }
     Timer { id: ai; interval: 400; onTriggered: {
         var ms = rv.moves(rv.b, 2), best = ms[0], bv = -1e9
         for (var k = 0; k < ms.length; k++) { var v = rv.mini(rv.apply(rv.b, ms[k], 2), 3, -1e9, 1e9, 1) + Math.random(); if (v > bv) { bv = v; best = ms[k] } }
         rv.thinking = false; if (best !== undefined) rv.b = rv.apply(rv.b, best, 2); rv.turn = 1; rv.after() } }
     Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
-    readonly property var legalNow: turn === 1 && !thinking ? moves(b, 1) : []
+    readonly property var legalNow: !thinking && !over && (ftf || turn === 1) ? moves(b, turn) : []
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     property int hints: 0
     property int hintCell: -1
     property string hintText: ""
     function clearHint() { hintCell = -1; hintText = ""; hintT.stop() }
     function showHint() {
-        if (over || turn !== 1 || thinking) return
+        if (over || turn !== 1 || thinking || ftf) return
         var h = GH.rvHint(b); if (!h) return
         if (hintCell < 0) hints++
         hintCell = h.cell; hintText = "Hint: " + h.why; hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: rv.clearHint() }
     onBChanged: clearHint()
-    AppHeader { id: hd; title: "Reversi"; note: rv.hints > 0 && rv.over && rv.count(1) > rv.count(2) ? rv.hints + (rv.hints === 1 ? " HINT" : " HINTS") : "" }
-    Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 10; spacing: 0
+    AppHeader { id: hd; title: "Reversi"; note: rv.ftf ? "FACE TO FACE" : rv.hints > 0 && rv.over && rv.count(1) > rv.count(2) ? rv.hints + (rv.hints === 1 ? " HINT" : " HINTS") : "" }
+    Item {
+        id: topBand; visible: rv.ftf; anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: 110
+        rotation: 180; transformOrigin: Item.Center
+        Column { anchors.centerIn: parent; spacing: 4
+            Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 64; font.weight: Font.DemiBold; text: rv.count(2) }
+            Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "WHITE" + (rv.turn === 2 && !rv.over ? " · your move, tap a square" : rv.over ? "" : " · waiting for black")
+                   color: rv.turn === 2 && !rv.over ? root.accent : "#777" } }
+    }
+    Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 10; spacing: 0; visible: !rv.ftf
         Repeater { model: [["YOU · BLACK", 1], ["TABLET · WHITE", 2]]
             Column { width: 429
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; color: rv.turn === modelData[1] && !rv.over ? root.accent : "#777" }
@@ -73,9 +95,13 @@ Item {
                     MouseArea { anchors.fill: parent; onClicked: rv.tap(index) } } } }
     }
     Serif { anchors.top: board.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            font.pixelSize: rv.hintText && !rv.over && !rv.thinking ? 38 : 54; font.weight: Font.DemiBold
-            text: rv.over ? (rv.count(1) > rv.count(2) ? "You win!" : rv.count(1) < rv.count(2) ? "Tablet wins" : "Draw") : rv.thinking ? "Thinking…" : rv.hintText || "Your move" }
-    Row { anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: rv.hintOn ? 420 : 858; label: "New game"; filled: rv.over; onClicked: rv.reset() }
-        Btn { width: 420; visible: rv.hintOn; label: "Hint"; dim: rv.over || rv.turn !== 1 || rv.thinking; onClicked: rv.showHint() } }
+            font.pixelSize: rv.ftf ? 46 : rv.hintText && !rv.over && !rv.thinking ? 38 : 54; font.weight: Font.DemiBold
+            text: rv.ftf ? (rv.over ? (rv.count(1) > rv.count(2) ? "Black wins!" : rv.count(1) < rv.count(2) ? "White wins!" : "Draw")
+                            : "Black " + rv.count(1) + (rv.turn === 1 ? " · your move, tap a square" : " · waiting for white")
+                              + (rv.passed ? " · " + (rv.passed === 1 ? "black" : "white") + " had no move" : ""))
+            : rv.over ? (rv.count(1) > rv.count(2) ? "You win!" : rv.count(1) < rv.count(2) ? "Tablet wins" : "Draw") : rv.thinking ? "Thinking…" : rv.hintText || "Your move" }
+    Row { anchors.bottom: parent.bottom; spacing: 14
+        Btn { width: 200; size: 26; label: "New game"; filled: rv.over; onClicked: rv.reset() }
+        Btn { width: 200; size: 26; visible: rv.hintOn && !rv.ftf; label: "Hint"; dim: rv.over || rv.turn !== 1 || rv.thinking; onClicked: rv.showHint() }
+        Btn { width: 200; size: 26; label: rv.ftf ? "Vs tablet" : "Face to face"; onClicked: rv.toggleFtf() } }
 }

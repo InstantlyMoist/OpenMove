@@ -20,6 +20,20 @@ rm_ssh 'cat > /home/root/rmshell/rmshell.new && chmod +x /home/root/rmshell/rmsh
 if [ -x rmgb/rmgb ]; then
   tar czf - -C rmgb rmgb boot LICENSE-SameBoy.txt | rm_ssh 'G=/home/root/rmshell/gb; T=$(mktemp -d); mkdir -p $G/boot && tar xzf - -C $T && cp $T/boot/* $G/boot/ && cp $T/LICENSE-SameBoy.txt $G/ && cp $T/rmgb $G/rmgb.new && chmod +x $G/rmgb.new && mv $G/rmgb.new $G/rmgb; rm -rf $T'
 fi
+# NES, Game Gear, text adventures and the comics/PDF helper (their build.sh), each into its own folder
+if [ -x rmnes/rmnes ]; then
+  tar czf - -C rmnes $(cd rmnes && ls rmnes LICENSE-agnes.txt 2>/dev/null) | rm_ssh 'G=/home/root/rmshell/nes; T=$(mktemp -d); mkdir -p $G && tar xzf - -C $T && for f in $T/*; do cp $f $G/$(basename $f).new && mv $G/$(basename $f).new $G/$(basename $f); done; chmod +x $G/rmnes; rm -rf $T'
+fi
+if [ -x rmgg/rmgg ]; then
+  tar czf - -C rmgg $(cd rmgg && ls rmgg LICENSE-Gearsystem.txt 2>/dev/null) | rm_ssh 'G=/home/root/rmshell/gg; T=$(mktemp -d); mkdir -p $G && tar xzf - -C $T && for f in $T/*; do cp $f $G/$(basename $f).new && mv $G/$(basename $f).new $G/$(basename $f); done; chmod +x $G/rmgg; rm -rf $T'
+fi
+if [ -x rmif/dfrotz ]; then
+  tar czf - -C rmif $(cd rmif && ls dfrotz LICENSE-Frotz.txt 2>/dev/null) | rm_ssh 'G=/home/root/rmshell/if; T=$(mktemp -d); mkdir -p $G && tar xzf - -C $T && for f in $T/*; do cp $f $G/$(basename $f).new && mv $G/$(basename $f).new $G/$(basename $f); done; chmod +x $G/dfrotz; rm -rf $T'
+fi
+if [ -x rmdoc/rmdoc ]; then
+  tar czf - -C rmdoc $(cd rmdoc && ls rmdoc bsdtar mutool LICENSE-libarchive.txt LICENSE-MuPDF.txt 2>/dev/null) | rm_ssh 'G=/home/root/rmshell/rmdoc; T=$(mktemp -d); mkdir -p $G && tar xzf - -C $T && for f in $T/*; do cp $f $G/$(basename $f).new && mv $G/$(basename $f).new $G/$(basename $f); done; chmod +x $G/rmdoc; rm -rf $T'
+fi
+rm_ssh 'chmod +x /home/root/rmshell/rmdoc/bsdtar /home/root/rmshell/rmdoc/mutool 2>/dev/null; true'
 [ -f rmshell/config.json ] && rm_ssh 'cat > /home/root/rmshell/config.json' < rmshell/config.json
 # DejaVu Sans (free licence) has the chess pieces, card suits and symbols the stock fonts lack
 if ! rm_ssh '[ -s /home/root/rmshell/fonts/DejaVuSans.ttf ]'; then

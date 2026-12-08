@@ -1,0 +1,43 @@
+#!/bin/sh
+# rmdoc: lists and renders comic archives and PDFs for the launcher (Comics and Sheet Music apps).
+#   rmdoc list <file>              one page per line: archives (CBZ, CBR, CB7, ZIP, RAR, 7Z) list their image
+#                                  files; PDFs list the page numbers 1..N
+#   rmdoc page <file> <key> <px>   prints the path of one page as an image file: an archive entry name (key; the
+#                                  archive is unpacked into the cache on first use); a PDF page number (key, from 1)
+#                                  is drawn <px> pixels wide as PNG
+# Results are cached in /tmp/rmdoc-cache. bsdtar and mutool are the static binaries next to this script (rmdoc/build.sh).
+D=$(cd "$(dirname "$0")" && pwd)
+C=/tmp/rmdoc-cache
+cmd=$1; f=$2
+[ -n "$f" ] && [ -f "$f" ] || { echo "rmdoc: no such file" >&2; exit 1; }
+lc=$(printf '%s' "$f" | tr 'A-Z' 'a-z')
+case $lc in
+  *.pdf) kind=pdf ;;
+  *.cbz|*.cbr|*.cb7|*.zip|*.rar|*.7z) kind=arc ;;
+  *) echo "rmdoc: unsupported file" >&2; exit 2 ;;
+esac
+k=$(printf '%s|%s' "$f" "$(wc -c < "$f")" | cksum | cut -d' ' -f1)
+dir=$C/$k
+mkdir -p "$dir" || exit 1
+case $cmd in
+list)
+  if [ $kind = pdf ]; then
+    n=$("$D/mutool" info "$f" 2>/dev/null | sed -n 's/^Pages: *//p' | head -1)
+    i=1; while [ "$i" -le "${n:-0}" ]; do echo "$i"; i=$((i + 1)); done
+  else
+    "$D/bsdtar" -tf "$f" 2>/dev/null | grep -iE '\.(jpe?g|png|gif|webp)$' | grep -v '__MACOSX/'
+  fi ;;
+page)
+  key=$3; px=${4:-858}
+  if [ $kind = pdf ]; then
+    out=$dir/p$key-$px.png
+    [ -s "$out" ] || "$D/mutool" draw -q -w "$px" -F png -o "$out" "$f" "$key" >/dev/null 2>&1
+  else
+    # the whole archive is unpacked once (names with [ ] * ? would be read as patterns, so no per-page extract)
+    case $key in /*|*..*) echo "rmdoc: bad page name" >&2; exit 3 ;; esac
+    [ -f "$dir/.done" ] || { "$D/bsdtar" -xf "$f" -C "$dir" --exclude '__MACOSX' >/dev/null 2>&1 && touch "$dir/.done"; }
+    out=$dir/$key
+  fi
+  if [ -s "$out" ]; then echo "$out"; else rm -f "$out"; echo "rmdoc: could not read page" >&2; exit 3; fi ;;
+*) echo "usage: rmdoc list|page <file> [key] [px]" >&2; exit 1 ;;
+esac

@@ -3,6 +3,23 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## Unreleased
+
+- New games: Crossword (daily Mini, Medium and Large, plus .puz files), Delve (a turn-based dungeon crawler), Text
+  Adventures (Frotz; Curses downloadable), Chess Puzzles (Lichess puzzle database, daily, rated and by theme), Go on
+  13×13 and 19×19 with 70 problems, Shogi and Xiangqi, and the card games Spades, Cribbage and Euchre.
+- NES and Game Gear emulators next to Game Boy (agnes, Gearsystem), with free NES homebrew downloads.
+- Playing together: Play nearby (Hold'em, Sea Battle, Blackjack, and Chess, Checkers, Four in a Row and Go between
+  tablets on the same Wi-Fi), Party nearby (Moonfall hidden roles, Tessera word tiles, co-op sudoku, quiz night), Draw
+  Together (shared whiteboard, Guess the doodle, Telephone drawing, handwritten notes), Party Games on one tablet
+  (hidden roles, find the spy, a team word grid, truth or dare) and a Face to face mode for Chess, Four in a Row and
+  Reversi.
+- Comics (CBZ, CBR, CB7, PDF; manga right to left; panel by panel) and Sheet Music (page turners and foot pedals).
+- Offline Wikipedia (Kiwix) and offline Maps (OpenStreetMap), both optional downloads.
+- Books: press and hold a word for a WordNet definition, saved words to Flashcards, and Read together.
+- Recipes with a cooking mode, Handwriting Practice (letters, digits, joined writing, hiragana and katakana), and
+  Tablet Link (send files to a nearby tablet, shared scoreboard, presenter mode).
+
 ## 0.5.2
 
 - Installing from Windows: docs/install-windows.md (Command Prompt and the built-in ssh; the tablet unpacks and installs the

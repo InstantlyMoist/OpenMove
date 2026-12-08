@@ -20,6 +20,15 @@ rmdoom/rmdoom
 rmgb/rmgb
 rmgb/boot/
 rmgb/LICENSE-SameBoy.txt
+rmnes/rmnes
+rmnes/agnes.c
+rmnes/agnes.h
+rmnes/LICENSE-agnes.txt
+rmgg/rmgg
+rmgg/LICENSE-Gearsystem.txt
+rmif/dfrotz
+rmdoc/bsdtar
+rmdoc/mutool
 rmllm/
 stockfish/
 *.gguf

@@ -5,15 +5,15 @@
 //       id: lan; game: "poker"                          // only tablets with the same game see each other
 //       onPeersChanged: ...                              // lan.peers: [{name, host, port, players, info}] of open games
 //       onMessage: (from, data) => ...                   // data is a JS object; from is the sender's id
-//       onJoined: (id, name) => ...  onLeft: (id) => ... onConnected: ... onDisconnected: (why) => ...
+//       onJoined: (id, name) => ...  onLeft: (id) => ... onConnectedChanged: ... onDisconnected: (why) => ...
 //   }
-//   Host:  lan.host("Kyllian's table", 6)    // start a game for up to 6 tablets; announces it every second
+//   Host:  lan.host("Sam's table", 6)    // start a game for up to 6 tablets; announces it every second
 //   Find:  lan.browse()                      // fill lan.peers with games being hosted nearby
 //   Join:  lan.join(host, port, "Bob")
 //   Send:  lan.send({type: "bet", amount: 20})       // client -> host, or host -> everyone
 //          lan.sendTo(id, {...})                      // host -> one tablet (hidden cards!)
 //   lan.stop()   lan.isHost   lan.connected   lan.myId ("host" for the host)   lan.clients: [{id, name}]
-//   lan.ownAddress()  (this tablet's Wi-Fi IP, for "join by address")
+//   lan.ownAddress()  (this tablet's Wi-Fi IP, for "join by address")   lan.port (the port that hosted game listens on)
 // Messages are JSON lines over TCP; discovery is a UDP broadcast on port 45454.
 #include <QObject>
 #include <QVariant>
@@ -29,6 +29,7 @@ class LanLink : public QObject {
     Q_PROPERTY(bool isHost READ isHost NOTIFY stateChanged)
     Q_PROPERTY(bool connected READ connected NOTIFY stateChanged)
     Q_PROPERTY(QString myId READ myId NOTIFY stateChanged)
+    Q_PROPERTY(int port READ port NOTIFY stateChanged)                     // port of the hosted game (0 when not hosting)
     Q_PROPERTY(QString info READ info WRITE setInfo NOTIFY gameChanged)   // short text shown in the browse list
 public:
     explicit LanLink(QObject *parent = nullptr);
@@ -42,6 +43,7 @@ public:
     bool isHost() const { return m_server != nullptr; }
     bool connected() const;
     QString myId() const { return m_myId; }
+    int port() const;
     Q_INVOKABLE bool host(const QString &name, int maxPlayers);
     Q_INVOKABLE void browse();
     Q_INVOKABLE void join(const QString &host, int port, const QString &name);
@@ -59,6 +61,7 @@ signals:
     void disconnected(const QString &why);
 private:
     void announce();
+    void dropConn(const QString why);
     void readUdp();
     void readSocket(QTcpSocket *s);
     void writeTo(QTcpSocket *s, const QVariantMap &m);

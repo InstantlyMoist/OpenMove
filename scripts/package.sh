@@ -19,6 +19,11 @@ cp -r rmshell/rmshell rmshell/rmreturn rmshell/qml rmshell/units rmshell/install
 cp -r rmnews/rmnews rmnews/units rmnews/install.sh rmnews/uninstall.sh rmnews/feeds rmnews/feeds.conf "dist/$N/rmnews/"
 cp rmdoom/rmdoom "dist/$N/rmdoom/"
 mkdir -p "dist/$N/rmgb/boot"; cp rmgb/rmgb rmgb/LICENSE-SameBoy.txt "dist/$N/rmgb/"; cp rmgb/boot/dmg_boot.bin rmgb/boot/cgb_boot.bin "dist/$N/rmgb/boot/"
+# NES, Game Gear, text adventure and comics/PDF helpers, when built (rmnes, rmgg, rmif, rmdoc build.sh)
+if [ -x rmnes/rmnes ]; then mkdir -p "dist/$N/rmnes"; for f in rmnes LICENSE-agnes.txt; do [ -f rmnes/$f ] && cp rmnes/$f "dist/$N/rmnes/"; done; fi
+if [ -x rmgg/rmgg ]; then mkdir -p "dist/$N/rmgg"; for f in rmgg LICENSE-Gearsystem.txt; do [ -f rmgg/$f ] && cp rmgg/$f "dist/$N/rmgg/"; done; fi
+if [ -x rmif/dfrotz ]; then mkdir -p "dist/$N/rmif"; for f in dfrotz LICENSE-Frotz.txt; do [ -f rmif/$f ] && cp rmif/$f "dist/$N/rmif/"; done; fi
+if [ -x rmdoc/rmdoc ]; then mkdir -p "dist/$N/rmdoc"; for f in rmdoc bsdtar mutool LICENSE-libarchive.txt LICENSE-MuPDF.txt; do [ -f rmdoc/$f ] && cp rmdoc/$f "dist/$N/rmdoc/"; done; fi
 # offline AI runtime (MIT) and Stockfish (GPL-3.0, with its licence and a source pointer), when built
 if [ -x rmllm/llama-server ]; then
   mkdir -p "dist/$N/rmllm"; cp rmllm/llama-server rmllm/llama-bench rmllm/LICENSE-llama.cpp.txt "dist/$N/rmllm/"

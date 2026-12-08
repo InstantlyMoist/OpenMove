@@ -17,7 +17,11 @@ Item {
         : [["Easy", 1, 400], ["Medium", 3, 2500], ["Hard", 5, 6000]]
     readonly property bool sfLevel: levels[level].length > 3
     property bool meWhite: true         // which side the human plays (saved with the game)
-    readonly property bool flip: !meWhite
+    // Face to face: two people at one tablet, white at the bottom and black at the top. Both sides are played
+    // by people, so there is no engine and no flipping; the top band (messages and captured pieces) is turned
+    // 180 degrees for the player at the top.
+    property bool ftf: false
+    readonly property bool flip: !meWhite && !ftf
     readonly property string sideSet: root.setting("games.chess.side", "white")   // white | black | random, used for the next new game
     property string asked: ""          // FEN we asked Stockfish about (ignore stale answers)
     function sq(i) { return "abcdefgh"[i % 8] + (8 - Math.floor(i / 8)) }
@@ -93,20 +97,21 @@ Item {
         clearHint()
         history = history.concat([st]); st = Ch.make(st, m); last = m; sel = -1; targets = []
         status = Ch.status(st); save()
-        if (st.w !== meWhite && status !== "mate" && status !== "stalemate") { thinking = true; think.start() }
+        if (!ftf && st.w !== meWhite && status !== "mate" && status !== "stalemate") { thinking = true; think.start() }
     }
     function tap(i) {
-        if (thinking || hintAsked !== "" || st.w !== meWhite || status === "mate" || status === "stalemate") return
+        if (thinking || hintAsked !== "" || (!ftf && st.w !== meWhite) || status === "mate" || status === "stalemate") return
         clearHint()
         var t = targets.filter(function(m) { return m.t === i })
         if (sel >= 0 && t.length) { play(t[0]); return }
-        if (st.b[i] !== "" && (st.b[i] === st.b[i].toUpperCase()) === meWhite) { sel = i; targets = Ch.legal(st, false).filter(function(m) { return m.f === i }) }
+        var mine = ftf ? st.w : meWhite                    // the side whose pieces may be picked up
+        if (st.b[i] !== "" && (st.b[i] === st.b[i].toUpperCase()) === mine) { sel = i; targets = Ch.legal(st, false).filter(function(m) { return m.f === i }) }
         else { sel = -1; targets = [] }
     }
     Timer { id: think; interval: 60; onTriggered: { if (cg.sfLevel) { cg.askEngine(); return } var m = Ch.bestMove(cg.st, cg.levels[cg.level][1], cg.think_ms(cg.level)); cg.thinking = false; if (m) cg.play(m) } }
     Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
         try { var o = JSON.parse(sys.readData("chess") || "null"); if (o && o.st) { st = o.st; history = o.history || []; level = Math.min(o.level || 1, levels.length - 1); meWhite = o.white !== false; status = Ch.status(st) } } catch (e) {}
-        if (st.w !== meWhite && status !== "mate" && status !== "stalemate") { thinking = true; think.start() } }
+        if (!ftf && st.w !== meWhite && status !== "mate" && status !== "stalemate") { thinking = true; think.start() } }
     function newGame() {
         if (hintAsked !== "") return
         clearHint(); hints = 0
@@ -115,27 +120,45 @@ Item {
         var s0 = sideSet
         meWhite = s0 === "black" ? false : s0 === "random" ? Math.random() < 0.5 : true
         st = Ch.start(); history = []; last = null; sel = -1; targets = []; status = ""; save()
-        if (!meWhite) { thinking = true; think.start() }
+        if (!ftf && !meWhite) { thinking = true; think.start() }
+    }
+    function undoSteps() { return ftf ? 1 : st.w === meWhite ? 2 : 1 }   // back to the human's turn, before their last move
+    function canUndo() { return !thinking && hintAsked === "" && history.length - undoSteps() >= (ftf || meWhite ? 0 : 1) }
+    function toggleFtf() {
+        ftf = !ftf; clearHint(); sel = -1; targets = []
+        if (thinking) { engine.stop(); thinking = false }
+        think.stop()
+        if (!ftf && st.w !== meWhite && status !== "mate" && status !== "stalemate") { thinking = true; think.start() }
     }
     function undo() {
-        var n = st.w === meWhite ? 2 : 1          // back to the human's turn, before their last move
-        if (thinking || hintAsked !== "" || history.length - n < (meWhite ? 0 : 1)) return
+        var n = undoSteps()
+        if (!canUndo()) return
         clearHint()
         st = history[history.length - n]; history = history.slice(0, history.length - n)
         last = null; sel = -1; targets = []; status = Ch.status(st); save()
     }
     function nextSide() { var o = ["white", "black", "random"]; root.setSetting("games.chess.side", o[(o.indexOf(sideSet) + 1) % 3]) }
+    // Captured pieces: the top row shows what the player at the top took, the bottom row what the bottom player took.
+    readonly property var capTopList: ftf ? captured.filter(function(p) { return p === p.toUpperCase() })
+                                          : captured.filter(function(p) { return (p === p.toLowerCase()) === meWhite })
+    readonly property var capBotList: ftf ? captured.filter(function(p) { return p === p.toLowerCase() })
+                                          : captured.filter(function(p) { return (p === p.toUpperCase()) === meWhite })
     readonly property var captured: {
         var full = "rnbqkbnrppppppppPPPPPPPPRNBQKBNR".split(""), b = st.b.slice()
         for (var i = 0; i < 64; i++) { var k = full.indexOf(b[i]); if (b[i] !== "" && k >= 0) full.splice(k, 1) }
         return full
     }
     function material(w) { var v = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }, s = 0; captured.forEach(function(p) { if ((p === p.toUpperCase()) !== w) s += v[p.toLowerCase()] }); return s }
-    AppHeader { id: hd; title: "Chess"; note: cg.levels[cg.level][0].toUpperCase() + (cg.hints > 0 && cg.status === "mate" && cg.st.w !== cg.meWhite ? " · " + cg.hints + (cg.hints === 1 ? " HINT" : " HINTS") : "") }
-    Row { id: capTop; anchors.top: hd.bottom; anchors.topMargin: 4; height: 54; spacing: 0
-        Repeater { model: cg.captured.filter(function(p) { return (p === p.toLowerCase()) === cg.meWhite })
+    AppHeader { id: hd; title: "Chess"; note: cg.ftf ? "FACE TO FACE" : cg.levels[cg.level][0].toUpperCase() + (cg.hints > 0 && cg.status === "mate" && cg.st.w !== cg.meWhite ? " · " + cg.hints + (cg.hints === 1 ? " HINT" : " HINTS") : "") }
+    // Face to face: the message for the player at the top, turned round so they can read it.
+    Text { id: topMsg; visible: cg.ftf; anchors.top: hd.bottom; anchors.topMargin: 8; width: 858; height: cg.ftf ? 50 : 0; rotation: 180
+           horizontalAlignment: Text.AlignHCenter; font.family: "Noto Sans"; font.pixelSize: 34; font.weight: Font.DemiBold; color: root.accent
+           text: cg.status === "mate" ? "Checkmate · " + (cg.st.w ? "black" : "white") + " wins!" : cg.status === "stalemate" ? "Stalemate"
+                 : !cg.st.w ? (cg.status === "check" ? "Check! Black, your move" : "Black, your move") : "" }
+    Row { id: capTop; anchors.top: cg.ftf ? topMsg.bottom : hd.bottom; anchors.topMargin: 4; height: 54; spacing: 0; rotation: cg.ftf ? 180 : 0
+        Repeater { model: cg.capTopList
             Text { text: cg.glyph[modelData]; font.family: "DejaVu Sans"; font.pixelSize: 42 } }
-        Caps { anchors.verticalCenter: parent.verticalCenter; text: cg.material(cg.meWhite) > cg.material(!cg.meWhite) ? "  +" + (cg.material(cg.meWhite) - cg.material(!cg.meWhite)) : ""; color: "#178a3c" } }
+        Caps { anchors.verticalCenter: parent.verticalCenter; visible: !cg.ftf; text: cg.material(cg.meWhite) > cg.material(!cg.meWhite) ? "  +" + (cg.material(cg.meWhite) - cg.material(!cg.meWhite)) : ""; color: "#178a3c" } }
     Grid {
         id: board; anchors.top: capTop.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; columns: 8
         Repeater {
@@ -165,20 +188,24 @@ Item {
         }
     }
     Row { id: capBot; anchors.top: board.bottom; anchors.topMargin: 6; height: 54
-        Repeater { model: cg.captured.filter(function(p) { return (p === p.toUpperCase()) === cg.meWhite })
+        Repeater { model: cg.capBotList
             Text { text: cg.glyph[modelData]; font.family: "DejaVu Sans"; font.pixelSize: 42 } } }
     Serif { id: stat; anchors.top: capBot.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            font.pixelSize: cg.hintText && !cg.thinking && cg.status !== "mate" && cg.status !== "stalemate" ? 36 : 54; font.weight: Font.DemiBold
+            font.pixelSize: cg.ftf ? 46 : cg.hintText && !cg.thinking && cg.status !== "mate" && cg.status !== "stalemate" ? 36 : 54; font.weight: Font.DemiBold
             color: cg.status === "mate" ? root.accent : "black"
-            text: cg.status === "mate" ? (cg.st.w === cg.meWhite ? "Checkmate · computer wins" : "Checkmate · you win!") : cg.status === "stalemate" ? "Stalemate"
+            text: cg.ftf ? (cg.status === "mate" ? "Checkmate · " + (cg.st.w ? "white" : "black") + " wins!" : cg.status === "stalemate" ? "Stalemate"
+                             : cg.st.w ? (cg.status === "check" ? "Check! White, your move" : "White, your move") : "")
+            : cg.status === "mate" ? (cg.st.w === cg.meWhite ? "Checkmate · computer wins" : "Checkmate · you win!") : cg.status === "stalemate" ? "Stalemate"
                   : cg.hintText && !cg.thinking ? cg.hintText + (cg.hintMv ? " (dark ring: from, red ring: to)" : "")
                   : cg.thinking ? (cg.sfLevel ? "Stockfish is thinking…" : "Thinking…") : cg.status === "check" ? "Check!" : cg.st.w === cg.meWhite ? "Your move" : "" }
     Row {
-        anchors.bottom: parent.bottom; spacing: cg.hintOn ? 12 : 18
-        NewBtn { width: cg.hintOn ? 170 : 210; size: cg.hintOn ? 26 : 32; caption: "New game"; busy: cg.history.length > (cg.meWhite ? 0 : 1) && cg.status !== "mate" && cg.status !== "stalemate"; onConfirmed: cg.newGame() }
-        Btn { width: cg.hintOn ? 120 : 150; size: cg.hintOn ? 28 : 32; label: "Undo"; dim: cg.thinking || cg.history.length - (cg.st.w === cg.meWhite ? 2 : 1) < (cg.meWhite ? 0 : 1); onClicked: cg.undo() }
-        Btn { width: 120; visible: cg.hintOn; label: "Hint"; dim: cg.thinking || cg.st.w !== cg.meWhite || cg.status === "mate" || cg.status === "stalemate"; onClicked: cg.showHint() }
-        Btn { width: cg.hintOn ? 170 : 190; size: cg.hintOn ? 22 : 26; label: cg.sideSet === "white" ? "As White" : cg.sideSet === "black" ? "As Black" : "Random side"; onClicked: cg.nextSide() }
-        Btn { width: cg.hintOn ? 200 : 254; label: cg.levels[cg.level][0]; size: 26; onClicked: { cg.level = (cg.level + 1) % cg.levels.length; cg.save() } }
+        anchors.bottom: parent.bottom; spacing: 12
+        NewBtn { width: cg.ftf ? 200 : cg.hintOn ? 170 : 210; size: cg.hintOn || cg.ftf ? 26 : 32; caption: "New game"; busy: cg.history.length > (cg.meWhite ? 0 : 1) && cg.status !== "mate" && cg.status !== "stalemate"; onConfirmed: cg.newGame() }
+        Btn { width: cg.ftf ? 160 : cg.hintOn ? 120 : 150; size: cg.hintOn || cg.ftf ? 28 : 32; label: "Undo"; dim: !cg.canUndo(); onClicked: cg.undo() }
+        Btn { width: 120; visible: cg.hintOn && !cg.ftf; label: "Hint"; dim: cg.thinking || cg.st.w !== cg.meWhite || cg.status === "mate" || cg.status === "stalemate"; onClicked: cg.showHint() }
+        Btn { width: cg.hintOn ? 170 : 190; visible: !cg.ftf; size: cg.hintOn ? 22 : 26; label: cg.sideSet === "white" ? "As White" : cg.sideSet === "black" ? "As Black" : "Random side"; onClicked: cg.nextSide() }
+        Btn { width: cg.hintOn ? 200 : 254; visible: !cg.ftf; label: cg.levels[cg.level][0]; size: 26; onClicked: { cg.level = (cg.level + 1) % cg.levels.length; cg.save() } }
     }
+    Btn { anchors.bottom: parent.bottom; anchors.bottomMargin: 110; anchors.horizontalCenter: parent.horizontalCenter; width: 420; height: 84; size: 28
+          label: cg.ftf ? "‹ Play the computer" : "Face to face"; onClicked: cg.toggleFtf() }
 }

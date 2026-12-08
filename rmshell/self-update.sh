@@ -62,6 +62,28 @@ install_rmshell() {   # $1 = a directory laid out like the bundle's rmshell/
     for f in dmg_boot.bin cgb_boot.bin; do [ -f "$S/../rmgb/boot/$f" ] && put "$S/../rmgb/boot/$f" "$D/gb/boot/$f"; done
     [ -f "$S/../rmgb/LICENSE-SameBoy.txt" ] && put "$S/../rmgb/LICENSE-SameBoy.txt" "$D/gb/LICENSE-SameBoy.txt"
   fi
+  # NES, Game Gear, text adventures (Frotz) and the comics/PDF page helper: binaries + licences; user files stay
+  if [ -x "$S/../rmnes/rmnes" ]; then
+    mkdir -p "$D/nes"
+    for f in rmnes LICENSE-agnes.txt; do [ -f "$S/../rmnes/$f" ] && put "$S/../rmnes/$f" "$D/nes/$f"; done
+    chmod +x "$D/nes/rmnes"
+  fi
+  if [ -x "$S/../rmgg/rmgg" ]; then
+    mkdir -p "$D/gg"
+    for f in rmgg LICENSE-Gearsystem.txt; do [ -f "$S/../rmgg/$f" ] && put "$S/../rmgg/$f" "$D/gg/$f"; done
+    chmod +x "$D/gg/rmgg"
+  fi
+  if [ -x "$S/../rmif/dfrotz" ]; then
+    mkdir -p "$D/if"
+    for f in dfrotz LICENSE-Frotz.txt; do [ -f "$S/../rmif/$f" ] && put "$S/../rmif/$f" "$D/if/$f"; done
+    chmod +x "$D/if/dfrotz"
+  fi
+  if [ -x "$S/../rmdoc/rmdoc" ]; then
+    mkdir -p "$D/rmdoc"
+    for f in rmdoc bsdtar mutool LICENSE-libarchive.txt LICENSE-MuPDF.txt; do [ -f "$S/../rmdoc/$f" ] && put "$S/../rmdoc/$f" "$D/rmdoc/$f"; done
+    chmod +x "$D/rmdoc/rmdoc"
+  fi
+  [ -f "$D/rmdoc/bsdtar" ] && chmod +x "$D/rmdoc/bsdtar" "$D/rmdoc/mutool" 2>/dev/null
   # DejaVu Sans (free licence): chess pieces, card suits and symbols the stock fonts lack
   if [ ! -s "$D/fonts/DejaVuSans.ttf" ] && [ -f "$S/../fonts/DejaVuSans.ttf" ]; then
     mkdir -p "$D/fonts"; cp "$S/../fonts/DejaVuSans.ttf" "$D/fonts/"; cp "$S/../fonts/DejaVu-LICENSE" "$D/fonts/" 2>/dev/null

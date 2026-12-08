@@ -1,8 +1,36 @@
 import QtQuick
+import Rmshell 1.0
 import "BooksLib.js" as B
+import "DictLib.js" as DL
+import "BookClubLib.js" as BC
 Item {
     id: bk
-    property string mode: "lib"          // lib | results | reader
+    property string mode: "lib"          // lib | results | reader | words (saved words) | together (read together)
+    // ── read together (LanLink: one tablet turns the pages, friends with the same book follow) ──
+    property var hostsHere: []           // friends reading the current book: [{name, host, port}]
+    property bool following: false
+    property string syncNote: ""
+    LanLink {
+        id: lan; game: BC.GAME
+        onPeersChanged: bk.hostsHere = BC.peersFor(lan.peers, bk.cur ? bk.cur.title : "")
+        onMessage: function(from, data) { bk.onSync(data) }
+        onDisconnected: function(why) { bk.following = false; bk.syncNote = "Connection closed" + (why ? ": " + why : "") + "." }
+    }
+    // ── dictionary (WordNet, dict/<xy>.json loaded on demand) ──
+    property var shards: ({})            // shard name -> headword table (or {} when it failed)
+    property string lookWord: ""         // word on the definition card ("" = card hidden)
+    property string lookHead: ""         // headword that was found (differs for inflections)
+    property var lookSenses: []
+    property string lookState: ""        // loading | found | none
+    property bool lookMore: false        // showing every sense, two at a time
+    property int lookPage: 0
+    property bool lookOn: false          // tap a word to look it up (otherwise press and hold)
+    property string flashMsg: ""
+    property var saved: []               // [{w, senses, book, fc}]
+    property int savedPage: 0
+    property int lookTicket: 0
+    readonly property int savedPages: Math.max(1, Math.ceil(saved.length / 5))
+    readonly property var savedRows: saved.slice(savedPage * 5, savedPage * 5 + 5)
     property bool typing: false          // keyboard open for a search
     property var lib: []                 // downloaded books: {id,title,author,pages,page}
     property int libPage: 0
@@ -25,6 +53,99 @@ Item {
         var qi = String(root.page).indexOf("#search=")
         if (qi >= 0) Qt.callLater(function() { fetchList(B.searchUrl(String(root.page).slice(qi + 8)), "books_search", "Search: " + String(root.page).slice(qi + 8)) })
         try { var a = JSON.parse(sys.readData("books_lib") || "[]"); lib = Array.isArray(a) ? a : [] } catch (e) { lib = [] }
+        try { var w = JSON.parse(sys.readData("books_words") || "[]"); saved = Array.isArray(w) ? w : [] } catch (e) { saved = [] }
+    }
+
+    // ── dictionary lookup ──
+    function loadShard(name, done) {
+        if (shards.hasOwnProperty(name)) { done(); return }
+        var x = new XMLHttpRequest()
+        x.onreadystatechange = function() {
+            if (x.readyState !== XMLHttpRequest.DONE) return
+            var t = {}
+            if ((x.status === 200 || x.status === 0) && x.responseText) { try { t = JSON.parse(x.responseText) } catch (e) { t = {} } }
+            var s = shards; s[name] = t; shards = s
+            done()
+        }
+        x.open("GET", Qt.resolvedUrl("dict/" + name + ".json")); x.send()
+    }
+    function loadList(names, done) {
+        if (!names.length) { done(); return }
+        loadShard(names[0], function() { loadList(names.slice(1), done) })
+    }
+    function getEntry(w) { var t = shards[DL.shardOf(w)]; return t ? t[w] : undefined }
+    // Load every shard a lookup can touch (the candidates, then the base forms they point to).
+    function gather(w, done) {
+        loadList(DL.shardsFor(w), function() {
+            var extra = []
+            DL.candidates(w).forEach(function(c) {
+                var e = getEntry(c)
+                if (typeof e === "string") { var s = DL.shardOf(e); if (!shards.hasOwnProperty(s) && extra.indexOf(s) < 0) extra.push(s) }
+            })
+            loadList(extra, done)
+        })
+    }
+    function lookupWord(raw) {
+        var w = DL.normalize(raw)
+        if (!w) return
+        var my = ++lookTicket
+        lookWord = w; lookHead = w; lookSenses = []; lookState = "loading"; lookMore = false; lookPage = 0; flashMsg = ""
+        gather(w, function() {
+            if (my !== lookTicket) return
+            var r = DL.lookup(w, getEntry)
+            lookHead = r ? r.word : w
+            lookSenses = r ? r.senses : []
+            lookState = r ? "found" : "none"
+        })
+    }
+    function lookAt(x, y) {
+        var w = DL.wordAt(body.text, body.positionAt(x, y))
+        if (w) lookupWord(w)
+    }
+    function closeCard() { lookWord = ""; lookTicket++; flashMsg = "" }
+    function isSaved(w) { for (var i = 0; i < saved.length; i++) if (saved[i].w === w) return true; return false }
+    function savedEntry(w) { for (var i = 0; i < saved.length; i++) if (saved[i].w === w) return saved[i]; return null }
+    function saveWords() { sys.writeData("books_words", JSON.stringify(saved)) }
+    function toggleSave() {
+        if (!lookWord || lookState !== "found") return
+        if (isSaved(lookWord)) { saved = saved.filter(function(e) { return e.w !== lookWord }); flashMsg = "Removed from saved words" }
+        else {
+            var senses = lookSenses.slice(0, 8).map(function(s) { return [s[0], s[1], []] })
+            saved = [{ w: lookWord, senses: senses, book: cur ? cur.title : "", fc: false }].concat(saved)
+            flashMsg = "Saved"
+        }
+        saveWords()
+    }
+    // Copies the word into the Flashcards app's own store ("u" cards, the same shape its editor writes).
+    function addToFlashcards() {
+        if (!lookWord || lookState !== "found") return
+        var o = {}
+        try { o = JSON.parse(sys.readData("flashcards") || "{}") || {} } catch (e) { o = {} }
+        var cards = Array.isArray(o.u) ? o.u : []
+        for (var i = 0; i < cards.length; i++) if (cards[i].f === lookWord) { flashMsg = "Already in your flashcards"; return }
+        var n = o.n || 1
+        cards = cards.concat([{ k: "u" + n, f: lookWord, b: DL.flashBack(lookSenses) }])
+        o.u = cards; o.n = n + 1
+        sys.writeData("flashcards", JSON.stringify(o))
+        var s = savedEntry(lookWord)
+        if (s) { s.fc = true; saved = saved.slice(); saveWords() }
+        flashMsg = "Added to your flashcards"
+    }
+    function openSaved(e) {
+        lookWord = e.w; lookHead = e.w; lookSenses = e.senses || []; lookState = "found"
+        lookMore = false; lookPage = 0; flashMsg = ""; mode = "reader"
+    }
+    function cardText() {
+        if (lookState === "loading") return "Looking it up…"
+        if (lookState === "none") return "This word is not in the dictionary. Check the spelling, or it may be a name."
+        if (!lookMore) {
+            var s = lookSenses[0]
+            return DL.posName(s[0]) + ": " + s[1] + (s[2] && s[2].length ? "\n“" + s[2][0] + "”" : "")
+                 + (lookSenses.length > 1 ? "\n\n" + lookSenses.length + " meanings. Tap More to see them all." : "")
+        }
+        return DL.sensePage(lookSenses, lookPage, 2).map(function(s) {
+            return s.n + ". " + s.pos + ": " + s.def + (s.ex ? "\n   “" + s.ex + "”" : "")
+        }).join("\n\n")
     }
     function saveLib() { sys.writeData("books_lib", JSON.stringify(lib)) }
     function libEntry(id) {
@@ -96,6 +217,34 @@ Item {
         var a = lib.slice()
         for (var i = 0; i < a.length; i++) if (a[i].id === cur.id) a[i] = { id: a[i].id, title: a[i].title, author: a[i].author, pages: a[i].pages, page: pg }
         lib = a; saveLib()
+        if (lan.isHost) lan.send(BC.pageMessage(cur.title, pg, pages.length))
+    }
+
+    // ── read together ──
+    function hostBook() {
+        if (!cur) return
+        lan.info = cur.title
+        if (lan.host("Reading: " + cur.title, 8)) { following = false; syncNote = "Hosting. Friends reading this book can join from here, and follow your page turns." }
+        else syncNote = "Could not start. Check that the tablet is on Wi-Fi."
+    }
+    function stopSharing() { lan.stop(); following = false; syncNote = "" }
+    function browseBooks() { lan.browse(); hostsHere = BC.peersFor(lan.peers, cur ? cur.title : ""); syncNote = hostsHere.length ? "" : "No friends reading this book nearby yet. Ask them to tap Host this book." }
+    function joinPeer(p) {
+        if (!cur) return
+        lan.info = cur.title
+        lan.join(p.host, p.port, "Reader")
+        following = true; syncNote = "Joining " + p.name + "…"
+    }
+    // Friends' tablets: follow the host's page, when they have this book with the same pagination.
+    function onSync(data) {
+        if (lan.isHost || !following) return
+        var e = BC.findByTitle(lib, data ? data.title : "")
+        if (!e) { syncNote = "The host is reading " + (data ? data.title : "a book") + ". It is not in your library."; return }
+        if (!cur || cur.id !== e.id) openBook(e)
+        var target = BC.followTarget(data, cur.title, pages.length)
+        if (target < 0) { syncNote = "Your copy has a different length, so pages do not match."; return }
+        turn(target - pg)
+        syncNote = "Following the host."
     }
     function removeBook() {
         if (!cur) return
@@ -106,7 +255,7 @@ Item {
 
     AppHeader { id: hd; title: "Books"
         note: bk.mode === "reader" && bk.cur ? "PAGE " + (bk.pg + 1) + " / " + bk.pages.length
-              : bk.mode === "results" ? "PROJECT GUTENBERG" : bk.lib.length + (bk.lib.length === 1 ? " BOOK" : " BOOKS") + " OFFLINE" }
+              : bk.mode === "results" ? "PROJECT GUTENBERG" : bk.mode === "together" ? "READ TOGETHER" : bk.mode === "words" ? bk.saved.length + (bk.saved.length === 1 ? " SAVED WORD" : " SAVED WORDS") : bk.lib.length + (bk.lib.length === 1 ? " BOOK" : " BOOKS") + " OFFLINE" }
 
     // ── library ──
     Item {
@@ -209,14 +358,65 @@ Item {
             Serif { width: parent.width; elide: Text.ElideRight; font.pixelSize: 34; font.weight: Font.DemiBold; text: bk.cur ? bk.cur.title : "" }
             Caps { width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: 16; text: bk.cur ? bk.cur.author.toUpperCase() : "" }
         }
+        Row {
+            id: rtool; anchors.top: rback.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; spacing: 18
+            Btn { width: 274; height: 76; size: 24; filled: bk.lookOn
+                  label: bk.lookOn ? "Look up: tap" : "Look up: hold"
+                  onClicked: bk.lookOn = !bk.lookOn }
+            Btn { width: 274; height: 76; size: 24; label: "Saved (" + bk.saved.length + ")"; onClicked: bk.mode = "words" }
+            Btn { width: 274; height: 76; size: 24; label: "Read together"; filled: bk.following || lan.isHost
+                  onClicked: { bk.syncNote = ""; bk.mode = "together" } }
+        }
         Text {
             id: body
-            anchors.top: rback.bottom; anchors.topMargin: 22; anchors.left: parent.left; anchors.leftMargin: 40
+            anchors.top: rtool.bottom; anchors.topMargin: 16; anchors.left: parent.left; anchors.leftMargin: 40
             anchors.right: parent.right; anchors.rightMargin: 40; anchors.bottom: rnav.top; anchors.bottomMargin: 18
             clip: true; wrapMode: Text.WordWrap; color: "black"
             font.family: "EB Garamond"; font.pixelSize: 30
             lineHeightMode: Text.FixedHeight; lineHeight: 42
             text: bk.pages.length ? bk.pages[bk.pg] : ""
+        }
+        // Press and hold a word (or tap, in "tap a word" mode) to look it up.
+        MouseArea {
+            anchors.fill: body
+            onPressAndHold: function(m) { if (!bk.lookOn) bk.lookAt(m.x, m.y) }
+            onClicked: function(m) { if (bk.lookOn) bk.lookAt(m.x, m.y) }
+        }
+        // Definition card, over the bottom of the page.
+        Rectangle {
+            id: lookCard
+            visible: bk.lookWord !== ""
+            anchors.left: parent.left; anchors.leftMargin: 20; anchors.right: parent.right; anchors.rightMargin: 20
+            anchors.bottom: rnav.top; anchors.bottomMargin: 12; height: 540
+            color: "white"; border.color: "black"; border.width: 3; radius: 14
+            Serif { id: lkWord; x: 26; y: 18; width: parent.width - 52; elide: Text.ElideRight
+                    font.pixelSize: 44; font.weight: Font.DemiBold; text: bk.lookHead || bk.lookWord }
+            MouseArea { anchors.fill: parent }   // swallow taps on the card itself
+            Caps { id: lkPos; x: 26; anchors.top: lkWord.bottom; anchors.topMargin: 2; color: bk.flashMsg !== "" ? root.blue : "#666"; font.pixelSize: 18
+                   text: bk.flashMsg !== "" ? bk.flashMsg.toUpperCase()
+                       : bk.lookState === "found" ? (bk.lookHead !== bk.lookWord ? "FORM OF " + bk.lookHead.toUpperCase() + "  ·  " : "") + "WORDNET" + (bk.lookSenses.length ? " · " + bk.lookSenses.length + (bk.lookSenses.length === 1 ? " MEANING" : " MEANINGS") : "") : "" }
+            Serif { id: lkText; x: 26; anchors.top: lkPos.bottom; anchors.topMargin: 14; width: parent.width - 52; height: 250
+                    wrapMode: Text.WordWrap; clip: true; font.pixelSize: 30; lineHeightMode: Text.FixedHeight; lineHeight: 38
+                    color: bk.lookState === "found" ? "black" : "#555"; text: bk.cardText() }
+            Row {
+                id: lkPages; visible: bk.lookMore && bk.lookSenses.length > 2
+                anchors.bottom: lkButtons.top; anchors.bottomMargin: 12; anchors.horizontalCenter: parent.horizontalCenter; spacing: 16
+                Btn { width: 200; height: 70; size: 24; label: "‹ Prev"; dim: bk.lookPage === 0; onClicked: bk.lookPage = Math.max(0, bk.lookPage - 1) }
+                Caps { width: 150; height: 70; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; color: "#666"; font.pixelSize: 20
+                       text: (bk.lookPage + 1) + " / " + DL.pageCount(bk.lookSenses, 2) }
+                Btn { width: 200; height: 70; size: 24; label: "Next ›"; dim: bk.lookPage >= DL.pageCount(bk.lookSenses, 2) - 1
+                      onClicked: bk.lookPage = Math.min(DL.pageCount(bk.lookSenses, 2) - 1, bk.lookPage + 1) }
+            }
+            Row {
+                id: lkButtons
+                anchors.bottom: parent.bottom; anchors.bottomMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
+                Btn { width: 186; height: 80; size: 24; label: bk.lookMore ? "Less" : "More"; dim: bk.lookState !== "found" || bk.lookSenses.length < 2
+                      onClicked: { bk.lookMore = !bk.lookMore; bk.lookPage = 0 } }
+                Btn { width: 186; height: 80; size: 24; label: bk.isSaved(bk.lookWord) ? "Saved" : "Save word"; filled: bk.isSaved(bk.lookWord)
+                      dim: bk.lookState !== "found"; onClicked: bk.toggleSave() }
+                Btn { width: 186; height: 80; size: 24; label: "Flashcard"; dim: bk.lookState !== "found"; onClicked: bk.addToFlashcards() }
+                Btn { width: 186; height: 80; size: 24; label: "Close"; onClicked: bk.closeCard() }
+            }
         }
         Row {
             id: rnav; anchors.bottom: parent.bottom; anchors.bottomMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; spacing: 6
@@ -226,6 +426,76 @@ Item {
                    text: bk.pages.length ? Math.round((bk.pg + 1) / bk.pages.length * 100) + "% READ" : "" }
             Btn { width: 190; height: 84; size: 28; label: "Next ›"; dim: bk.pg >= bk.pages.length - 1; onClicked: bk.turn(1) }
             Btn { width: 140; height: 84; size: 28; label: "10»"; dim: bk.pg >= bk.pages.length - 1; onClicked: bk.turn(10) }
+        }
+    }
+
+    // ── read together ──
+    Item {
+        anchors.fill: parent; visible: bk.mode === "together" && bk.cur !== null
+        Btn { id: tback; y: hd.height + 14; anchors.left: parent.left; anchors.leftMargin: 30; width: 230; height: 84; label: "‹ Book"
+              onClicked: bk.mode = "reader" }
+        Serif { id: tintro; anchors.top: tback.bottom; anchors.topMargin: 30; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40
+                wrapMode: Text.WordWrap; font.pixelSize: 32; lineHeightMode: Text.FixedHeight; lineHeight: 42
+                text: "<b>" + (bk.cur ? bk.cur.title : "") + "</b><br>Read this book with friends on tablets nearby. One tablet turns the pages; the others follow." }
+        Btn { id: thost; anchors.top: tintro.bottom; anchors.topMargin: 36; anchors.horizontalCenter: parent.horizontalCenter; width: 620; height: 96; size: 30
+              filled: lan.isHost; label: lan.isHost ? "Stop hosting" : "I turn the pages (host)"
+              onClicked: lan.isHost ? bk.stopSharing() : bk.hostBook() }
+        Btn { id: tfind; anchors.top: thost.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; width: 620; height: 96; size: 30
+              label: "Find friends reading this"; dim: lan.isHost || lan.connected; onClicked: bk.browseBooks() }
+        Column {
+            id: tlist; anchors.top: tfind.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; width: 780
+            Repeater {
+                model: bk.hostsHere
+                Item {
+                    width: 780; height: 100
+                    readonly property var p: modelData
+                    Rectangle { width: parent.width; height: 1; color: "#ccc" }
+                    Serif { x: 10; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 34; text: parent.p.name }
+                    Btn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 200; height: 80; size: 28; label: "Follow"
+                          onClicked: bk.joinPeer(parent.p) }
+                }
+            }
+        }
+        Serif { anchors.top: tlist.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap; color: root.blue; font.pixelSize: 30; text: bk.syncNote }
+        Btn { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 320; height: 90; size: 28
+              visible: bk.following || lan.connected || lan.isHost; label: lan.isHost ? "Stop hosting" : "Leave the group"; dim: true; onClicked: bk.stopSharing() }
+        Serif { anchors.bottom: parent.bottom; anchors.bottomMargin: 150; anchors.horizontalCenter: parent.horizontalCenter; width: 760
+                horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#666"; font.pixelSize: 26
+                text: "Both tablets need the same book, with the same title and edition, and the same Wi-Fi. Pages turn on the host tablet; followers see the same page." }
+    }
+
+    // ── saved words ──
+    Item {
+        anchors.fill: parent; visible: bk.mode === "words"
+        Btn { id: wback; y: hd.height + 14; anchors.left: parent.left; anchors.leftMargin: 30; width: 230; height: 84; label: "‹ Book"
+              onClicked: bk.mode = "reader" }
+        Serif { id: wtitle; anchors.top: wback.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; width: 780
+                horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#555"; font.pixelSize: 32
+                text: bk.saved.length ? "Words you looked up. Tap one to see its meaning again." : "No saved words yet.\n\nWhile reading, press and hold a word (or turn on Look up: tap a word), then tap Save word." }
+        Column {
+            anchors.top: wtitle.bottom; anchors.topMargin: 24; width: 858
+            Repeater {
+                model: bk.savedRows
+                Item {
+                    width: 858; height: 124
+                    readonly property var e: modelData
+                    Rectangle { width: parent.width; height: 1; color: "#ccc" }
+                    Column { x: 40; anchors.verticalCenter: parent.verticalCenter; width: 760; spacing: 4
+                        Serif { text: parent.parent.e.w; width: parent.width; elide: Text.ElideRight; font.pixelSize: 38; font.weight: Font.DemiBold }
+                        Caps { text: (parent.parent.e.senses && parent.parent.e.senses.length ? DL.headline(parent.parent.e.senses) : "")
+                                     + (parent.parent.e.fc ? "  ·  IN FLASHCARDS" : "")
+                               width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18 } }
+                    MouseArea { anchors.fill: parent; onClicked: bk.openSaved(parent.e) }
+                }
+            }
+        }
+        Row {
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; spacing: 22
+            Btn { width: 260; label: "‹ Prev"; dim: bk.savedPage === 0; onClicked: bk.savedPage = Math.max(0, bk.savedPage - 1) }
+            Caps { width: 200; horizontalAlignment: Text.AlignHCenter; height: 84; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: 18
+                   text: (bk.savedPage + 1) + " / " + bk.savedPages }
+            Btn { width: 260; label: "Next ›"; dim: bk.savedPage >= bk.savedPages - 1; onClicked: bk.savedPage = Math.min(bk.savedPages - 1, bk.savedPage + 1) }
         }
     }
 }

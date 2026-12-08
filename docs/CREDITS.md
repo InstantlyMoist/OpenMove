@@ -11,6 +11,17 @@ OpenMove's own code is MIT (see [LICENSE](../LICENSE)). It builds on, downloads 
 | [Chromium](https://www.chromium.org) | optional Full page browsing: Debian's `chromium-headless-shell` in a separate download built by `scripts/build-chromium-rootfs.sh` (Debian trixie packages, with their licences in `/usr/share/doc` of that download) | BSD-3-Clause and others |
 | [doomgeneric](https://github.com/ozkl/doomgeneric) | Doom engine, in `rmdoom/engine` | GPL-2.0 |
 | [SameBoy](https://github.com/LIJI32/SameBoy) | Game Boy / Game Boy Color emulator core and its own boot ROMs, in `rmgb` (fetched and built by `rmgb/build.sh`) | MIT |
+| [agnes](https://github.com/kgabis/agnes) | NES emulator core, in `rmnes` (fetched and built by `rmnes/build.sh`) | MIT |
+| [Gearsystem](https://github.com/drhelius/Gearsystem) | Game Gear emulator core, in `rmgg` (fetched and built by `rmgg/build.sh`; source: release 3.9.27) | GPL-3.0 |
+| [Frotz](https://gitlab.com/DavidGriffith/frotz) (dfrotz) | Z-machine interpreter for Text Adventures, in `rmif` | GPL-2.0-or-later |
+| [libarchive](https://www.libarchive.org) (bsdtar) | opening CBZ, CBR and CB7 comics, in `rmdoc` | BSD-2-Clause |
+| [MuPDF](https://mupdf.com) (mutool) | drawing PDF pages for Comics and Sheet Music, a separate program in `rmdoc` (source: 1.24.10) | AGPL-3.0 |
+| [Kiwix](https://kiwix.org) (kiwix-serve) | Offline Wikipedia, downloaded on the tablet when you install it | GPL-3.0 |
+| [Wikipedia](https://www.wikipedia.org) via Kiwix ZIM files | Offline Wikipedia articles (downloaded) | CC BY-SA |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) via [Geofabrik](https://download.geofabrik.de) | Maps: © OpenStreetMap contributors | ODbL 1.0 |
+| [Princeton WordNet](https://wordnet.princeton.edu) | Crossword clues (3.0) and the Books dictionary (3.1), in `rmshell/qml/CrosswordClues.js`, `CrosswordBank.js` and `rmshell/qml/dict/` | WordNet licence |
+| [Lichess puzzle database](https://database.lichess.org) | Chess Puzzles, picked by `scripts/build-chess-puzzles.sh` | CC0 1.0 |
+| [ENABLE word list](https://github.com/dolph/dictionary) | Tessera word checks, `rmshell/qml/words/enable1.txt` | Public domain |
 | [Freedoom](https://freedoom.github.io) | Doom game data (downloaded) | BSD-3-Clause |
 | [DejaVu fonts](https://dejavu-fonts.github.io) | chess pieces, card suits and symbols | Bitstream Vera licence |
 | Theme fonts: [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans), [Silkscreen](https://github.com/googlefonts/silkscreen), [VT323](https://github.com/google/fonts/tree/main/ofl/vt323), [Fredoka](https://github.com/hafontia-zz/Fredoka), [Archivo Black](https://github.com/Omnibus-Type/ArchivoBlack), [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand), [Bangers](https://github.com/google/fonts/tree/main/ofl/bangers) | home screen themes, in `rmshell/qml/themes/*/fonts` with their licences | SIL OFL 1.1 |
@@ -48,3 +59,9 @@ endorsed by reMarkable.
 |---|---|---|---|
 | Libbet and the Magic Floor | Damian Yerrick | zlib | https://github.com/pinobatch/libbet |
 | µCity | Antonio Niño Díaz | GPL-3.0 (source: the link) | https://github.com/AntonioND/ucity |
+
+Free games and comics downloaded on request (not bundled): Robot Finds Kitten (zlib), Concentration Room and Thwaite
+(GPL-3.0), All Pads (zlib), all by Damian Yerrick ([pinobatch](https://github.com/pinobatch)); Curses by Graham Nelson
+(free to share unmodified, from the IF Archive); Little Nemo by Winsor McCay and Barney Baxter (public domain, from the
+Internet Archive). Recipes, Delve, Go problems, party word lists, handwriting model strokes and the other new game
+content are original to OpenMove.

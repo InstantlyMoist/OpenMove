@@ -66,7 +66,7 @@ Rectangle {
     // ── staying awake ────────────────────────────────────────────────────────
     // Auto-sleep after power.autoSleep idle minutes (0 = never). These pages keep the tablet awake,
     // and any app can set root.appKeepAwake = true while it needs to (reset on every page change).
-    readonly property var awakePages: ["timer", "editor", "app:Pomodoro", "app:Stopwatch", "app:DeskClock", "app:ChessClock", "app:Doom", "app:Gameboy"]
+    readonly property var awakePages: ["timer", "editor", "app:Pomodoro", "app:Stopwatch", "app:DeskClock", "app:ChessClock", "app:Doom", "app:Gameboy", "app:NES", "app:GameGear", "app:SheetMusic"]
     property bool appKeepAwake: false
     property string browserGoto: ""        // set before go("app:Browser"): "portal" or an address to open
     function openBrowser(what) { browserGoto = what || ""; go("app:Browser") }
@@ -150,7 +150,7 @@ Rectangle {
 
     Loader {
         anchors.fill: parent
-        anchors.margins: root.page === "editor" || root.page === "app:Doom" || root.page === "app:Gameboy" || root.themedPage ? 0 : 48
+        anchors.margins: root.page === "editor" || root.page === "app:Doom" || root.page === "app:Gameboy" || root.page === "app:NES" || root.page === "app:GameGear" || root.themedPage ? 0 : 48
         sourceComponent: pageHost
     }
 
@@ -202,25 +202,26 @@ Rectangle {
         { n: "09", label: "All apps",   page: "apps" } ]
     readonly property var appTabs: [
         ["Apps", [
-            ["Everyday", [["Notes", "notes"], ["Notebooks", "app:Notebooks"], ["Chat (AI)", "app:Chat"], ["Music", "app:Music"], ["Radio", "app:Radio"], ["Shopping", "app:Shopping"], ["Habits", "app:Habits"], ["Tally", "app:Tally"], ["Calculator", "calc"], ["Sensors", "app:Sensors"], ["Converter", "app:Converter"], ["Tip & Split", "app:TipSplit"], ["Currency", "app:Currency"], ["Graph", "app:Graph"], ["Flashcards", "app:Flashcards"], ["Typing", "app:TypingTrainer"]]],
+            ["Everyday", [["Notes", "notes"], ["Notebooks", "app:Notebooks"], ["Chat (AI)", "app:Chat"], ["Music", "app:Music"], ["Radio", "app:Radio"], ["Shopping", "app:Shopping"], ["Habits", "app:Habits"], ["Tally", "app:Tally"], ["Calculator", "calc"], ["Sensors", "app:Sensors"], ["Converter", "app:Converter"], ["Tip & Split", "app:TipSplit"], ["Currency", "app:Currency"], ["Graph", "app:Graph"], ["Flashcards", "app:Flashcards"], ["Typing", "app:TypingTrainer"], ["Recipes", "app:Recipes"], ["Maps", "app:Maps"], ["Tablet Link", "app:TabletLink"], ["Handwriting", "app:HandwritingPractice"]]],
             ["Time", [["Calendar", "calendar"], ["Timer", "timer"], ["Stopwatch", "app:Stopwatch"], ["Pomodoro", "app:Pomodoro"], ["World Clock", "app:WorldClock"], ["Countdowns", "app:Countdowns"], ["Desk Clock", "app:DeskClock"], ["Chess Clock", "app:ChessClock"]]],
             ["Calm", [["Journal", "app:Journal"], ["Breathe", "app:Breathe"], ["Quotes", "app:Quotes"], ["Dice & Coin", "app:Dice"], ["Oracle Ball", "app:OracleBall"], ["Settings", "app:Settings"], ["Themes", "app:Themes"], ["System", "system"], ["Sleep", "sleep"]]] ]],
         ["Know", [
             ["Live", [["News", "news"], ["Weather", "weather"], ["Air Quality", "app:AirQuality"]].concat(sys.config.nl112 ? [["112 Nearby", "p2000"]] : []).concat([["Markets", "app:Markets"], ["Earth Live", "app:EarthLive"], ["Launches", "app:SpaceLaunches"], ["Hacker News", "app:HackerNews"]])],
-            ["Read & learn", [["Books", "app:Books"], ["Browser", "app:Browser"], ["Ask Wiki", "app:AskWiki"], ["Random Article", "app:RandomArticle"], ["On This Day", "app:OnThisDay"], ["Countries", "app:Countries"], ["History", "app:HistoryTimeline"], ["Inventions", "app:Inventions"], ["Dinosaurs", "app:Dinosaurs"], ["Solar System", "app:SolarSystem"], ["Night Sky", "app:NightSky"], ["Sun & Moon", "app:SunMoon"], ["Periodic Table", "app:PeriodicTable"], ["Math", "app:MathCheatSheet"]]],
+            ["Read & learn", [["Books", "app:Books"], ["Comics", "app:Comics"], ["Sheet Music", "app:SheetMusic"], ["Browser", "app:Browser"], ["Offline Wikipedia", "app:OfflineWiki"], ["Ask Wiki", "app:AskWiki"], ["Random Article", "app:RandomArticle"], ["On This Day", "app:OnThisDay"], ["Countries", "app:Countries"], ["History", "app:HistoryTimeline"], ["Inventions", "app:Inventions"], ["Dinosaurs", "app:Dinosaurs"], ["Solar System", "app:SolarSystem"], ["Night Sky", "app:NightSky"], ["Sun & Moon", "app:SunMoon"], ["Periodic Table", "app:PeriodicTable"], ["Math", "app:MathCheatSheet"]]],
             ["Survival", [["Survival Guide", "app:SurvivalGuide"], ["First Aid", "app:FirstAid"], ["Wild Edibles", "app:WildEdibles"], ["Field Nav", "app:FieldNav"], ["Knots", "app:KnotBook"], ["Morse Code", "app:MorseTrainer"]]] ]],
         ["Games", [
-            ["Board", [["Chess", "app:ChessGame"], ["Draughts", "app:Draughts"], ["Checkers", "app:Checkers"], ["Backgammon", "app:BackgammonGame"], ["Go 9×9", "app:GoNine"], ["Mill", "app:Mill"], ["Mancala", "app:Mancala"], ["Reversi", "app:Reversi"], ["Hex", "app:HexConnect"], ["Walls", "app:Walls"], ["Breakthrough", "app:Breakthrough"], ["Konane", "app:Konane"], ["Four in a Row", "app:FourRow"], ["Gomoku", "app:Gomoku"], ["Fox & Geese", "app:FoxGeese"], ["Nim", "app:Nim"], ["Dots & Boxes", "app:DotsBoxes"], ["Sea Battle", "app:SeaBattle"], ["Noughts 3D", "app:Noughts3D"], ["Ult. Noughts", "app:UltimateNoughts"], ["Noughts", "app:Noughts"]]],
-            ["Action & fun", [["Doom", "app:Doom"], ["Game Boy", "app:Gameboy"], ["Adventure", "app:Adventure"], ["Story Time", "app:StoryTime"], ["Snake", "app:Snake"], ["Colour Echo", "app:ColourEcho"], ["Life", "app:Life"], ["Cell Rules", "app:CellRules"], ["Fractals", "app:Fractals"], ["Gear Draw", "app:GearDraw"], ["Pixel Art", "app:PixelArt"]]] ]],
+            ["Board", [["Chess", "app:ChessGame"], ["Chess Puzzles", "app:ChessPuzzles"], ["Shogi", "app:Shogi"], ["Xiangqi", "app:Xiangqi"], ["Draughts", "app:Draughts"], ["Checkers", "app:Checkers"], ["Backgammon", "app:BackgammonGame"], ["Go 9×9", "app:GoNine"], ["Go", "app:Go"], ["Mill", "app:Mill"], ["Mancala", "app:Mancala"], ["Reversi", "app:Reversi"], ["Hex", "app:HexConnect"], ["Walls", "app:Walls"], ["Breakthrough", "app:Breakthrough"], ["Konane", "app:Konane"], ["Four in a Row", "app:FourRow"], ["Gomoku", "app:Gomoku"], ["Fox & Geese", "app:FoxGeese"], ["Nim", "app:Nim"], ["Dots & Boxes", "app:DotsBoxes"], ["Sea Battle", "app:SeaBattle"], ["Noughts 3D", "app:Noughts3D"], ["Ult. Noughts", "app:UltimateNoughts"], ["Noughts", "app:Noughts"]]],
+            ["Action & fun", [["Doom", "app:Doom"], ["Game Boy", "app:Gameboy"], ["NES", "app:NES"], ["Game Gear", "app:GameGear"], ["Delve", "app:Delve"], ["Text Adventures", "app:TextAdventures"], ["Adventure", "app:Adventure"], ["Story Time", "app:StoryTime"], ["Snake", "app:Snake"], ["Colour Echo", "app:ColourEcho"], ["Life", "app:Life"], ["Cell Rules", "app:CellRules"], ["Fractals", "app:Fractals"], ["Gear Draw", "app:GearDraw"], ["Pixel Art", "app:PixelArt"]]],
+            ["Together", [["Play nearby", "app:Nearby"], ["Party nearby", "app:PartyNearby"], ["Draw Together", "app:DrawTogether"], ["Party Games", "app:PartyGames"]]] ]],
         ["Cards", [
-            ["Card games", [["Hearts", "app:Hearts"], ["Crazy Eights", "app:CrazyEights"], ["Gin Rummy", "app:GinRummy"]]],
+            ["Card games", [["Hearts", "app:Hearts"], ["Crazy Eights", "app:CrazyEights"], ["Gin Rummy", "app:GinRummy"], ["Spades", "app:Spades"], ["Cribbage", "app:Cribbage"], ["Euchre", "app:Euchre"]]],
             ["Solitaire", [["Klondike", "app:Solitaire"], ["Spider", "app:Spider"], ["FreeCell", "app:FreeCell"], ["Yukon", "app:Yukon"], ["Forty Thieves", "app:FortyThieves"], ["Canfield", "app:Canfield"], ["Baker's Dozen", "app:BakersDozen"], ["Pyramid", "app:Pyramid"], ["Golf", "app:GolfSolitaire"], ["TriPeaks", "app:TriPeaks"], ["Accordion", "app:Accordion"], ["Clock", "app:ClockSolitaire"]]],
             ["Casino & dice", [["Blackjack", "app:Blackjack"], ["Hold'em", "app:Holdem"], ["Video Poker", "app:VideoPoker"], ["Roulette", "app:Roulette"], ["Craps", "app:Craps"], ["Keno", "app:Keno"], ["Chuck-a-Luck", "app:ChuckALuck"], ["Liar's Dice", "app:LiarsDice"], ["Yacht", "app:Yacht"], ["Farkle", "app:Farkle"], ["Pig", "app:Pig"]]] ]],
         ["Puzzles", [
             ["Number & grid", [["Sudoku", "sudoku"], ["Killer Sudoku", "app:KillerSudoku"], ["Kakuro", "app:KakuroGame"], ["Calcudoku", "app:Calcudoku"], ["Futoshiki", "app:Futoshiki"], ["Skyscrapers", "app:Skyscrapers"], ["Nonograms", "app:Nonogram"], ["Binary", "app:Binary"], ["Hitori", "app:Hitori"], ["Star Battle", "app:StarBattle"], ["Tents", "app:Tents"], ["Light Up", "app:LightUp"], ["Bridges", "app:Bridges"], ["Mines", "app:Mines"]]],
             ["Spatial & colour", [["Box Pusher", "app:BoxPusher"], ["Traffic Jam", "app:TrafficJam"], ["Pipes", "app:PipeFlow"], ["Water Sort", "app:WaterSort"], ["Maze", "app:MazeWalk"], ["Lights Out", "app:LightsOut"], ["2048", "app:Merge2048"], ["Colour Clear", "app:ColourClear"], ["Flood Fill", "app:FloodFill"], ["Knight's Tour", "app:KnightsTour"], ["Eight Queens", "app:EightQueens"], ["Hanoi", "app:Hanoi"], ["Slide Puzzle", "app:SlidePuzzle"], ["Peg Solitaire", "app:PegSolitaire"], ["Mahjong", "app:Mahjong"], ["Code Breaker", "app:CodeBreaker"], ["Memory", "app:Memory"]]] ]],
         ["Words", [
-            ["Word games", [["Five Letters", "app:FiveLetters"], ["Word Hive", "app:WordHive"], ["Word Grid", "app:WordGrid"], ["Word Ladder", "app:WordLadder"], ["Jumble", "app:Jumble"], ["Cryptogram", "app:Cryptogram"], ["Word Chain", "app:WordChain"], ["Ghost", "app:Ghost"], ["Word Search", "app:WordSearch"], ["Hangman", "app:Hangman"]]],
+            ["Word games", [["Crossword", "app:Crossword"], ["Five Letters", "app:FiveLetters"], ["Word Hive", "app:WordHive"], ["Word Grid", "app:WordGrid"], ["Word Ladder", "app:WordLadder"], ["Jumble", "app:Jumble"], ["Cryptogram", "app:Cryptogram"], ["Word Chain", "app:WordChain"], ["Ghost", "app:Ghost"], ["Word Search", "app:WordSearch"], ["Hangman", "app:Hangman"]]],
             ["Quiz", [["Trivia", "app:Trivia"]]] ]] ]
     property int appsTab: startPage.indexOf("apps#") === 0 ? parseInt(startPage.split("#")[1]) || 0 : 0
     // The page shown: built-in pages live in their own files (the router table below); apps are loaded by name.
@@ -332,7 +333,7 @@ Rectangle {
     MouseArea {
         id: quickSwipe
         z: 900
-        visible: !quick.visible && root.page !== "sleep" && root.page !== "editor" && root.page !== "app:Doom" && root.page !== "app:Gameboy"
+        visible: !quick.visible && root.page !== "sleep" && root.page !== "editor" && root.page !== "app:Doom" && root.page !== "app:Gameboy" && root.page !== "app:NES" && root.page !== "app:GameGear"
         x: root.width - 360; y: 0; width: 360; height: 46
         property real y0: 0
         onPressed: function (m) { y0 = m.y }

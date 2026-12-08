@@ -17,8 +17,12 @@
 #include "pen.h"
 #include "doom.h"
 #include "gb.h"
+#include "emuview.h"
+#include "docpaths.h"
+#include "mapview.h"
 #include "proc.h"
 #include "lan.h"
+#include "tabletfiles.h"
 #include "llm.h"
 #include "engine.h"
 #include "web.h"
@@ -706,9 +710,13 @@ int main(int argc, char **argv) {
     qmlRegisterType<InkCanvas>("Rmshell", 1, 0, "InkCanvas");
     qmlRegisterType<DoomView>("Rmshell", 1, 0, "DoomView");
     qmlRegisterType<GbView>("Rmshell", 1, 0, "GbView");
+    qmlRegisterType<EmuView>("Rmshell", 1, 0, "EmuView");
+    qmlRegisterType<DocPaths>("Rmshell", 1, 0, "DocPaths");
+    qmlRegisterType<MapView>("Rmshell", 1, 0, "MapView");
     qmlRegisterType<LineProcess>("Rmshell", 1, 0, "LineProcess");
     qmlRegisterType<FileDownload>("Rmshell", 1, 0, "FileDownload");
     qmlRegisterType<LanLink>("Rmshell", 1, 0, "LanLink");
+    qmlRegisterType<TabletFiles>("Rmshell", 1, 0, "TabletFiles");
     Sys sys;
     Live live;
     Notes notes;
