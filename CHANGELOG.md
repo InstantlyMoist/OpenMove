@@ -5,6 +5,13 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 
 ## Unreleased
 
+### Fixed (OS 3.28)
+- The launcher starts on OS versions whose e-ink library no longer has the fast-refresh calls (fast refresh is then off). No preload shim needed.
+- No more frozen screen when neither the launcher nor the reMarkable app ends up running: the launcher comes back after 15 s.
+- The 112 collector no longer restarts every 10 s before a location is set.
+- No more error from Net.qml at every start.
+- On systems with a protected (dm-verity) system partition, install and update keep out of it, and install says to run the repair line after a reboot.
+
 - New games: Crossword (daily Mini, Medium and Large, plus .puz files), Delve (a turn-based dungeon crawler), Text
   Adventures (Frotz; Curses downloadable), Chess Puzzles (Lichess puzzle database, daily, rated and by theme), Go on
   13×13 and 19×19 with 70 problems, Shogi and Xiangqi, and the card games Spades, Cribbage and Euchre.
