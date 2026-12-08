@@ -115,7 +115,7 @@ Item {
                 readonly property var ib: e ? bg.puz.islands[e.b] : null
                 visible: cnt > 0
                 x: ia ? (ia.x + 0.5) * bg.cell : 0; y: ia ? (ia.y + 0.5) * bg.cell : 0
-                width: ia ? (ib.x - ia.x) * bg.cell : 0; height: ia ? (ib.y - ia.y) * bg.cell : 0
+                width: ia && ib ? (ib.x - ia.x) * bg.cell : 0; height: ia && ib ? (ib.y - ia.y) * bg.cell : 0
                 readonly property bool hz: e ? e.h : true
                 Rectangle { color: bg.solved ? root.green : "black"
                     x: hz ? 0 : (cnt === 2 ? -9 : -2); y: hz ? (cnt === 2 ? -9 : -2) : 0

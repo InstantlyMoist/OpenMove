@@ -16,6 +16,7 @@ Item {
             var c = a === 0 ? v : a === 1 ? (v - 32) * 5 / 9 : v - 273.15
             return b === 0 ? c : b === 1 ? c * 9 / 5 + 32 : c + 273.15
         }
+        if (!units[a] || !units[b]) return NaN          // the category just changed: the unit indexes catch up next
         return v * units[a][1] / units[b][1]
     }
     function nice(x) { if (!isFinite(x)) return "–"; var a = Math.abs(x); return a !== 0 && (a < 0.001 || a >= 1e9) ? x.toExponential(3) : String(parseFloat(x.toPrecision(7))) }
@@ -34,7 +35,7 @@ Item {
     Rectangle {
         id: display; anchors.top: unitRow.bottom; anchors.topMargin: 18; width: 858; height: 130; radius: 14; border.width: 3
         Serif { anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right; anchors.rightMargin: 24
-                text: (pad.value || "0") + " " + cv.units[cv.from][0]; font.pixelSize: 80; font.weight: Font.DemiBold }
+                text: (pad.value || "0") + " " + (cv.units[cv.from] || [""])[0]; font.pixelSize: 80; font.weight: Font.DemiBold }
     }
     Column {
         id: results; anchors.top: display.bottom; anchors.topMargin: 14

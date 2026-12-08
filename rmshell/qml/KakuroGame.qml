@@ -59,10 +59,10 @@ Item {
                 MouseArea { anchors.fill: parent; enabled: modelData.w; onClicked: kk.sel = index }
     Rectangle { visible: kk.hintCells.indexOf(index) >= 0; anchors.fill: parent; color: "transparent"; border.width: 6; border.color: root.accent } } } }
     PenCells { x: grid.x; y: grid.y; cellsX: kk.n; cellsY: kk.n; cellW: kk.cell; cellH: kk.cell
-               testPick: function () { for (var i = 0; i < kk.n * kk.n; i++) if (kk.puz && kk.puz.cells[i].w) return [i]; return [] }
-               onTapped: (c) => { if (kk.puz.cells[c].w) kk.sel = c }
-               onWritten: (c, v) => { if (kk.puz.cells[c].w) { kk.sel = c; kk.setVal(v) } }
-               onCleared: (c) => { if (kk.puz.cells[c].w) { kk.sel = c; kk.setVal(0) } } }
+               testPick: function () { for (var i = 0; i < kk.n * kk.n; i++) if (kk.puz && kk.puz.cells[i] && kk.puz.cells[i].w) return [i]; return [] }
+               onTapped: (c) => { if (kk.puz && kk.puz.cells[c] && kk.puz.cells[c].w) kk.sel = c }
+               onWritten: (c, v) => { if (kk.puz && kk.puz.cells[c] && kk.puz.cells[c].w) { kk.sel = c; kk.setVal(v) } }
+               onCleared: (c) => { if (kk.puz && kk.puz.cells[c] && kk.puz.cells[c].w) { kk.sel = c; kk.setVal(0) } } }
     Serif { id: st; anchors.top: grid.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: kk.hintText ? 32 : 44; font.weight: Font.DemiBold
             color: kk.solved ? root.green : kk.hintText ? "black" : "#777"; text: kk.solved ? "Solved!" : kk.hintText ? kk.hintText : kk.bad.length ? "Something doesn't add up" : "Tap a white square, then a digit" }

@@ -57,6 +57,7 @@
 #include <QFontDatabase>
 #include <QTimeZone>
 #include <QRegularExpression>
+#include <QMouseEvent>
 #include <csignal>
 #include <cstdio>
 #include <fcntl.h>
@@ -824,7 +825,69 @@ int main(int argc, char **argv) {
 
     // debugging: RMSHELL_SHOT=/path.png grabs the window once (after RMSHELL_SHOT_DELAY ms, default 1500) and quits;
     // meant for QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software (see scripts/shoot-all.sh)
-    if (!qEnvironmentVariableIsEmpty("RMSHELL_SHOT")) {
+    // testing: RMSHELL_TAPS (with RMSHELL_SHOT) plays a script of taps on the offscreen window, then grabs RMSHELL_SHOT
+    // and quits. Steps, separated by ';': "x,y" tap (window pixels), "drag x1,y1,x2,y2", "wait ms",
+    // "shot /path.png", "monkey n [seed]" (n random taps, away from the back button), "page name" (root.go).
+    // Each step runs RMSHELL_TAP_EVERY ms (default 350) after the previous one, starting after RMSHELL_SHOT_DELAY.
+    if (!qEnvironmentVariableIsEmpty("RMSHELL_SHOT") && !qEnvironmentVariableIsEmpty("RMSHELL_TAPS")) {
+        struct Step { QString op; QList<double> v; QString s; };
+        auto steps = std::make_shared<QList<Step>>();
+        for (const QString &raw : QString::fromLocal8Bit(qgetenv("RMSHELL_TAPS")).split(';', Qt::SkipEmptyParts)) {
+            const QString t = raw.trimmed();
+            const int sp = t.indexOf(' ');
+            Step st;
+            if (sp < 0) { st.op = "tap"; for (const QString &n : t.split(',')) st.v << n.toDouble(); }
+            else {
+                st.op = t.left(sp); st.s = t.mid(sp + 1).trimmed();
+                for (const QString &n : st.s.split(QRegularExpression("[ ,]"), Qt::SkipEmptyParts)) st.v << n.toDouble();
+            }
+            if (st.op == "monkey") {                       // expand into taps now, so timing stays simple
+                quint32 x = st.v.value(1, 1) ? quint32(st.v.value(1, 1)) : 1u;
+                for (int i = 0; i < int(st.v.value(0)); ++i) {
+                    x ^= x << 13; x ^= x >> 17; x ^= x << 5; const double px = 20 + x % 914;
+                    x ^= x << 13; x ^= x >> 17; x ^= x << 5; const double py = 20 + x % 1656;
+                    if (py < 180 && px < 330) { --i; continue; }          // the ‹ Apps / ‹ Home button
+                    steps->append(Step{"tap", {px, py}, QString()});
+                }
+                continue;
+            }
+            steps->append(st);
+        }
+        const QString shot = QString::fromLocal8Bit(qgetenv("RMSHELL_SHOT"));
+        const int delay = qEnvironmentVariableIsEmpty("RMSHELL_SHOT_DELAY") ? 1500 : qEnvironmentVariableIntValue("RMSHELL_SHOT_DELAY");
+        const int every = qEnvironmentVariableIsEmpty("RMSHELL_TAP_EVERY") ? 350 : qEnvironmentVariableIntValue("RMSHELL_TAP_EVERY");
+        auto mouse = [&view](QEvent::Type ty, QPointF p, Qt::MouseButtons b) {
+            QMouseEvent e(ty, p, p, view.mapToGlobal(p), Qt::LeftButton, b, Qt::NoModifier);
+            QCoreApplication::sendEvent(&view, &e);
+        };
+        int at = delay;
+        for (const Step &st : *steps) {
+            QTimer::singleShot(at, &app, [&view, &app, st, mouse]() {
+                if (st.op == "tap" && st.v.size() >= 2) {
+                    const QPointF p(st.v[0], st.v[1]);
+                    mouse(QEvent::MouseButtonPress, p, Qt::LeftButton);
+                    mouse(QEvent::MouseButtonRelease, p, Qt::NoButton);
+                } else if (st.op == "drag" && st.v.size() >= 4) {
+                    const QPointF a(st.v[0], st.v[1]), b(st.v[2], st.v[3]);
+                    mouse(QEvent::MouseButtonPress, a, Qt::LeftButton);
+                    for (int k = 1; k <= 8; ++k) mouse(QEvent::MouseMove, a + (b - a) * (k / 8.0), Qt::LeftButton);
+                    mouse(QEvent::MouseButtonRelease, b, Qt::NoButton);
+                } else if (st.op == "shot") {
+                    fprintf(stderr, "[rmshell] shot %s %s\n", qPrintable(st.s), view.grabWindow().save(st.s) ? "ok" : "failed");
+                } else if (st.op == "page") {
+                    QMetaObject::invokeMethod(view.rootObject(), "go", Q_ARG(QVariant, QVariant(st.s)));
+                }
+                Q_UNUSED(app);
+            });
+            at += st.op == "wait" ? int(st.v.value(0)) : every;
+        }
+        QTimer::singleShot(at + 600, &app, [&view, shot]() {
+            const bool ok = view.grabWindow().save(shot);
+            fprintf(stderr, "[rmshell] shot %s %s\n", qPrintable(shot), ok ? "ok" : "failed");
+            QGuiApplication::exit(ok ? 0 : 1);
+        });
+    }
+    else if (!qEnvironmentVariableIsEmpty("RMSHELL_SHOT")) {
         const QString shot = QString::fromLocal8Bit(qgetenv("RMSHELL_SHOT"));
         const int delay = qEnvironmentVariableIsEmpty("RMSHELL_SHOT_DELAY") ? 1500 : qEnvironmentVariableIntValue("RMSHELL_SHOT_DELAY");
         // RMSHELL_SHOT_COUNT=n with RMSHELL_SHOT_EVERY=ms grabs n frames (put %1 in the path for the frame number)

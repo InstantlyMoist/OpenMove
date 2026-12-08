@@ -84,7 +84,7 @@ Item {
                     Rectangle { visible: parent.eB; x: 0; y: parent.height - 3; width: parent.width; height: 3; color: "#333" }
                     Rectangle { visible: parent.eL; x: 0; y: 0; width: 3; height: parent.height; color: "#333" }
                     Rectangle { visible: parent.eR; x: parent.width - 3; y: 0; width: 3; height: parent.height; color: "#333" }
-                    Text { visible: parent.cg !== null && Math.min.apply(null, parent.cg.cells) === index
+                    Text { visible: !!parent.cg && Math.min.apply(null, parent.cg.cells) === index
                            x: 5; y: 2; text: parent.cg ? parent.cg.sum : ""; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 18; color: "#444" }
                     Text { anchors.centerIn: parent; anchors.verticalCenterOffset: 4; visible: ks.vals[index] > 0; text: ks.vals[index] || ""
                            font.family: ks.given[index] ? "Noto Sans" : "EB Garamond"; font.weight: ks.given[index] ? Font.Bold : Font.DemiBold; font.pixelSize: ks.given[index] ? 44 : 54

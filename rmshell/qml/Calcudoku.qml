@@ -112,7 +112,7 @@ Item {
                 Rectangle { visible: ce.diff(1, 0); x: 0; y: parent.height - 6; width: parent.width; height: 6; color: "black" }
                 Rectangle { visible: ce.diff(0, -1); x: 0; y: 0; width: 6; height: parent.height; color: "black" }
                 Rectangle { visible: ce.diff(0, 1); x: parent.width - 6; y: 0; width: 6; height: parent.height; color: "black" }
-                Text { visible: ce.cg && Math.min.apply(null, ce.cg.cells) === ce.idx
+                Text { visible: !!ce.cg && Math.min.apply(null, ce.cg.cells) === ce.idx
                        x: 10; y: 8; font.family: "Noto Sans"; font.pixelSize: 28; font.weight: Font.DemiBold; color: root.blue
                        text: ce.cg ? ce.cg.t + cd.sym(ce.cg.op) : "" }
                 Text { anchors.centerIn: parent; anchors.verticalCenterOffset: 12; visible: cd.vals[ce.idx] > 0

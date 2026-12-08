@@ -165,7 +165,7 @@ Item {
     }
     Serif { id: st; anchors.top: board.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 46; font.weight: Font.DemiBold
             color: go.over ? ((go.resigned || !go.sc || (go.me === 1 ? go.sc.margin < 0 : go.sc.margin > 0)) ? root.accent : root.green) : "black"
-            text: go.over ? (go.resigned ? "You resigned" : (go.sc.margin > 0 ? "Black wins by " : "White wins by ") + Math.abs(go.sc.margin))
+            text: go.over ? (go.resigned ? "You resigned" : !go.sc ? "Game over" : (go.sc.margin > 0 ? "Black wins by " : "White wins by ") + Math.abs(go.sc.margin))
                           : go.turn === go.me ? "Your move" : "Tablet is thinking…" }
     Serif { id: st2; anchors.top: st.bottom; anchors.topMargin: 2; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 30; color: go.msg ? root.accent : "#555"
             text: go.msg ? go.msg : go.hintText ? go.hintText : go.over && go.sc ? "Black " + go.sc.b + "  ·  White " + go.sc.w + " + 6.5  ·  tap a group to mark dead/alive"

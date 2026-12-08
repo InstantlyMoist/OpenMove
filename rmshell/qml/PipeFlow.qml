@@ -97,7 +97,7 @@ Item {
             Item {
                 id: tile
                 readonly property int tIdx: index
-                readonly property int em: PF.rotated(pf.base.length ? pf.base[tIdx] : 0, pf.rot.length ? pf.rot[tIdx] : 0)
+                readonly property int em: PF.rotated(pf.base[tIdx] || 0, pf.rot[tIdx] || 0)   // || 0: the board can be a size ahead of the arrays
                 readonly property bool isLit: pf.litCells.indexOf(tIdx) >= 0
                 readonly property real half: pf.cs / 2
                 x: (tIdx % pf.n) * pf.cs; y: Math.floor(tIdx / pf.n) * pf.cs; width: pf.cs; height: pf.cs

@@ -169,7 +169,7 @@ Item {
                 id: cell
                 readonly property int cx: index % mz.gw
                 readonly property int cy: Math.floor(index / mz.gw)
-                readonly property int wv: mz.walls.length ? mz.walls[index] : 0
+                readonly property int wv: mz.walls[index] || 0     // the grid can be a size ahead of the walls
                 x: cx * mz.cs; y: cy * mz.cs; width: mz.cs; height: mz.cs
                 Rectangle { visible: cell.cy === 0 || (cell.wv & 1) !== 0
                             x: -mz.wt / 2; y: -mz.wt / 2; width: mz.cs + mz.wt; height: mz.wt; color: "black" }
