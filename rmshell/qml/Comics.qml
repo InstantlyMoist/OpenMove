@@ -28,6 +28,23 @@ Item {
     property string pageSrc: ""           // file:// url of the page on screen
     property int token: 0
     readonly property int pageRes: 1100    // PDF pages are drawn this many pixels wide
+    property real zoom: 1                  // whole-page view: 1 = fit; drag to move around when zoomed in
+    property string zoomSrc: ""            // a sharper drawing of the PDF page for zooming
+    // zoom to z, keeping the point (vx, vy) of the view where it is
+    function setZoom(z, vx, vy) {
+        if (panelMode || !pageSrc) return
+        z = Math.max(1, Math.min(4, z))
+        if (vx === undefined) { vx = zf.width / 2; vy = zf.height / 2 }
+        var px = (zf.contentX + vx) / zoom, py = (zf.contentY + vy) / zoom
+        zoom = z
+        zf.contentX = Math.max(0, Math.min(zf.contentWidth - zf.width, px * z - vx))
+        zf.contentY = Math.max(0, Math.min(zf.contentHeight - zf.height, py * z - vy))
+        if (z > 1 && isPdf && zoomSrc === "") {
+            var my = token
+            doc.page(curPath, pages[pg], 2400, function (p) { if (my === token && p) zoomSrc = "file://" + p }, true)
+        }
+    }
+    function cycleZoom() { setZoom(zoom >= 3 ? 1 : zoom >= 2 ? 3 : 2) }
     readonly property bool isPdf: CL.ext(cur) === "pdf"
     readonly property string curPath: folder + "/" + cur
 
@@ -54,10 +71,13 @@ Item {
         if (oi > 0) {
             var name = hk.slice(oi + 6).split("#")[0]
             startPanels = hk.indexOf("#panels") > 0
+            var zi = hk.indexOf("#zoom=")
+            startZoom = zi > 0 ? Number(hk.slice(zi + 6).split("#")[0]) : 1
             Qt.callLater(function () { cm.openBook(name) })
         }
     }
     property bool startPanels: false
+    property real startZoom: 1
     Connections { target: mk; function onFinished() { cm.refresh() } }
     Connections { target: root; function onPageTurn(d) { if (cm.mode === "read") cm.turn(d) } }
 
@@ -125,11 +145,12 @@ Item {
     }
     function showPage() {
         var my = ++token
-        pageSrc = ""; panels = []; panelIdx = 0
+        pageSrc = ""; panels = []; panelIdx = 0; zoom = 1; zoomSrc = ""
         doc.clear()
         doc.page(curPath, pages[pg], pageRes, function (p) {
             if (my !== token) return
             if (p) pageSrc = "file://" + p; else note = "This page could not be read."
+            if (p && cm.startZoom > 1) { var z = cm.startZoom; cm.startZoom = 1; Qt.callLater(function () { cm.setZoom(z) }) }   // screenshot hook #zoom=
         }, true)
         if (pg + 1 < pages.length) doc.page(curPath, pages[pg + 1], pageRes, function () {})
         rememberPage()
@@ -154,6 +175,7 @@ Item {
     }
     function togglePanels() {
         panelMode = !panelMode
+        if (panelMode) zoom = 1
         if (panelMode && pimg.status === Image.Ready) analyse()
         if (!panelMode) { panels = []; panelIdx = 0 }
     }
@@ -353,14 +375,35 @@ Item {
         visible: cm.mode === "read"
         x: 0; y: 0; width: 858; height: 1420
         clip: true
-        Image {
-            id: pview
+        Flickable {
+            id: zf
             anchors.fill: parent
             visible: !(cm.panelMode && cm.panels.length > 1)
-            source: cm.pageSrc
-            asynchronous: true
-            fillMode: Image.PreserveAspectFit
-            sourceSize.width: 1400
+            interactive: cm.zoom > 1
+            contentWidth: width * cm.zoom; contentHeight: height * cm.zoom
+            boundsBehavior: Flickable.StopAtBounds
+            flickDeceleration: 20000; maximumFlickVelocity: 1200     // e-ink: move with the finger, no long glide
+            Image {
+                id: pview
+                width: zf.contentWidth; height: zf.contentHeight
+                source: cm.zoom > 1 && cm.zoomSrc !== "" ? cm.zoomSrc : cm.pageSrc
+                asynchronous: true
+                fillMode: Image.PreserveAspectFit
+                sourceSize.width: cm.zoom > 1 ? 2400 : 1400
+                // tap the sides to turn (not while zoomed: then the finger moves the page); double-tap to zoom
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: (m) => { if (cm.zoom === 1) cm.tapTurn(m.x) }
+                    onDoubleClicked: (m) => cm.setZoom(cm.zoom > 1 ? 1 : 2.5, m.x - zf.contentX, m.y - zf.contentY)
+                }
+            }
+            PinchArea {
+                anchors.fill: parent
+                enabled: !cm.panelMode
+                property real startZoom: 1
+                onPinchStarted: startZoom = cm.zoom
+                onPinchFinished: (p) => cm.setZoom(startZoom * p.scale, p.center.x - zf.contentX, p.center.y - zf.contentY)
+            }
         }
         Image {
             id: panelView
@@ -376,15 +419,17 @@ Item {
             font.family: root.serif; font.pixelSize: 36; color: "#666"
             text: cm.note !== "" ? cm.note : "Opening…"
         }
-        MouseArea { anchors.fill: parent; onClicked: (m) => cm.tapTurn(m.x) }
+        MouseArea { anchors.fill: parent; visible: cm.panelMode && cm.panels.length > 1; onClicked: (m) => cm.tapTurn(m.x) }
     }
     Row {
         visible: cm.mode === "read"
         x: 20; y: 1440; spacing: 16
-        Btn { width: 230; height: 96; size: 28; label: "‹ Library"; onClicked: { cm.rememberPage(); cm.mode = "lib"; cm.refresh() } }
-        Btn { width: 230; height: 96; size: 28; label: cm.panelMode ? "Whole page" : "Panels"; filled: cm.panelMode
+        Btn { width: 196; height: 96; size: 28; label: "‹ Library"; onClicked: { cm.rememberPage(); cm.mode = "lib"; cm.refresh() } }
+        Btn { width: 196; height: 96; size: 28; label: cm.panelMode ? "Whole page" : "Panels"; filled: cm.panelMode
               onClicked: cm.togglePanels() }
-        Btn { width: 230; height: 96; size: 28; label: cm.rtl ? "Right to left" : "Left to right"
+        Btn { width: 150; height: 96; size: 28; label: cm.zoom > 1 ? Math.round(cm.zoom * 10) / 10 + "×" : "Zoom"; filled: cm.zoom > 1; dim: cm.panelMode
+              onClicked: cm.cycleZoom() }
+        Btn { width: 220; height: 96; size: 26; label: cm.rtl ? "Right to left" : "Left to right"
               onClicked: { cm.rtl = !cm.rtl; cm.rememberPage(); cm.panels = []; cm.panelIdx = 0; if (cm.panelMode && pimg.status === Image.Ready) cm.analyse() } }
     }
     Rectangle { visible: cm.mode === "read" && cm.pages.length > 0; x: 0; y: 1372; width: 858; height: 56; color: "white" }
@@ -394,6 +439,6 @@ Item {
         font.family: root.sans; font.pixelSize: 22; color: "#444"
         text: cm.panelMode && cm.panels.length > 1
               ? "Panel " + (cm.panelIdx + 1) + " of " + cm.panels.length + " on page " + (cm.pg + 1) + ". Tap the right side for the next panel."
-              : "Page " + (cm.pg + 1) + " of " + cm.pages.length
+              : "Page " + (cm.pg + 1) + " of " + cm.pages.length + (cm.zoom > 1 ? "   ·   drag to move, double-tap to fit" : "   ·   double-tap to zoom")
     }
 }
