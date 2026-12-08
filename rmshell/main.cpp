@@ -630,9 +630,14 @@ bool Sys::writeConfigFile(const QString &name, const QString &text) {
     if (p.isEmpty() || !writeStr(p + ".tmp", text.toUtf8())) return false;
     return ::rename(QFile::encodeName(p + ".tmp").constData(), QFile::encodeName(p).constData()) == 0;
 }
-void Sys::restartService(const QString &name) {
-    if (name == "rmp2000" || name == "rmnews")
-        QProcess::startDetached("/bin/systemctl", {"--no-block", name == "rmnews" ? "start" : "restart", name + ".service"});
+bool Sys::restartService(const QString &name) {
+    static const QRegularExpression unit("^[A-Za-z0-9@_.:-]+$");
+    if (!unit.match(name).hasMatch() || name.startsWith('-')) { fprintf(stderr, "[rmshell] restartService: bad unit name '%s'\n", qPrintable(name)); return false; }
+    const QString u = name.contains('.') ? name : name + ".service";
+    // rmnews is a oneshot run by its timer: "start" runs it once now
+    const bool ok = QProcess::startDetached("/bin/systemctl", {"--no-block", name == "rmnews" ? "start" : "restart", u});
+    fprintf(stderr, "[rmshell] restartService %s: %s\n", qPrintable(u), ok ? "requested" : "systemctl failed to start");
+    return ok;
 }
 QVariantList Sys::dataFiles() const {
     QVariantList out;

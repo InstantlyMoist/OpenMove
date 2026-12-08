@@ -2,8 +2,16 @@
 # etc_install <root of an /etc tree>: put OpenMove's systemd units (launcher and news) into it.
 D=/home/root/rmshell
 N=/home/root/rmnews
-UNITS="rmshell.service rmshell-boot.service rmshell-fallback.service rmreturn.service rm-cpu-perf.service rmp2000.service openmove-keep.service"
+UNITS="rmshell.service rmshell-boot.service rmshell-fallback.service rmreturn.service rm-cpu-perf.service rmp2000.service openmove-keep.service rmshell-watch.service"
 NEWS_UNITS="rmnews.service rmnews.timer rmnews-resume.service"   # keep in step with rmnews/install.sh
+
+# root_verity: true when / is protected by dm-verity (newer OS builds). Writing to such a system partition
+# breaks its hash check and the tablet won't boot from it, so then we only touch the volatile /etc.
+root_verity() {
+  grep -qE 'dm-mod\.create|verity' /proc/cmdline 2>/dev/null && return 0
+  case "$(awk '$2=="/" {print $1; exit}' /proc/mounts)" in /dev/dm-*|/dev/mapper/*) return 0 ;; esac
+  return 1
+}
 
 etc_install() {
   S=$1/systemd/system

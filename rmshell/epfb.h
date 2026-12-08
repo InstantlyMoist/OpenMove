@@ -13,6 +13,20 @@ public:
     void pushGlobalScreenMode(EPScreenMode);   // whole-panel mode override for scene graph updates (a stack)
     void popGlobalScreenMode();
 };
+// push/popGlobalScreenMode are gone from libqsgepaper on some OS versions (3.28): look them up at run time,
+// so a missing symbol only turns fast refresh off instead of stopping the program from loading.
+#include <dlfcn.h>
+inline bool epPushMode(EPFramebuffer *fb, EPScreenMode m) {
+    using Fn = void (*)(EPFramebuffer *, EPScreenMode);
+    static Fn f = (Fn)dlsym(RTLD_DEFAULT, "_ZN13EPFramebuffer20pushGlobalScreenModeE12EPScreenMode");
+    if (f && fb) f(fb, m);
+    return f && fb;
+}
+inline void epPopMode(EPFramebuffer *fb) {
+    using Fn = void (*)(EPFramebuffer *);
+    static Fn f = (Fn)dlsym(RTLD_DEFAULT, "_ZN13EPFramebuffer19popGlobalScreenModeEv");
+    if (f && fb) f(fb);
+}
 // what the engine shows: RGB32, 960×1696 (954 visible columns)
 inline QImage *epTarget() {
     EPFramebuffer *fb = EPFramebuffer::instance();

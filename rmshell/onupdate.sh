@@ -14,6 +14,8 @@ case "$R" in
 esac
 [ -b "$P" ] || exit 0
 . /home/root/rmshell/etcsync.sh
+# a verity-protected image must not be written to: it would no longer boot
+root_verity && { echo "openmove: system partition is verity-protected, left alone"; exit 0; }
 M=/run/openmove-newroot
 mkdir -p $M
 mount -t ext4 -o rw "$P" $M || { echo "openmove: cannot mount $P"; exit 0; }

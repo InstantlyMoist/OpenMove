@@ -11,3 +11,5 @@ ConditionPathExists=/home/root/rmshell/rmshell
 # TZ comes from env (written by the Settings app from config.json)
 EnvironmentFile=-/home/root/rmshell/env
 ExecStart=/home/root/rmshell/rmshell
+# a blank, frozen-looking screen if neither the launcher nor xochitl runs afterwards: check in 15 s
+ExecStopPost=-/bin/systemctl --no-block start rmshell-watch.service

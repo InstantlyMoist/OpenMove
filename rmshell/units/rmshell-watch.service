@@ -1,0 +1,7 @@
+[Unit]
+Description=If the launcher stopped and the reMarkable app did not start, bring the launcher back
+# started by rmshell.service when it stops (switching to Notebooks, a crash, a manual stop)
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'sleep 15; for u in xochitl rmshell; do case $(systemctl is-active $u) in active|activating|reloading|deactivating) exit 0;; esac; done; [ -e /home/root/rmshell/enabled ] && [ -x /home/root/rmshell/rmshell ] || exit 0; echo "openmove: no screen app running, starting the launcher"; systemctl --no-block start rmshell.service'

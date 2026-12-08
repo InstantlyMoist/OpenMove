@@ -17,10 +17,17 @@ fi
 
 # /etc is a tmpfs-backed overlay: write the live copy and the real one underneath
 etc_install /etc
-mount -o remount,rw /
-mkdir -p /tmp/rmroot && mount --bind / /tmp/rmroot
-etc_install /tmp/rmroot/etc
-sync; umount /tmp/rmroot; mount -o remount,ro / 2>/dev/null || echo "note: / stays writable until the next reboot"
+if root_verity; then
+  echo "note: this OS protects its system partition (dm-verity), so the services are gone after a reboot."
+  echo "      After each reboot run: sh /home/root/openmove-repair.sh"
+elif mount -o remount,rw / 2>/dev/null; then
+  mkdir -p /tmp/rmroot && mount --bind / /tmp/rmroot
+  etc_install /tmp/rmroot/etc
+  sync; umount /tmp/rmroot; mount -o remount,ro / 2>/dev/null || echo "note: / stays writable until the next reboot"
+else
+  echo "note: couldn't make the system partition writable, so the services are gone after a reboot."
+  echo "      After each reboot run: sh /home/root/openmove-repair.sh"
+fi
 
 # one-line repair after a failed update (only /home survives): sh /home/root/openmove-repair.sh
 printf '#!/bin/sh\nsh /home/root/rmshell/install.sh\n[ -f /home/root/rmnews/install.sh ] && sh /home/root/rmnews/install.sh\n' > /home/root/openmove-repair.sh

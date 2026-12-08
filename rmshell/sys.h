@@ -57,7 +57,7 @@ public:
     Q_INVOKABLE QString readConfigFile(const QString &name) const;
     Q_INVOKABLE bool writeConfigFile(const QString &name, const QString &text);
     Q_INVOKABLE QStringList feedPresets() const;
-    Q_INVOKABLE void restartService(const QString &name);   // "rmp2000" or "rmnews" only
+    Q_INVOKABLE bool restartService(const QString &name);   // any unit ("rmp2000", "wifi-switch", "x.timer"); false if it could not be asked
     Q_INVOKABLE QVariantList dataFiles() const;              // [{name, size, modified}] in /home/root/rmshell/data
     Q_INVOKABLE bool removeData(const QString &name);        // delete one app's saved data (data/<name>.json)
     Q_INVOKABLE bool wifiEnabled() const;   // nmcli radio wifi

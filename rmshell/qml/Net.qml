@@ -8,14 +8,14 @@ QtObject {
     property string status: "loading"
     signal loaded
     function load() {
-        if (data === null && cacheName) { try { var c = JSON.parse(sys.readData(cacheName) || "null"); if (c) { data = c; status = "cached" } } catch (e) {} }
+        if (net.data === null && net.cacheName) { try { var c = JSON.parse(sys.readData(net.cacheName) || "null"); if (c) { net.data = c; net.status = "cached" } } catch (e) {} }
         var x = new XMLHttpRequest()
         x.onreadystatechange = function() {
             if (x.readyState !== XMLHttpRequest.DONE) return
             if (x.status === 200) {
-                try { data = JSON.parse(x.responseText); status = "ok"; if (cacheName) sys.writeData(cacheName, x.responseText); loaded() } catch (e) { status = data ? "cached" : "error" }
-            } else status = data ? "cached" : "error"
+                try { net.data = JSON.parse(x.responseText); net.status = "ok"; if (net.cacheName) sys.writeData(net.cacheName, x.responseText); net.loaded() } catch (e) { net.status = net.data ? "cached" : "error" }
+            } else net.status = net.data ? "cached" : "error"
         }
-        x.open("GET", url); x.setRequestHeader("Api-User-Agent", "rmshell/1.0"); x.send()
+        x.open("GET", net.url); x.setRequestHeader("Api-User-Agent", "rmshell/1.0"); x.send()
     }
 }

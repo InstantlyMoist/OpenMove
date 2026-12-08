@@ -658,6 +658,6 @@ int runArticleTest(int argc, char **argv) {       // rmshell --article URL
 int runP2000Collector(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     Collector c;
-    if (!c.configured()) { fprintf(stderr, "p2000: set 'lat lon radius' in %s/p2000.conf\n", DIR); return 1; }
+    if (!c.configured()) { fprintf(stderr, "p2000: set 'lat lon radius' in %s/p2000.conf\n", DIR); return 0; }   // not set up yet: stop quietly (Settings restarts it)
     return app.exec();
 }

@@ -5,8 +5,11 @@ RequiresMountsFor=/home/root
 
 [Service]
 ExecStart=/home/root/rmshell/rmshell --p2000
-Restart=always
-RestartSec=10
+# exits 0 when no location is set yet (Settings restarts it after saving one); restart only on crashes
+Restart=on-failure
+RestartSec=30
+# time zone from Settings, like the launcher
+EnvironmentFile=-/home/root/rmshell/env
 Nice=10
 
 [Install]

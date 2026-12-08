@@ -49,13 +49,13 @@ private:
     void begin() {
         EPFramebuffer *fb = EPFramebuffer::instance();
         if (!fb) return;
-        if (!m_pushed) { fb->pushGlobalScreenMode(EPAnimation); m_pushed = true; }
+        if (!m_pushed) m_pushed = epPushMode(fb, EPAnimation);
         m_timer.start();
     }
     void settle(bool clean = true) {
         EPFramebuffer *fb = EPFramebuffer::instance();
         if (!fb || !m_pushed) return;
-        fb->popGlobalScreenMode();
+        epPopMode(fb);
         m_pushed = false;
         Q_UNUSED(clean);   // no whole-panel redraw: only what changed is ever refreshed
     }
