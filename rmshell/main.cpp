@@ -405,6 +405,51 @@ QVariantMap Sys::systemInfo() const {
     return m;
 }
 
+QVariantMap Sys::problemReport() const {
+    auto run = [](const QString &prog, const QStringList &args) {
+        QProcess p; p.start(prog, args);
+        if (!p.waitForFinished(4000)) { p.kill(); p.waitForFinished(500); }
+        return QString::fromUtf8(p.readAllStandardOutput());
+    };
+    const QVariantMap info = systemInfo();
+    QString model = QString::fromUtf8(readAll("/proc/device-tree/model")).remove(QChar(0)).trimmed();
+    const QString restarts = run("systemctl", {"show", "-p", "NRestarts", "--value", "rmshell"}).trimmed();
+    // the launcher's log since boot: problems only (and the startup lines that say how input and drawing were set up)
+    static const QRegularExpression keep("error|warn|fail|crash|segv|dumped|abort|status=|TypeError|ReferenceError|"
+                                         "Cannot read|is not a function|engine image|pen pointer|qml:", QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression noise("chromium|font|Unit .* does not exist");
+    QStringList lines;
+    for (const QString &l : run("journalctl", {"-u", "rmshell", "-b", "--no-pager", "-o", "short-monotonic", "-n", "3000"}).split('\n'))
+        if (l.contains(keep) && !l.contains(noise)) lines << l.simplified();
+    // no addresses or names of networks in a report someone may post publicly
+    static const QList<QPair<QRegularExpression, QString>> scrub = {
+        {QRegularExpression("\\b\\d{1,3}(\\.\\d{1,3}){3}\\b"), "<ip>"},
+        {QRegularExpression("\\b[0-9A-Fa-f]{2}([:-][0-9A-Fa-f]{2}){5}\\b"), "<mac>"},
+        {QRegularExpression("[\\w.+-]+@[\\w-]+\\.[\\w.-]+"), "<email>"},
+        {QRegularExpression("(ssid|SSID|network)[=: ]+\"?[^\" ,]+\"?"), "\\1 <name>"},
+        {QRegularExpression("^\\[\\s*([0-9.]+)\\]\\s+\\S+\\s+"), "[\\1] "},       // drop the host name
+    };
+    for (QString &l : lines) for (const auto &s : scrub) l.replace(s.first, s.second);
+    lines.removeDuplicates();
+    const QString head = QString("OpenMove %1 · reMarkable OS %2 · %3\nLauncher restarts since boot: %4 · up %5 · %6\n")
+        .arg(info.value("openmove").toString(), info.value("os").toString().trimmed(), model.isEmpty() ? "unknown model" : model,
+             restarts.isEmpty() ? "?" : restarts, info.value("uptime").toString(), info.value("storage").toString());
+    const QString ask = "What happened (what you tapped or wrote just before):\n\n";
+    auto build = [&](const QStringList &ls) {
+        return ask + "---\n" + head + (ls.isEmpty() ? "No warnings or errors in the log since boot.\n" : "Recent log:\n```\n" + ls.join('\n') + "\n```\n");
+    };
+    auto urlFor = [](const QString &body) {
+        return "https://github.com/InstantlyMoist/OpenMove/issues/new?title=" + QUrl::toPercentEncoding("Problem report") +
+               "&body=" + QString::fromLatin1(QUrl::toPercentEncoding(body));
+    };
+    // drop the oldest lines until the link fits a QR code a phone can read off e-ink
+    while (!lines.isEmpty() && urlFor(build(lines)).size() > 1400) lines.removeFirst();
+    for (QString &l : lines) if (l.size() > 220) l = l.left(220) + "…";
+    while (!lines.isEmpty() && urlFor(build(lines)).size() > 1400) lines.removeFirst();
+    const QString body = build(lines);
+    return {{"text", head + (lines.isEmpty() ? "No warnings or errors in the log since boot." : lines.join('\n'))}, {"url", urlFor(body)}, {"lines", lines.size()}};
+}
+
 // ── Self-update: GitHub release -> /home/root/rmshell/update -> its self-update.sh ──────────────────
 // Nothing here runs unless QML asks (Settings > Data & about).
 // OM_ROOT is for testing against a fake home (see self-update.sh)

@@ -3,11 +3,14 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
-## Unreleased
+## 0.7.1
 
 ### New
 - Test builds: Settings › Data & about › About › Try a test build... installs a named pre-release, so a fix can be
-  tried by a few people before it's released (made with scripts/test-build.sh). Check for updates goes back.
+  tried by a few people before it's released. Pushing a fix/, feat/ or test/ branch publishes one by itself; testers type
+  the branch name. Check for updates goes back.
+- Report a problem (Settings › Data & about › About): a QR code that opens a pre-filled GitHub issue on your phone with
+  the version, OS and recent errors from the launcher's log (addresses removed). Nothing is sent from the tablet.
 
 ### Fixed
 - Writing with the pen could crash the launcher on other OS versions (seen on 3.27): the fast ink path

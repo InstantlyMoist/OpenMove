@@ -69,6 +69,9 @@ public:
     Q_INVOKABLE void poweroff();
     Q_INVOKABLE void refreshNews();     // start rmnews.service now
     Q_INVOKABLE QVariantMap systemInfo() const;
+    // a short problem report (versions, restarts, recent warnings and errors from the launcher's log, with addresses
+    // removed) -> {text, url}: url opens a pre-filled GitHub issue, short enough for a QR code. Nothing is sent.
+    Q_INVOKABLE QVariantMap problemReport() const;
     Q_INVOKABLE bool cpuFast() const;   // performance governor (flag file + live)
     Q_INVOKABLE void setCpuFast(bool on);
     Q_INVOKABLE bool fileExists(const QString &urlOrPath) const;

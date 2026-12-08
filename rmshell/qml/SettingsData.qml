@@ -12,6 +12,7 @@ Item {
     property string updText: ""                  // progress / error line
     property bool updBusy: false
     property bool testTyping: false              // typing a test build's name
+    property var report: null                    // sys.problemReport() while the report screen is open
     readonly property int perPage: 6
     function human(b) { return b < 1024 ? b + " B" : b < 1048576 ? (b / 1024).toFixed(1) + " KB" : (b / 1048576).toFixed(1) + " MB" }
     // saved-data file -> the app's name in the apps list (root.appTabs), "<App> (<part>)" for files like earthlive_iss
@@ -83,7 +84,7 @@ Item {
             Btn { width: 274; height: 80; size: 28; label: "Next ›"; dim: (sd.page + 1) * sd.perPage >= sd.files.length; onClicked: { sd.armed = ""; if ((sd.page + 1) * sd.perPage < sd.files.length) sd.page++ } } }
     }
 
-    Column { visible: sd.tab === "about"; y: 110; width: 858; spacing: 18
+    Column { visible: sd.tab === "about" && !sd.report && !sd.testTyping; y: 110; width: 858; spacing: 18
         Serif { text: "OpenMove"; font.pixelSize: 64; font.weight: Font.DemiBold }
         Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#444"; text: "A calm launcher with apps, games, news and an offline AI for the reMarkable Paper Pro Move." }
         Serif { text: "github.com/InstantlyMoist/OpenMove"; font.pixelSize: 32; color: root.blue }
@@ -103,6 +104,7 @@ Item {
         Serif { visible: sd.updText !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 26; text: sd.updText }
         SetToggle { label: "CHECK FOR UPDATES WEEKLY"; path: "updates.check"; dflt: false
                     note: "Looks when you open Settings and shows a notice there. Never installs by itself." }
+        Btn { width: 858; height: 80; size: 28; label: "Report a problem..."; onClicked: sd.report = sys.problemReport() }
         Btn { width: 858; height: 80; size: 28; label: "Try a test build..."; dim: sd.updBusy
               onClicked: { if (sd.updBusy) return; tkb.text = ""; sd.testTyping = true } }
         Rectangle { width: 858; height: 2; color: "black" }
@@ -135,5 +137,19 @@ Item {
         if (!tkb.text.trim().length) return
         testTyping = false; tab = "about"; updBusy = true; upd = ({}); updText = "Asking GitHub..."
         sys.checkUpdate(tkb.text)
+    }
+    // problem report: a QR code that opens a pre-filled GitHub issue on a phone. Nothing leaves the tablet by itself.
+    Rectangle { visible: !!sd.report; anchors.fill: parent; color: "white"; z: 50
+        MouseArea { anchors.fill: parent }
+        Column { y: 0; width: 858; spacing: 14
+            Serif { text: "Report a problem"; font.pixelSize: 48; font.weight: Font.DemiBold }
+            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 26; color: "#444"
+                    text: "Scan this with your phone. It opens a new GitHub issue with the report below filled in; add what you did just before, then send it. Nothing is sent from the tablet." }
+            QrView { width: 858; height: 760; text: sd.report ? sd.report.url : "" }
+            Caps { text: "WHAT THE REPORT CONTAINS"; color: "#777"; font.pixelSize: 18 }
+            Text { width: 858; height: 220; clip: true; wrapMode: Text.WrapAnywhere; font.family: "DejaVu Sans Mono"; font.pixelSize: 15; color: "#333"; maximumLineCount: 12
+                   text: sd.report ? sd.report.text : "" }
+            Btn { width: 858; height: 84; size: 28; label: "Done"; onClicked: sd.report = null }
+        }
     }
 }
