@@ -2,8 +2,9 @@ import QtQuick
 import Rmshell 1.0
 import "MapsLib.js" as M
 // Maps: offline OpenStreetMap packs, one per region, downloaded on request from the release index.
-// Home lists the installed regions and saved places; the map is drawn by MapView (C++) and moves on drag
-// (redrawn on release) with +/- and arrow buttons; Search finds places in the open region; Save keeps a spot.
+// Home lists the packs found on the tablet (<home>/maps/*/pack.json, no network needed) and saved places;
+// the map is drawn by MapView (C++, tiled pack) and moves on drag (redrawn on release) with +/- and arrow
+// buttons; Search finds places in the open region; Save keeps a spot.
 // Map data © OpenStreetMap contributors (ODbL).
 Item {
     id: mp
@@ -20,6 +21,7 @@ Item {
     property var results: []
     property string msg: ""
     property var installed: []                  // ids of packs whose map file is on the tablet
+    property var localPacks: []                 // [{id, name, bytes, date, box}] read from <folder>/*/pack.json
     property var bookmarks: []
     property var packs: M.validPacks(index.data)
     readonly property string folder: mv.mapsFolder
@@ -37,12 +39,14 @@ Item {
 
     function saveBookmarks() { sys.writeData("maps", JSON.stringify({ bookmarks: bookmarks })) }
     function refresh() {
-        var got = []
-        for (var i = 0; i < packs.length; i++) if (LineProcess.exists(folder + "/" + packs[i].id + "/map.txt")) got.push(packs[i].id)
+        var list = mv.installedPacks(), got = []
+        for (var i = 0; i < list.length; i++) got.push(list[i].id)
+        localPacks = list
         installed = got
     }
     function packById(id) { for (var i = 0; i < packs.length; i++) if (packs[i].id === id) return packs[i]; return null }
-    function nameOf(id) { var p = packById(id); return p ? p.name : id }
+    function localById(id) { for (var i = 0; i < localPacks.length; i++) if (localPacks[i].id === id) return localPacks[i]; return null }
+    function nameOf(id) { var l = localById(id); if (l) return l.name; var p = packById(id); return p ? p.name : id }
     function openPack(id, lon, lat, zoom) {
         openId = id
         mv.packDir = folder + "/" + id
@@ -55,18 +59,13 @@ Item {
     function zoomBy(d) { vZoom = M.clampZoom(vZoom + d) }
     function panPx(dx, dy) { var c = M.panCenter(vLon, vLat, dx, dy, vZoom); vLon = c.lon; vLat = c.lat }
     function runSearch() {
-        results = M.searchPlaces(mv.places(), kb.text, 60)
+        results = mv.search(kb.text, 60, vLon, vLat)
         pg = 0
         msg = kb.text.trim() === "" ? "" : (results.length ? "" : "Nothing found in " + nameOf(openId) + " for \"" + kb.text + "\". Try a shorter word.")
     }
     function nearestName() {
-        var best = "", bd = 1e12, pl = mv.places()
-        for (var i = 0; i < pl.length; i++) {
-            if (pl[i].kind === "street") continue
-            var d = M.haversine(vLat, vLon, pl[i].lat, pl[i].lon)
-            if (d < bd) { bd = d; best = pl[i].name }
-        }
-        return bd < 5000 ? best : "Spot " + (bookmarks.length + 1)
+        var best = mv.nearestName(vLon, vLat)
+        return best !== "" ? best : "Spot " + (bookmarks.length + 1)
     }
     function pageItems(list) { return list.slice(pg * pageSize, pg * pageSize + pageSize) }
     function pageCount(list) { return Math.max(1, Math.ceil(list.length / pageSize)) }
@@ -77,7 +76,7 @@ Item {
     FileDownload { id: dl
         property string pack: ""
         onFinished: (ok, text) => {
-            if (ok) { mp.msg = "Downloaded " + mp.nameOf(pack) + "."; mp.refresh() }
+            if (ok) { var info = mp.packById(pack); mv.writePackInfo(pack, info ? info.name : pack, info ? info.version : ""); mp.msg = "Downloaded " + mp.nameOf(pack) + "."; mp.refresh() }
             else mp.msg = "The download did not finish (" + text + "). Check the Wi-Fi and tap Download again to carry on."
         } }
     // the index of available regions, cached so the list still shows offline
@@ -103,12 +102,12 @@ Item {
         Column {
             id: regionList; x: 40; y: regionsHead.y + 44; width: 778; spacing: 14
             Repeater {
-                model: mp.installed
+                model: mp.localPacks
                 Row {
                     spacing: 14
-                    Btn { width: 560; height: 92; label: "Open " + mp.nameOf(modelData); size: 30; filled: true; onClicked: mp.openPack(modelData) }
+                    Btn { width: 560; height: 92; label: "Open " + modelData.name + "  ·  " + M.sizeLabel(modelData.bytes); size: 30; filled: true; onClicked: mp.openPack(modelData.id) }
                     Btn { width: 204; height: 92; label: "Remove"; size: 28; dim: false
-                          onClicked: { LineProcess.removePath(mp.folder + "/" + modelData); mp.msg = "Removed " + mp.nameOf(modelData) + "."; mp.refresh() } }
+                          onClicked: { var nm = modelData.name; LineProcess.removePath(mp.folder + "/" + modelData.id); mp.msg = "Removed " + nm + "."; mp.refresh() } }
                 }
             }
         }
@@ -157,8 +156,8 @@ Item {
                     Text { x: 28; y: 116; width: 720; font.family: "Noto Sans"; font.pixelSize: 22; color: "#777"; visible: busy
                            text: "Downloading " + (dl.total > 0 ? Math.round(dl.received / dl.total * 100) + "%" : "...") }
                     Btn { x: 28; y: 110; width: 330; height: 80; size: 28; visible: !busy
-                          label: have ? "Update" : "Download"; filled: !have
-                          onClicked: { mp.msg = ""; dl.pack = modelData.id; dl.start(modelData.url, mp.folder + "/" + modelData.id + "/map.txt", modelData.sha256) } }
+                          label: !have ? "Download" : M.hasUpdate(mp.localById(modelData.id), modelData) ? "Update" : "Download again"; filled: !have
+                          onClicked: { mp.msg = ""; dl.pack = modelData.id; dl.start(modelData.url, mp.folder + "/" + modelData.id + "/map.omp", modelData.sha256) } }
                     Btn { x: 380; y: 110; width: 330; height: 80; size: 28; visible: busy; label: "Pause"; onClicked: dl.cancel() }
                 }
             }

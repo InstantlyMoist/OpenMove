@@ -167,3 +167,52 @@ test("bookmarks: add, dedupe nearby points, rename, remove", () => {
     assert.equal(list.length, 1)
     assert.equal(M.addBookmark(null, { lon: 1, lat: 1 })[0].name, "Place")
 })
+
+test("hasUpdate: only a newer index version of the same pack counts", () => {
+    assert.equal(M.hasUpdate({ id: "nl", date: "2026-11-01" }, { id: "nl", version: "2026-12-01" }), true)
+    assert.equal(M.hasUpdate({ id: "nl", date: "2026-12-01" }, { id: "nl", version: "2026-12-01" }), false)
+    assert.equal(M.hasUpdate({ id: "nl", date: "" }, { id: "nl", version: "2026-12-01" }), true)
+    assert.equal(M.hasUpdate({ id: "nl", date: "2026-11-01" }, { id: "nl", version: "" }), false)
+    assert.equal(M.hasUpdate({ id: "lu", date: "2026-01-01" }, { id: "nl", version: "2026-12-01" }), false)
+    assert.equal(M.hasUpdate(null, { id: "nl", version: "x" }), false)
+})
+
+// The pack format is shared by the converter (scripts/map_pack.cpp) and the reader (rmshell/mapview.cpp)
+// through rmshell/mappack.h; the docs must describe the same constants.
+const fs = require("node:fs")
+const path = require("node:path")
+const root = path.join(__dirname, "..")
+const hdr = fs.readFileSync(path.join(root, "rmshell/mappack.h"), "utf8")
+const doc = fs.readFileSync(path.join(root, "docs/maps.md"), "utf8")
+
+test("pack format: header constants match the docs", () => {
+    assert.match(hdr, /MAGIC\[4\] = \{'O', 'M', 'P', '1'\}/)
+    assert.match(hdr, /VERSION = 1, NLEVELS = 4, EXT = 16384/)
+    assert.ok(doc.includes("OMP1"))
+    assert.ok(doc.includes("16384"))
+    assert.match(hdr, /sizeof\(Header\) == 256/)
+    assert.match(hdr, /sizeof\(IndexEntry\) == 24/)
+    assert.match(hdr, /sizeof\(SearchRec\) == 20/)
+    for (const s of ["256 bytes", "24 bytes", "20 bytes"]) assert.ok(doc.includes(s), s)
+})
+
+test("pack format: the app and the converter both use the shared header, and no map.txt is left", () => {
+    const view = fs.readFileSync(path.join(root, "rmshell/mapview.cpp"), "utf8")
+    const conv = fs.readFileSync(path.join(root, "scripts/map_pack.cpp"), "utf8")
+    assert.ok(view.includes("mappack") || fs.readFileSync(path.join(root, "rmshell/mapview.h"), "utf8").includes("mappack.h"))
+    assert.ok(conv.includes("rmshell/mappack.h"))
+    const qml = fs.readFileSync(path.join(root, "rmshell/qml/Maps.qml"), "utf8")
+    assert.ok(qml.includes("map.omp"))
+    assert.ok(!qml.includes("map.txt"))
+    assert.ok(qml.includes("installedPacks"))
+})
+
+test("search folding table: every Latin-1/Extended-A entry is filled in", () => {
+    const m1 = hdr.match(/t1\[64\] = \{([\s\S]*?)\};/)[1].match(/"[a-z]*"/g)
+    const m2 = hdr.match(/t2\[128\] = \{([\s\S]*?)\};/)[1].match(/"[a-z]*"/g)
+    assert.equal(m1.length, 64)
+    assert.equal(m2.length, 128)
+    assert.equal(m1[0xe9 - 0xc0], '"e"')       // é
+    assert.equal(m1[0xdf - 0xc0], '"ss"')      // ß
+    assert.equal(m2[0x142 - 0x100], '"l"')     // ł
+})

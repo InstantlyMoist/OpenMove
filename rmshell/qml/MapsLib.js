@@ -152,6 +152,13 @@ function validPacks(index) {
     }
     return out
 }
+// True when the index offers a newer build of an installed pack. local: {id, date: "YYYY-MM-DD"} from pack.json,
+// remote: {id, version: "YYYY-MM-DD"} from the index. Dates compare as text; a missing date counts as old.
+function hasUpdate(local, remote) {
+    if (!local || !remote || local.id !== remote.id) return false
+    var l = String(local.date || ""), r = String(remote.version || "")
+    return r !== "" && r > l
+}
 // "95 MB", "1.2 GB" for a download size.
 function sizeLabel(bytes) {
     if (!(bytes >= 0)) return ""
@@ -182,5 +189,5 @@ function renameBookmark(list, i, name) {
 if (typeof module !== "undefined") module.exports = { TILE: TILE, MIN_ZOOM: MIN_ZOOM, MAX_ZOOM: MAX_ZOOM, clamp: clamp, clampZoom: clampZoom,
     worldX: worldX, worldY: worldY, lonOfX: lonOfX, latOfY: latOfY, project: project, unproject: unproject, panCenter: panCenter,
     metersPerPixel: metersPerPixel, scaleBar: scaleBar, distanceLabel: distanceLabel, haversine: haversine, bearingName: bearingName,
-    boundsOf: boundsOf, fitView: fitView, fold: fold, searchPlaces: searchPlaces, validPacks: validPacks, sizeLabel: sizeLabel,
+    boundsOf: boundsOf, fitView: fitView, fold: fold, searchPlaces: searchPlaces, validPacks: validPacks, sizeLabel: sizeLabel, hasUpdate: hasUpdate,
     packForPoint: packForPoint, addBookmark: addBookmark, removeBookmark: removeBookmark, renameBookmark: renameBookmark }
