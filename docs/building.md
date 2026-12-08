@@ -122,3 +122,15 @@ With no page names it renders every page. The hook behind it, for one-off use:
   `docs/images/ai-chat.gif` was recorded). Set `RMSHELL_HOME` to a scratch folder so the run
   doesn't write into your real chat history.
 
+
+## Test builds for chosen testers
+
+To let a few people try a branch before it's released:
+
+    git checkout my-fix && scripts/test-build.sh pen-fix
+
+This builds and packages the current commit, pushes the branch and publishes it as the GitHub
+pre-release `test-pen-fix`. Pre-releases never show up as the normal update. Testers open
+**Settings › Data & about › About › Try a test build...** and type `pen-fix`. Their version then reads
+`<version>-pen-fix`, and **Check for updates** offers the normal release again to go back.
+`scripts/test-build.sh pen-fix --delete` takes it down. (Testers need 0.7.1 or later for the button.)

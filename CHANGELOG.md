@@ -5,6 +5,10 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 
 ## Unreleased
 
+### New
+- Test builds: Settings › Data & about › About › Try a test build... installs a named pre-release, so a fix can be
+  tried by a few people before it's released (made with scripts/test-build.sh). Check for updates goes back.
+
 ### Fixed
 - Writing with the pen could crash the launcher on other OS versions (seen on 3.27): the fast ink path
   looked for the screen image at a fixed place in the display engine. It's now found safely at startup,

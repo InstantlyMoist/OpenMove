@@ -437,16 +437,22 @@ QString Sys::netError(QNetworkReply *r) const {
 
 void Sys::updFail(const QString &msg) { m_updBusy = false; emit updateFailed(msg); }
 
-void Sys::checkUpdate() {
+void Sys::checkUpdate(const QString &testName) {
     if (m_updBusy) return;
     if (!m_nam) m_nam = new QNetworkAccessManager(this);
-    QNetworkRequest rq(QUrl(QStringLiteral("https://api.github.com/repos/InstantlyMoist/OpenMove/releases/latest")));
+    const QString test = testName.trimmed().toLower().replace(QRegularExpression("[^a-z0-9._-]+"), "-");
+    if (!testName.trimmed().isEmpty() && test.isEmpty()) { emit updateInfo({{"error", "Type the test build's name."}}); return; }
+    const QString api = QStringLiteral("https://api.github.com/repos/InstantlyMoist/OpenMove/releases/");
+    QNetworkRequest rq(QUrl(test.isEmpty() ? api + "latest" : api + "tags/test-" + test));
     rq.setRawHeader("User-Agent", "OpenMove");
     rq.setRawHeader("Accept", "application/vnd.github+json");
     rq.setTransferTimeout(20000);
     QNetworkReply *r = m_nam->get(rq);
-    connect(r, &QNetworkReply::finished, this, [this, r] {
+    connect(r, &QNetworkReply::finished, this, [this, r, test] {
         r->deleteLater();
+        if (!test.isEmpty() && r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 404) {
+            emit updateInfo({{"error", "There is no test build called \"" + test + "\". Check the name you were given."}}); return;
+        }
         if (r->error() != QNetworkReply::NoError) { emit updateInfo({{"error", netError(r)}}); return; }
         const QJsonObject o = QJsonDocument::fromJson(r->readAll()).object();
         const QString tag = o["tag_name"].toString();
@@ -460,13 +466,22 @@ void Sys::checkUpdate() {
         for (const QJsonValue &a : o["assets"].toArray())
             if (a["name"].toString() == sumName) m_updSumUrl = a["browser_download_url"].toString();
         const QVersionNumber latest = parseVersion(tag), cur = parseVersion(QStringLiteral(OPENMOVE_VERSION));
-        const QString latestS = tag.startsWith('v') ? tag.mid(1) : tag;
+        QString latestS = tag.startsWith('v') ? tag.mid(1) : tag;
+        if (!test.isEmpty()) {                                  // name it by its bundle: openmove-<version>-aarch64.tar.gz
+            const QString n = QUrl(m_updUrl).fileName();
+            if (n.startsWith("openmove-") && n.endsWith("-aarch64.tar.gz")) latestS = n.mid(9, n.size() - 9 - 15);
+        }
         QVariantMap m;
         m["latest"] = latestS;
         m["current"] = QStringLiteral(OPENMOVE_VERSION);
         m["notes"] = o["body"].toString().trimmed();
         m["url"] = o["html_url"].toString();
-        m["newer"] = !latest.isNull() && QVersionNumber::compare(latest, cur) > 0;
+        // a test build is always offered; on a test build (version "0.7.0-name") the stable release it came from
+        // counts as newer too, so there is always a way back
+        const bool onTest = QStringLiteral(OPENMOVE_VERSION).contains('-');
+        m["newer"] = !test.isEmpty() || (!latest.isNull() && QVersionNumber::compare(latest, cur) > (onTest ? -1 : 0));
+        m["test"] = test;
+        m["onTest"] = onTest;
         m["installable"] = !m_updUrl.isEmpty() && !m_updSumUrl.isEmpty();
         m_updVersion = latestS;
         emit updateInfo(m);

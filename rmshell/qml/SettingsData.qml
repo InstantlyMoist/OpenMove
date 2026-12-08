@@ -11,6 +11,7 @@ Item {
     property var upd: ({})                       // last answer of sys.checkUpdate()
     property string updText: ""                  // progress / error line
     property bool updBusy: false
+    property bool testTyping: false              // typing a test build's name
     readonly property int perPage: 6
     function human(b) { return b < 1024 ? b + " B" : b < 1048576 ? (b / 1024).toFixed(1) + " KB" : (b / 1048576).toFixed(1) + " MB" }
     // saved-data file -> the app's name in the apps list (root.appTabs), "<App> (<part>)" for files like earthlive_iss
@@ -44,6 +45,7 @@ Item {
             if (i.error) { sd.upd = ({}); sd.updText = i.error; return }
             sd.upd = i
             sd.updText = i.newer ? "" : "OpenMove is up to date."
+            if (i.test) sd.updText = "Test build \"" + i.test + "\". It may have bugs: it's meant for trying one fix. Check for updates later to go back to the normal version."
         }
         function onUpdateProgress(t) { sd.updText = t }
         function onUpdateFailed(m) { sd.updBusy = false; sd.updText = m }
@@ -90,17 +92,19 @@ Item {
         Btn { width: 858; height: 80; size: 28; label: sd.updBusy ? "Working..." : "Check for updates"; dim: sd.updBusy
               onClicked: { if (sd.updBusy) return; sd.updBusy = true; sd.upd = ({}); sd.updText = "Asking GitHub..."; sys.checkUpdate() } }
         Serif { visible: !!sd.upd.latest; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 30
-                text: "Latest: " + (sd.upd.latest || "") + (sd.upd.newer ? "" : " (nothing newer)") }
+                text: (sd.upd.test ? "Test build: " : "Latest: ") + (sd.upd.latest || "") + (sd.upd.newer ? "" : " (nothing newer)") }
         Serif { visible: !!sd.upd.latest && sd.upd.newer && !!sd.upd.notes; width: 858; wrapMode: Text.WordWrap; maximumLineCount: 9; elide: Text.ElideRight
                 font.pixelSize: 24; color: "#444"; text: (sd.upd.notes || "").split("\n").slice(0, 9).join("\n") }
         Btn { visible: !!sd.upd.latest && sd.upd.newer && sd.upd.installable && !sd.updBusy; width: 858; height: 80; size: 28; filled: true
-              label: "Install " + (sd.upd.latest || "")
+              label: (sd.upd.onTest && !sd.upd.test ? "Back to " : "Install ") + (sd.upd.latest || "")
               onClicked: { sd.updBusy = true; sd.updText = "Starting..."; sys.installUpdate() } }
         Serif { visible: !!sd.upd.latest && sd.upd.newer && !sd.upd.installable; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 24; color: "#444"
                 text: "This release has no bundle for the tablet yet. See " + (sd.upd.url || "GitHub") }
         Serif { visible: sd.updText !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 26; text: sd.updText }
         SetToggle { label: "CHECK FOR UPDATES WEEKLY"; path: "updates.check"; dflt: false
                     note: "Looks when you open Settings and shows a notice there. Never installs by itself." }
+        Btn { width: 858; height: 80; size: 28; label: "Try a test build..."; dim: sd.updBusy
+              onClicked: { if (sd.updBusy) return; tkb.text = ""; sd.testTyping = true } }
         Rectangle { width: 858; height: 2; color: "black" }
         SetToggle { label: "SEND CRASH REPORTS AND METRICS TO REMARKABLE"; path: "privacy.telemetry"; dflt: true
                     note: "reMarkable's Memfault service. Off stops it while OpenMove is in use (until the next reboot without OpenMove)." }
@@ -110,5 +114,26 @@ Item {
             Column { width: 858; spacing: 2
                 Caps { text: modelData[0]; color: "#777"; font.pixelSize: 18 }
                 Serif { width: 858; elide: Text.ElideRight; text: modelData[1]; font.pixelSize: 32 } } }
+    }
+    // test builds: a name someone was given (a pre-release tagged test-<name>, made by scripts/test-build.sh)
+    Rectangle { visible: sd.testTyping; anchors.fill: parent; color: "white"; z: 50
+        MouseArea { anchors.fill: parent }
+        Column { y: 20; width: 858; spacing: 16
+            Serif { text: "Try a test build"; font.pixelSize: 48; font.weight: Font.DemiBold }
+            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 26; color: "#444"
+                    text: "Type the name of the test build you were asked to try. It replaces the installed version; Check for updates takes you back to the normal one." }
+            Rectangle { width: 858; height: 90; border.width: 3; radius: 6
+                Serif { x: 20; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 34
+                        text: tkb.text.length ? tkb.text : "name, e.g. pen-fix"; color: tkb.text.length ? "black" : "#777" } }
+            Row { spacing: 18
+                Btn { width: 420; height: 84; size: 28; label: "Cancel"; onClicked: sd.testTyping = false }
+                Btn { width: 420; height: 84; size: 28; label: "Find it"; filled: true; dim: !tkb.text.trim().length; onClicked: sd.findTest() } }
+        }
+        Keyboard { id: tkb; anchors.bottom: parent.bottom; onEnter: sd.findTest(); onHide: sd.testTyping = false }
+    }
+    function findTest() {
+        if (!tkb.text.trim().length) return
+        testTyping = false; tab = "about"; updBusy = true; upd = ({}); updText = "Asking GitHub..."
+        sys.checkUpdate(tkb.text)
     }
 }

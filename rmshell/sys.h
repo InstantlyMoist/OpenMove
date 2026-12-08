@@ -78,7 +78,9 @@ public:
     Q_INVOKABLE QString timeIn(const QString &tz, const QString &fmt) const;   // current time in an IANA zone
     Q_INVOKABLE int tzOffsetMinutes(const QString &tz) const;          // zone offset minus local offset
     Q_INVOKABLE int dayShift(const QString &tz) const;                 // -1 yesterday, 0 today, +1 tomorrow
-    Q_INVOKABLE void checkUpdate();     // ask GitHub for the latest release -> updateInfo({latest,current,notes,url,newer} or {error})
+    // ask GitHub for the latest release -> updateInfo({latest,current,notes,url,newer,test} or {error});
+    // with a name, the test build released as tag test-<name> (scripts/test-build.sh) instead
+    Q_INVOKABLE void checkUpdate(const QString &testName = QString());
     Q_INVOKABLE void installUpdate();   // download + verify + unpack the release found by checkUpdate, then run its self-update.sh
     Q_INVOKABLE bool bootToLauncher() const;
     Q_INVOKABLE void setBootToLauncher(bool on);
