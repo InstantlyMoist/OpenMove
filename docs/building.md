@@ -125,12 +125,18 @@ With no page names it renders every page. The hook behind it, for one-off use:
 
 ## Test builds for chosen testers
 
-To let a few people try a branch before it's released:
+To let a few people try a fix before it's released, put it on a branch named `fix/...`, `feat/...` or
+`test/...` and push it:
 
-    git checkout my-fix && scripts/test-build.sh pen-fix
+    git checkout -b fix/pen-older-versions
+    # ...commit the fix...
+    git push -u origin fix/pen-older-versions
 
-This builds and packages the current commit, pushes the branch and publishes it as the GitHub
-pre-release `test-pen-fix`. Pre-releases never show up as the normal update. Testers open
-**Settings › Data & about › About › Try a test build...** and type `pen-fix`. Their version then reads
-`<version>-pen-fix`, and **Check for updates** offers the normal release again to go back.
-`scripts/test-build.sh pen-fix --delete` takes it down. (Testers need 0.7.1 or later for the button.)
+CI builds the branch and publishes it as the GitHub pre-release `test-fix-pen-older-versions` (every
+push replaces it; pre-releases never show up as the normal update). Testers open
+**Settings › Data & about › About › Try a test build...** and type the branch name,
+`fix/pen-older-versions`. Their version then reads `<version>-fix-pen-older-versions`, and
+**Check for updates** offers the normal release again to go back. Deleting the branch (or merging and
+deleting it) takes the test build down. Testers need 0.7.1 or later for the button.
+
+`scripts/test-build.sh` does the same from your own machine, for a branch with any name.

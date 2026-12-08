@@ -121,10 +121,10 @@ Item {
         Column { y: 20; width: 858; spacing: 16
             Serif { text: "Try a test build"; font.pixelSize: 48; font.weight: Font.DemiBold }
             Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 26; color: "#444"
-                    text: "Type the name of the test build you were asked to try. It replaces the installed version; Check for updates takes you back to the normal one." }
+                    text: "Type the name of the test build (the branch) you were asked to try. It replaces the installed version; Check for updates takes you back to the normal one." }
             Rectangle { width: 858; height: 90; border.width: 3; radius: 6
                 Serif { x: 20; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 34
-                        text: tkb.text.length ? tkb.text : "name, e.g. pen-fix"; color: tkb.text.length ? "black" : "#777" } }
+                        text: tkb.text.length ? tkb.text : "e.g. fix/pen-older-versions"; color: tkb.text.length ? "black" : "#777" } }
             Row { spacing: 18
                 Btn { width: 420; height: 84; size: 28; label: "Cancel"; onClicked: sd.testTyping = false }
                 Btn { width: 420; height: 84; size: 28; label: "Find it"; filled: true; dim: !tkb.text.trim().length; onClicked: sd.findTest() } }

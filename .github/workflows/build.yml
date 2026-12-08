@@ -6,17 +6,22 @@
 # The optional downloads (Chromium for Full page, headphone audio) are built by their own jobs and attached to the
 # same release. Each job creates the release if it isn't there yet and replaces its own files if they are, so a
 # release made by hand first (or a re-run) doesn't fail.
+# Test builds: pushing a branch named fix/..., feat/... or test/... publishes it as the pre-release
+# test-<branch> (fix/pen-older-versions -> test-fix-pen-older-versions), which testers install by typing the branch
+# name in Settings > Data & about > About > Try a test build... Deleting the branch takes the test build down.
 name: build
 on:
   push:
-    branches: [main]
+    branches: [main, 'fix/**', 'feat/**', 'test/**']
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+  delete:
 permissions:
   contents: write
 jobs:
   build:
+    if: github.event_name != 'delete'
     runs-on: ubuntu-24.04-arm
     env:
       BUILD_VM: none
@@ -38,6 +43,13 @@ jobs:
           node-version: 20
       - name: Unit tests
         run: node --test tests/
+      # a test build's version reads <VERSION>-<branch name>, the same name the tablet looks for
+      - name: Test build name
+        if: github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') && github.ref_name != 'main'
+        run: |
+          N=$(printf '%s' "$GITHUB_REF_NAME" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9._-]\{1,\}/-/g; s/^-//; s/-$//')
+          echo "TEST_NAME=$N" >> "$GITHUB_ENV"
+          echo "$(cat VERSION)-$N" > VERSION
       - name: Build
         run: |
           rmshell/build.sh
@@ -72,6 +84,30 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.sha256 --title "OpenMove $V" --notes-file notes.md
           fi
+      - name: Test build
+        if: env.TEST_NAME != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T="test-$TEST_NAME"
+          gh release delete "$T" --yes --cleanup-tag >/dev/null 2>&1 || true      # each push replaces the last one
+          gh release create "$T" dist/openmove-*-aarch64.tar.gz dist/openmove-*-aarch64.tar.gz.sha256 --prerelease --target "$GITHUB_SHA" \
+            --title "Test build: $GITHUB_REF_NAME" \
+            --notes "Test build of branch \`$GITHUB_REF_NAME\` (${GITHUB_SHA::7}), not a normal release. On the tablet: Settings > Data & about > About > Try a test build..., then type \`$GITHUB_REF_NAME\`. Check for updates goes back to the normal version."
+
+  # the branch is gone: so is its test build
+  test-build-cleanup:
+    if: github.event_name == 'delete' && github.event.ref_type == 'branch'
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Delete the test build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.ref }}
+        run: |
+          N=$(printf '%s' "$BRANCH" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9._-]\{1,\}/-/g; s/^-//; s/-$//')
+          gh release delete "test-$N" --yes --cleanup-tag || true
 
   # Full-page browsing: the optional Chromium download (installed from Browser settings, not part of the package)
   chromium:

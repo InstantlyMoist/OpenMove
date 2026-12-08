@@ -440,7 +440,10 @@ void Sys::updFail(const QString &msg) { m_updBusy = false; emit updateFailed(msg
 void Sys::checkUpdate(const QString &testName) {
     if (m_updBusy) return;
     if (!m_nam) m_nam = new QNetworkAccessManager(this);
-    const QString test = testName.trimmed().toLower().replace(QRegularExpression("[^a-z0-9._-]+"), "-");
+    // the same name CI gives a branch's test build: fix/pen-older-versions -> test-fix-pen-older-versions
+    QString test = testName.trimmed().toLower().replace(QRegularExpression("[^a-z0-9._-]+"), "-");
+    while (test.startsWith('-')) test.remove(0, 1);
+    while (test.endsWith('-')) test.chop(1);
     if (!testName.trimmed().isEmpty() && test.isEmpty()) { emit updateInfo({{"error", "Type the test build's name."}}); return; }
     const QString api = QStringLiteral("https://api.github.com/repos/InstantlyMoist/OpenMove/releases/");
     QNetworkRequest rq(QUrl(test.isEmpty() ? api + "latest" : api + "tags/test-" + test));
