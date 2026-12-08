@@ -46,7 +46,8 @@ Item {
         solve(g, 0, 1, true); var s = g.slice(), p = s.slice()
         var order = []; for (i = 0; i < n * n; i++) order.push(i)
         for (i = order.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = order[i]; order[i] = order[j]; order[j] = t }
-        order.forEach(function(k) { var keep = p[k]; p[k] = -1; var test = p.slice(); if (bn.solve(test, 0, 2, false) !== 1) p[k] = keep })
+        var until = Date.now() + 400          // stop thinning out after a while: the puzzle stays unique, it just keeps more givens
+        order.forEach(function(k) { if (Date.now() > until) return; var keep = p[k]; p[k] = -1; var test = p.slice(); if (bn.solve(test, 0, 2, false) !== 1) p[k] = keep })
         sol = s; given = p.map(function(x) { return x !== -1 }); cells = p; solved = false; bad = []; hints = 0; clearHint()
     }
     function check() {

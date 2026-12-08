@@ -75,7 +75,7 @@ Item {
     Timer { id: hintT; interval: 3500; onTriggered: bd.hint = "" }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("bakersdozen") || "null"); if (o && o.tab) { tab = o.tab; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0; counted = !!o.counted } else newGame() } catch (e) { newGame() }
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
-    AppHeader { id: hd; title: "Baker's Dozen"; note: bd.isWon() ? "SOLVED IN " + bd.moves + bd.hintNote : bd.stuck ? "NO MOVES LEFT" : bd.moves + " MOVES · BEST " + (bd.best || "-") }
+    AppHeader { id: hd; title: "Baker's Dozen"; note: bd.isWon() ? "SOLVED IN " + bd.moves + bd.hintNote : bd.stuck ? "NO MOVES LEFT" : bd.moves + " MOVES" }
     // foundations, one per suit
     Item { id: fRow; anchors.top: hd.bottom; anchors.topMargin: 12; width: 858; height: 100
         Repeater { model: 4
@@ -87,7 +87,7 @@ Item {
                 Rectangle { visible: bd.hm !== null && bd.hm.to !== null && bd.hm.to.k === "found" && bd.hm.to.f === index; anchors.fill: parent; anchors.margins: -4; radius: 10; color: "transparent"; border.width: 5; border.color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: bd.tapFound(index) } } } }
     Text { x: 340; anchors.verticalCenter: fRow.verticalCenter; width: 500
-           text: "Foundations: Ace up to King, by suit"; font.family: "EB Garamond"; font.pixelSize: 26; color: "#666" }
+           text: "Foundations: Ace up to King" + (bd.best ? " · best " + bd.best : ""); font.family: "EB Garamond"; font.pixelSize: 26; color: "#666" }
     // thirteen piles of four
     Item { id: tabl; anchors.top: fRow.bottom; anchors.topMargin: 30; width: 858; height: 1000
         Repeater { model: 13

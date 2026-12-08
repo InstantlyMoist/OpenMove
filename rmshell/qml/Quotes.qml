@@ -45,7 +45,7 @@ Item {
     Item {
         anchors.fill: parent
 
-        AppHeader { id: hd; title: "Quotes"; note: Q.QUOTES.length + " QUOTES · " + qt.authorList.length + " AUTHORS" }
+        AppHeader { id: hd; title: "Quotes"; note: Q.QUOTES.length + " QUOTES" }
 
         Row {
             id: tabs
@@ -94,7 +94,7 @@ Item {
                     Rectangle { width: parent.width; height: 1; color: "#ccc" }
                     Serif { x: 40; anchors.verticalCenter: parent.verticalCenter; text: parent.a.name; font.pixelSize: 40; font.weight: Font.DemiBold; width: 600; elide: Text.ElideRight }
                     Caps { anchors.right: parent.right; anchors.rightMargin: 40; anchors.verticalCenter: parent.verticalCenter
-                           text: parent.a.count + (parent.a.count === 1 ? " QUOTE" : " QUOTES"); color: root.blue; font.pixelSize: 16 }
+                           text: parent.a.count + (parent.a.count === 1 ? " QUOTE" : " QUOTES"); color: root.blue; font.pixelSize: 18 }
                     MouseArea { anchors.fill: parent; onClicked: qt.openAuthor(parent.a.name) }
                 }
             }

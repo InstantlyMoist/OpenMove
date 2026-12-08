@@ -55,18 +55,21 @@ Item {
         else if (sel.src === "found") { var f = clone(found); f[sel.col].pop(); found = f }
         else { var t = clone(tab); t[sel.col] = t[sel.col].slice(0, sel.idx); var col = t[sel.col]; if (col.length) col[col.length - 1].up = true; tab = t }
     }
+    property bool autoSnapped: false
+    function snapMove() { if (inAuto) { if (autoSnapped) return; autoSnapped = true } snapshot() }
     function moveTo(kind, col) {
         var cards = picked(); if (!cards.length) return false
         if (kind === "found") { if (cards.length !== 1 || !canFound(cards[0], col)) return false
-            snapshot(); removeSel(); var f = clone(found); f[col].push(cards[0]); found = f }
+            snapMove(); removeSel(); var f = clone(found); f[col].push(cards[0]); found = f }
         else { if (sel.src === "tab" && sel.col === col) return false
             if (!canTab(cards[0], col)) {
                 var top = tab[col][tab[col].length - 1]
                 hint = !top ? "Only a King can go in an empty column (switch Rule to allow any)"
                      : "Needs a " + (red(top) ? "black " : "red ") + ["", "", "", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q"][top.r] + " on that column"
                 hintTimer.restart(); return false }
-            snapshot(); removeSel(); var t = clone(tab); t[col] = t[col].concat(cards); tab = t }
-        moves++; sel = null; save()
+            snapMove(); removeSel(); var t = clone(tab); t[col] = t[col].concat(cards); tab = t }
+        moves++; sel = null
+        if (!inAuto) save()
         if (!inAuto && root.setting("games.autoHome", false) === true) autoAll()
         return true
     }
@@ -92,12 +95,13 @@ Item {
     }
     property bool inAuto: false
     function autoAll() {
-        inAuto = true
+        inAuto = true; autoSnapped = false
         var again = true
         while (again) { again = false
             for (var c = 0; c < 7 && !again; c++) if (tab[c].length) { sel = { src: "tab", col: c, idx: tab[c].length - 1 }; if (autoFound()) again = true }
             if (!again && waste.length) { sel = { src: "waste" }; if (autoFound()) again = true } }
         sel = null; inAuto = false
+        if (autoSnapped) save()
     }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("solitaire") || "null"); if (o && o.tab) { stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; moves = o.moves; if (o.anyToEmpty !== undefined) anyToEmpty = o.anyToEmpty } else newGame() } catch (e) { newGame() }
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }

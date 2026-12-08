@@ -28,7 +28,8 @@ Item {
     property bool presenting: false       // this tablet is the presenter
     property int slideCount: 0
     property int tick: 0
-    readonly property bool busy: out !== null || inc !== null || (board !== null && board.running === true)
+    readonly property bool timing: board !== null && board.running === true && (tick, TL.remainingNow(board, Date.now())) > 0
+    readonly property bool busy: out !== null || inc !== null || timing
 
     LanLink {
         id: lan
@@ -39,9 +40,12 @@ Item {
         onLeft: (id) => tk.updateRoster()
         onDisconnected: (why) => { tk.note = why; tk.roster = []; tk.dropTransfers() }
     }
+    Timer { id: outWatch; interval: 30000; repeat: false
+            running: tk.out !== null && (tk.out.state === "waiting" || tk.out.state === "sending")
+            onTriggered: tk.failOut("The other tablet stopped answering.") }
     TabletFiles { id: tf }
     LineProcess { id: lp }
-    Timer { id: ticker; interval: 1000; repeat: true; running: tk.mode === "scores" && tk.board !== null && tk.board.running === true
+    Timer { id: ticker; interval: 1000; repeat: true; running: tk.mode === "scores" && tk.timing
             onTriggered: tk.tick++ }
 
     onBusyChanged: root.appKeepAwake = busy
@@ -50,7 +54,17 @@ Item {
         myName = ip ? "Tablet " + ip.split(".").pop() : "Tablet"
     }
 
-    function patchOut(p) { var c = {}; for (var k in out) c[k] = out[k]; for (var j in p) c[j] = p[j]; out = c }
+    function patchOut(p) { var c = {}; for (var k in out) c[k] = out[k]; for (var j in p) c[j] = p[j]; out = c; if (out.state === "waiting" || out.state === "sending") outWatch.restart() }
+    function failOut(msg) {
+        if (!out || (out.state !== "waiting" && out.state !== "sending")) return
+        sendEnv(out.recip.id, "cancel", { id: out.id })
+        patchOut({ state: "failed", msg: msg })
+    }
+    function checkRecip() {
+        if (!out || (out.state !== "waiting" && out.state !== "sending") || !roster.length) return
+        for (var i = 0; i < roster.length; i++) if (roster[i].id === out.recip.id) return
+        failOut("The other tablet left the link.")
+    }
     function patchInc(p) { var c = {}; for (var k in inc) c[k] = inc[k]; for (var j in p) c[j] = p[j]; inc = c }
     function newId() { return Date.now().toString(36) + Math.floor(Math.random() * 1000000).toString(36) }
     function shortName(s) { return s.length > 44 ? s.slice(0, 41) + "…" : s }
@@ -92,7 +106,7 @@ Item {
     function handle(env) {
         var p = env.p || {}
         switch (env.k) {
-        case "roster": roster = p.list || []; break
+        case "roster": roster = p.list || []; checkRecip(); break
         case "board": if (lan.isHost) applyBoard(p); break
         case "boardState": board = TL.adopt(p, Date.now()); break
         case "deck":
@@ -122,6 +136,7 @@ Item {
         if (!lan.isHost) return
         roster = rosterList()
         sendEnv("all", "roster", { list: roster })
+        checkRecip()
     }
     function hostGame() {
         if (lan.host(myName, 6)) { roster = rosterList(); note = "" }
@@ -133,7 +148,7 @@ Item {
     function dropTransfers() {
         if (inc && inc.part) tf.removeFile(inc.part)
         inc = null
-        if (out) patchOut({ state: "failed", msg: "The link was lost." })
+        if (out && (out.state === "waiting" || out.state === "sending")) patchOut({ state: "failed", msg: "The link was lost." })
     }
 
     // ── sending a file ──
@@ -471,6 +486,7 @@ Item {
             Image {
                 id: slideImg
                 anchors.fill: parent; anchors.margins: 8; fillMode: Image.PreserveAspectFit; cache: false; asynchronous: true
+                sourceSize.width: 850; sourceSize.height: 1010
                 source: tk.deck ? "file://" + tf.home + "/slides/" + encodeURIComponent(tk.deck.names[tk.deck.slide]) : ""
             }
             Text {

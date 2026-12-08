@@ -15,6 +15,7 @@ Item {
     readonly property int perPage: 8
     readonly property int pages: Math.max(1, Math.ceil(tracks.length / perPage))
     property int pageNo: 0
+    readonly property real shownPos: ok ? Math.floor(pl.position / 5) * 5 : 0   // coarse, so the bar and clock repaint every 5 s, not every second
     readonly property var rows: tracks.slice(pageNo * perPage, pageNo * perPage + perPage)
 
     Component.onCompleted: if (ok && pl.index >= 0) pageNo = Math.floor(pl.index / perPage)
@@ -75,13 +76,13 @@ Item {
                              : mu.pl.state === "error" ? "COULDN'T PLAY" : "READY" }
                 Text { width: 798; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: 52; font.weight: Font.DemiBold
                        text: mu.active && mu.pl.title ? mu.pl.title : mu.tracks.length ? "Tap a song to play it" : "No songs yet"
-                       color: mu.active ? "black" : "#888" }
+                       color: mu.active ? "black" : "#555" }
                 Text { width: 798; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 26; color: "#555"
                        text: mu.ok && mu.pl.state === "error" && mu.pl.error ? mu.pl.error : mu.active ? (mu.pl.artist || "") : " " }
                 // progress: tap anywhere on the bar to jump there
                 Item {
                     width: 798; height: 64
-                    readonly property real frac: mu.active && mu.pl.duration > 0 ? Math.max(0, Math.min(1, mu.pl.position / mu.pl.duration)) : 0
+                    readonly property real frac: mu.active && mu.pl.duration > 0 ? Math.max(0, Math.min(1, mu.shownPos / mu.pl.duration)) : 0
                     Rectangle { y: 24; width: parent.width; height: 18; radius: 9; border.width: 2; border.color: "black"; color: "white" }
                     Rectangle { y: 24; width: Math.max(parent.frac > 0 ? 18 : 0, parent.width * parent.frac); height: 18; radius: 9; color: "black" }
                     MouseArea { anchors.fill: parent; enabled: mu.active && mu.pl.duration > 0
@@ -89,7 +90,7 @@ Item {
                 }
                 Item {
                     width: 798; height: 30
-                    Caps { color: "#555"; font.pixelSize: 20; text: mu.active ? mu.mmss(mu.pl.position) : "0:00" }
+                    Caps { color: "#555"; font.pixelSize: 20; text: mu.active ? mu.mmss(mu.shownPos) : "0:00" }
                     Caps { anchors.right: parent.right; color: "#555"; font.pixelSize: 20
                            text: mu.active && mu.pl.duration <= 0 ? "LIVE" : mu.active ? mu.mmss(mu.pl.duration) : "0:00" }
                 }
@@ -159,7 +160,7 @@ Item {
                     Rectangle { width: parent.width; height: 1; color: "#ccc" }
                     Rectangle { visible: parent.cur; x: 0; y: 10; width: 8; height: parent.height - 20; color: "black" }
                     Text { x: 22; width: 44; anchors.verticalCenter: parent.verticalCenter; font.family: root.sans; font.pixelSize: 26
-                           color: parent.cur ? "black" : "#999"; text: parent.cur ? (mu.playing ? "▶" : "❚❚") : (parent.ti + 1) }
+                           color: parent.cur ? "black" : "#666"; text: parent.cur ? (mu.playing ? "▶" : "❚❚") : (parent.ti + 1) }
                     Column {
                         x: 76; width: 640; anchors.verticalCenter: parent.verticalCenter
                         Text { width: parent.width; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: 30
@@ -167,7 +168,7 @@ Item {
                         Text { width: parent.width; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 19; color: "#666"
                                text: modelData.artist || "Unknown artist" }
                     }
-                    Caps { anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; color: "#999"; font.pixelSize: 16
+                    Caps { anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; color: "#666"; font.pixelSize: 18
                            text: mu.sizeMB(modelData.size) }
                     MouseArea { anchors.fill: parent; onClicked: { root.touch(); mu.pl.playTrack(parent.ti) } }
                 }

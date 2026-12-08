@@ -122,7 +122,9 @@ function hint(lvl, boxes, player, limit) {
     function result(m, left) { return { box: m.box, to: m.to, dx: m.dx, dy: m.dy, left: left } }
     var s0 = reach(boxes, player), seenKeys = {}, nodes = [{ b: boxes, p: player, par: -1, m: null }]
     seenKeys[keyOf(boxes, s0)] = true
+    var deadline = Date.now() + 1500
     for (var head = 0; head < nodes.length && head < limit; head++) {
+        if ((head & 255) === 255 && Date.now() > deadline) break
         var nd = nodes[head], sn = head === 0 ? s0 : reach(nd.b, nd.p), ps = pushes(nd.b, sn)
         for (i = 0; i < ps.length; i++) {
             if (!alive[ps[i].to]) continue

@@ -37,7 +37,7 @@ Item {
     }
     Timer { id: hintTimer; interval: 8000; onTriggered: hn.clearHint() }
     Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint); try { best = JSON.parse(sys.readData("hanoi") || "{}") } catch (e) {} reset() }
-    AppHeader { id: hd; title: "Tower of Hanoi"; note: hn.moves + " MOVES · MIN " + hn.minMoves + (hn.best[String(hn.n)] ? " · BEST " + hn.best[String(hn.n)] : "") + (hn.solved && hn.hints > 0 ? " · " + hn.hints + (hn.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: "Tower of Hanoi"; note: hn.moves + " MOVES" }
     Rectangle { id: box; anchors.top: hd.bottom; anchors.topMargin: 40; width: 858; height: 760; radius: 20; color: "white"; border.color: "black"; border.width: 4
         Repeater { model: 3
             Item { id: col; readonly property int pi: index; x: 12 + index * 278; y: 0; width: 278; height: 760
@@ -59,7 +59,9 @@ Item {
     Serif { id: msg; anchors.top: box.bottom; anchors.topMargin: 26; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 48; font.weight: Font.DemiBold
             color: hn.solved ? root.green : "black"
             text: hn.hintText !== "" ? hn.hintText : hn.solved ? (hn.moves === hn.minMoves ? "Perfect: " + hn.moves + " moves!" : "Solved in " + hn.moves + " moves") : (hn.sel >= 0 ? "Now tap the target peg" : "Move the tower to peg C") }
-    Row { anchors.top: msg.bottom; anchors.topMargin: 30; spacing: 12
+    Caps { id: stats; anchors.top: msg.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"; font.pixelSize: 22
+           text: "MINIMUM " + hn.minMoves + (hn.best[String(hn.n)] ? " · BEST " + hn.best[String(hn.n)] : "") + (hn.solved && hn.hints > 0 ? " · " + hn.hints + (hn.hints === 1 ? " HINT" : " HINTS") : "") }
+    Row { anchors.top: stats.bottom; anchors.topMargin: 24; spacing: 12
         Repeater { model: [3, 4, 5, 6, 7, 8]
             Btn { width: 128; label: modelData; filled: hn.n === modelData; onClicked: { hn.n = modelData; hn.reset() } } } }
     Row { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 24

@@ -8,8 +8,12 @@ Item {
         return null
     }
     function weekend() { var d = new Date(root.now.getFullYear(), root.now.getMonth(), root.now.getDate()); while (d.getDay() !== 6) d.setDate(d.getDate() + 1); return d }
-    readonly property var events: {
-        var tick = root.now
+    property var events: []
+    property string evKey: ""
+    function refreshEvents() { evKey = Qt.formatDate(root.now, "yyyyMMdd"); events = computeEvents() }
+    Component.onCompleted: refreshEvents()
+    Connections { target: root; function onNowChanged() { if (Qt.formatDate(root.now, "yyyyMMdd") !== cd.evKey) cd.refreshEvents() } }
+    function computeEvents() {
         var l = [["Weekend", weekend()], ["Sinterklaas", nextHoliday("Sinterklaas")], ["Christmas", nextHoliday("Christmas Day")],
                  ["New Year", nextDate(0, 1)], ["Valentine's Day", nextDate(1, 14)], ["Easter", nextHoliday("Easter Sunday")],
                  ["King's Day", nextHoliday("King's Day")], ["Liberation Day", nextHoliday("Liberation Day")], ["Summer", nextDate(5, 21)],
@@ -30,7 +34,7 @@ Item {
                 Rectangle { width: parent.width; height: index === 0 ? 3 : 1; color: index === 0 ? "black" : "#ccc" }
                 Column { anchors.verticalCenter: parent.verticalCenter; spacing: 2
                     Serif { text: modelData[0]; font.pixelSize: index === 0 ? 60 : 40; font.weight: index === 0 ? Font.DemiBold : Font.Normal }
-                    Caps { text: Qt.formatDate(modelData[1], root.setting("region.dateFormat", "dmy") === "mdy" ? "dddd MMMM d yyyy" : root.setting("region.dateFormat", "dmy") === "ymd" ? "dddd yyyy-MM-dd" : "dddd d MMMM yyyy").toUpperCase(); color: "#777"; font.pixelSize: 15 } }
+                    Caps { text: Qt.formatDate(modelData[1], root.setting("region.dateFormat", "dmy") === "mdy" ? "ddd MMM d yyyy" : root.setting("region.dateFormat", "dmy") === "ymd" ? "ddd yyyy-MM-dd" : "ddd d MMM yyyy").toUpperCase(); color: "#777"; font.pixelSize: 20 } }
                 Row { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 12
                     Text { text: modelData[2] === 0 ? "Today" : modelData[2]; font.family: "EB Garamond"; font.weight: Font.DemiBold
                            font.pixelSize: index === 0 ? 150 : 70; color: modelData[2] === 0 ? root.accent : "black" }

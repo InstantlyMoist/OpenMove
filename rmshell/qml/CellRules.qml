@@ -50,6 +50,7 @@ Item {
     AppHeader { id: hd; title: "Cell Rules"; note: "RULE " + cr.rule }
     Serif { id: info; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 32; color: "#444"
+            fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
             text: "Rule " + cr.rule + "  " + C.bits(cr.rule) + (cr.note ? "  ·  " + cr.note : "") }
     Rectangle {
         id: frame; anchors.top: info.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter

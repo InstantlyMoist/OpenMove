@@ -256,8 +256,12 @@ Item {
         }
         Btn { x: 20; y: 1460; width: 200; label: "‹ Sets"; onClicked: { sm.saveSets(); sm.mode = "sets" } }
         Btn { x: 240; y: 1460; width: 200; label: "Play"; filled: true; onClicked: sm.playSet(sm.setName) }
-        Btn { x: 460; y: 1460; width: 200; label: "Delete"; dim: true; onClicked: { sm.sets = SL.removeSet(sm.sets, sm.setName); sm.saveSets(); sm.mode = "sets" } }
-        Text { visible: sm.note !== ""; x: 20; y: 1340; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 28; color: "#a33"; text: sm.note }
+        Btn { id: delBtn; property bool armed: false; x: 540; y: 1460; width: 200; label: armed ? "Sure?" : "Delete"; dim: !armed; filled: armed
+              onClicked: { if (!armed) { armed = true; delT.restart(); return } armed = false; sm.sets = SL.removeSet(sm.sets, sm.setName); sm.saveSets(); sm.mode = "sets" } }
+        Timer { id: delT; interval: 3000; onTriggered: delBtn.armed = false }
+        Btn { visible: sm.files.length > 6 && sm.libPage > 0; x: 20; y: 1340; label: "‹ Prev"; onClicked: sm.libPage-- }
+        Btn { visible: sm.files.length > 6 && (sm.libPage + 1) * 6 < sm.files.length; x: 638; y: 1340; label: "Next ›"; onClicked: sm.libPage++ }
+        Text { visible: sm.note !== ""; x: 20; y: 1270; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 28; color: "#a33"; text: sm.note }
     }
 
     // viewer
@@ -272,7 +276,7 @@ Item {
             id: pageA
             visible: sm.viewMode === "page"
             anchors.fill: parent
-            source: sm.srcOf(sm.pg)
+            source: sm.viewMode === "page" ? sm.srcOf(sm.pg) : ""
             asynchronous: true; fillMode: Image.PreserveAspectFit; sourceSize.width: 1400
             onStatusChanged: if (status === Image.Ready) { var r = {}, k; for (k in sm.ratios) r[k] = sm.ratios[k]; r[sm.pg] = implicitHeight / implicitWidth; sm.ratios = r }
         }
@@ -283,7 +287,7 @@ Item {
             width: sm.viewW
             height: width * sm.ratioOf(sm.pg)
             y: -sm.part * sm.screenH
-            source: sm.srcOf(sm.pg)
+            source: sm.viewMode === "width" ? sm.srcOf(sm.pg) : ""
             asynchronous: true; fillMode: Image.Stretch; sourceSize.width: 1400
             onStatusChanged: if (status === Image.Ready) { var r = {}, k; for (k in sm.ratios) r[k] = sm.ratios[k]; r[sm.pg] = implicitHeight / implicitWidth; sm.ratios = r }
         }
@@ -291,14 +295,14 @@ Item {
         Image {
             visible: sm.viewMode === "two"
             x: 0; y: 0; width: sm.viewW / 2 - 4; height: sm.screenH
-            source: sm.srcOf(sm.pg)
+            source: sm.viewMode === "two" ? sm.srcOf(sm.pg) : ""
             asynchronous: true; fillMode: Image.PreserveAspectFit; sourceSize.width: 1000
         }
         Rectangle { visible: sm.viewMode === "two"; x: sm.viewW / 2 - 2; y: 0; width: 4; height: sm.screenH; color: "#888" }
         Image {
             visible: sm.viewMode === "two"
             x: sm.viewW / 2 + 2; y: 0; width: sm.viewW / 2 - 4; height: sm.screenH
-            source: sm.srcOf(sm.pg + 1)
+            source: sm.viewMode === "two" ? sm.srcOf(sm.pg + 1) : ""
             asynchronous: true; fillMode: Image.PreserveAspectFit; sourceSize.width: 1000
         }
         Text {

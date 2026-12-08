@@ -26,6 +26,7 @@ Item {
     property int total: 0
     property string sstate: ""               // "" | loading | error | empty | ok
     property bool typing: true
+    property string armed: ""                // delete button waiting for a second tap
     property int ticket: 0
     readonly property bool ready: hasTools && zims.length > 0
     readonly property string book: books.length ? books[Math.min(bookIdx, books.length - 1)].name : ""
@@ -241,13 +242,16 @@ Item {
                 Rectangle { width: 858; height: 120; radius: 14; border.width: 3
                     Serif { x: 22; y: 10; width: 560; elide: Text.ElideRight; font.pixelSize: 32; font.weight: Font.DemiBold; text: W.labelFor(modelData) }
                     Text { x: 22; y: 62; width: 560; elide: Text.ElideRight; font.family: "Noto Sans"; font.pixelSize: 22; color: "#555"; text: modelData }
-                    Btn { x: 614; y: 14; width: 224; height: 88; size: 28; label: "Remove"; onClicked: ow.removeZim(modelData) } } } }
+                    Btn { x: 614; y: 14; width: 224; height: 88; size: 28; label: ow.armed === modelData ? "Tap again to delete" : "Remove"; filled: ow.armed === modelData
+                          onClicked: { if (ow.armed === modelData) { ow.armed = ""; ow.removeZim(modelData) } else { ow.armed = modelData; armT.restart() } } } } } }
         Text { id: nz; anchors.top: zl.bottom; anchors.topMargin: 14; width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 26; color: "#555"
                text: ow.zims.length ? "Removing an article set frees its space. The offline reader stays until you remove everything." : "Nothing is installed yet." }
         Column { anchors.bottom: parent.bottom; anchors.bottomMargin: 110; spacing: 14; width: 858
             Btn { width: 858; height: 90; size: 28; label: "Add another download"; onClicked: { ow.msg = ""; ow.view = "install" } }
-            Btn { width: 858; height: 90; size: 28; label: "Remove everything"; onClicked: ow.removeAll() }
+            Btn { width: 858; height: 90; size: 28; label: ow.armed === "*all" ? "Tap again to delete" : "Remove everything"; filled: ow.armed === "*all"
+                  onClicked: { if (ow.armed === "*all") { ow.armed = ""; ow.removeAll() } else { ow.armed = "*all"; armT.restart() } } }
             Btn { visible: ow.ready; width: 858; height: 90; size: 28; label: "‹ Back to search"; onClicked: ow.showSearch() } } }
 
-    function manage() { stopServer(); msg = ""; refresh(); view = "manage" }
+    Timer { id: armT; interval: 3000; onTriggered: ow.armed = "" }
+    function manage() { armed = ""; stopServer(); msg = ""; refresh(); view = "manage" }
 }

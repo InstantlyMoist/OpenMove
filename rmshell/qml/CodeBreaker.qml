@@ -41,7 +41,7 @@ Item {
                 readonly property int rowIdx: index
                 readonly property var row: index < cb.guesses.length ? cb.guesses[index] : null
                 readonly property var pegs: row ? row.g : (index === cb.guesses.length ? cb.cur : [])
-                Caps { x: 16; anchors.verticalCenter: parent.verticalCenter; text: index + 1; color: "#aaa" }
+                Caps { x: 16; anchors.verticalCenter: parent.verticalCenter; text: index + 1; color: "#666" }
                 Row { x: 70; anchors.verticalCenter: parent.verticalCenter; spacing: 18
                     Repeater { model: 4
                         Rectangle { width: 76; height: 76; radius: 38; readonly property int c: parent.parent.pegs[index] === undefined ? -1 : parent.parent.pegs[index]

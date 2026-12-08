@@ -85,10 +85,11 @@ Item {
         anchors.top: bar.bottom; anchors.topMargin: 24; width: 858; height: 1000
         Caps { x: 4; y: 0; text: "TYPE A MESSAGE"; color: "#777" }
         Rectangle { x: 0; y: 40; width: 858; height: 150; radius: 14; border.width: 3; border.color: "black"; color: "white"
-            Text { anchors.fill: parent; anchors.margins: 22; wrapMode: Text.WordWrap; font.family: "EB Garamond"; font.pixelSize: 56
-                   text: kb.text.length ? kb.text : "Start typing below" ; color: kb.text.length ? "black" : "#999" } }
+            Text { anchors.fill: parent; anchors.margins: 14; clip: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideLeft; verticalAlignment: Text.AlignVCenter
+                   font.family: "EB Garamond"; font.pixelSize: 44
+                   text: kb.text.length ? kb.text : "Start typing below" ; color: kb.text.length ? "black" : "#666" } }
         Caps { x: 4; y: 220; text: "MORSE"; color: "#777" }
-        Text { x: 0; y: 262; width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 40; lineHeight: 1.25
+        Text { x: 0; y: 262; width: 858; height: 220; clip: true; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 40; lineHeight: 1.25
                text: kb.text.trim().length ? ML.toSym(ML.encodeText(kb.text)) : "" }
         Caps { x: 4; y: 500; width: 850; wrapMode: Text.WordWrap; color: "#777"; text: "Letters are separated by a space, words by a slash. Digits and letters only; other symbols are skipped." }
     }

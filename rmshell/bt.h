@@ -12,6 +12,7 @@
 #include <QDBusMessage>
 #include <functional>
 #include <QMap>
+#include <QSet>
 #include <QNetworkAccessManager>
 
 class Bt;
@@ -100,6 +101,9 @@ private slots:
 private:
     void setState(const QString &s);
     void setMessage(const QString &m);
+    void powerOn(int tries, int gen);
+    void finishStart();
+    int m_powerGen = 0;
     void afterStart();           // bluetoothd is up: power on, agent, signals, obexd
     QString audioDir() const;
     void audioCmd(const QStringList &args, std::function<void(int, QString)> done = nullptr);
@@ -134,4 +138,6 @@ private:
     void checkAudioLink(const QString &address);        // headphones connected: the chip's power saving is off meanwhile
     QProcess *m_obex = nullptr;
     QStringList m_seenFiles;
+    QSet<QString> m_pendingFiles;
+    void watchFile(const QString &name, qint64 prev, int tries);
 };

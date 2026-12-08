@@ -174,12 +174,12 @@ Item {
         Column { width: 858; spacing: 14
             Caps { text: "FEED NAME"; color: "#777"; font.pixelSize: 18 }
             Rectangle { width: 858; height: 84; radius: 12; border.width: sn.target === "name" ? 5 : 3
-                Serif { x: 16; width: 826; height: 84; verticalAlignment: Text.AlignVCenter; elide: Text.ElideLeft; font.pixelSize: 36; color: sn.fName ? "black" : "#aaa"
+                Serif { x: 16; width: 826; height: 84; verticalAlignment: Text.AlignVCenter; elide: Text.ElideLeft; font.pixelSize: 36; color: sn.fName ? "black" : "#777"
                         text: sn.fName ? sn.fName + (sn.target === "name" ? "|" : "") : (sn.target === "name" ? "|" : "My blog") }
                 MouseArea { anchors.fill: parent; onClicked: { sn.target = "name"; kb.text = sn.fName; kb.shift = !sn.fName.length } } }
             Caps { text: "FEED ADDRESS (RSS OR ATOM)"; color: "#777"; font.pixelSize: 18 }
             Rectangle { width: 858; height: 84; radius: 12; border.width: sn.target === "url" ? 5 : 3
-                Serif { x: 16; width: 826; height: 84; verticalAlignment: Text.AlignVCenter; elide: Text.ElideLeft; font.pixelSize: 30; color: sn.fUrl ? "black" : "#aaa"
+                Serif { x: 16; width: 826; height: 84; verticalAlignment: Text.AlignVCenter; elide: Text.ElideLeft; font.pixelSize: 30; color: sn.fUrl ? "black" : "#777"
                         text: sn.fUrl ? sn.fUrl + (sn.target === "url" ? "|" : "") : (sn.target === "url" ? "|" : "https://example.com/feed.xml") }
                 MouseArea { anchors.fill: parent; onClicked: { sn.target = "url"; kb.text = sn.fUrl; kb.shift = false } } }
             Row { spacing: 12
@@ -204,7 +204,7 @@ Item {
             Column { width: 858; spacing: 8
                 Caps { text: "MUNICIPALITY (OPTIONAL, MORE ACCURATE STREET LOOKUPS)"; color: "#777"; font.pixelSize: 18 }
                 Rectangle { width: 858; height: 84; radius: 12; border.width: sn.target === "muni" ? 5 : 3
-                    Serif { x: 16; width: 826; height: 84; verticalAlignment: Text.AlignVCenter; font.pixelSize: 36; color: sn.muni ? "black" : "#aaa"
+                    Serif { x: 16; width: 826; height: 84; verticalAlignment: Text.AlignVCenter; font.pixelSize: 36; color: sn.muni ? "black" : "#777"
                             text: sn.muni ? sn.muni + (sn.target === "muni" ? "|" : "") : (sn.target === "muni" ? "|" : "Amsterdam") }
                     MouseArea { anchors.fill: parent; onClicked: { sn.target = "muni"; kb.text = sn.muni; kb.shift = !sn.muni.length } } }
                 Row { spacing: 12

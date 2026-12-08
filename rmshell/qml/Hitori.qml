@@ -35,10 +35,38 @@ Item {
     function secText(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2) }
     function shadeArr() { var a = []; for (var i = 0; i < n * n; i++) a.push(st[i] === 1 ? 1 : 0); return a }
     function refresh() {
-        var r = L.check(n, nums, shadeArr())
-        bad = r.bad
+        var sh = shadeArr()
+        var r = L.check(n, nums, sh)
+        // a fresh puzzle repeats numbers by design: only mark a repeat once one of its cells is circled
+        var b = L.zeros(n * n), i, j, t, m
+        for (i = 0; i < n * n; i++) {
+            if (!sh[i]) continue
+            var nb = L.neighbours(n, i)
+            for (j = 0; j < nb.length; j++) if (sh[nb[j]]) { b[i] = 1; b[nb[j]] = 1 }
+        }
+        var shown = false
+        for (t = 0; t < n; t++) {
+            for (var pass = 0; pass < 2; pass++) {
+                var cells = []
+                for (m = 0; m < n; m++) cells.push(pass ? m * n + t : t * n + m)
+                for (i = 0; i < n; i++) {
+                    var x = cells[i]
+                    if (sh[x]) continue
+                    var grp = [x], circ = st[x] === 2
+                    for (j = 0; j < n; j++) {
+                        var y = cells[j]
+                        if (j !== i && !sh[y] && nums[y] === nums[x]) { grp.push(y); if (st[y] === 2) circ = true }
+                    }
+                    if (grp.length > 1 && circ) { b[x] = 1; shown = true }
+                }
+            }
+        }
+        bad = b
         if (r.ok && !solved) finish()
-        msg = solved ? "Solved in " + secText(Math.round((Date.now() - startT) / 1000)) + "!" : (r.msg || "Keep going")
+        var m2 = r.msg
+        if (m2.indexOf("A number repeats") === 0 && !shown)
+            m2 = L.connected(n, sh) ? "" : "Unshaded cells must join into one group"
+        msg = solved ? "Solved in " + secText(Math.round((Date.now() - startT) / 1000)) + "!" : (m2 || "Keep going")
     }
     function finish() {
         solved = true

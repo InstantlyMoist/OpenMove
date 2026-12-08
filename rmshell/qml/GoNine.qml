@@ -67,7 +67,7 @@ Item {
         if (!over && turn !== me) ai.start()
     }
     function finish() {
-        var own = G.ownership(b, turn, ko, 150, Math.random)
+        var own = G.ownership(b, turn, ko, 80, Math.random)
         dead = G.deadStones(b, own); over = true; est = null
         var s = G.scoreWithDead(b, dead), iWin = me === 1 ? s.margin > 0 : s.margin < 0
         if (counted) return
@@ -80,7 +80,15 @@ Item {
             if (b[i] === 0) return
             var g = G.group(b, i).s, d = dead.slice(), on = d.indexOf(i) >= 0
             if (on) d = d.filter(function (x) { return g.indexOf(x) < 0 }); else d = d.concat(g)
-            dead = d; save(); return
+            dead = d
+            if (counted && !resigned) {
+                var s2 = G.scoreWithDead(b, dead), w2 = me === 1 ? s2.margin > 0 : s2.margin < 0
+                if ((counted === "w") !== w2) {
+                    rec = { w: rec.w + (w2 ? 1 : -1), l: rec.l + (w2 ? -1 : 1) }
+                    counted = w2 ? "w" : "l"
+                }
+            }
+            save(); return
         }
         if (turn !== me) return
         if (b[i] !== 0) return
@@ -106,11 +114,11 @@ Item {
     }
     function estimate() {
         if (over) return
-        msg = ""; est = G.ownership(b, turn, ko, 120, Math.random)
+        msg = ""; est = G.ownership(b, turn, ko, 60, Math.random)
     }
     function aiTurn() {
         if (over || turn === me) return
-        var r = G.genMove(b, turn, ko, 2500, passes === 1, moveNo, Math.random)
+        var r = G.genMove(b, turn, ko, 600, passes === 1, moveNo, Math.random)
         if (r.mv < 0) { doPass(); return }
         if (!play(r.mv)) doPass()
     }

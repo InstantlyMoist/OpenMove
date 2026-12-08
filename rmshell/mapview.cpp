@@ -73,10 +73,15 @@ static QVariantMap boxOf(const Header &h) {
     return b;
 }
 
+void MapView::unmapFile() {
+    if (m_map) { m_file.unmap(const_cast<uchar *>(m_map)); m_map = nullptr; }
+}
+
 void MapView::load() {
     m_cache.clear();
     m_box.clear();
-    m_loaded = false; m_size = 0; m_map = nullptr;
+    m_loaded = false; m_size = 0;
+    unmapFile();
     if (m_file.isOpen()) { m_file.close(); }
     if (m_dir.isEmpty()) return;
     m_file.setFileName(m_dir + "/map.omp");
@@ -86,7 +91,7 @@ void MapView::load() {
     m_map = m_file.map(0, m_size);
     if (!m_map) { m_file.close(); return; }
     memcpy(&m_hd, m_map, sizeof m_hd);
-    if (memcmp(m_hd.magic, MAGIC, 4) != 0 || m_hd.version != VERSION || m_hd.nLevels != NLEVELS) { m_file.close(); m_map = nullptr; return; }
+    if (memcmp(m_hd.magic, MAGIC, 4) != 0 || m_hd.version != VERSION || m_hd.nLevels != NLEVELS) { unmapFile(); m_file.close(); return; }
     m_box = boxOf(m_hd);
     m_loaded = true;
 }
@@ -413,14 +418,16 @@ void MapView::paint(QPainter *p) {
     std::stable_sort(labs.begin(), labs.end(), [](const L &a, const L &b) { return a.rank < b.rank; });
     QFont fonts[LABEL_KINDS];
     for (int k = 0; k < LABEL_KINDS; k++) { fonts[k] = QFont("Noto Sans"); fonts[k].setPixelSize(size[k]); fonts[k].setBold(k <= 1); }
+    std::vector<QFontMetricsF> fms;
+    for (int k = 0; k < LABEL_KINDS; k++) fms.emplace_back(fonts[k]);
     std::vector<QRectF> placed;
-    int shown = 0;
+    int shown = 0, tried = 0;
     p->setRenderHint(QPainter::Antialiasing, true);
     for (const L &lb : labs) {
-        if (shown >= 300) break;
+        if (shown >= 300 || ++tried > 1500) break;
         const QFont &f = fonts[lb.l->kind];
-        QFontMetricsF fm(f);
-        double tw = fm.horizontalAdvance(lb.l->name), th = fm.height();
+        const QFontMetricsF &fm = fms[lb.l->kind];
+                double tw = fm.horizontalAdvance(lb.l->name), th = fm.height();
         QRectF box(lb.x - tw / 2 - 3, lb.y - th - 2, tw + 6, th + 4);
         if (box.right() < 0 || box.left() > w || box.bottom() < 0 || box.top() > h) continue;
         bool clash = false;

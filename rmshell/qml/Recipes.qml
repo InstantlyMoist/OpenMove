@@ -44,6 +44,7 @@ Item {
     // ── typing (one keyboard for search, names, the add form and the web address) ──
     property string target: ""                // "" | search | name | ing | step | url
     property bool kbOn: false
+    property string draft: ""                 // what is typed for an ingredient or step, shown in its box
 
     // ── add form ──
     property string nName: ""
@@ -71,6 +72,7 @@ Item {
         target = t
         kb.shift = t === "name" || t === "step" || t === "ing" || t === "search"
         kb.text = t === "name" ? nName : t === "url" ? impUrl : t === "search" ? q : ""
+        draft = ""
         kbOn = true
     }
     function closeKb() { kbOn = false; target = "" }
@@ -79,13 +81,13 @@ Item {
         if (target === "ing" || target === "step") {
             if (t) {
                 if (target === "ing") nIngs = nIngs.concat([t]); else nSteps = nSteps.concat([t])
-                kb.text = ""
+                kb.text = ""; draft = ""
             }
         } else if (target === "url") fetchUrl()
         else closeKb()
     }
 
-    function goList() { mode = "list"; closeKb(); confirmDel = false; ingsOpen = false }
+    function goList() { impTicket++; mode = "list"; closeKb(); confirmDel = false; ingsOpen = false }
     function back() {
         if (mode === "list") root.go("apps")
         else if (mode === "cook") { mode = "view"; ingsOpen = false; timerEnd = 0; closeKb() }
@@ -151,6 +153,8 @@ Item {
             r.source = u
             impRecipe = r; impState = "found"
         }
+        x.timeout = 20000
+        x.ontimeout = function () { if (my === impTicket) impState = "neterr" }
         x.open("GET", u); x.send()
     }
     function saveImported() {
@@ -214,7 +218,7 @@ Item {
                     width: 858; height: 116; radius: 14; border.width: 3; border.color: "black"; color: "white"
                     Serif { x: 24; y: 10; width: 810; elide: Text.ElideRight; text: modelData.name; font.pixelSize: 44; font.weight: Font.DemiBold }
                     Caps { x: 24; y: 74; width: 810; elide: Text.ElideRight; color: "#666"; font.pixelSize: 17
-                           text: modelData.serves + (modelData.serves === 1 ? " SERVING" : " SERVINGS") + "  ·  " + RL.formatDuration(modelData.mins).toUpperCase() + "  ·  " + modelData.cat.toUpperCase() }
+                           text: modelData.serves + (modelData.serves === 1 ? " SERVING" : " SERVINGS") + "  ·  " + RL.formatDuration(modelData.mins * 60).toUpperCase() + "  ·  " + modelData.cat.toUpperCase() }
                     MouseArea { anchors.fill: parent; onClicked: fc.openRecipe(modelData) }
                 }
             }
@@ -247,7 +251,7 @@ Item {
         Btn { visible: fc.isUser(fc.cur)
               x: 658; y: 0; width: 200; height: 84; size: 26; label: fc.confirmDel ? "Tap again" : "Delete"
               onClicked: { if (fc.confirmDel) fc.delRecipe(); else fc.confirmDel = true } }
-        Caps { x: 4; y: 92; text: "Total " + (fc.cur ? RL.formatDuration(fc.cur.mins) : "") + (fc.cur && fc.factor !== 1 ? "  ·  amounts scaled" : "")
+        Caps { x: 4; y: 92; text: "Total " + (fc.cur ? RL.formatDuration(fc.cur.mins * 60) : "") + (fc.cur && fc.factor !== 1 ? "  ·  amounts scaled" : "")
                color: "#666"; font.pixelSize: 18 }
 
         Btn { x: 0; y: 130; width: 420; height: 90; size: 32; label: "Ingredients"; filled: fc.tab === "ing"
@@ -276,7 +280,8 @@ Item {
                 Item {
                     width: 858; height: 260
                     Serif { x: 0; y: 0; width: 60; text: (fc.mpage * 3 + index + 1) + "."; font.pixelSize: 40; font.weight: Font.DemiBold }
-                    Serif { x: 70; y: 0; width: 788; wrapMode: Text.WordWrap; text: modelData; font.pixelSize: 33; lineHeight: 1.15; lineHeightMode: Text.ProportionalHeight }
+                    Serif { x: 70; y: 0; width: 788; height: 260; wrapMode: Text.WordWrap; text: modelData; font.pixelSize: 33; lineHeight: 1.15; lineHeightMode: Text.ProportionalHeight
+                            fontSizeMode: Text.Fit; minimumPixelSize: 22; elide: Text.ElideRight }
                 }
             }
         }
@@ -393,7 +398,9 @@ Item {
         Caps { x: 4; y: 240; text: "Ingredients (" + fc.nIngs.length + ")  ·  one per line" ; color: "#555" }
         Rectangle { x: 0; y: 268; width: 858; height: 84; border.width: 3; border.color: "black"; radius: 12
                     Serif { anchors.fill: parent; anchors.leftMargin: 20; verticalAlignment: Text.AlignVCenter
-                            text: "Tap to type an ingredient"; color: "#777"; font.pixelSize: 32 }
+                            readonly property bool typing: fc.target === "ing" && fc.draft !== ""
+                            elide: Text.ElideLeft
+                            text: typing ? fc.draft + "|" : "Tap to type an ingredient"; color: typing ? "black" : "#777"; font.pixelSize: 32 }
                     MouseArea { anchors.fill: parent; onClicked: fc.pick("ing") } }
         Column {
             x: 0; y: 366; width: 858; spacing: 4
@@ -405,7 +412,9 @@ Item {
         Caps { x: 4; y: 660; text: "Steps (" + fc.nSteps.length + ")  ·  one step per line"; color: "#555" }
         Rectangle { x: 0; y: 688; width: 858; height: 84; border.width: 3; border.color: "black"; radius: 12
                     Serif { anchors.fill: parent; anchors.leftMargin: 20; verticalAlignment: Text.AlignVCenter
-                            text: "Tap to type a step"; color: "#777"; font.pixelSize: 32 }
+                            readonly property bool typing: fc.target === "step" && fc.draft !== ""
+                            elide: Text.ElideLeft
+                            text: typing ? fc.draft + "|" : "Tap to type a step"; color: typing ? "black" : "#777"; font.pixelSize: 32 }
                     MouseArea { anchors.fill: parent; onClicked: fc.pick("step") } }
         Column {
             x: 0; y: 786; width: 858; spacing: 6
@@ -453,7 +462,7 @@ Item {
             x: 0; y: 440; width: 858; height: 760; border.width: 3; border.color: "black"; radius: 16
             Serif { x: 24; y: 18; width: 810; elide: Text.ElideRight; font.pixelSize: 48; font.weight: Font.DemiBold; text: fc.impRecipe ? fc.impRecipe.name : "" }
             Caps { x: 24; y: 90; width: 810; color: "#666"; font.pixelSize: 17
-                   text: fc.impRecipe ? fc.impRecipe.serves + " SERVINGS  ·  " + RL.formatDuration(fc.impRecipe.mins).toUpperCase() + "  ·  " + fc.impRecipe.ingredients.length + " INGREDIENTS, " + fc.impRecipe.steps.length + " STEPS" : "" }
+                   text: fc.impRecipe ? fc.impRecipe.serves + " SERVINGS  ·  " + RL.formatDuration(fc.impRecipe.mins * 60).toUpperCase() + "  ·  " + fc.impRecipe.ingredients.length + " INGREDIENTS, " + fc.impRecipe.steps.length + " STEPS" : "" }
             Column {
                 x: 24; y: 150; width: 810; spacing: 6
                 Repeater { model: fc.impRecipe ? fc.impRecipe.ingredients.slice(0, 6) : []; Serif { width: 810; elide: Text.ElideRight; text: "•  " + modelData; font.pixelSize: 30 } }
@@ -462,6 +471,8 @@ Item {
             Btn { x: 24; y: 620; width: 400; height: 110; size: 30; filled: true; label: "Save to my recipes"; onClicked: fc.saveImported() }
             Btn { x: 434; y: 620; width: 400; height: 110; size: 30; label: "Discard"; onClicked: fc.goList() }
         }
+        Btn { visible: fc.impState === "loading"; x: 0; y: 520; width: 858; height: 96; size: 30
+              label: "Cancel"; onClicked: { fc.impTicket++; fc.impState = "" } }
         Btn { visible: fc.impState === "nore" || fc.impState === "neterr" || fc.impState === "badurl"; x: 0; y: 1300; width: 858; height: 96; size: 30
               label: "‹ Back to recipes"; onClicked: fc.goList() }
     }
@@ -475,6 +486,7 @@ Item {
             if (fc.target === "name") fc.nName = text
             else if (fc.target === "url") fc.impUrl = text
             else if (fc.target === "search") { fc.q = text; fc.lpage = 0 }
+            else if (fc.target === "ing" || fc.target === "step") fc.draft = text
         }
         onEnter: fc.enterKey()
         onHide: fc.kbOn = false

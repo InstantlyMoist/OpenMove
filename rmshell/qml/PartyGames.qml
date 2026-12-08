@@ -29,7 +29,7 @@ Item {
     function editName(i) { kb.text = names[i]; editing = i }
     function commitName() {
         if (editing < 0) return
-        var n = names.slice(); n[editing] = kb.text.trim() || ("Player " + (editing + 1))
+        var n = names.slice(); n[editing] = kb.text.trim().slice(0, 14) || ("Player " + (editing + 1))
         names = n; editing = -1; saveNames()
     }
     function closeName() { if (editing >= 0) { editing = -1 } }
@@ -153,7 +153,10 @@ Item {
                font.family: "Noto Sans"; font.pixelSize: 26; color: "#333"
                text: "Tap a name to change it. Everyone's card is kept secret, so keep the tablet with the person whose turn it is." }
         Column {
+            id: setupCol
             anchors.top: setupHelp.bottom; anchors.topMargin: 18; spacing: 8; width: 858
+            // keep the row being typed in above the keyboard
+            transform: Translate { y: pg.kbOpen ? -Math.max(0, setup.y + setupCol.y + (pg.editing + 1) * 84 - kb.y + 12) : 0 }
             Repeater {
                 model: 10
                 Rectangle {
@@ -161,7 +164,8 @@ Item {
                     visible: on
                     width: 858; height: 76; radius: 12; border.width: 3; border.color: pg.editing === index ? root.blue : "black"
                     color: on ? "white" : "#eee"
-                    Text { anchors.verticalCenter: parent.verticalCenter; x: 26; text: (index + 1) + "   " + pg.nameOf(index)
+                    Text { anchors.verticalCenter: parent.verticalCenter; x: 26; width: parent.width - 52; elide: Text.ElideRight
+                           text: (index + 1) + "   " + (pg.editing === index ? kb.text + "\u258F" : pg.nameOf(index))
                            font.family: "Noto Sans"; font.pixelSize: 34; font.weight: Font.DemiBold }
                     MouseArea { anchors.fill: parent; onClicked: pg.editName(index) }
                 }
@@ -197,8 +201,9 @@ Item {
                 readonly property bool done: pg.seen.length > index && pg.seen[index]
                 width: 858; height: 96; radius: 14; border.width: 3; border.color: done ? "#bbb" : "black"
                 color: done ? "#f2f2f2" : "white"
-                Text { anchors.centerIn: parent; text: done ? pg.nameOf(index) + " has looked" : "I'm " + pg.nameOf(index) + ", show me"
-                       font.family: "Noto Sans"; font.pixelSize: 36; font.weight: Font.DemiBold; color: done ? "#888" : "black" }
+                Text { anchors.centerIn: parent; width: parent.width - 52; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                       text: done ? pg.nameOf(index) + " has looked" : "I'm " + pg.nameOf(index) + ", show me"
+                       font.family: "Noto Sans"; font.pixelSize: 36; font.weight: Font.DemiBold; color: done ? "#666" : "black" }
                 MouseArea { anchors.fill: parent; enabled: !done; onClicked: pg.showCard(index) }
             }
         }
@@ -257,7 +262,7 @@ Item {
             Rectangle {
                 width: 858; height: 84; radius: 12; border.width: 3; border.color: "black"
                 visible: pg.peekSeer < 0 || (pg.peekOf < 0 && index !== pg.peekSeer)
-                Text { anchors.centerIn: parent; text: pg.nameOf(index); font.family: "Noto Sans"; font.pixelSize: 34; font.weight: Font.DemiBold }
+                Text { anchors.centerIn: parent; width: parent.width - 52; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: pg.nameOf(index); font.family: "Noto Sans"; font.pixelSize: 34; font.weight: Font.DemiBold }
                 MouseArea { anchors.fill: parent; onClicked: pg.peekSeer < 0 ? pg.pickSeer(index) : pg.peekAt(index) }
             }
         }
@@ -290,7 +295,7 @@ Item {
                     Text { anchors.horizontalCenter: parent.horizontalCenter; font.family: "Noto Sans"; font.pixelSize: 24; font.weight: Font.Bold; font.letterSpacing: 3
                            color: pg.teamColour(modelData); text: PG.teamName(modelData).toUpperCase() + " · " + (pg.gs ? PG.wordsLeft(pg.gs, modelData) : 0) + " LEFT" }
                     Text { anchors.horizontalCenter: parent.horizontalCenter; font.family: "EB Garamond"; font.pixelSize: 40; font.weight: Font.DemiBold
-                           color: pg.gs && pg.gs.turn === modelData && !pg.gs.over ? pg.teamColour(modelData) : "#bbb"
+                           color: pg.gs && pg.gs.turn === modelData && !pg.gs.over ? pg.teamColour(modelData) : "#777"
                            text: pg.gs && pg.gs.turn === modelData && !pg.gs.over ? "Guessing" : "Waiting" }
                 }
             }

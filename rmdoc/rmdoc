@@ -18,7 +18,16 @@ case $lc in
 esac
 k=$(printf '%s|%s' "$f" "$(wc -c < "$f")" | md5sum | cut -c1-16)   # BusyBox here has md5sum, not cksum
 dir=$C/$k
+# /tmp is RAM: past 200 MB, drop the least recently used documents (never the current one)
+if [ -d "$C" ] && [ "$(du -sk "$C" 2>/dev/null | cut -f1)" -gt 204800 ] 2>/dev/null; then
+  for d in $(ls -1tr "$C" 2>/dev/null); do
+    [ "$C/$d" = "$dir" ] && continue
+    rm -rf "${C:?}/$d"
+    [ "$(du -sk "$C" | cut -f1)" -gt 153600 ] || break
+  done
+fi
 mkdir -p "$dir" || exit 1
+touch "$dir"
 case $cmd in
 list)
   if [ $kind = pdf ]; then

@@ -37,6 +37,12 @@ Item {
         if (n.status === "error") return label + " offline"
         return label + " …"
     }
+    function netState() {
+        if (qk.status === "ok" && isn.status === "ok") return "LIVE"
+        if (qk.status === "error" && isn.status === "error") return "OFFLINE"
+        if (qk.status === "cached" || isn.status === "cached" || qk.status === "error" || isn.status === "error") return "CACHED"
+        return "LOADING"
+    }
     function refresh() { qk.load(); isn.load() }
     Component.onCompleted: refresh()
     Net { id: qk; cacheName: "earthlive_quakes"; url: "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson" }
@@ -44,7 +50,7 @@ Item {
     Timer { interval: 60000; repeat: true; running: true; onTriggered: isn.load() }
     Timer { interval: 600000; repeat: true; running: true; onTriggered: qk.load() }
 
-    AppHeader { id: hd; title: "Earth Live"; note: el.stat(qk, "QUAKES") + "  ·  " + el.stat(isn, "ISS") }
+    AppHeader { id: hd; title: "Earth Live"; note: el.netState() }
 
     Canvas {
         id: cv

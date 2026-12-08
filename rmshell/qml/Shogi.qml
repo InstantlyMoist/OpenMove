@@ -56,7 +56,7 @@ Item {
         save()
     }
     function tabletMove() {
-        var m = S.choose(st, level, { ms: 2000 })
+        var m = S.choose(st, level, { ms: level === 2 ? 2000 : 800 })
         thinking = false
         if (!m) { endCheck(true); save(); return }
         play(m)
@@ -137,7 +137,7 @@ Item {
         ctx.fillStyle = p.p ? "" + root.accent : "black"
         var txt = look === "k" ? S.kanji(p) : S.label(p)
         var size = look === "k" ? (txt.length > 1 ? 0.27 : 0.4) : (txt.length > 2 ? 0.27 : 0.36)
-        ctx.font = (look === "k" ? "" : "bold ") + Math.round(w * size) + "px 'Noto Sans'"
+        ctx.font = (look === "k" ? "" : "bold ") + Math.round(w * size) + "px sans-serif"
         ctx.textAlign = "center"
         ctx.textBaseline = "middle"
         ctx.fillText(txt, w * 0.5, h * 0.6)

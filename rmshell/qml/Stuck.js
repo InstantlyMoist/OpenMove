@@ -280,7 +280,6 @@ function yukon(g, o) {
                 emit(node(t1, f1, s.total + 1, s.down - (p1.flip ? 1 : 0)), mvFound({ k: "tab", c: c, i: L - 1 }, ts, top, p1.flip))
             }
             for (var k = L - 1; k >= 0 && col[k] < 64; k--) {
-                if (k < L - 1 && !altOn(col[k + 1], col[k])) break
                 var pc = null
                 for (var d = 0; d < t.length; d++) {
                     if (d === c) continue

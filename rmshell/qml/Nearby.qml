@@ -298,7 +298,7 @@ Item {
         x: 0; y: 300; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
         font.pixelSize: 40; text: "Setting up the table…"
     }
-    Serif { visible: nb.screen === "table" && nb.note !== ""; x: 0; y: 1480; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: root.accent; font.pixelSize: 30; text: nb.note }
+    Serif { visible: nb.screen === "table" && nb.note !== ""; x: 320; y: 1490; width: 538; height: 96; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignLeft; wrapMode: Text.WordWrap; color: root.accent; font.pixelSize: 30; text: nb.note }
     Btn { visible: nb.screen === "table"; x: 0; y: 1490; width: 300; height: 96; label: "‹ Leave"; onClicked: nb.leaveTable() }
 
     Keyboard {

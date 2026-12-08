@@ -93,7 +93,8 @@ Item {
 
     AppHeader { id: hd; title: "Walls"; note: "W " + wl.rec[0] + " · L " + wl.rec[1] + (wl.hints > 0 && wl.result === "You win!" ? " · " + wl.hints + (wl.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 28; color: "#777"; text: "Race your pawn to the top row. Walls slow the tablet but never close every route." }
+            width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
+            font.pixelSize: 28; color: "#777"; text: "Race your pawn to the top row. Walls slow, never block." }
     Item {
         id: board
         y: hd.y + hd.height + 64; width: 858; height: 858
@@ -164,7 +165,7 @@ Item {
             text: wl.result !== "" ? wl.result : wl.thinking ? "Tablet is thinking…"
                   : !wl.wallMode ? "Your move: tap a green square"
                   : wl.pend === null ? "Tap a grid corner to place a wall"
-                  : wl.pendOk ? "Tap Place wall to confirm" : "Not allowed: overlaps a wall or blocks a route" }
+                  : wl.pendOk ? "Tap Place wall to confirm" : "Not allowed here" }
     Serif { anchors.top: st2.bottom; anchors.topMargin: 4; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: wl.hintText ? 32 : 26; color: wl.hintText ? "black" : "#777"
             text: wl.hintText ? wl.hintText : "Your walls " + wl.st.wa + " · Tablet walls " + wl.st.wb }

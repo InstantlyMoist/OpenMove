@@ -9,6 +9,8 @@
 #include <QJsonObject>
 #include <QUrlQuery>
 #include <QFile>
+#include <QDir>
+#include <QFileInfo>
 #include <QSet>
 #include <QtMath>
 #include <QTimeZone>
@@ -232,10 +234,15 @@ void Live::publishAi() {
     }
     fresh = unique;
     if (fresh.size() > 40) fresh = fresh.mid(0, 40);
+    const bool same = fresh == m_ai;
     m_ai = fresh;
     m_aiUpdated = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
-    writeAtomic(QString(DIR) + "/ai.json", QJsonDocument(QJsonObject{
-        {"updated", m_aiUpdated}, {"items", QJsonArray::fromVariantList(m_ai)}}).toJson(QJsonDocument::Compact));
+    static QDateTime lastWrite;            // identical items: only touch the flash about once an hour
+    if (!same || !lastWrite.isValid() || lastWrite.secsTo(QDateTime::currentDateTimeUtc()) > 3600) {
+        lastWrite = QDateTime::currentDateTimeUtc();
+        writeAtomic(QString(DIR) + "/ai.json", QJsonDocument(QJsonObject{
+            {"updated", m_aiUpdated}, {"items", QJsonArray::fromVariantList(m_ai)}}).toJson(QJsonDocument::Compact));
+    }
     emit aiChanged();
 }
 
@@ -316,7 +323,7 @@ void Live::refreshWeather() {
                                  {"low", qRound(day.value("temperature_2m_min").toArray()[i].toDouble())},
                                  {"rain", day.value("precipitation_probability_max").toArray()[i].toInt()},
                                  {"text", weatherText(day.value("weather_code").toArray()[i].toInt())}};
-        m_weather = QVariantMap{
+        const QVariantMap nw{
             {"temp", qRound(cur.value("temperature_2m").toDouble())},
             {"feels", qRound(cur.value("apparent_temperature").toDouble())},
             {"wind", qRound(cur.value("wind_speed_10m").toDouble())},
@@ -327,6 +334,8 @@ void Live::refreshWeather() {
             {"sunrise", first("sunrise").toString().section('T', 1)},
             {"sunset", first("sunset").toString().section('T', 1)},
             {"hourly", hourly}, {"daily", daily}, {"rain2h", m_weather.value("rain2h")}};
+        if (nw == m_weather) return;
+        m_weather = nw;
         emit weatherChanged();
     });
 }
@@ -346,7 +355,7 @@ void Live::refreshRain() {
             QVariantList steps;
             for (int i = 0; i < t.size(); ++i)   // mm per 15 min -> mm/h
                 steps << QVariantMap{{"time", t[i].toString().section('T', 1)}, {"mmh", p[i].toDouble() * 4}};
-            if (steps.isEmpty()) return;
+            if (steps.isEmpty() || steps == m_weather.value("rain2h").toList()) return;
             m_weather["rain2h"] = steps;
             emit weatherChanged();
         });
@@ -364,17 +373,21 @@ void Live::refreshRain() {
             const double mmh = v <= 0 ? 0 : std::pow(10.0, (v - 109) / 32.0);
             steps << QVariantMap{{"time", QString::fromLatin1(p[1])}, {"mmh", mmh}};
         }
-        if (steps.isEmpty()) return;
+        if (steps.isEmpty() || steps == m_weather.value("rain2h").toList()) return;
         m_weather["rain2h"] = steps;
         emit weatherChanged();
     });
 }
 
+static const char *POLL_FILE = "/run/rmshell/p2000.poll";
+
 // ── nearby P2000 (written by the collector) ─────────────────────────────────
 void Live::readP2000() {
     const QJsonObject o = QJsonDocument::fromJson(slurp(QString(DIR) + "/p2000.json")).object();
     QVariantList items = o.value("items").toArray().toVariantList();
-    const QDateTime last = parseDate(o.value("lastPoll").toString());
+    QDateTime last = parseDate(o.value("lastPoll").toString());
+    const QDateTime beat = parseDate(QString::fromUtf8(slurp(POLL_FILE)).trimmed());     // heartbeat lives on tmpfs
+    if (beat.isValid() && (!last.isValid() || beat > last)) last = beat;
     QString st;
     if (!last.isValid()) st = "P2000 collector not running";
     else if (last.secsTo(QDateTime::currentDateTimeUtc()) > 180) st = "P2000 feed offline since " + last.toLocalTime().toString("HH:mm");
@@ -396,7 +409,21 @@ static QString findArticleBody(const QJsonValue &v) {      // schema.org NewsArt
     return QString();
 }
 
-QString extractArticle(const QByteArray &html, const QByteArray &contentType) {   // also used by the Browser app (reader mode fallback)
+static void stripBlocks(QString &s, const QString &tag) {        // <tag ...>...</tag>, case-insensitive; an unclosed one is left alone
+    const QString open = "<" + tag, close = "</" + tag;
+    int from = 0;
+    while ((from = s.indexOf(open, from, Qt::CaseInsensitive)) >= 0) {
+        const int after = from + open.size();
+        if (after < s.size() && (s[after].isLetterOrNumber() || s[after] == '-')) { from = after; continue; }   // <scripture>, not <script>
+        int e = s.indexOf(close, after, Qt::CaseInsensitive);
+        if (e < 0) { from = after; continue; }
+        e = s.indexOf('>', e);
+        s.remove(from, (e < 0 ? s.size() : e + 1) - from);
+    }
+}
+
+QString extractArticle(const QByteArray &htmlIn, const QByteArray &contentType) {   // also used by the Browser app (reader mode fallback)
+    const QByteArray html = htmlIn.left(1500000);
     QString s = contentType.toLower().contains("iso-8859-1") ? QString::fromLatin1(html) : QString::fromUtf8(html);
     const auto CI = QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption;
     QString ld;
@@ -406,7 +433,8 @@ QString extractArticle(const QByteArray &html, const QByteArray &contentType) { 
         ld = findArticleBody(d.isArray() ? QJsonValue(d.array()) : QJsonValue(d.object())).trimmed();
     }
     if (ld.contains('<')) ld = QTextDocumentFragment::fromHtml(ld).toPlainText().trimmed();
-    s.remove(QRegularExpression("<(script|style|noscript|svg|nav|footer|aside|form|button|figcaption)\\b[^>]*>.*?</\\1>", CI));
+    stripBlocks(s, "script"); stripBlocks(s, "style");
+    s.remove(QRegularExpression("<(noscript|svg|nav|footer|aside|form|button|figcaption)\\b[^>]*>.*?</\\1>", CI));
     const int a = s.indexOf(QRegularExpression("<article\\b", QRegularExpression::CaseInsensitiveOption));
     const int b = s.lastIndexOf("</article>", -1, Qt::CaseInsensitive);
     if (a >= 0 && b > a) s = s.mid(a, b - a);
@@ -439,6 +467,7 @@ void Live::fetchArticle(const QString &url) {
     r.setHeader(QNetworkRequest::UserAgentHeader, "Mozilla/5.0 (Linux; reMarkable) rmshell/1.0");
     r.setRawHeader("Cookie", "CONSENT=YES+");      // skip some consent interstitials
     QNetworkReply *rep = m_nam.get(r);
+    connect(rep, &QNetworkReply::downloadProgress, this, [rep](qint64 got, qint64) { if (got > 3 * 1024 * 1024) rep->abort(); });
     connect(rep, &QNetworkReply::finished, this, [this, url, rep]() {
         rep->deleteLater();
         QString text = rep->error() == QNetworkReply::NoError
@@ -471,7 +500,7 @@ public:
                               a.value("kind").toString(), a.value("dist").toInt()};
         }
         connect(&m_timer, &QTimer::timeout, this, &Collector::poll);
-        m_timer.start(20 * 1000);
+        m_timer.start(60 * 1000);
         poll();
     }
     bool configured() const { return m_lat != 0 && m_lon != 0; }
@@ -483,7 +512,7 @@ private:
     QList<Alert> m_alerts;
     QHash<QString, QDateTime> m_seen;                 // message → first seen
     QHash<QString, QPair<double, double>> m_geo;      // message → geocoded point (0,0 = unknown)
-    QDateTime m_lastPoll;
+    QDateTime m_lastPoll, m_lastBackup;
 
     int distance(double lat, double lon) const {
         const double R = 6371000, p1 = qDegreesToRadians(m_lat), p2 = qDegreesToRadians(lat);
@@ -512,11 +541,15 @@ private:
     }
 
     void poll() {
-        pollBackup();
+        if (!m_lastBackup.isValid() || m_lastBackup.secsTo(QDateTime::currentDateTimeUtc()) >= 240) pollBackup();      // backup: every ~4 min, or when the feed fails
         QNetworkReply *r = m_nam.get(req(m_feed));
         connect(r, &QNetworkReply::finished, this, [this, r]() {
             r->deleteLater();
-            if (r->error() != QNetworkReply::NoError) { fprintf(stderr, "p2000: %s\n", qPrintable(r->errorString())); return; }
+            if (r->error() != QNetworkReply::NoError) {
+                fprintf(stderr, "p2000: %s\n", qPrintable(r->errorString()));
+                if (!m_lastBackup.isValid() || m_lastBackup.secsTo(QDateTime::currentDateTimeUtc()) >= 30) pollBackup();
+                return;
+            }
             m_lastPoll = QDateTime::currentDateTimeUtc();
             const QString xml = QString::fromUtf8(r->readAll());
             QRegularExpressionMatchIterator it = QRegularExpression("<item>(.*?)</item>",
@@ -563,6 +596,7 @@ private:
 
     // Backup source (same messages, no coordinates): p2000-online.net's latest 60, all regions
     void pollBackup() {
+        m_lastBackup = QDateTime::currentDateTimeUtc();
         QNetworkRequest rq = req("https://www.p2000-online.net/p2000.py?brandweer=1&ambulance=1&politie=1&knrm=1&aantal=60");
         rq.setHeader(QNetworkRequest::UserAgentHeader, "Mozilla/5.0 (Linux; reMarkable) rmshell/1.0");
         QNetworkReply *r = m_nam.get(rq);
@@ -588,7 +622,7 @@ private:
                 const QString kind = c == "Am" ? "Ambulance" : c == "Br" ? "Brandweer" : c == "Po" ? "Politie" : c == "Kn" ? "KNRM" : kindOf("", msg);
                 considerMsg(when, msg, kind, 0, 0, changed);
             }
-            save(changed);                           // also the once-a-minute heartbeat
+            save(changed);                           // also the heartbeat (tmpfs)
         });
     }
 
@@ -643,10 +677,10 @@ private:
     }
 
     void save(bool changed) {
-        static QDateTime lastWrite;
-        const QDateTime now = QDateTime::currentDateTimeUtc();
-        if (!changed && lastWrite.isValid() && lastWrite.secsTo(now) < 60) return;   // heartbeat once a minute
-        lastWrite = now;
+        QDir().mkpath("/run/rmshell");        // heartbeat on tmpfs: the flash is only written for real changes
+        QFile hb(POLL_FILE);
+        if (hb.open(QIODevice::WriteOnly | QIODevice::Truncate)) hb.write(m_lastPoll.toString(Qt::ISODate).toUtf8());
+        if (!changed && QFileInfo::exists(QString(DIR) + "/p2000.json")) return;
         QJsonArray arr;
         for (const Alert &a : std::as_const(m_alerts).mid(0, 80))
             arr.append(QJsonObject{{"when", a.when.toString(Qt::ISODate)}, {"msg", a.msg}, {"kind", a.kind}, {"dist", a.dist}});

@@ -80,7 +80,7 @@ Item {
     function aiTurn() {
         if (result !== 0 || myTurn) return
         var hard = level === 2
-        var m = F.aiMove(s, foxTurn, hard ? 2200 : 250, hard ? 8 : 2)
+        var m = F.aiMove(s, foxTurn, hard ? 1000 : 250, hard ? 8 : 2)
         if (!m) { endCheck(); return }
         if (foxTurn) doFox(m); else doGoose(m)
     }
@@ -102,7 +102,7 @@ Item {
         } catch (e) {}
     }
 
-    AppHeader { id: hd; title: "Fox & Geese"; note: "GEESE " + fg.rec.gw + "–" + fg.rec.gl + " · FOX " + fg.rec.fw + "–" + fg.rec.fl + (fg.hints > 0 && fg.result !== 0 && (fg.result === 2) === fg.meFox ? " · " + fg.hints + (fg.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: "Fox & Geese"; note: "G " + fg.rec.gw + "–" + fg.rec.gl + " · F " + fg.rec.fw + "–" + fg.rec.fl + (fg.hints > 0 && fg.result !== 0 && (fg.result === 2) === fg.meFox ? " · " + fg.hints + (fg.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 30; color: "#777"
             text: "You play the " + (fg.meFox ? "fox" : "geese") + " · " + (fg.level === 2 ? "hard" : "easy") }
     Rectangle {

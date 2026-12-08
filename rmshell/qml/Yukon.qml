@@ -67,8 +67,8 @@ Item {
             sel = null
         }
         if (i >= 0) {
-            if (Y.runFrom(col, i)) sel = { col: c, idx: i }
-            else say("Only runs that alternate colour and count down can move")
+            if (col[i].up) sel = { col: c, idx: i }
+            else say("Face-down cards can't move")
         }
     }
     function tapFound(f) {

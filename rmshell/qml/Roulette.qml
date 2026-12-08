@@ -59,6 +59,7 @@ Item {
         save()
     }
 
+    Component.onDestruction: if (staked > 0) bank.add(staked)
     Component.onCompleted: {
         try { var o = JSON.parse(sys.readData("roulette") || "{}"); hist = o.hist || []; spins = o.spins || 0; bestWin = o.bestWin || 0 } catch (e) {}
     }

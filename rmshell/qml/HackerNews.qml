@@ -66,7 +66,7 @@ Item {
                 if (left === 0 && my === cticket && cur && cur.id === s.id) {
                     var ok = out.filter(function(c) { return c })
                     if (ok.length) { comments = ok; cstatus = "ok"; sys.writeData("hn_c_" + s.id, JSON.stringify(ok)) }
-                    else if (!comments.length) cstatus = "none"
+                    else if (!comments.length) cstatus = "error"
                 }
             })
         })
@@ -84,7 +84,7 @@ Item {
             Row {
                 id: lbar; y: hd.height + 12; anchors.left: parent.left; anchors.leftMargin: 30; anchors.right: parent.right; anchors.rightMargin: 30
                 spacing: 20
-                Caps { height: 84; verticalAlignment: Text.AlignVCenter; width: 520; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18
+                Caps { height: 84; verticalAlignment: Text.AlignVCenter; width: 478; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18
                        text: hn.status === "loading" && !hn.stories.length ? "LOADING STORIES…" : hn.status === "error" ? "COULD NOT REACH HACKER NEWS" : "" }
                 Btn { width: 300; height: 84; size: 28; label: "Refresh"; onClicked: hn.refresh() }
             }
@@ -98,7 +98,7 @@ Item {
                         readonly property int rank: hn.page * 6 + index + 1
                         Rectangle { width: parent.width; height: 1; color: "#ccc" }
                         Caps { x: 30; y: 22; width: 56; text: String(parent.rank); color: root.blue; font.pixelSize: 22; font.weight: Font.Bold }
-                        Text { x: 96; y: 14; width: 640; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                        Text { x: 96; y: 14; width: 640; textFormat: Text.PlainText; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                                text: parent.s.title; font.family: "EB Garamond"; font.pixelSize: 34; font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 38; height: 80 }
                         Caps { x: 96; y: 96; width: 740; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18
                                text: "↑ " + parent.s.score + "  ·  " + parent.s.descendants + " COMMENTS" + (parent.s.domain ? "  ·  " + parent.s.domain.toUpperCase() : "") + "  ·  " + H.age(parent.s.time, hn.nowMs).toUpperCase() }
@@ -120,13 +120,13 @@ Item {
             anchors.fill: parent; visible: hn.mode === "story" && hn.cur !== null
             Btn { id: sback; y: hd.height + 12; anchors.left: parent.left; anchors.leftMargin: 30; width: 230; height: 84; label: "‹ Stories"; onClicked: hn.mode = "list" }
             Serif { id: stitle; anchors.top: sback.bottom; anchors.topMargin: 18; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40
-                    wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.pixelSize: 42; font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 46
+                    textFormat: Text.PlainText; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.pixelSize: 42; font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 46
                     text: hn.cur ? hn.cur.title : "" }
             Caps { id: smeta; anchors.top: stitle.bottom; anchors.topMargin: 12; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40
                    elide: Text.ElideRight; color: "#666"; font.pixelSize: 18
                    text: hn.cur ? "↑ " + hn.cur.score + "  ·  " + hn.cur.descendants + " COMMENTS  ·  " + (hn.cur.domain ? hn.cur.domain.toUpperCase() + "  ·  " : "") + "BY " + hn.cur.by.toUpperCase() : "" }
             Text { id: stext; anchors.top: smeta.bottom; anchors.topMargin: 14; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40
-                   visible: text.length > 0; wrapMode: Text.WordWrap; maximumLineCount: 5; elide: Text.ElideRight
+                   visible: text.length > 0; textFormat: Text.PlainText; wrapMode: Text.WordWrap; maximumLineCount: 5; elide: Text.ElideRight
                    font.family: "EB Garamond"; font.pixelSize: 28; lineHeightMode: Text.FixedHeight; lineHeight: 36
                    text: hn.cur && hn.cur.text ? H.clip(hn.cur.text, 360) : "" }
             Rectangle { id: sep; anchors.top: stext.visible ? stext.bottom : smeta.bottom; anchors.topMargin: 18; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40; height: 2; color: "black" }
@@ -140,7 +140,7 @@ Item {
                     Column {
                         width: parent.width; spacing: 8
                         Caps { width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18; text: modelData.by.toUpperCase() + "  ·  " + modelData.age.toUpperCase() }
-                        Text { width: parent.width; wrapMode: Text.WordWrap; color: "black"; font.family: "EB Garamond"; font.pixelSize: 29
+                        Text { width: parent.width; textFormat: Text.PlainText; wrapMode: Text.WordWrap; color: "black"; font.family: "EB Garamond"; font.pixelSize: 29
                                lineHeightMode: Text.FixedHeight; lineHeight: 37; text: modelData.text }
                     }
                 }

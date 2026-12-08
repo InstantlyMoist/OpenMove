@@ -51,6 +51,7 @@ Item {
     }
     function undo() {
         if (!undoStack.length) return
+        if (isWon()) wins = Math.max(0, wins - 1)
         var u = undoStack.slice(), o = JSON.parse(u.pop()), g = o.st
         res = g.res; stock = g.stock; waste = g.waste; found = g.found; tab = g.tab; base = g.base; moves = o.moves; undoStack = u; sel = null; save()
     }
@@ -108,7 +109,7 @@ Item {
                        rank: visible ? cf.res[cf.res.length - 1].r : 1; suit: visible ? cf.res[cf.res.length - 1].s : 0
                        picked: cf.sel !== null && cf.sel.kind === "res" }
                 Text { visible: index === 0; anchors.bottom: parent.bottom; anchors.bottomMargin: -26; anchors.horizontalCenter: parent.horizontalCenter
-                       text: cf.res.length + " in reserve"; font.family: "Noto Sans"; font.pixelSize: 15; color: "#777" }
+                       text: cf.res.length + " in reserve"; font.family: "Noto Sans"; font.pixelSize: 18; color: "#555" }
                 // stock (face down) or a redeal marker
                 Card { visible: index === 1 && cf.stock.length > 0; up: false; s: 0.92 }
                 Text { visible: index === 1 && cf.stock.length === 0; anchors.centerIn: parent; text: cf.waste.length ? "REDEAL" : ""

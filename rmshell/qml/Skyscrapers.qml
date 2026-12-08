@@ -13,6 +13,7 @@ Item {
     property int hints: 0
     function clearHint() { hintCells = []; hintRefs = []; hintText = ""; hintTimer.stop() }
     function showHint() {
+        if (building) return
         var h = HG.skyscrapers(kw.n, kw.clues, kw.vals, kw.solV, kw.sel)
         if (!hintText && h.kind !== "none") hints++
         hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text
@@ -53,22 +54,32 @@ Item {
         rec = z
         save()
     }
+    property bool building: false
+    Timer { id: buildT; interval: 40; onTriggered: kw.build() }
     function newPuzzle() {
+        if (building) return
+        building = true; clearHint(); sel = -1; msg = "Building…"
+        buildT.restart()
+    }
+    function build() {
         var p = L.generate(n)
+        building = false
         clues = p.clues; solV = p.sol; hints = 0; clearHint()
         vals = L.zeros(n * n)
         sel = -1
         solved = false
         startT = Date.now()
         refresh()
+        if (pendingHint) { pendingHint = false; showHint() }
     }
-    function setSize() { n = sizes[(sizes.indexOf(n) + 1) % sizes.length]; newPuzzle() }
+    property bool pendingHint: false
+    function setSize() { if (building) return; n = sizes[(sizes.indexOf(n) + 1) % sizes.length]; newPuzzle() }
     function tap(i) {
-        if (solved) return
+        if (solved || building) return
         sel = sel === i ? -1 : i
     }
     function enter(d) {
-        if (solved || sel < 0) return
+        if (solved || building || sel < 0) return
         var v = vals.slice()
         v[sel] = d
         vals = v
@@ -77,7 +88,7 @@ Item {
     Component.onCompleted: {
         try { rec = JSON.parse(sys.readData("skyscrapers") || "{}") } catch (e) { rec = {} }
         newPuzzle()
-        if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)
+        if (startPage.indexOf("#hint") >= 0) pendingHint = true
     }
 
     AppHeader {
@@ -87,7 +98,7 @@ Item {
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
-        font.pixelSize: 34; color: kw.solved ? root.green : kw.hintText ? "black" : (kw.msg === "Keep going" ? "#777" : root.accent)
+        font.pixelSize: 34; color: kw.solved ? root.green : kw.hintText ? "black" : (kw.msg === "Keep going" || kw.msg === "Building…" || kw.msg === "Fill every block" ? "#777" : root.accent)
         text: kw.hintText ? kw.hintText : kw.msg
     }
     Serif {

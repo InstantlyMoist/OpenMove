@@ -37,12 +37,13 @@ Item {
     function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("freecell", JSON.stringify({ tab: tab, cells: cells, found: found, moves: moves })) }
     function newGame() { hints = 0; var d = C.deck(1), t = [[], [], [], [], [], [], [], []]; for (var i = 0; i < 52; i++) t[i % 8].push(d[i])
                          tab = t; cells = [null, null, null, null]; found = [[], [], [], []]; sel = null; undoStack = []; moves = 0; save() }
-    function snap() { var u = undoStack.slice(); u.push(JSON.stringify({ tab: tab, cells: cells, found: found, moves: moves })); undoStack = u.slice(-60) }
+    property bool batch: false
+    function snap() { if (batch) return; var u = undoStack.slice(); u.push(JSON.stringify({ tab: tab, cells: cells, found: found, moves: moves })); undoStack = u.slice(-60) }
     function cap(toEmpty) { var free = cells.filter(function(x) { return !x }).length, empty = tab.filter(function(c) { return !c.length }).length - (toEmpty ? 1 : 0); return (free + 1) * Math.pow(2, Math.max(0, empty)) }
     function seq(c, i) { var col = tab[c]; for (var k = i; k < col.length - 1; k++) if (red(col[k]) === red(col[k + 1]) || col[k].r !== col[k + 1].r + 1) return false; return true }
     function picked() { return !sel ? [] : sel.src === "cell" ? [cells[sel.col]] : tab[sel.col].slice(sel.idx) }
     function take() { var t = JSON.parse(JSON.stringify(tab)), ce = cells.slice(); if (sel.src === "cell") ce[sel.col] = null; else t[sel.col] = t[sel.col].slice(0, sel.idx); return [t, ce] }
-    function commit(t, ce, f) { tab = t; cells = ce; if (f) found = f; moves++; sel = null; save() }
+    function commit(t, ce, f) { tab = t; cells = ce; if (f) found = f; moves++; sel = null; if (!batch) save() }
     function toTab(c) {
         var mv = picked(); if (!mv.length || (sel.src === "tab" && sel.col === c)) return false
         var top = tab[c][tab[c].length - 1]
@@ -54,9 +55,10 @@ Item {
     function toFound() { var mv = picked(); if (mv.length !== 1) return false; var c = mv[0], f = found[c.s]
         if (!(f.length ? f[f.length - 1].r === c.r - 1 : c.r === 1)) return false
         snap(); var r = take(), nf = JSON.parse(JSON.stringify(found)); nf[c.s].push(c); commit(r[0], r[1], nf); return true }
-    function autoAll() { var again = true; while (again) { again = false
+    function autoAll() { var again = true, m0 = moves; snap(); batch = true; while (again) { again = false
         for (var c = 0; c < 8 && !again; c++) if (tab[c].length) { sel = { src: "tab", col: c, idx: tab[c].length - 1 }; if (toFound()) again = true }
-        for (var k = 0; k < 4 && !again; k++) if (cells[k]) { sel = { src: "cell", col: k }; if (toFound()) again = true } } sel = null }
+        for (var k = 0; k < 4 && !again; k++) if (cells[k]) { sel = { src: "cell", col: k }; if (toFound()) again = true } } batch = false; sel = null
+        if (moves === m0) { var u = undoStack.slice(); u.pop(); undoStack = u } else save() }
     function tapTab(c, i) {
         if (sel) { if (sel.src === "tab" && sel.col === c && sel.idx === i) { if (!toFound()) { var k = cells.indexOf(null); if (k < 0 || !toCell(k)) sel = null } return }
                    if (toTab(c)) return }
@@ -76,7 +78,7 @@ Item {
                 MouseArea { anchors.fill: parent; onClicked: { if (fc.sel && fc.sel.src === "cell" && fc.sel.col === index) { if (!fc.toFound()) fc.sel = null }
                                                                else if (fc.sel && !fc.cells[index]) fc.toCell(index)
                                                                else if (fc.cells[index]) fc.sel = { src: "cell", col: index } } } } }
-        Item { width: 18; height: 1 }
+        Item { width: -6; height: 1 }
         Repeater { model: 4
             Item { width: 102; height: 143
                 Rectangle { anchors.fill: parent; radius: 10; color: "transparent"; border.color: "#bbb"; border.width: 3
@@ -98,7 +100,7 @@ Item {
                            Rectangle { visible: fc.hmCard(parent.parent.c, index); anchors.fill: parent; anchors.margins: -5; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
                            MouseArea { anchors.fill: parent; onClicked: fc.tapTab(parent.parent.c, index) } } } } }
     }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: (fc.hmText || fc.hint || (fc.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 17 }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: (fc.hmText || fc.hint || (fc.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 19 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
         NewBtn { width: fc.hintOn ? 201 : 274; caption: "New deal"; filledWhen: fc.won || fc.stuck; busy: fc.moves > 0 && !fc.won; onConfirmed: fc.newGame() }
         Btn { width: fc.hintOn ? 201 : 274; label: "Undo"; dim: !fc.undoStack.length; onClicked: if (fc.undoStack.length) { var u = fc.undoStack.slice(), o = JSON.parse(u.pop()); fc.tab = o.tab; fc.cells = o.cells; fc.found = o.found; fc.moves = o.moves; fc.undoStack = u; fc.sel = null; fc.save() } }

@@ -22,7 +22,7 @@ Item {
     }
     Timer { id: hintT; interval: 8000; onTriggered: mc.clearHint() }
     onBChanged: clearHint()
-    readonly property var depths: [2, 5, 9]
+    readonly property var depths: [2, 5, 7]
     readonly property var names: ["Easy", "Normal", "Hard"]
     function save() { sys.writeData("mancala", JSON.stringify({ rec: rec, level: level })) }
     function reset() { b = K.newBoard(); turn = 0; over = false; last = -1; msg = "Your move — tap one of your pits"; hints = 0; clearHint() }

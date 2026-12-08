@@ -67,7 +67,7 @@ Item {
             }
         }
     }
-    Text { x: 30; y: 700; font.family: "Noto Sans"; font.pixelSize: 15; font.weight: Font.Bold; font.letterSpacing: 3; color: "#888"
+    Text { x: 30; y: 700; font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 3; color: "#555"
            text: (game.wad.toUpperCase() || "NO GAME DATA") + "  ·  " + game.fps + " FPS" }
     // ── multi-touch pad ──
     MultiPointTouchArea {

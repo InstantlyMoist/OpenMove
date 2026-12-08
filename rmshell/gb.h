@@ -66,6 +66,7 @@ private:
     void *m_map = nullptr;
     size_t m_mapSize = 0;
     uint32_t m_lastFrame = 0;
+    QByteArray m_last;                  // the picture on screen, to skip identical frames
     QTimer m_poll;
     QElapsedTimer m_sincePresent, m_fpsClock;
     int m_frames = 0, m_fps = 0, m_mode = 1, m_dl = 0;

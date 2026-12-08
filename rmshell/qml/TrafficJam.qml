@@ -113,7 +113,7 @@ Item {
         load(n)
     }
 
-    AppHeader { id: hd; title: "Traffic Jam"; note: "LEVEL " + (tj.lv + 1) + " OF " + tj.levelCount + " · " + (tj.won && tj.hints > 0 ? tj.hints + (tj.hints === 1 ? " HINT" : " HINTS") : tj.solvedCount + " SOLVED") }
+    AppHeader { id: hd; title: "Traffic Jam"; note: "LEVEL " + (tj.lv + 1) + "/" + tj.levelCount + (tj.won && tj.hints > 0 ? " · " + tj.hints + (tj.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
             color: tj.won ? root.green : "black"; text: tj.msg }

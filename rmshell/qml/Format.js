@@ -5,8 +5,8 @@
 function clockPattern(clock24) { return clock24 ? "HH:mm" : "h:mm AP" }
 function temp(c, imperial) { return c === undefined || c === null || isNaN(c) ? "–" : Math.round(imperial ? c * 9 / 5 + 32 : c) + "°" }
 function tempUnit(imperial) { return imperial ? "°F" : "°C" }
-function dist(km, imperial, digits) { var v = imperial ? km * 0.621371 : km; return v.toFixed(digits === undefined ? (v < 10 ? 1 : 0) : digits) + (imperial ? " mi" : " km") }
-function speed(kmh, imperial) { return Math.round(imperial ? kmh * 0.621371 : kmh) + (imperial ? " mph" : " km/h") }
+function dist(km, imperial, digits) { if (km === undefined || km === null || isNaN(km)) return "–"; var v = imperial ? km * 0.621371 : km; return v.toFixed(digits === undefined ? (v < 10 ? 1 : 0) : digits) + (imperial ? " mi" : " km") }
+function speed(kmh, imperial) { if (kmh === undefined || kmh === null || isNaN(kmh)) return "–"; return Math.round(imperial ? kmh * 0.621371 : kmh) + (imperial ? " mph" : " km/h") }
 function rain(mm, imperial) { return imperial ? (mm / 25.4).toFixed(2) + " in" : mm.toFixed(1) + " mm" }
 // Qt.formatDate pattern for region.dateFormat ("dmy" | "mdy" | "ymd"); kind: "short" | "long" | "full"
 function datePattern(kind, f) {

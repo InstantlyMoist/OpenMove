@@ -184,7 +184,7 @@ Item {
         Serif { width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 140; font.weight: Font.DemiBold
                 color: cn.score >= 8 ? root.green : cn.score >= 5 ? "black" : root.accent; text: cn.score + " / 10" }
         Serif { id: vd; y: 200; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 40
-                text: cn.score === 10 ? "Perfect!" : cn.score >= 8 ? "Excellent geography" : cn.score >= 5 ? "Well done" : "Keep exploring"
+                text: (cn.score === 10 ? "Perfect!" : cn.score >= 8 ? "Excellent geography" : cn.score >= 5 ? "Well done" : "Keep exploring")
                       + "\nBest so far: " + cn.rec.best + " / 10" }
         Column { y: 420; anchors.horizontalCenter: parent.horizontalCenter; spacing: 26
             Btn { width: 600; height: 120; size: 38; filled: true; label: "Play again"; onClicked: cn.startQuiz() }

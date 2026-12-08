@@ -4,6 +4,8 @@ import "Handwriting.js" as HW
 import "HintsGrid.js" as HG
 Item {
     id: sp
+    readonly property bool hl: root.setting("games.sudoku.highlight", true)
+    readonly property bool mistakes: root.setting("games.sudoku.mistakes", false)
     function updatePenEcho() {
         if (echoRect) sys.releasePenEcho(echoRect[0], echoRect[1], echoRect[2], echoRect[3]); echoRect = null
         if (root.setting("games.sudoku.pen", true) === false || root.setting("games.pen", true) === false) return
@@ -109,7 +111,7 @@ Item {
                     readonly property int v: root.sdkVal[index] || 0
                     readonly property bool given: (root.sdkGiven[index] || 0) !== 0
                     readonly property bool sel: root.sdkSel === index
-                    readonly property bool same: root.setting("games.sudoku.highlight", true) && !sel && v !== 0 && root.sdkSel >= 0 && root.sdkVal[root.sdkSel] === v
+                    readonly property bool same: sp.hl && !sel && v !== 0 && root.sdkSel >= 0 && root.sdkVal[root.sdkSel] === v
                     width: 94; height: 94
                     color: sel ? "black" : same ? "#ddd" : "white"
                     border.color: "#bbb"; border.width: 1
@@ -117,7 +119,7 @@ Item {
                         anchors.centerIn: parent; visible: parent.v !== 0; text: parent.v
                         font.family: parent.given ? root.sans : root.serif; font.pixelSize: parent.given ? 46 : 56
                         font.weight: parent.given ? Font.Bold : Font.Normal
-                        color: parent.sel ? "white" : (root.sdkWrong.indexOf(index) >= 0 || (root.setting("games.sudoku.mistakes", false) && !parent.given && parent.v !== 0 && parent.v !== root.sdkSol[index])) ? root.accent : (parent.given ? "black" : root.blue)
+                        color: parent.sel ? "white" : (root.sdkWrong.indexOf(index) >= 0 || (sp.mistakes && !parent.given && parent.v !== 0 && parent.v !== root.sdkSol[index])) ? root.accent : (parent.given ? "black" : root.blue)
                     }
                     MouseArea { anchors.fill: parent; onClicked: { root.touch(); root.sdkSel = index } }
                     Rectangle { visible: sp.hintCells.indexOf(index) >= 0; anchors.fill: parent; color: "transparent"; border.width: 6; border.color: root.accent }

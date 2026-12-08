@@ -26,6 +26,7 @@ Item {
     property int moveNo: 0
     property string msg: ""
     property var rec: ({ w: 0, l: 0 })
+    property int counted: 0               // result added to rec for the current finished game: +1 win, -1 loss, 0 none
     property int preview: -1
     property int rev: 0
     property bool hasSaved: false
@@ -52,7 +53,7 @@ Item {
     function save() {
         if (probMode) return
         sys.writeData("gogame", JSON.stringify({ n: n, b: b, turn: turn, ko: ko, passes: passes, caps: caps, me: me, vsAI: vsAI,
-                                                 last: last, over: over, resigned: resigned, dead: dead, moveNo: moveNo, rec: rec }))
+                                                 last: last, over: over, resigned: resigned, dead: dead, moveNo: moveNo, rec: rec, counted: counted }))
         hasSaved = !over
     }
     function refreshScore() { score = over ? G.scoreWithDead(cx(), b, dead) : null }
@@ -64,7 +65,7 @@ Item {
     }
     function newGame(size, vs, youBlackSide) {
         n = size; b = G.newBoard(size); turn = 1; ko = -1; passes = 0; caps = [0, 0]; last = -1
-        over = false; resigned = false; dead = []; est = null; score = null; hist = []; moveNo = 0; msg = ""; preview = -1
+        over = false; resigned = false; counted = 0; dead = []; est = null; score = null; hist = []; moveNo = 0; msg = ""; preview = -1
         vsAI = vs; me = youBlackSide ? 1 : 2; probMode = false; view = "game"
         save(); touch()
         if (vsAI && turn !== me) aiTimer.restart()
@@ -80,7 +81,7 @@ Item {
         if (!o) return false
         n = o.n; b = o.b; turn = o.turn; ko = o.ko; passes = o.passes; caps = o.caps; me = o.me; vsAI = o.vsAI !== false
             last = o.last; over = !!o.over; resigned = !!o.resigned; dead = o.dead || []; moveNo = o.moveNo || 0
-            rec = o.rec || rec; hist = []; est = null; msg = ""; preview = -1; probMode = false; view = "game"
+            rec = o.rec || rec; counted = o.counted || 0; hist = []; est = null; msg = ""; preview = -1; probMode = false; view = "game"
         refreshScore(); touch()
         if (!over && vsAI && turn !== me) aiTimer.restart()
         return true
@@ -117,6 +118,7 @@ Item {
         if (vsAI) {
             var iWin = me === 1 ? score.margin > 0 : score.margin < 0
             rec = { w: rec.w + (iWin ? 1 : 0), l: rec.l + (iWin ? 0 : 1) }
+            counted = iWin ? 1 : -1
         }
         msg = "Tap a stone group to mark it dead or alive, then count."
         save(); touch()
@@ -124,7 +126,7 @@ Item {
     function resign() {
         if (over) return
         over = true; resigned = true; dead = []; est = null; score = null
-        rec = { w: rec.w, l: rec.l + 1 }
+        rec = { w: rec.w, l: rec.l + 1 }; counted = -1
         msg = ""; save(); touch()
     }
     readonly property bool canUndo: { for (var i = 0; i < hist.length; i++) if (!vsAI || hist[i].turn === me) return true; return false }
@@ -150,7 +152,13 @@ Item {
             var grp = G.group(cx(), b, i).s, d = dead.slice(), on = d.indexOf(i) >= 0
             if (on) d = d.filter(function (x) { return grp.indexOf(x) < 0 })
             else d = d.concat(grp)
-            dead = d; refreshScore(); save(); touch()
+            dead = d; refreshScore()
+            if (vsAI && !resigned && score && counted !== 0) {
+                var win = me === 1 ? score.margin > 0 : score.margin < 0, nc = win ? 1 : -1
+                if (nc !== counted) rec = { w: rec.w + nc, l: rec.l - nc }
+                counted = nc
+            }
+            save(); touch()
             return
         }
         if (vsAI && turn !== me) return
@@ -268,9 +276,9 @@ Item {
                 Btn { width: 274; label: "13 × 13"; onClicked: go.newGame(13, true, go.youBlack) }
                 Btn { width: 274; label: "19 × 19"; onClicked: go.newGame(19, true, go.youBlack) } }
             Row { spacing: 18
-                Btn { width: 412; label: "Strength: " + go.strengthNames[go.strength]
+                Btn { width: 420; label: "Strength: " + go.strengthNames[go.strength]
                       onClicked: { go.strength = (go.strength + 1) % 3; root.setSetting("games.go.strength", go.strength) } }
-                Btn { width: 412; label: "You play " + (go.youBlack ? "Black" : "White")
+                Btn { width: 420; label: "You play " + (go.youBlack ? "Black" : "White")
                       onClicked: { go.youBlack = !go.youBlack; root.setSetting("games.go.youBlack", go.youBlack) } } }
             Item { width: 1; height: 14 }
             Serif { text: "Two players on this tablet"; font.pixelSize: 40; font.weight: Font.DemiBold }
@@ -280,8 +288,8 @@ Item {
                 Btn { width: 274; label: "19 × 19"; onClicked: go.newGame(19, false, true) } }
             Item { width: 1; height: 14 }
             Row { spacing: 18
-                Btn { width: 412; label: "Continue game"; filled: go.hasSaved; dim: !go.hasSaved; onClicked: if (go.hasSaved) go.resume() }
-                Btn { width: 412; label: "Go problems"; onClicked: { go.view = "problems"; go.pPage = 0; go.touch() } } }
+                Btn { width: 420; label: "Continue game"; filled: go.hasSaved; dim: !go.hasSaved; onClicked: if (go.hasSaved) go.resume() }
+                Btn { width: 420; label: "Go problems"; onClicked: { go.view = "problems"; go.pPage = 0; go.touch() } } }
             Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#444"
                 text: "Place stones on the grid to surround the other colour. Surrounded stones are captured. Stones with no empty point next to them can't be placed. Two passes end the game: groups are counted as territory, with 6.5 added for White." }
         }

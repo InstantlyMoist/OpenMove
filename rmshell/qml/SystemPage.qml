@@ -3,13 +3,14 @@ Item {
     id: sp
     property var info: sys.systemInfo()
     property bool confirmOff: false
+    property bool confirmRestart: false
     property bool bootLauncher: sys.bootToLauncher()
     property bool cpuFast: sys.cpuFast()
     property var rows: []
     // rebuilt only when a value differs: sys.refresh() re-announces the status every 30 s
     function setRows() {
         var mk = sys.marker < 0 ? "" : " · Marker " + sys.marker + "%" + (sys.markerCharging ? ", charging" : sys.markerDocked ? "" : sys.markerSeen ? " (" + sys.markerSeen + ")" : "")
-        var r = [["Battery", sys.battery + "%" + (sys.charging ? ", charging" : "") + mk], ["Network", sys.network],
+        var r = [["Battery", (sys.battery >= 0 ? sys.battery + "%" : "n/a") + (sys.charging ? ", charging" : "") + mk], ["Network", sys.network],
                  ["Storage", sp.info.storage], ["Temperature", sp.info.temperature], ["Uptime", sp.info.uptime],
                  ["OS build", sp.info.os], ["Kernel", sp.info.kernel], ["News", sys.newsUpdated ? "updated " + sys.newsUpdated : "never"]]
         if (JSON.stringify(r) !== JSON.stringify(sp.rows)) sp.rows = r
@@ -46,10 +47,11 @@ Item {
         }
         Row {
             spacing: 22
-            Button { width: 418; label: "Restart"; onClicked: sys.reboot() }
+            Button { width: 418; filled: sp.confirmRestart; label: sp.confirmRestart ? "Tap again: restart" : "Restart"
+                     onClicked: { if (sp.confirmRestart) sys.reboot(); else { sp.confirmRestart = true; sp.confirmOff = false; disarm.restart() } } }
             Button { width: 418; filled: sp.confirmOff; label: sp.confirmOff ? "Tap again: power off" : "Power off"
-                     onClicked: { if (sp.confirmOff) sys.poweroff(); else { sp.confirmOff = true; disarm.restart() } } }
+                     onClicked: { if (sp.confirmOff) sys.poweroff(); else { sp.confirmOff = true; sp.confirmRestart = false; disarm.restart() } } }
         }
     }
-    Timer { id: disarm; interval: 4000; onTriggered: sp.confirmOff = false }
+    Timer { id: disarm; interval: 4000; onTriggered: { sp.confirmOff = false; sp.confirmRestart = false } }
 }

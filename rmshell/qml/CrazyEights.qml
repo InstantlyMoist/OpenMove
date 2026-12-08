@@ -64,7 +64,7 @@ Item {
             Rectangle { readonly property int bot: modelData; width: 420; height: 230; radius: 18; border.width: ce.turn === modelData ? 7 : 3; border.color: ce.turn === modelData ? root.accent : "black"
                 Serif { x: 20; y: 12; text: ce.names[modelData]; font.pixelSize: 40; font.weight: Font.DemiBold }
                 Caps { anchors.right: parent.right; anchors.rightMargin: 20; y: 26; text: (ce.hands[modelData] || []).length + " CARDS"; color: "#777" }
-                Row { x: 20; y: 80; spacing: -90
+                Row { x: 20; y: 80; spacing: -62
                     Repeater { model: Math.min(12, (ce.hands[bot] || []).length); Card { up: false; s: 0.75 } } } } } }
     Rectangle {
         id: felt; anchors.top: bots.bottom; anchors.topMargin: 20; width: 858; height: 520; radius: 30; color: "#d3e9d8"; border.color: "#0f5c2a"; border.width: 3

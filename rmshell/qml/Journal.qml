@@ -44,7 +44,7 @@ Item {
         visible: jr.mode === "month"
         anchors.top: hd.bottom; width: 858; height: 1400
         Rectangle { y: 10; width: 858; height: 180; radius: 16; color: "#fbf3e0"; border.width: 2; border.color: root.amber
-            Caps { x: 22; y: 14; text: (jr.sel === jr.todayKey ? "TODAY'S PROMPT" : "PROMPT FOR " + jr.label(jr.sel)); color: "#8a6a14"; font.pixelSize: 16 }
+            Caps { x: 22; y: 14; text: (jr.sel === jr.todayKey ? "TODAY'S PROMPT" : "PROMPT FOR " + jr.label(jr.sel)); color: "#8a6a14"; font.pixelSize: 18 }
             Text { x: 22; y: 46; width: 814; height: 120; text: J.prompt(jr.sel); wrapMode: Text.WordWrap; elide: Text.ElideRight; maximumLineCount: 3
                    font.family: "EB Garamond"; font.pixelSize: 44; font.italic: true; verticalAlignment: Text.AlignVCenter } }
         Row { y: 204; spacing: 8
@@ -55,7 +55,7 @@ Item {
         Row { y: 292; x: 2
             Repeater { model: 7
                 Caps { readonly property int dow: (root.weekStart + index) % 7
-                       width: 122; horizontalAlignment: Text.AlignHCenter; text: ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][dow]; font.pixelSize: 15; color: dow === 0 || dow === 6 ? root.accent : "#777" } } }
+                       width: 122; horizontalAlignment: Text.AlignHCenter; text: ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][dow]; font.pixelSize: 18; color: dow === 0 || dow === 6 ? root.accent : "#777" } } }
         Grid { y: 322; x: 2; columns: 7
             Repeater { model: 42
                 Rectangle {
@@ -78,7 +78,7 @@ Item {
             }
         }
         Rectangle { y: 902; width: 858; height: 270; radius: 16; border.width: 3
-            Caps { x: 22; y: 14; text: jr.label(jr.sel) + (jr.selText ? "  ·  " + J.wordCount(jr.selText) + " WORDS" : "  ·  NO ENTRY"); color: jr.selText ? root.green : "#777"; font.pixelSize: 16 }
+            Caps { x: 22; y: 14; text: jr.label(jr.sel) + (jr.selText ? "  ·  " + J.wordCount(jr.selText) + " WORDS" : "  ·  NO ENTRY"); color: jr.selText ? root.green : "#777"; font.pixelSize: 18 }
             Text { x: 22; y: 46; width: 814; height: 130; wrapMode: Text.WordWrap; elide: Text.ElideRight; maximumLineCount: 3
                    text: jr.selText ? jr.selText.replace(/\n+/g, "  ") : (jr.sel > jr.todayKey ? "This day has not happened yet." : "Nothing written. Tap Write to start.")
                    font.family: "EB Garamond"; font.pixelSize: 36; color: jr.selText ? "black" : "#999" }
@@ -93,7 +93,7 @@ Item {
     Item {
         visible: jr.mode === "write"
         anchors.top: hd.bottom; anchors.bottom: parent.bottom; width: 858
-        Caps { x: 4; y: 8; text: jr.longLabel(jr.sel).toUpperCase(); font.pixelSize: 17; color: "#555" }
+        Caps { x: 4; y: 8; text: jr.longLabel(jr.sel).toUpperCase(); font.pixelSize: 18; color: "#555" }
         Text { x: 4; y: 38; width: 850; height: 104; wrapMode: Text.WordWrap; elide: Text.ElideRight; maximumLineCount: 2; verticalAlignment: Text.AlignVCenter
                text: J.prompt(jr.sel); font.family: "EB Garamond"; font.pixelSize: 38; font.italic: true; color: "#8a6a14" }
         Rectangle { id: box; y: 150; width: 858; height: parent.height - 150 - 104 - kb.height - 10; border.width: 3; radius: 12; clip: true
@@ -118,7 +118,7 @@ Item {
         readonly property int pageH: Math.floor((height - 230) / lineH) * lineH
         readonly property int pages: Math.max(1, Math.ceil(body.contentHeight / Math.max(1, pageH)))
         Serif { y: 4; width: 858; text: jr.longLabel(jr.sel); font.pixelSize: 50; font.weight: Font.DemiBold }
-        Caps { y: 70; text: J.wordCount(jr.selText) + " WORDS"; color: root.green; font.pixelSize: 16 }
+        Caps { y: 70; text: J.wordCount(jr.selText) + " WORDS"; color: root.green; font.pixelSize: 18 }
         Item { y: 108; width: 858; height: rd.pageH; clip: true
             Text { id: body; width: 858; y: -jr.rpage * rd.pageH; text: jr.selText; wrapMode: Text.WordWrap
                    font.family: "EB Garamond"; font.pixelSize: 42; lineHeightMode: Text.FixedHeight; lineHeight: rd.lineH } }

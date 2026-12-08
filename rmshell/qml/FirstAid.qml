@@ -17,9 +17,9 @@ Item {
         visible: fa.sel < 0
         anchors.top: hd.bottom; anchors.topMargin: 16; spacing: 16; width: 858
         Rectangle {
-            width: 858; height: 124; radius: 14; color: "#f7d0d2"; border.width: 3; border.color: root.accent
+            width: 858; height: 150; radius: 14; color: "#f7d0d2"; border.width: 3; border.color: root.accent
             Text { x: 24; y: 14; width: 810; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.DemiBold; lineHeight: 1.1
-                   text: "Emergency? Call 112 (EU) now. Get trained in first aid." }
+                   text: "Emergency? Call 112 (EU) now." }
             Text { x: 24; y: 74; width: 810; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 21; color: "#333"; lineHeight: 1.1
                    text: "This guide is not a substitute for professional medical care or a training course." }
         }

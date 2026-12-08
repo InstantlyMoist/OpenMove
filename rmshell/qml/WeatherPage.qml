@@ -2,9 +2,16 @@ import QtQuick
 Item {
     id: wp
     property var w: root.wxData
+    readonly property bool has: w.temp !== undefined
     Header { id: wh; title: "Weather" }
+    Text {
+        visible: !wp.has; anchors.top: wh.bottom; anchors.topMargin: 40; width: 858; wrapMode: Text.WordWrap
+        text: "No weather yet. Set your location in Settings and connect to Wi-Fi."
+        font.family: root.serif; font.pixelSize: 40; color: "#555"
+    }
     Row {
         id: nowRow
+        visible: wp.has
         anchors.top: wh.bottom; anchors.topMargin: 10; spacing: 30
         Text { text: root.temp(wp.w.temp); font.family: root.serif; font.pixelSize: 170; font.weight: Font.DemiBold; height: 180
                color: wp.w.temp !== undefined ? root.tempColor(wp.w.temp) : "black" }
@@ -18,7 +25,7 @@ Item {
     Item {
         id: rainBox
         anchors.top: nowRow.bottom; anchors.topMargin: (wp.w.rain2h || []).length ? 24 : 0; width: 858; height: (wp.w.rain2h || []).length ? 230 : 0
-        visible: (wp.w.rain2h || []).length > 0
+        visible: wp.has && (wp.w.rain2h || []).length > 0
         Rectangle { width: parent.width; height: 3; color: "black" }
         Caps { y: 14; text: "RAIN · NEXT 2 HOURS" }
         Text { y: 10; anchors.right: parent.right; text: root.rainSummary(wp.w.rain2h); font.family: root.serif; font.pixelSize: 28; color: root.accent }
@@ -42,6 +49,7 @@ Item {
     }
     Item {
         id: hours
+        visible: wp.has
         anchors.top: rainBox.bottom; anchors.topMargin: 18; width: 858; height: 250
         Rectangle { width: parent.width; height: 3; color: "black" }
         Caps { y: 14; text: "NEXT 12 HOURS" }
@@ -64,6 +72,7 @@ Item {
         }
     }
     Item {
+        visible: wp.has
         anchors.top: hours.bottom; anchors.topMargin: 18; width: 858; height: 520
         Rectangle { width: parent.width; height: 3; color: "black" }
         Caps { y: 14; text: "7 DAYS" }
@@ -83,7 +92,7 @@ Item {
                            font.family: root.serif; font.pixelSize: 32; font.weight: index === 0 ? Font.DemiBold : Font.Normal }
                     Text { x: 160; anchors.verticalCenter: parent.verticalCenter; width: 250; elide: Text.ElideRight
                            text: modelData.text; font.family: root.sans; font.pixelSize: 22; color: "#444" }
-                    Caps { x: 420; anchors.verticalCenter: parent.verticalCenter; text: modelData.rain + "%"; color: modelData.rain >= 50 ? root.blue : "#999"; font.pixelSize: 18 }
+                    Caps { x: 420; anchors.verticalCenter: parent.verticalCenter; text: modelData.rain + "%"; color: modelData.rain >= 50 ? root.blue : "#666"; font.pixelSize: 18 }
                     Text { x: 500; anchors.verticalCenter: parent.verticalCenter; width: 56; horizontalAlignment: Text.AlignRight
                            text: root.temp(modelData.low); font.family: root.sans; font.pixelSize: 24; color: "#777" }
                     Item {

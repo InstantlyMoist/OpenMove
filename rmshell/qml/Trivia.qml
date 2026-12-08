@@ -116,6 +116,6 @@ Item {
         Btn { width: tv.hintsOn ? 200 : 264; height: 100; size: 28; label: "Quit round"; onClicked: tv.screen = "menu" }
         Btn { width: 200; height: 100; size: 28; label: "50/50"; visible: tv.hintsOn; dim: tv.answered || tv.struck.length > 0; onClicked: tv.fifty() }
         Btn { width: tv.hintsOn ? 430 : 580; height: 100; size: 36; label: tv.qi >= tv.qs.length - 1 ? "Finish ›" : "Next question ›"; filled: tv.answered; dim: !tv.answered; onClicked: if (tv.answered) tv.next() } }
-    Serif { visible: tv.screen === "play"; anchors.bottom: parent.bottom; anchors.bottomMargin: 112; x: 0; font.pixelSize: 26; color: tv.struck.length && !tv.answered ? root.accent : "#999"
+    Serif { visible: tv.screen === "play"; anchors.bottom: parent.bottom; anchors.bottomMargin: 112; x: 0; font.pixelSize: 26; color: tv.struck.length && !tv.answered ? root.accent : "#666"
           text: tv.struck.length && !tv.answered ? "50/50: two wrong answers are struck out" : tv.source }
 }

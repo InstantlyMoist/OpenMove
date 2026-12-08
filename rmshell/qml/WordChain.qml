@@ -138,7 +138,7 @@ Item {
         id: typing
         y: 934; width: 858; horizontalAlignment: Text.AlignHCenter
         font.family: "EB Garamond"; font.pixelSize: 56; font.weight: Font.DemiBold
-        color: kb.text.length ? "black" : wc.hintWord !== "" ? root.accent : "#bbb"
+        color: kb.text.length ? "black" : wc.hintWord !== "" ? root.accent : "#777"
         text: kb.text.length ? kb.text.toUpperCase() : wc.hintWord !== "" ? wc.hintWord.toUpperCase() : "type a word"
     }
 

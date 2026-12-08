@@ -456,7 +456,7 @@ static bool multipartFile(const QString &ct, const QByteArray &body, QByteArray 
 
 void WebServer::upload(QTcpSocket *s, const Conn &c) {
     QByteArray fileData; QString filename;
-    const bool found = multipartFile(c.headers.value("content-type"), c.buf.mid(c.bodyStart, int(c.length)), &fileData, &filename);
+    const bool found = multipartFile(c.headers.value("content-type"), QByteArray::fromRawData(c.buf.constData() + c.bodyStart, int(c.length)), &fileData, &filename);
     if (!found || fileData.isEmpty()) { json(s, 400, QJsonObject{{"error", "No file received."}}); return; }
     // The client's file name only gives the title and the type; no file is ever created under it.
     const QString base = filename.section('/', -1).section('\\', -1);
@@ -538,7 +538,7 @@ static QString freePictureName(const QString &clientName, const QString &ext) {
 }
 void WebServer::uploadPicture(QTcpSocket *s, const Conn &c) {
     QByteArray data; QString filename;
-    if (!multipartFile(c.headers.value("content-type"), c.buf.mid(c.bodyStart, int(c.length)), &data, &filename)) { json(s, 400, QJsonObject{{"error", "No file received."}}); return; }
+    if (!multipartFile(c.headers.value("content-type"), QByteArray::fromRawData(c.buf.constData() + c.bodyStart, int(c.length)), &data, &filename)) { json(s, 400, QJsonObject{{"error", "No file received."}}); return; }
     if (data.size() > MAX_PICTURE) { json(s, 413, QJsonObject{{"error", "That picture is over 25 MB."}}); return; }
     QBuffer in(&data); in.open(QIODevice::ReadOnly);
     QImageReader r(&in);
@@ -594,7 +594,8 @@ void WebServer::servePicture(QTcpSocket *s, const QString &query) {
 void WebServer::handle(QTcpSocket *s, Conn &c) {
     m_lastRequest = QDateTime::currentMSecsSinceEpoch();
     const QString path = c.path.section('?', 0, 0);
-    const QByteArray body = c.buf.mid(c.bodyStart, int(c.length));
+    // the upload routes read the raw buffer themselves: no copy of a 50 MB body here
+    const QByteArray body = (path == "/upload" || path == "/pictures") ? QByteArray() : c.buf.mid(c.bodyStart, int(c.length));
     // a browser sends Origin on cross-site posts: it has to be this page
     const QString origin = c.headers.value("origin");
     if (c.method == "POST" && !origin.isEmpty() && origin.section("//", 1) != c.headers.value("host")) { reply(s, 403, "text/plain", "Forbidden"); return; }

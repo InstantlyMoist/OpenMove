@@ -191,7 +191,7 @@ Item {
                 Serif { x: 10; y: 52; text: modelData[1]; font.pixelSize: 56; font.weight: Font.DemiBold }
                 Serif { x: 10; y: 130; width: 838; elide: Text.ElideRight; text: modelData[2]; font.pixelSize: 24; color: "#666" } }
         }
-        Caps { topPadding: 20; width: 858; horizontalAlignment: Text.AlignHCenter; color: "#999"; font.pixelSize: 16
+        Caps { topPadding: 20; width: 858; horizontalAlignment: Text.AlignHCenter; color: "#666"; font.pixelSize: 18
                text: "UPDATES EVERY 2 SECONDS WHILE OPEN" }
     }
 }

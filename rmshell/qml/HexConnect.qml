@@ -31,7 +31,7 @@ Item {
         if (canSwap && H.shouldSwap(first)) t = "Hint: press Swap. The opening stone is strong, so take it over."
         else if (moveNo === 0 && swapRule) { cell = 5 * 11 + 1; t = "Hint: open with a modest stone near the edge, so the tablet is less keen to swap it." }
         else if (moveNo === 0) { cell = 60; t = "Hint: the centre is the strongest opening." }
-        else { var r = H.hint(b, me, 1500, Math.random); if (!r) return; cell = r.cell; t = "Hint: play on the ringed cell. " + r.why }
+        else { var r = H.hint(b, me, 500, Math.random); if (!r) return; cell = r.cell; t = "Hint: play on the ringed cell. " + r.why }
         if (hintText === "") hints++
         hintCell = cell; hintText = t; hintT.restart()
     }
@@ -80,7 +80,7 @@ Item {
         if (moveNo === 1 && swapRule && !swapped && me === 1 && H.shouldSwap(first)) {
             snap(); me = 2; swapped = true; msg = "Tablet swapped: it now owns the first stone (Red). You are Blue."; turn = 2; save(); return
         }
-        place(H.genMove(b.slice(), turn, 2200, Math.random))
+        place(H.genMove(b.slice(), turn, 700, Math.random))
     }
     Timer { id: ai; interval: 450; onTriggered: hx.aiTurn() }
     Component.onCompleted: {

@@ -56,6 +56,8 @@ private:
     QSet<QString> m_plainHosts;           // hosts that don't speak https (captive portals, LAN): don't try the upgrade again
     QList<QPair<QString, int>> m_imgQueue;
     int m_imgActive = 0, m_imgGen = 0;
+    QList<QNetworkReply *> m_imgReplies;
+    void dropImages();
     QString m_internet = "unknown", m_portalUrl;
     qint64 m_lastProbe = 0;
     bool m_probing = false;

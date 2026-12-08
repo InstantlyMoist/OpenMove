@@ -33,6 +33,8 @@ Item {
     property string msg: ""
     property bool solved: false
     property bool showErr: true
+    readonly property bool msgProgress: /Fill every square|still dark|needs more bulbs/.test(msg)     // not a mistake
+    readonly property string shownMsg: solved || msgProgress || showErr ? msg : "Keep going"      // hide mistakes when Mistakes is off
     property real startT: 0
     property var rec: ({})
 
@@ -90,8 +92,8 @@ Item {
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
-        font.pixelSize: 34; color: fw.solved ? root.green : fw.hintText ? "black" : (fw.msg === "Keep going" ? "#777" : root.accent)
-        text: fw.hintText ? fw.hintText : fw.msg
+        font.pixelSize: 34; color: fw.solved ? root.green : fw.hintText ? "black" : (fw.msgProgress || fw.shownMsg === "Keep going" ? "#777" : root.accent)
+        text: fw.hintText ? fw.hintText : fw.shownMsg
     }
     Serif {
         anchors.top: sub.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter

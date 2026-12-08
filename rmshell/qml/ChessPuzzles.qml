@@ -190,16 +190,16 @@ Item {
         Caps { anchors.top: ratingBig.bottom; anchors.horizontalCenter: parent.horizontalCenter; text: "Your puzzle rating"; color: "#555" }
         Btn { id: bDaily; anchors.top: parent.top; anchors.topMargin: 480; anchors.horizontalCenter: parent.horizontalCenter; width: 780; height: 110
               filled: true; label: "Daily puzzle"; size: 40; onClicked: app.startDaily() }
-        Serif { anchors.top: bDaily.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter
+        Serif { anchors.top: bDaily.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                 font.pixelSize: 30; color: "#444"
                 text: app.dailyDone ? (app.stats.dailyWin ? "Solved today. You can try it again for practice." : "Missed today. You can still try it.") : "One new puzzle every day." }
         Btn { id: bRated; anchors.top: bDaily.bottom; anchors.topMargin: 110; anchors.horizontalCenter: parent.horizontalCenter; width: 780; height: 110
               label: "Rated puzzles"; size: 40; onClicked: app.startRated() }
-        Serif { anchors.top: bRated.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter
+        Serif { anchors.top: bRated.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                 font.pixelSize: 30; color: "#444"; text: "Your rating goes up when you solve a puzzle and down when you miss one." }
         Btn { id: bTheme; anchors.top: bRated.bottom; anchors.topMargin: 110; anchors.horizontalCenter: parent.horizontalCenter; width: 780; height: 110
               label: "By theme"; size: 40; onClicked: { app.themePage = 0; app.screen = "themes" } }
-        Serif { anchors.top: bTheme.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter
+        Serif { anchors.top: bTheme.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                 font.pixelSize: 30; color: "#444"; text: "Practise forks, pins, mates and more." }
         Serif { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap; font.pixelSize: 24; color: "#666"
@@ -235,7 +235,7 @@ Item {
     // ---- playing ----
     AppHeader { id: hd; title: "Chess Puzzles"
                 note: app.screen === "play" ? (app.mode === "daily" ? "DAILY" : app.mode === "theme" ? app.themeName.toUpperCase() : "RATED")
-                                             : "PUZZLE RATING " + app.stats.rating }
+                                             : "RATING " + app.stats.rating }
     Item {
         id: playGroup
         anchors.fill: parent

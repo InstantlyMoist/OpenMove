@@ -21,10 +21,11 @@ void Engine::ensure() {
     m_p->setChildProcessModifier([] { prctl(PR_SET_PDEATHSIG, SIGTERM); });
     connect(m_p, &QProcess::readyReadStandardOutput, this, &Engine::onOutput);
     connect(m_p, &QProcess::finished, this, [this](int code, QProcess::ExitStatus) {
-        bool was = m_busy; m_busy = false; m_ready = false;
+        bool was = m_busy; m_busy = false; m_ready = false; m_skip = 0;
         if (m_p) { m_p->deleteLater(); m_p = nullptr; }
         if (was) { emit busyChanged(); emit failed(QString("engine exited (%1)").arg(code)); }
     });
+    m_skip = 0;
     m_p->start();
     if (!m_p->waitForStarted(3000)) { emit failed("could not start Stockfish"); m_p->deleteLater(); m_p = nullptr; return; }
     send("uci");
@@ -39,7 +40,7 @@ void Engine::go(const QString &fen, int movetimeMs, int elo) {
     ensure();
     if (!m_p) return;
     m_idle.stop();
-    if (m_busy) send("stop");
+    if (m_busy) { if (m_ready && m_pending.isEmpty()) { send("stop"); ++m_skip; } }
     m_busy = true; m_score = 0; m_mate = 0; emit busyChanged();
     QString cmd;
     if (elo > 0) cmd += QString("setoption name UCI_LimitStrength value true\nsetoption name UCI_Elo value %1\n").arg(qBound(1320, elo, 3190));
@@ -64,6 +65,7 @@ void Engine::onOutput() {
                 else if (t[k + 1] == "mate") { m_mate = t[k + 2].toInt(); }
             }
         } else if (line.startsWith("bestmove")) {
+            if (m_skip > 0) { --m_skip; continue; }
             const QStringList t = line.split(' ');
             m_busy = false; emit busyChanged();
             m_idle.start();

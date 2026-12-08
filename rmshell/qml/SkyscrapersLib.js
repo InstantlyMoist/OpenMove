@@ -47,7 +47,7 @@ function countSolutions(n, clues, limit) {
     var vals = zeros(n * n), rowU = zeros(n * (n + 1)), colU = zeros(n * (n + 1)), found = 0, nodes = 0;
     var rowMax = zeros(n), rowCnt = zeros(n), colMax = zeros(n), colCnt = zeros(n);
     function rec(i) {
-        if (found >= limit || ++nodes > 2000000) return;
+        if (found >= limit || ++nodes > 100000) return;
         if (i === n * n) { found++; return; }
         var r = Math.floor(i / n), c = i % n;
         for (var v = 1; v <= n; v++) {
@@ -78,7 +78,7 @@ function countSolutions(n, clues, limit) {
         }
     }
     rec(0);
-    return nodes > 2000000 ? limit : found;
+    return nodes > 100000 ? limit : found;
 }
 
 // Returns { n, clues, sol } with a unique solution. Clues are removed at random while the answer stays unique.

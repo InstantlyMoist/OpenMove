@@ -85,9 +85,13 @@ void LanLink::announce() {
     const QByteArray d = QJsonDocument(o).toJson(QJsonDocument::Compact);
     m_udp->writeDatagram(d, QHostAddress::Broadcast, DISCOVERY_PORT);
     // also each interface's own broadcast address (some routers drop 255.255.255.255)
-    for (const QNetworkInterface &i : QNetworkInterface::allInterfaces())
+    const int wantMs = m_ids.size() + 1 >= m_max ? 5000 : 1000;      // lobby full: nobody can join, announce rarely
+    if (m_announce.interval() != wantMs) m_announce.setInterval(wantMs);
+    for (const QNetworkInterface &i : QNetworkInterface::allInterfaces()) {
+        if (!(i.flags() & QNetworkInterface::IsUp) || !(i.flags() & QNetworkInterface::IsRunning) || (i.flags() & QNetworkInterface::IsLoopBack) || i.name().startsWith("usb")) continue;
         for (const QNetworkAddressEntry &e : i.addressEntries())
             if (!e.broadcast().isNull()) m_udp->writeDatagram(d, e.broadcast(), DISCOVERY_PORT);
+    }
 }
 
 void LanLink::browse() {

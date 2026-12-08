@@ -87,7 +87,7 @@ Item {
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
-        font.pixelSize: 34; color: sw.solved ? root.green : sw.hintText ? "black" : (sw.msg === "Keep going" ? "#777" : root.accent)
+        font.pixelSize: 34; color: sw.solved ? root.green : sw.hintText ? "black" : (sw.msg.indexOf("Stars placed") === 0 ? "#555" : root.accent)
         text: sw.hintText ? sw.hintText : sw.msg
     }
     Serif {

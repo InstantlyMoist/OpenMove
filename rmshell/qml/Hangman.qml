@@ -39,8 +39,10 @@ Item {
         if (l !== hintLetter) clearHint()
         guessed = guessed.concat([l])
         if (won) wins++; else if (lost) losses++
+        if (won || lost) sys.writeData("hangman", JSON.stringify({ wins: wins, losses: losses }))
     }
-    Component.onCompleted: { newWord(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("hangman") || "{}"); wins = o.wins || 0; losses = o.losses || 0 } catch (e) {}
+        newWord(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
     AppHeader { id: hd; title: "Hangman"; note: hm.wins + " W · " + hm.losses + " L" + (hm.won && hm.hints > 0 ? " · " + hm.hints + (hm.hints === 1 ? " HINT" : " HINTS") : "") }
     Canvas {
         id: gallows; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; width: 520; height: 560

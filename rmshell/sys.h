@@ -5,6 +5,7 @@
 #include <QSocketNotifier>
 #include <QString>
 #include <QDateTime>
+#include <QTimer>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 
@@ -87,6 +88,7 @@ signals:
     void lidChanged();
     void statusChanged();
     void markerChanged();
+    void wifiChanged();
     void lightChanged();
     void headlinesChanged();
     void powerPressed();
@@ -114,6 +116,11 @@ private:
     bool m_charging = false;
     int m_marker = -1;
     bool m_markerDocked = false, m_markerCharging = false;
+    QTimer *m_markerTimer = nullptr;
+    mutable int m_wifi = -1;
+    mutable bool m_wifiPolling = false;
+    void pollWifi() const;
+    qint64 m_markerFastUntil = 0;
     QDateTime m_markerWhen;
     void readMarker();
     QString m_network;

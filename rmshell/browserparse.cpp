@@ -74,7 +74,7 @@ QString decodeBody(const QByteArray &body, const QString &contentType, bool snif
         return d.hasError() && cs.isEmpty() ? QString::fromLatin1(body) : r;
     }
     if (cs == "latin1" || cs == "us-ascii" || cs == "ascii") return QString::fromLatin1(body);
-    if (cs.startsWith("iso-8859-1") || cs == "iso8859-1") cs = "windows-1252";   // browsers treat these as windows-1252
+    if (cs == "iso-8859-1" || cs == "iso8859-1") cs = "windows-1252";   // browsers treat these as windows-1252
     if (cs == "windows-1252" || cs == "cp1252") {
         // built-in table for 0x80-0x9F so quotes and dashes work even without ICU
         static const ushort hi[32] = { 0x20AC, 0x81, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x8D, 0x017D, 0x8F,
@@ -153,7 +153,8 @@ private:
             if (i + 1 < n && s[i + 1] == '/') {
                 int e = s.indexOf('>', i); if (e < 0) e = n - 1;
                 QString name = s.mid(i + 2, e - i - 2).trimmed().toLower();
-                const int sp = name.indexOf(QRegularExpression("[\\s/]")); if (sp >= 0) name.truncate(sp);
+                static const QRegularExpression tagEndRe("[\\s/]");
+                const int sp = name.indexOf(tagEndRe); if (sp >= 0) name.truncate(sp);
                 if (!name.isEmpty()) closeTag(name);
                 i = e + 1; continue;
             }
@@ -235,7 +236,7 @@ static bool hasField(const Node *n) {
     for (const Node *k : n->kids) if (hasField(k)) return true;
     return false;
 }
-static QString stripMarkup(const QString &s) { return QString(s).remove(QRegularExpression("<[^>]*>")); }
+static QString stripMarkup(const QString &s) { static const QRegularExpression tagRe("<[^>]*>"); return QString(s).remove(tagRe); }
 
 class Conv {
 public:
@@ -334,7 +335,8 @@ private:
         if (n->attr.contains("hidden")) return true;
         if (n->attr.value("aria-hidden") == "true" && t != "body") return true;
         const QString st = n->attr.value("style");
-        if (!st.isEmpty() && QRegularExpression("display\\s*:\\s*none|visibility\\s*:\\s*hidden").match(st).hasMatch()) return true;
+        static const QRegularExpression hideRe("display\\s*:\\s*none|visibility\\s*:\\s*hidden");
+        if (!st.isEmpty() && hideRe.match(st).hasMatch()) return true;
         const QString cls = n->attr.value("class").toLower();
         if (cls.contains("sr-only") || cls.contains("visually-hidden") || cls.contains("skip-link") || cls.contains("screen-reader")) return true;
         if (!m_reader) return false;
@@ -342,7 +344,7 @@ private:
         if (t == "header" && !insideChosen(n) && !hasField(n)) return true;
         const QString role = n->attr.value("role");
         if (role == "navigation" || role == "banner" || role == "contentinfo" || role == "complementary" || role == "search" || role == "dialog" || role == "alert") return true;
-        for (const QString &c : cls.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts)) if (junkToken(c)) return true;
+        for (const QString &c : cls.simplified().split(' ', Qt::SkipEmptyParts)) if (junkToken(c)) return true;
         const QString id = n->attr.value("id").toLower();
         if (!id.isEmpty() && (junkToken(id) || id.startsWith("cookie") || id.startsWith("onetrust"))) return true;
         return false;
@@ -357,13 +359,14 @@ private:
             m_lastSpace = false; m_plain++;
         }
     }
-    static QString closer(const QString &open) { return "</" + open.mid(1, open.indexOf(QRegularExpression("[ >]"), 1) - 1) + ">"; }
+    static QString closer(const QString &open) { static const QRegularExpression re("[ >]"); return "</" + open.mid(1, open.indexOf(re, 1) - 1) + ">"; }
     void flush() {
         if (m_plain > 0) {
             QString t = m_cur;
             for (int i = m_open.size() - 1; i >= 0; i--) t += closer(m_open[i]);
-            t.replace(QRegularExpression("(\\s|<br>)+((</[a-z]+>)*)$"), "\\2");      // trailing blanks
-            t.replace(QRegularExpression("^((<[a-z][^>]*>)*)\\s+"), "\\1");
+            static const QRegularExpression trailRe("(\\s|<br>)+((</[a-z]+>)*)$"), leadRe("^((<[a-z][^>]*>)*)\\s+");
+            t.replace(trailRe, "\\2");      // trailing blanks
+            t.replace(leadRe, "\\1");
             QString type = m_type;
             if (type == "p" && m_quote > 0) type = "quote";
             QVariantMap b{{"type", type}, {"text", m_prefix + t}};
@@ -649,7 +652,7 @@ QVariantMap noteDoc(const QString &message) {
 
 // ── search results ──────────────────────────────────────────────────────────
 static QString stripTags(const QString &s) { return decodeEntities(stripMarkup(s)).simplified(); }
-static QString hostOf(const QString &url) { return QUrl(url).host().remove(QRegularExpression("^www\\.")); }
+static QString hostOf(const QString &url) { static const QRegularExpression re("^www\\."); return QUrl(url).host().remove(re); }
 
 QVariantMap ddgResults(const QString &html) {
     const auto CI = QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption;

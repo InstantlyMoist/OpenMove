@@ -37,7 +37,7 @@ Item {
                     border.color: "#999"; border.width: 1
                     Image {
                         anchors.fill: parent; anchors.margins: 1
-                        source: modelData.thumb; cache: false
+                        source: modelData.thumb; cache: false; asynchronous: true; sourceSize: Qt.size(244, 434)
                         fillMode: Image.PreserveAspectCrop; verticalAlignment: Image.AlignTop
                         visible: modelData.thumb !== ""
                     }

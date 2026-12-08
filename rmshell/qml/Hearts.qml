@@ -114,7 +114,7 @@ Item {
             Column { width: 214.5
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: hz.names[index].toUpperCase() + (hz.turn === index ? " ●" : ""); color: hz.turn === index ? root.accent : "#777" }
                 Serif { anchors.horizontalCenter: parent.horizontalCenter; text: hz.scores[index]; font.pixelSize: 54; font.weight: Font.DemiBold }
-                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "+" + hz.taken[index] + " · " + hz.hands[index].length + " CARDS"; color: hz.taken[index] ? root.accent : "#999"; font.pixelSize: 15 } } } }
+                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "+" + hz.taken[index] + " · " + hz.hands[index].length + " CARDS"; color: hz.taken[index] ? root.accent : "#666"; font.pixelSize: 18 } } } }
     Rectangle {
         id: felt; anchors.top: board.bottom; anchors.topMargin: 16; width: 858; height: 760; radius: 30; color: "#d3e9d8"; border.color: "#0f5c2a"; border.width: 3
         Repeater { model: hz.trick

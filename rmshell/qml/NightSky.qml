@@ -7,7 +7,9 @@ Item {
     property real offsetMin: 0
     property bool showLines: true
     property var sel: null            // {name}
-    readonly property real tms: root.now.getTime() + offsetMin * 60000
+    // the sky is recomputed in 10 minute steps while following the clock; the displayed time stays exact
+    readonly property real tms: offsetMin === 0 ? Math.floor(root.now.getTime() / 600000) * 600000 : root.now.getTime() + offsetMin * 60000
+    readonly property real shownMs: root.now.getTime() + offsetMin * 60000
     readonly property var sky: NS.compute(tms, lat, lon)
     readonly property real cx: 429
     readonly property real cy: 410
@@ -149,7 +151,7 @@ Item {
     Item {
         id: tm
         anchors.top: cv.bottom; anchors.topMargin: 4; width: 858; height: 52
-        Serif { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 38; font.weight: Font.DemiBold; text: ns.fmtTime(ns.tms) }
+        Serif { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 38; font.weight: Font.DemiBold; text: ns.fmtTime(ns.shownMs) }
         Caps { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; color: ns.offsetMin === 0 ? root.green : root.accent; text: ns.offsetMin === 0 ? "NOW" : (ns.offsetMin > 0 ? "+" : "−") + Math.round(Math.abs(ns.offsetMin) / 6) / 10 + " H" }
     }
     Row {
@@ -193,8 +195,8 @@ Item {
                 Rectangle { x: 0; y: 13; width: 16; height: 16; radius: 8; color: o.col ? o.col : "#e09a00" }
                 Serif { x: 28; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 30; text: o.name === "Moon" ? "Moon  ·  " + NS.moonPhaseName(o.elong) + " " + Math.round(o.illum * 100) + "%" : o.name }
                 Caps {
-                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 17
-                    color: o.alt > 0 ? "black" : "#999"
+                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 18
+                    color: o.alt > 0 ? "black" : "#666"
                     text: o.alt > 0 ? "ALT " + ns.f0(o.alt) + "°  AZ " + ns.f0(o.az) + "° " + NS.compass(o.az) : "BELOW HORIZON"
                 }
             }

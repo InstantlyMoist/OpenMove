@@ -180,9 +180,9 @@ Item {
                             border.color: cg.hintMv !== null && cg.hintMv.f === bi ? "black" : root.accent }
                 Rectangle { visible: parent.isTarget; anchors.centerIn: parent; width: parent.p ? 96 : 30; height: width; radius: width / 2
                             color: parent.p ? "transparent" : root.accent; border.width: parent.p ? 6 : 0; border.color: root.accent }
-                Text { visible: index % 8 === 0; x: 4; y: 2; text: 8 - r; font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; color: dark ? "white" : "#888" }
+                Text { visible: index % 8 === 0; x: 4; y: 2; text: 8 - r; font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; color: dark ? "white" : "#666" }
                 Text { visible: index >= 56; anchors.right: parent.right; anchors.rightMargin: 5; anchors.bottom: parent.bottom; text: "abcdefgh"[f]
-                       font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; color: dark ? "white" : "#888" }
+                       font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; color: dark ? "white" : "#666" }
                 MouseArea { anchors.fill: parent; onClicked: cg.tap(bi) }
             }
         }

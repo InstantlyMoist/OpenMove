@@ -81,7 +81,7 @@ Item {
             }
         }
     }
-    Text { visible: gbp.playing; x: 40; y: 876; font.family: root.sans; font.pixelSize: 17; font.weight: Font.Bold; font.letterSpacing: 2; color: "#888"
+    Text { visible: gbp.playing; x: 40; y: 876; font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 2; color: "#555"
            text: (game.message !== "" ? game.message.toUpperCase() : game.rom.replace(/\.(gbc?|GBC?)$/, "").toUpperCase()) + "  ·  " + game.fps + " FPS" }
     MultiPointTouchArea {
         visible: gbp.playing; enabled: gbp.playing
@@ -114,7 +114,7 @@ Item {
         Column {
             y: hd.height + 20; width: 858; spacing: 0
             Text { visible: !game.installed; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 28; color: "#444"
-                   text: "The emulator isn't installed. Update OpenMove (Settings › About) to get it." }
+                   text: "The emulator isn't installed. Update OpenMove (Settings › Data & about) to get it." }
             Repeater {
                 model: game.installed ? game.games.slice(gbp.page * 8, gbp.page * 8 + 8) : []
                 Item {

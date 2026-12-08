@@ -117,7 +117,7 @@ Item {
                     c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.lineTo(C[0], C[1]); c.closePath(); c.stroke()
                     c.beginPath(); c.moveTo(A[0] + 16, A[1]); c.lineTo(A[0] + 16, A[1] - 16); c.lineTo(A[0], A[1] - 16); c.stroke()
                     c.fillText("adjacent", (A[0] + B[0]) / 2, oy + 200)
-                    c.textAlign = "right"; c.fillText("opposite", ox + 18, (A[1] + C[1]) / 2 + 8)
+                    c.textAlign = "left"; c.fillText("opp.", ox + 40, (A[1] + C[1]) / 2 + 8)
                     c.textAlign = "left"; c.fillText("hyp.", (B[0] + C[0]) / 2 + 12, (B[1] + C[1]) / 2 - 6)
                     c.textAlign = "left"; c.fillStyle = root.blue; c.fillText("θ", B[0] - 36, B[1] - 12); c.fillStyle = "black"
                 } else if (k === "circle") {
@@ -163,7 +163,7 @@ Item {
                 model: mc.cur ? mc.cur.rows : []
                 Item {
                     width: 858; height: rowH.height + fm.height + 26
-                    Caps { id: rowH; x: 29; width: 800; text: modelData[0].toUpperCase(); color: root.blue; font.pixelSize: 15; wrapMode: Text.WordWrap }
+                    Caps { id: rowH; x: 29; width: 800; text: modelData[0].toUpperCase(); color: root.blue; font.pixelSize: 18; font.letterSpacing: 2; wrapMode: Text.WordWrap }
                     Text { id: fm; x: 29; y: rowH.height + 6; width: 800; wrapMode: Text.WordWrap
                            font.family: "DejaVu Sans"; font.pixelSize: 29; lineHeight: 1.15; text: modelData[1] }
                     Rectangle { x: 29; y: parent.height - 2; width: 800; height: 1; color: "#ddd" }

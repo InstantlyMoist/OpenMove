@@ -6,7 +6,9 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QBuffer>
 #include <QImage>
+#include <QImageReader>
 #include <QJsonDocument>
 #include <QNetworkCookieJar>
 #include <QRegularExpression>
@@ -88,16 +90,27 @@ void Browser::loadPortal(bool reader) {
     start(u, QByteArray(), false);
 }
 
+void Browser::dropImages() {
+    ++m_imgGen; m_imgQueue.clear();
+    const auto act = m_imgReplies;
+    for (QNetworkReply *r : act) r->abort();
+}
+
 void Browser::stop() {
     ++m_gen;
+    dropImages();
     if (m_reply) { QNetworkReply *r = m_reply; m_reply = nullptr; r->abort(); r->deleteLater(); emit busyChanged(); }
 }
 
 void Browser::start(const QUrl &url, const QByteArray &post, bool upgraded) {
     ++m_gen;
+    const bool wasBusy = m_reply != nullptr;
     if (m_reply) { QNetworkReply *o = m_reply; m_reply = nullptr; o->abort(); o->deleteLater(); }
-    ++m_imgGen; m_imgQueue.clear();
+    dropImages();
+    const auto old = QDir(kImgDir).entryList(QStringList() << "*.png", QDir::Files);        // tmpfs: don't let page images pile up
+    for (const QString &f : old) QFile::remove(kImgDir + "/" + f);
     if (!url.isValid() || (url.scheme() != "http" && url.scheme() != "https" && url.scheme() != "file")) {
+        if (wasBusy) emit busyChanged();
         emit pageFailed(url.toString(), "That address doesn't look right.");
         return;
     }
@@ -231,12 +244,24 @@ void Browser::nextImage() {
     }
     m_imgActive++;
     QNetworkReply *rep = m_nam.get(makeRequest(QUrl(src)));
+    m_imgReplies << rep;
+    connect(rep, &QNetworkReply::downloadProgress, this, [rep](qint64 got, qint64) { if (got > 3 * 1024 * 1024) rep->abort(); });
     connect(rep, &QNetworkReply::finished, this, [this, rep, src, file, job]() {
         rep->deleteLater();
+        m_imgReplies.removeOne(rep);
         m_imgActive--;
         if (job.second == m_imgGen) {
             QImage im;
-            if (rep->error() == QNetworkReply::NoError) im.loadFromData(rep->readAll());
+            if (rep->error() == QNetworkReply::NoError) {
+                QByteArray data = rep->readAll();
+                QBuffer buf(&data); buf.open(QIODevice::ReadOnly);
+                QImageReader rd(&buf);
+                const QSize sz = rd.size();
+                if (sz.isValid() && sz.width() <= 4000 && sz.height() <= 4000) {
+                    if (sz.width() > 858) rd.setScaledSize(QSize(858, qMax(1, int(qint64(sz.height()) * 858 / sz.width()))));
+                    rd.read(&im);
+                }
+            }
             if (im.isNull()) emit imageReady(src, QString(), 0, 0);
             else {
                 im = im.convertToFormat(QImage::Format_Grayscale8);

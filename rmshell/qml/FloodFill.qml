@@ -82,7 +82,7 @@ Item {
                 border.width: ff.hint === index ? 6 : (current ? 4 : 0); border.color: ff.hint === index ? "black" : "white"
                 Rectangle { visible: ff.hint === index; anchors.fill: parent; anchors.margins: 6; color: "transparent"; border.width: 4; border.color: "white" }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
-                       text: ff.names[index]; font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.DemiBold; color: "white" }
+                       text: ff.names[index]; font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.DemiBold; color: (index === 3 || index === 5) ? "black" : "white" }
                 MouseArea { anchors.fill: parent; onClicked: ff.pick(index) }
             }
         }

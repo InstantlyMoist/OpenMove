@@ -119,7 +119,8 @@ Item {
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: index === 0 ? "YOU & BRAM" : "ADA & CEES"
                        color: sp.phase === 1 && sp.turn >= 0 && sp.turn % 2 === index ? root.accent : "#777" }
                 Serif { anchors.horizontalCenter: parent.horizontalCenter; text: sp.scores[index]; font.pixelSize: 54; font.weight: Font.DemiBold }
-                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "BAGS " + sp.bags[index] + " OF 10" + (sp.phase === 0 ? "" : " · " + sp.teamLine(index)); color: "#777"; font.pixelSize: 15 } } } }
+                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "BAGS " + sp.bags[index] + " OF 10"; color: "#555"; font.pixelSize: 20 }
+                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: sp.phase === 0 ? " " : sp.teamLine(index); color: "#555"; font.pixelSize: 20 } } } }
 
     Rectangle {
         id: felt; anchors.top: board.bottom; anchors.topMargin: 14; width: 858; height: 720; radius: 30; color: "#d3e9d8"; border.color: "#0f5c2a"; border.width: 3

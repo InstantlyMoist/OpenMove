@@ -50,21 +50,29 @@ function clean(raw) {
     }
     return out.join("\n\n");
 }
-// Split cleaned text into pages of at most n characters on word boundaries.
-// Paragraph breaks ("\n\n") are kept and never start a page.
+// Split cleaned text into pages of at most n characters and about LINES rendered lines, on word boundaries.
+// Paragraph breaks ("\n\n") are kept and never start a page. A paragraph costs ceil(len/CPL) lines plus a gap line.
 var MARK = "\u0001";
+var PAGEV = 2;           // pagination version: stored with library entries so old page numbers can be migrated
+var CPL = 55, LINES = 24;
 function paginate(text, n) {
     var toks = String(text || "").replace(/\n\n/g, " " + MARK + " ").split(" ").filter(function (w) { return w.length });
-    var pages = [], cur = "";
+    var pages = [], cur = "", base = 0, plen = 0;
     for (var i = 0; i < toks.length; i++) {
         var w = toks[i];
         if (w === MARK) {
-            if (cur.length && cur.slice(-2) !== "\n\n") { if (cur.length + 2 > n) { pages.push(cur); cur = "" } else cur += "\n\n" }
+            if (cur.length && cur.slice(-2) !== "\n\n") {
+                var nb = base + Math.ceil(plen / CPL) + 1;
+                if (cur.length + 2 > n || nb >= LINES) { pages.push(cur); cur = ""; base = 0 } else { cur += "\n\n"; base = nb }
+                plen = 0;
+            }
             continue;
         }
         var sep = cur.length && cur.slice(-2) !== "\n\n" ? " " : "";
-        if (cur.length && cur.length + sep.length + w.length > n) { pages.push(cur.replace(/\n+$/, "")); cur = w }
-        else cur += sep + w;
+        var nl = plen + (plen ? 1 : 0) + w.length;
+        if (cur.length && (cur.length + sep.length + w.length > n || base + Math.ceil(nl / CPL) > LINES)) {
+            pages.push(cur.replace(/\n+$/, "")); cur = w; base = 0; plen = w.length;
+        } else { cur += sep + w; plen = nl }
     }
     if (cur.length) pages.push(cur.replace(/\n+$/, ""));
     return pages.length ? pages : [""];

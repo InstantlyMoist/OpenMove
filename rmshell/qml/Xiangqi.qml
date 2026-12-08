@@ -52,7 +52,7 @@ Item {
         save()
     }
     function tabletMove() {
-        var m = X.choose(st, level, { ms: 2000 })
+        var m = X.choose(st, level, { ms: 1200 })
         thinking = false
         if (!m) { endCheck(true); save(); return }
         play(m)

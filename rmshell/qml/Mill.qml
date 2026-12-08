@@ -29,7 +29,7 @@ Item {
     Timer { id: hintT; interval: 8000; onTriggered: ml.clearHint() }
     onSChanged: clearHint()
     readonly property var depths: [2, 4, 7]
-    readonly property var budget: [250, 1200, 3500]
+    readonly property var budget: [250, 1200, 2000]
     readonly property var names: ["Easy", "Normal", "Hard"]
     property var legal: M.moves(s)
     readonly property bool myTurn: winner < 0 && s.t === 0
@@ -56,7 +56,7 @@ Item {
         } else if (s.t === 0) {
             t += " · " + (s.h[0] > 0 ? "place a piece" : sel < 0 && M.flying(s, 0) ? "you may fly anywhere" : "move a piece") }
         msg = t
-        if (winner < 0 && s.t === 1) ai.start()
+        if (winner < 0 && s.t === 1) { msg = "Tablet is thinking…"; ai.start() }
     }
     function tap(i) {
         if (!myTurn) return

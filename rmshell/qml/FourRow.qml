@@ -112,7 +112,7 @@ Item {
                              : fr.toMove === 1 ? " · your move, tap a column" : " · waiting for red")
                           : fr.winner === 1 ? "You win!" : fr.winner === 2 ? "Tablet wins" : fr.winner === 3 ? "Draw" : fr.thinking ? "Thinking…" : fr.hintText || "Tap a column — you're yellow" }
     Row { anchors.bottom: parent.bottom; spacing: 14
-        Btn { width: 200; size: 26; visible: !fr.ftf; label: ["Easy", "Medium", "Hard"][[2, 5, 7].indexOf(fr.depth)]; onClicked: fr.depth = fr.depth === 2 ? 5 : fr.depth === 5 ? 7 : 2 }
+        Btn { width: 200; size: 26; visible: !fr.ftf; label: ["Easy", "Medium", "Hard"][[2, 5, 6].indexOf(fr.depth)]; onClicked: fr.depth = fr.depth === 2 ? 5 : fr.depth === 5 ? 6 : 2 }
         Btn { width: 200; size: 26; visible: fr.hintOn && !fr.ftf; label: "Hint"; dim: fr.winner !== 0 || fr.thinking; onClicked: fr.showHint() }
         Btn { width: 200; size: 26; label: "New game"; filled: fr.winner !== 0; onClicked: fr.reset() }
         Btn { width: 200; size: 26; label: fr.ftf ? "Vs tablet" : "Face to face"; onClicked: fr.toggleFtf() } }

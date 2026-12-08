@@ -66,7 +66,7 @@ Item {
     Column {
         visible: st.searching || st.results.length > 0; y: locBox.y + locBox.height; width: 858; spacing: 0
         Serif { width: 858; height: 56; font.pixelSize: 34; font.weight: Font.DemiBold; verticalAlignment: Text.AlignVCenter
-                text: kb.text.length ? kb.text : "City name…"; color: kb.text.length ? "black" : "#aaa" }
+                text: kb.text.length ? kb.text : "City name…"; color: kb.text.length ? "black" : "#777" }
         Repeater {
             model: st.results
             Item { width: 858; height: 84

@@ -14,6 +14,8 @@ Item {
     property int losses: 0
     property int rolls: 0
     property string msg: "Place a line bet, then roll"
+    property string lastEv: ""         // outcome of the last roll, for the message colour; cleared when the message changes
+    onMsgChanged: lastEv = ""
     readonly property var chips: [10, 25, 50, 100]
     readonly property int total: d1 + d2
 
@@ -37,7 +39,7 @@ Item {
         d1 = 1 + Math.floor(Math.random() * 6); d2 = 1 + Math.floor(Math.random() * 6)
         rolls++
         var r = CL.step(point, dont, d1 + d2)
-        msg = r.msg
+        msg = r.msg; lastEv = r.ev
         if (r.ev === "point") { point = r.point; save(); return }
         if (r.ev === "continue") { save(); return }
         var cash = CL.settleCash(r.ev, dont, point, line, odds)
@@ -56,7 +58,7 @@ Item {
 
     Text { x: 40; y: 140; width: 778; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: cr.msg
            font.family: "EB Garamond"; font.pixelSize: 44; font.weight: Font.DemiBold; height: 110
-           color: cr.msg.indexOf("wins") >= 0 || cr.msg.indexOf("made") >= 0 || cr.msg.indexOf("Natural") === 0 ? root.green : (cr.msg.indexOf("loses") >= 0 || cr.msg.indexOf("Seven") === 0 ? root.accent : "black") }
+           color: cr.lastEv === "win" ? root.green : (cr.lastEv === "lose" ? root.accent : "black") }
 
     // Dice
     Die { x: 259; y: 268; width: 150; height: 150; v: cr.d1 }
@@ -85,7 +87,7 @@ Item {
 
     // Rules of the table panel
     Rectangle {
-        x: 40; y: 720; width: 778; height: 200; radius: 18; color: "#e6f1e9"; border.width: 2; border.color: "#0f5c2a"
+        x: 40; y: 720; width: 778; height: 230; radius: 18; color: "#e6f1e9"; border.width: 2; border.color: "#0f5c2a"
         Text { x: 28; y: 22; width: 722; wrapMode: Text.WordWrap; font.family: "EB Garamond"; font.pixelSize: 30; color: "#123"
                text: cr.point === 0 ? "Come out: 7 or 11 wins for pass, 2, 3 or 12 loses. Any other number sets the point." :
                      "Point " + cr.point + ": roll it again to win pass; roll a 7 first to lose. Don't pass is the reverse." }
@@ -105,11 +107,11 @@ Item {
 
     // Actions
     Row {
-        x: 0; y: 1080; spacing: 18
-        Btn { width: 200; height: 120; size: 30; label: "Pass " + cr.chip; dim: cr.point > 0 || (cr.line > 0 && cr.dont); onClicked: cr.placeLine(false) }
-        Btn { width: 200; height: 120; size: 30; label: "Don't " + cr.chip; dim: cr.point > 0 || (cr.line > 0 && !cr.dont); onClicked: cr.placeLine(true) }
-        Btn { width: 200; height: 120; size: 30; label: "Odds " + cr.chip; dim: cr.point === 0 || cr.line === 0; onClicked: cr.addOdds() }
-        Btn { width: 200; height: 120; size: 40; filled: true; label: "Roll"; dim: cr.line === 0; onClicked: cr.roll() }
+        x: 40; y: 1080; spacing: 14
+        Btn { width: 184; height: 120; size: 30; label: "Pass " + cr.chip; dim: cr.point > 0 || (cr.line > 0 && cr.dont); onClicked: cr.placeLine(false) }
+        Btn { width: 184; height: 120; size: 30; label: "Don't " + cr.chip; dim: cr.point > 0 || (cr.line > 0 && !cr.dont); onClicked: cr.placeLine(true) }
+        Btn { width: 184; height: 120; size: 30; label: "Odds " + cr.chip; dim: cr.point === 0 || cr.line === 0; onClicked: cr.addOdds() }
+        Btn { width: 184; height: 120; size: 40; filled: true; label: "Roll"; dim: cr.line === 0; onClicked: cr.roll() }
     }
     Row {
         x: 40; y: 1230; spacing: 18

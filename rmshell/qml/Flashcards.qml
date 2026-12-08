@@ -80,7 +80,7 @@ Item {
                 readonly property int di: index
                 readonly property var c: fc.cnt[di]
                 readonly property int total: c ? c.fresh + c.boxes[0] + c.boxes[1] + c.boxes[2] + c.boxes[3] + c.boxes[4] : 0
-                readonly property int ready: c ? c.due + Math.min(10, c.fresh) : 0
+                readonly property int ready: c ? Math.min(30, c.due) + Math.min(10, c.fresh) : 0
                 width: 858; height: 400; radius: 18; border.width: 3; color: "white"
                 Serif { x: 24; y: 16; text: fc.decks[di].name; font.pixelSize: 56; font.weight: Font.DemiBold }
                 Caps { x: 24; y: 92; text: c ? c.due + " DUE  ·  " + c.fresh + " NEW  ·  " + total + " CARDS" : ""; color: c && c.due > 0 ? root.accent : "#777" }
@@ -97,7 +97,7 @@ Item {
                     Btn { visible: di === 2; width: 190; height: 96; size: 30; label: "Add"; onClicked: fc.openAdd() }
                     Btn { visible: di === 2; width: 190; height: 96; size: 30; label: "Manage"; dim: fc.custom.length === 0; onClicked: if (fc.custom.length) { fc.mpage = 0; fc.mode = "manage" } }
                 }
-                Caps { visible: di === 2 && fc.custom.length === 0; x: 24; y: 366; text: "NO CARDS YET. TAP ADD TO MAKE YOUR OWN."; font.pixelSize: 18; font.letterSpacing: 1; color: "#777" }
+                Caps { visible: di === 2 && fc.custom.length === 0; x: 24; y: 374; text: "NO CARDS YET. TAP ADD TO MAKE YOUR OWN."; font.pixelSize: 18; font.letterSpacing: 1; color: "#777" }
             }
         }
         Text { width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 22; color: "#777"; lineHeight: 1.2

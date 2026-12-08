@@ -26,7 +26,7 @@ Item {
             if (T.PASSAGES.length > 1 && i === pIdx) i = (i + 1) % T.PASSAGES.length
             pIdx = i; target = T.PASSAGES[i]
         } else {
-            target = T.wordTarget(sys.readData("words") || "", 12, Math.random)
+            target = T.wordTarget(T.wordLists(sys.readData("words")).pool, 12, Math.random)
         }
         typed = ""; started = false; finished = false; keys = 0; errs = 0; newBest = false
         kb.text = ""

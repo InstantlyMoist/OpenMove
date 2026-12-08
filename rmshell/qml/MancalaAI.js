@@ -55,7 +55,7 @@ function bestMove(b, turn, depth) {
 // ---- Hint: the pit the AI would sow for side 0 (you). { pit, why } ----
 function hint(b) {
     var m = moves(b, 0); if (!m.length) return null
-    var pit = bestMove(b, 0, 8), r = sow(b, 0, pit), why
+    var pit = bestMove(b, 0, 6), r = sow(b, 0, pit), why
     if (r.over && r.b[6] > r.b[13]) why = "Finishes the game with you ahead"
     else if (r.extra) why = "Ends in your store, so you go again"
     else if (r.cap) why = "Captures " + r.cap + " seeds"

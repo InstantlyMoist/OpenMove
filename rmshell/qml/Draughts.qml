@@ -26,11 +26,11 @@ Item {
     readonly property var targets: sel < 0 ? [] : legal.filter(function(m) { return m.path[0] === sel })
     readonly property bool mustCapture: legal.length > 0 && legal[0].caps.length > 0
     function count(s) { return b.filter(function(p) { return p.toLowerCase() === s }).length }
-    function save() { sys.writeData("draughts", JSON.stringify({ b: b, level: level })) }
+    function save() { sys.writeData("draughts", JSON.stringify({ b: b, level: level, turn: thinking ? "b" : "w" })) }
     function play(m) {
-        b = D.apply(b, m); last = m; sel = -1; save()
-        if (!D.moves(b, "b").length) { result = "You win!"; return }
-        thinking = true; ai.start()
+        b = D.apply(b, m); last = m; sel = -1
+        if (!D.moves(b, "b").length) { result = "You win!"; save(); return }
+        thinking = true; save(); ai.start()
     }
     Timer { id: ai; interval: 120; onTriggered: {
         var m = D.best(dr.b, [2, 5, 7][dr.level], [400, 2500, 6000][dr.level]); dr.thinking = false
@@ -45,7 +45,8 @@ Item {
     }
     Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
         try { var o = JSON.parse(sys.readData("draughts") || "null"); if (o && o.b) { b = o.b; level = o.level
-            if (!D.moves(b, "w").length) result = "Computer wins"; else if (!D.moves(b, "b").length) result = "You win!" } } catch (e) {} }
+            if (!D.moves(b, "w").length) result = "Computer wins"; else if (!D.moves(b, "b").length) result = "You win!"
+            else if (o.turn === "b") { thinking = true; ai.start() } } } catch (e) {} }
     AppHeader { id: hd; title: "Draughts"; note: dr.hints > 0 && dr.result === "You win!" ? dr.hints + (dr.hints === 1 ? " HINT" : " HINTS") : "DAMMEN · 10×10" }
     Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 4
         Repeater { model: [["YOU · WHITE", "w"], ["TABLET · BLACK", "b"]]

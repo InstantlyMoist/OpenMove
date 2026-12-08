@@ -160,6 +160,8 @@ void Llm::shutdown() {
     stop();
     m_health.stop();
     if (m_proc.state() != QProcess::NotRunning) {
+        setStatus("off");                    // a stop we asked for: the finished handler must not report a failure
+        m_pending = false;
         m_proc.terminate();
         if (!m_proc.waitForFinished(1500)) m_proc.kill();
     }

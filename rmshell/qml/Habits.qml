@@ -17,7 +17,7 @@ Item {
         Repeater { model: 7
             Column { width: 70
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: ["S", "M", "T", "W", "T", "F", "S"][(root.weekStart + index) % 7]; color: root.sameDay(hb.day(index), root.now) ? root.accent : "#777" }
-                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: hb.day(index).getDate(); font.pixelSize: 15; color: "#999" } } }
+                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: hb.day(index).getDate(); font.pixelSize: 18; color: "#666" } } }
     }
     Column {
         id: grid; anchors.top: head.bottom; anchors.topMargin: 14
@@ -28,8 +28,8 @@ Item {
                 readonly property string h: modelData
                 Rectangle { width: parent.width; height: 1; color: "#ccc" }
                 Column { anchors.verticalCenter: parent.verticalCenter; width: 290; spacing: 2
-                    Serif { text: h; font.pixelSize: 36; width: 290; elide: Text.ElideRight }
-                    Caps { text: hb.streak(h) + " DAY STREAK"; font.pixelSize: 14; color: hb.streak(h) >= 3 ? root.accent : "#999" } }
+                    Serif { text: h; font.pixelSize: 36; width: 290; elide: Text.ElideRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 26 }
+                    Caps { text: hb.streak(h) + " DAY STREAK"; font.pixelSize: 18; color: hb.streak(h) >= 3 ? root.accent : "#666" } }
                 Row { x: 300; anchors.verticalCenter: parent.verticalCenter
                     Repeater { model: 7
                         Item { width: 70; height: 70

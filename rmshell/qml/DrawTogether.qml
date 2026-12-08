@@ -108,7 +108,7 @@ Item {
         if (t === "stroke" || t === "undo" || t === "wipe") { strokes = DT.applyShared(strokes, m, from); return }
         if (t === "players") { players = m.list || []; return }
         if (t === "sync") { strokes = cleanList(m.strokes); return }
-        if (t === "start") { mode = m.mode; level = m.level || "easy"; strokes = []; endPhase = ""; guessLog = []; screen = "play"; status = ""; return }
+        if (t === "start") { kb.visible = false; kb.text = ""; mode = m.mode; level = m.level || "easy"; strokes = []; endPhase = ""; guessLog = []; screen = "play"; status = ""; return }
         if (t === "round") {
             roundOpen = true; endPhase = ""; secret = ""; strokes = []; guessLog = []
             roundN = m.n; roundOf = m.of; drawerName = m.drawerName; gDrawer = m.drawer
@@ -118,10 +118,10 @@ Item {
         if (t === "secret") { secret = m.word; return }
         if (t === "guessed") { logLine(m.name + ": " + m.text); return }
         if (t === "correct") { logLine(m.name + " got it! +" + m.pts); return }
-        if (t === "roundEnd") { roundOpen = false; endPhase = "round"; endWord = m.word; endScores = m.scores; return }
-        if (t === "gameOver") { roundOpen = false; endPhase = "over"; endScores = m.scores; return }
+        if (t === "roundEnd") { kb.visible = false; kb.text = ""; roundOpen = false; endPhase = "round"; endWord = m.word; endScores = m.scores; return }
+        if (t === "gameOver") { kb.visible = false; kb.text = ""; roundOpen = false; endPhase = "over"; endScores = m.scores; return }
         if (t === "task") { ph = m; phText = ""; kb.text = ""; kb.visible = false; phStrokes = []; phSent = false; screen = "play"; return }
-        if (t === "reveal") { revealList = DT.revealPages(m.chains || []); inboxPage = 0; screen = "reveal"; return }
+        if (t === "reveal") { kb.visible = false; kb.text = ""; revealList = DT.revealPages(m.chains || []); inboxPage = 0; screen = "reveal"; return }
         if (t === "note") {
             if ((m.to === "all" || m.to === myId) && m.from !== myId) {
                 inbox = DT.inboxAdd(inbox, { from: m.fromName || "Someone", strokes: cleanList(m.strokes), at: Date.now() }, 20)
@@ -180,7 +180,7 @@ Item {
         }
     }
     function stopGame() {
-        lan.stop()
+        lan.stop(); kb.visible = false; kb.text = ""
         screen = "menu"; mode = ""; strokes = []; players = []; status = ""; roundOpen = false
     }
     function onJoinedHost(id, name) {
@@ -188,6 +188,8 @@ Item {
         if (screen === "play" && mode !== "") {
             lan.sendTo(id, { t: "start", mode: mode, level: level })
             if (mode === "board" || mode === "guess") lan.sendTo(id, { t: "sync", strokes: strokes })
+            if (mode === "guess" && roundOpen)
+                lan.sendTo(id, { t: "round", n: gRound + 1, of: playersOrder().length, drawer: gDrawer, drawerName: nameOf(gDrawer), len: gWord.length, secs: secsLeft() })
         }
     }
 
@@ -305,7 +307,7 @@ Item {
     Timer {
         id: clk
         interval: 1000; repeat: true
-        running: dt.screen === "play" && (dt.mode === "guess" || dt.mode === "phone")
+        running: dt.screen === "play" && dt.mode === "guess" && dt.roundOpen
         onTriggered: dt.tick++
     }
     Timer {                                                  // the host ends a round when the minute is up
@@ -323,7 +325,7 @@ Item {
         onJoined: (id, name) => { if (dt.isHost) dt.onJoinedHost(id, name) }
         onLeft: (id) => { if (dt.isHost) dt.refreshPlayers() }
         onStateChanged: { if (lan.connected && !lan.isHost) { dt.screen = "joining"; dt.status = "Joined. Waiting for the host to start." } }
-        onDisconnected: (why) => { dt.status = why ? "Disconnected: " + why : "Disconnected."; dt.screen = "menu"; dt.mode = ""; dt.players = [] }
+        onDisconnected: (why) => { kb.visible = false; kb.text = ""; dt.status = why ? "Disconnected: " + why : "Disconnected."; dt.screen = "menu"; dt.mode = ""; dt.players = [] }
     }
 
     Component.onCompleted: {
@@ -410,7 +412,7 @@ Item {
         Btn { x: 20; y: 1000; width: 260; height: 90; size: 28; label: "‹ Prev"; dim: browseView.pg === 0; onClicked: if (browseView.pg > 0) browseView.pg-- }
         Btn { x: 299; y: 1000; width: 260; height: 90; size: 28; label: "Refresh"; onClicked: lan.browse() }
         Btn { x: 578; y: 1000; width: 260; height: 90; size: 28; label: "Next ›"; dim: browseView.pg >= browseView.pages - 1; onClicked: if (browseView.pg < browseView.pages - 1) browseView.pg++ }
-        Btn { x: 20; y: 1120; width: 818; height: 96; size: 30; label: "‹ Back"; onClicked: dt.screen = "menu" }
+        Btn { x: 20; y: 1120; width: 818; height: 96; size: 30; label: "‹ Back"; onClicked: { lan.stop(); dt.screen = "menu" } }
     }
 
     // ============ host lobby ============

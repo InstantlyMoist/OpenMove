@@ -1,7 +1,7 @@
 import QtQuick
 Item {
     id: sm
-    readonly property real age: root.moonAge(root.now)
+    readonly property real age: Math.round(root.moonAge(root.now) * 20) / 20
     readonly property real illum: (1 - Math.cos(2 * Math.PI * age / 29.530588853)) / 2
     function inDays(target) { var d = (target - age + 29.530588853) % 29.530588853; return d < 0.5 ? d + 29.530588853 : d }
     function dateIn(days) { return new Date(root.now.getTime() + days * 86400000) }
@@ -13,9 +13,14 @@ Item {
         id: sun; anchors.top: hd.bottom; anchors.topMargin: 20; width: 858; height: 520
         Rectangle { width: parent.width; height: 3; color: "black" }
         Caps { y: 16; text: "SUN" }
+        Serif {
+            visible: sm.rise < 0; y: 90; x: 20; width: 818; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
+            font.pixelSize: 32; color: "#555"; text: "Sunrise and sunset need a location. Set one in Settings › Weather."
+        }
         Canvas {
+            visible: sm.rise >= 0
             y: 60; width: 858; height: 300
-            property real f: sm.rise < 0 ? -1 : (sm.nowMin - sm.rise) / Math.max(1, sm.set - sm.rise)
+            property real f: sm.rise < 0 ? -1 : Math.round((sm.nowMin - sm.rise) / Math.max(1, sm.set - sm.rise) * 100) / 100
             onFChanged: requestPaint()
             onPaint: {
                 var c = getContext("2d"); c.reset()

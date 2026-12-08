@@ -102,8 +102,8 @@ function pegPlay(st, p, c) {
         series = []; total = 0; turn = -1
     } else if (legal(hands[o], total).length) {
         turn = o
-    } else if (!hands[o].length && legal(hands[p], total).length) {
-        turn = p                                          // the other player is out, so this player carries on
+    } else if (legal(hands[p], total).length) {
+        turn = p                                          // the other player can't play, so this player carries on
     } else {
         scores[p] += 1; event.go = true                   // the other player says go: last card scores 1
         series = []; total = 0

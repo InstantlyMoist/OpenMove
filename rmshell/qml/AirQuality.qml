@@ -26,14 +26,15 @@ Item {
         return m
     }
 
-    Net { id: feed; url: AQ.url(sys.config.location.lat, sys.config.location.lon); cacheName: "air_quality" }
+    readonly property var loc: sys.config.location || ({})
+    Net { id: feed; url: AQ.url(aq.loc.lat, aq.loc.lon); cacheName: "air_quality" }
     readonly property bool hasLoc: !!sys.config.location && !(sys.config.location.lat === 0 && sys.config.location.lon === 0)
     Component.onCompleted: if (hasLoc) feed.load()
     onMiChanged: chart.requestPaint()
     onValsChanged: chart.requestPaint()
 
-    AppHeader { id: hd; title: "Air Quality"; note: (feed.status === "cached" ? "OFFLINE · " : "") + (sys.config.location.name || "SET LOCATION IN SETTINGS").toUpperCase() }
-    Serif { visible: !aq.hasLoc; x: 0; y: 400; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Set your location in Settings"; font.pixelSize: 40 }
+    AppHeader { id: hd; title: "Air Quality"; note: (feed.status === "cached" ? "OFFLINE · " : "") + (aq.loc.name || "SET LOCATION IN SETTINGS").toUpperCase() }
+    Serif { visible: !aq.hasLoc; x: 0; y: 300; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Set your location in Settings"; font.pixelSize: 40 }
 
     Row {
         id: mrow
@@ -47,6 +48,7 @@ Item {
 
     Row {
         id: nowRow
+        visible: aq.hasLoc
         anchors.top: mrow.bottom; anchors.topMargin: 22; anchors.left: parent.left; anchors.leftMargin: 40
         spacing: 26
         Text {
@@ -65,6 +67,7 @@ Item {
 
     Caps {
         id: pk
+        visible: aq.hasLoc
         anchors.top: nowRow.bottom; anchors.topMargin: 18; anchors.left: parent.left; anchors.leftMargin: 40
         color: "#333"; font.pixelSize: 20
         text: aq.start < 0 ? "NO FORECAST FOR NOW" : "NEXT 24 HOURS  ·  PEAK " + AQ.fmt(aq.peak) + (aq.metric.aqi && aq.peak > 0 ? " (" + AQ.band(aq.peak).name.toUpperCase() + ")" : "")
@@ -72,6 +75,7 @@ Item {
 
     Canvas {
         id: chart
+        visible: aq.hasLoc
         anchors.top: pk.bottom; anchors.topMargin: 14; anchors.left: parent.left
         width: 858; height: 560
         onPaint: {
@@ -125,14 +129,14 @@ Item {
 
     Row {
         id: legend
-        visible: aq.metric.aqi
-        anchors.top: chart.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; spacing: 14
+        visible: aq.hasLoc && aq.metric.aqi
+        anchors.top: chart.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
         Repeater {
             model: AQ.BANDS
             Item {
                 height: 30; width: 30 + lbl.implicitWidth
                 Rectangle { x: 0; y: 4; width: 22; height: 22; color: modelData.color }
-                Caps { id: lbl; x: 30; height: 30; verticalAlignment: Text.AlignVCenter; text: modelData.name; color: "#333"; font.pixelSize: 18 }
+                Caps { id: lbl; x: 30; height: 30; verticalAlignment: Text.AlignVCenter; text: modelData.name === "Extremely poor" ? "X. poor" : modelData.name; color: "#333"; font.pixelSize: 18; font.letterSpacing: 0.5 }
             }
         }
     }

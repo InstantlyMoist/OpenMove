@@ -97,8 +97,8 @@ Sys::Sys(QObject *parent) : QObject(parent) {
         m_marker = o.value("pct").toInt(-1);
         m_markerWhen = QDateTime::fromString(o.value("when").toString(), Qt::ISODate);
         readMarker();
-        auto *mt = new QTimer(this); mt->setInterval(5000);
-        connect(mt, &QTimer::timeout, this, &Sys::readMarker); mt->start();
+        m_markerTimer = new QTimer(this); m_markerTimer->setInterval(5000);       // slows to 60 s while the pen is away and nothing changes
+        connect(m_markerTimer, &QTimer::timeout, this, &Sys::readMarker); m_markerTimer->start();
     }
     watchPowerKey();
     applyWakeSources();
@@ -142,7 +142,10 @@ void Sys::readMarker() {
             }
         }
     }
-    if (docked == m_markerDocked && pct == m_marker && chg == m_markerCharging) return;
+    const bool same = docked == m_markerDocked && pct == m_marker && chg == m_markerCharging;
+    if (!same) m_markerFastUntil = QDateTime::currentSecsSinceEpoch() + 30;
+    if (m_markerTimer) m_markerTimer->setInterval(docked || QDateTime::currentSecsSinceEpoch() < m_markerFastUntil ? 5000 : 60000);
+    if (same) return;
     m_markerDocked = docked; m_marker = pct; m_markerCharging = chg;
     emit markerChanged();
 }
@@ -241,15 +244,22 @@ static QString xochitlDir() {
 }
 QVariantList Sys::recentDocuments(int n) const {
     const QString dir = xochitlDir();
-    struct Doc { qint64 key; QVariantMap m; };
+    struct Doc { qint64 key; QString id, name; };
     QList<Doc> docs;
-    for (const QString &f : QDir(dir).entryList({"*.metadata"}, QDir::Files)) {
+    for (const QString &f : QDir(dir).entryList({"*.metadata"}, QDir::Files)) {         // cheap pass: sort key and filters only
         const QString id = f.chopped(9);
         const QJsonObject o = QJsonDocument::fromJson(readAll(dir + "/" + f)).object();
         if (o.value("type").toString() != "DocumentType" || o.value("deleted").toBool()) continue;
         if (o.value("parent").toString() == "trash") continue;
         const qint64 opened = o.value("lastOpened").toString().toLongLong();
         const qint64 modified = o.value("lastModified").toString().toLongLong();
+        docs.append({opened ? opened : modified, id, o.value("visibleName").toString()});
+    }
+    std::sort(docs.begin(), docs.end(), [](const Doc &a, const Doc &b) { return a.key > b.key; });
+    QVariantList out;
+    for (const Doc &d : docs) {                                                       // .content and thumbnail: only for the ones shown
+        if (out.size() >= n) break;
+        const QString &id = d.id;
         const QJsonObject c = QJsonDocument::fromJson(readAll(dir + "/" + id + ".content")).object();
         QString first;                                      // first page id, for the thumbnail
         const QJsonArray cp = c.value("cPages").toObject().value("pages").toArray();
@@ -261,13 +271,9 @@ QVariantList Sys::recentDocuments(int n) const {
         QString thumb;
         if (!first.isEmpty() && QFile::exists(dir + "/" + id + ".thumbnails/" + first + ".png"))
             thumb = dir + "/" + id + ".thumbnails/" + first + ".png";
-        const qint64 key = opened ? opened : modified;
-        docs.append({key, QVariantMap{{"id", id}, {"name", o.value("visibleName").toString()}, {"lastOpened", key},
-                                      {"pages", pages}, {"type", c.value("fileType").toString()}, {"thumb", thumb}}});
+        out << QVariantMap{{"id", id}, {"name", d.name}, {"lastOpened", d.key},
+                           {"pages", pages}, {"type", c.value("fileType").toString()}, {"thumb", thumb}};
     }
-    std::sort(docs.begin(), docs.end(), [](const Doc &a, const Doc &b) { return a.key > b.key; });
-    QVariantList out;
-    for (const Doc &d : docs) { if (out.size() >= n) break; out << d.m; }
     return out;
 }
 void Sys::openDocument(const QString &id) {
@@ -490,7 +496,7 @@ void Sys::installUpdate() {
         const QString file = UPD_DIR + "/release.tar.gz";
         QNetworkReply *r = get(m_updUrl);
         auto *f = new QFile(file, r);
-        if (!f->open(QIODevice::WriteOnly)) { r->abort(); updFail("Cannot write to " + UPD_DIR); return; }
+        if (!f->open(QIODevice::WriteOnly)) { r->abort(); r->deleteLater(); updFail("Cannot write to " + UPD_DIR); return; }
         auto failed = std::make_shared<QString>();
         connect(r, &QNetworkReply::readyRead, this, [r, f] { f->write(r->readAll()); });
         connect(r, &QNetworkReply::downloadProgress, this, [this, r, failed](qint64 got, qint64 total) {
@@ -649,13 +655,44 @@ bool Sys::removeData(const QString &name) {
     static const QRegularExpression ok("^[A-Za-z0-9_-]+$");
     return ok.match(name).hasMatch() && QFile::remove(QString(HOME) + "/data/" + name + ".json");
 }
+// Wi-Fi state is cached: nmcli takes a while and must not block the UI. The first ask waits once; later asks
+// return the cache and refresh it in the background (wifiChanged tells when it differs).
 bool Sys::wifiEnabled() const {
-    QProcess p; p.start("/usr/bin/nmcli", {"radio", "wifi"}); p.waitForFinished(3000);
-    return p.readAllStandardOutput().trimmed() == "enabled";
+    if (m_wifi < 0) {
+        QProcess p; p.start("/usr/bin/nmcli", {"radio", "wifi"}); p.waitForFinished(3000);
+        m_wifi = p.readAllStandardOutput().trimmed() == "enabled" ? 1 : 0;
+        return m_wifi == 1;
+    }
+    pollWifi();
+    return m_wifi == 1;
+}
+void Sys::pollWifi() const {
+    if (m_wifiPolling) return;
+    m_wifiPolling = true;
+    auto *p = new QProcess(const_cast<Sys *>(this));
+    QObject::connect(p, &QProcess::finished, const_cast<Sys *>(this), [this, p]() {
+        p->deleteLater();
+        m_wifiPolling = false;
+        const int now = p->readAllStandardOutput().trimmed() == "enabled" ? 1 : 0;
+        if (now != m_wifi) { m_wifi = now; emit const_cast<Sys *>(this)->wifiChanged(); }
+    });
+    QObject::connect(p, &QProcess::errorOccurred, const_cast<Sys *>(this), [this, p](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart) { p->deleteLater(); m_wifiPolling = false; }
+    });
+    p->start("/usr/bin/nmcli", {"radio", "wifi"});
 }
 void Sys::setWifi(bool on) {
-    QProcess p; p.start("/usr/bin/nmcli", {"radio", "wifi", on ? "on" : "off"}); p.waitForFinished(5000);
-    refresh();
+    m_wifi = on ? 1 : 0;                       // what the caller asked for; confirmed below
+    emit wifiChanged();
+    auto *p = new QProcess(this);
+    connect(p, &QProcess::finished, this, [this, p]() {
+        p->deleteLater();
+        QTimer::singleShot(1500, this, [this]() { refresh(); pollWifi(); });
+    });
+    connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart) { p->deleteLater(); m_wifi = -1; emit wifiChanged(); }
+    });
+    p->start("/usr/bin/nmcli", {"radio", "wifi", on ? "on" : "off"});
 }
 QStringList Sys::feedPresets() const {
     QStringList out;

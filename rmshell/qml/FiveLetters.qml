@@ -23,11 +23,20 @@ Item {
     function save() { sys.writeData("fiveletters", JSON.stringify(st)) }
     function load() {
         try { var o = JSON.parse(sys.readData("fiveletters") || "null"); if (o) { for (var k in o) st[k] = o[k]; st = JSON.parse(JSON.stringify(st)) } } catch (e) {}
-        var ws = (sys.readData("words") || "").split("\n"), v = {}
-        ws.forEach(function(w) { if (w.length === 5) v[w] = 1 })
-        FL.answers.forEach(function(w) { v[w] = 1 })
-        valid = v
-    }
+        var v0 = {}
+        FL.answers.forEach(function(w) { v0[w] = 1 })
+        valid = v0
+        var x = new XMLHttpRequest()
+        x.onreadystatechange = function () {
+            if (x.readyState !== XMLHttpRequest.DONE) return
+            if (x.status !== 0 && x.status !== 200) return
+            var v = {}
+            x.responseText.split("\n").forEach(function(w) { w = w.trim(); if (w.length === 5) v[w] = 1 })
+            FL.answers.forEach(function(w) { v[w] = 1 })
+            fl.valid = v
+        }
+        x.open("GET", Qt.resolvedUrl("words/enable1.txt"))
+        x.send()    }
     function startDaily() {
         mode = "daily"; var d = new Date(), key = FL.dateKey(d)
         answer = FL.dailyWord(d); cur = ""; msg = ""; hints = 0; hintAt = ""; clearHint()

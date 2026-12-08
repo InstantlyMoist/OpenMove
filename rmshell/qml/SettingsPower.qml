@@ -4,6 +4,7 @@ Column {
     id: sp
     width: 858; spacing: 24
     property bool wifi: sys.wifiEnabled()
+    Connections { target: sys; function onWifiChanged() { sp.wifi = sys.wifiEnabled() } }
     property bool fast: sys.cpuFast()
     SetChoice { label: "AUTO-SLEEP WHEN NOT TOUCHED FOR"; path: "power.autoSleep"; dflt: 15
                 options: [[0, "Never"], [5, "5 min"], [15, "15 min"], [30, "30 min"], [60, "1 hour"]]

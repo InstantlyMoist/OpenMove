@@ -39,7 +39,9 @@ void EmuView::setFolder(const QString &f) {
 void EmuView::setProgram(const QString &p) { if (p != m_program) { m_program = p; emit folderChanged(); } }
 void EmuView::setRomExt(const QString &e) { if (e != m_romExt) { m_romExt = e; rescan(); } }
 void EmuView::setHasSound(bool s) { if (s != m_hasSound) { m_hasSound = s; emit folderChanged(); } }
-void EmuView::setMode(int m) { if (m != m_mode) { m_mode = m; emit modeChanged(); } }
+static QByteArray s_last;               // the picture on screen, to skip identical frames
+
+void EmuView::setMode(int m) { if (m != m_mode) { m_mode = m; s_last.clear(); m_lastFrame = 0; emit modeChanged(); } }
 
 void EmuView::rescan() {
     QVariantList list;
@@ -78,8 +80,9 @@ void EmuView::start(const QString &file) {
     });
     connect(m_proc, &QProcess::readyReadStandardError, this, [this]() { fprintf(stderr, "[rmshell] %s: %s", qPrintable(m_program), m_proc->readAllStandardError().constData()); });
     connect(m_proc, &QProcess::finished, this, [this]() { stop(); emit finished(); });
+    connect(m_proc, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) { stop(); emit finished(); } });
     m_proc->start(dir + "/" + m_program, {romFolder() + "/" + file, dir + "/saves"});
-    m_lastFrame = 0; m_frames = 0; m_fpsClock.start(); m_sincePresent.start();
+    s_last.clear(); m_lastFrame = 0; m_frames = 0; m_fpsClock.start(); m_sincePresent.start();
     m_poll.start();
     emit runningChanged();
 }
@@ -87,6 +90,7 @@ void EmuView::start(const QString &file) {
 void EmuView::stop() {
     m_poll.stop();
     stopSound();
+    s_last.clear();
     if (m_proc) {
         QProcess *p = m_proc; m_proc = nullptr;
         p->disconnect(this);
@@ -158,11 +162,10 @@ void EmuView::poll() {
     if (m_sincePresent.elapsed() < minGap) return;
     const uint32_t *px = reinterpret_cast<const uint32_t *>(h + 1);
     // skip frames identical to the one on screen (menus, text): no needless flashing
-    static QByteArray last;
     const QByteArray now(reinterpret_cast<const char *>(px), int(bytes));
     m_lastFrame = h->frame;
-    if (now == last && !m_frame.isNull()) return;
-    last = now;
+    if (now == s_last && !m_frame.isNull()) return;
+    s_last = now;
     render(px, h->w, h->h);
     m_sincePresent.restart();
     m_frames++;

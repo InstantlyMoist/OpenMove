@@ -66,7 +66,7 @@ Rectangle {
     // ── staying awake ────────────────────────────────────────────────────────
     // Auto-sleep after power.autoSleep idle minutes (0 = never). These pages keep the tablet awake,
     // and any app can set root.appKeepAwake = true while it needs to (reset on every page change).
-    readonly property var awakePages: ["timer", "editor", "app:Pomodoro", "app:Stopwatch", "app:DeskClock", "app:ChessClock", "app:Doom", "app:Gameboy", "app:NES", "app:GameGear", "app:SheetMusic"]
+    readonly property var awakePages: ["editor", "app:Pomodoro", "app:Stopwatch", "app:DeskClock", "app:ChessClock", "app:Doom", "app:Gameboy", "app:NES", "app:GameGear", "app:SheetMusic"]
     property bool appKeepAwake: false
     property string browserGoto: ""        // set before go("app:Browser"): "portal" or an address to open
     function openBrowser(what) { browserGoto = what || ""; go("app:Browser") }
@@ -311,6 +311,12 @@ Rectangle {
     // Public holidays for the region chosen in Settings (config.json "holidays": nl, uk, us, de, fr, be, ca, au, ie, es, it, at, ch or none)
     function holidays(y) { return H.holidays(sys.config.holidays || "none", y) }
     function sameDay(a, b) { return F.sameDay(a, b) }
+
+    // ── timer (state lives on root so a running countdown survives leaving the page) ──
+    property int tmTotal: 25 * 60
+    property int tmRem: 25 * 60            // seconds left (while paused, or as of the last tick)
+    property double tmEnd: 0               // ms timestamp the countdown ends at (while running)
+    property bool tmRunning: false
 
     // ── sudoku (state lives on root so it survives leaving the page) ────────
     property var sdkSol: []

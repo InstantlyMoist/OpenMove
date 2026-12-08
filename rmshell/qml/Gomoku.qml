@@ -20,7 +20,7 @@ Item {
         hintCell = h.cell; hintText = "Hint: " + h.why; hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: gm.clearHint() }
-    function reset() { var z = []; for (var i = 0; i < n * n; i++) z.push(0); g = z; winner = 0; line = []; lastMove = -1; hints = 0; clearHint() }
+    function reset() { var z = []; for (var i = 0; i < n * n; i++) z.push(0); g = z; winner = 0; line = []; lastMove = -1; hints = 0; ai.stop(); clearHint() }
     function at(b, r, c) { return r < 0 || r >= n || c < 0 || c >= n ? -1 : b[r * n + c] }
     function five(b, i) {
         var p = b[i], r = Math.floor(i / n), c = i % n, dirs = [[0, 1], [1, 0], [1, 1], [1, -1]]
@@ -38,6 +38,7 @@ Item {
         return total
     }
     function aiMove() {
+        if (winner) return
         var best = -1, bv = -1
         for (var i = 0; i < n * n; i++) { if (g[i]) continue
             var r = Math.floor(i / n), c = i % n, near = false

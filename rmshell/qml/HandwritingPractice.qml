@@ -80,7 +80,7 @@ Item {
         sys.setPenEcho(p.x, p.y, pad.width, pad.height)
     }
     Component.onCompleted: {
-        HP.useData(HPD); Qt.callLater(updateEcho)
+        HP.useData(HPD)
         // screenshot hook: app:HandwritingPractice#open=<mode>#step=<n> (opens the set, then steps n times)
         var hk = String(root.page), oi = hk.indexOf("#open=")
         if (oi > 0) {
@@ -88,6 +88,10 @@ Item {
             var si = hk.indexOf("#step="), n = si > 0 ? Number(hk.slice(si + 6).split("#")[0]) : 0
             Qt.callLater(function () { for (var i = 0; i < n; i++) step(1) })
         }
+    }
+    onViewChanged: {
+        if (view === "practice") Qt.callLater(updateEcho)
+        else if (echoRect) { sys.releasePenEcho(echoRect[0], echoRect[1], echoRect[2], echoRect[3]); echoRect = null }
     }
     Component.onDestruction: if (echoRect) sys.releasePenEcho(echoRect[0], echoRect[1], echoRect[2], echoRect[3])
 

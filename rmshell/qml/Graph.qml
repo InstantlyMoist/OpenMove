@@ -75,7 +75,7 @@ Item {
             c.fillStyle = "white"; c.fillRect(0, 0, W, H)
             // grid
             var step = Gm.niceStep(xs), ystep = Gm.niceStep(ys)
-            c.lineWidth = 1; c.strokeStyle = "#d4d4d4"; c.fillStyle = "#777"; c.font = "16px 'Noto Sans'"
+            c.lineWidth = 1; c.strokeStyle = "#d4d4d4"; c.fillStyle = "#444"; c.font = "20px 'Noto Sans'"
             c.beginPath()
             for (var gx = Math.ceil(x0 / step) * step; gx <= x0 + xs; gx += step) { c.moveTo(Math.round(px(gx)) + 0.5, 0); c.lineTo(Math.round(px(gx)) + 0.5, H) }
             for (var gy = Math.ceil((y1 - ys) / ystep) * ystep; gy <= y1; gy += ystep) { c.moveTo(0, Math.round(py(gy)) + 0.5); c.lineTo(W, Math.round(py(gy)) + 0.5) }

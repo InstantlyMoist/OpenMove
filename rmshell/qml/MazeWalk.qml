@@ -52,7 +52,7 @@ Item {
         done = true
         elapsed = Math.floor((Date.now() - t0) / 1000)
         var lv = level
-        wins[lv] = wins[lv] + 1
+        var w = wins.slice(); w[lv] = w[lv] + 1; wins = w
         var b = bests.slice()
         var fresh = !revealed && (b[lv] === 0 || elapsed < b[lv])
         if (fresh) b[lv] = elapsed
@@ -141,7 +141,8 @@ Item {
 
     AppHeader { id: hd; title: "Maze"; note: mz.sizes[mz.level].n.toUpperCase() + " · " + (mz.done && mz.hints > 0 ? mz.hints + (mz.hints === 1 ? " HINT" : " HINTS") : mz.wins[mz.level] + " ESCAPED") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
-            width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
+            width: 820; height: 84; verticalAlignment: Text.AlignVCenter; maximumLineCount: 2; elide: Text.ElideRight
+            horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
             color: mz.done ? root.green : "black"; text: mz.msg }
     Serif { id: info; anchors.top: st.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: 30; color: "#444"
@@ -214,10 +215,10 @@ Item {
         Btn { width: 274; label: "‹ Undo"; dim: mz.done || mz.trail.length < 2; onClicked: mz.undoLine() }
         Btn { width: 274; label: "Clear line"; dim: mz.done || mz.trail.length < 2; onClicked: mz.clearLine() }
         Btn { width: 274; label: "Arrows"; filled: mz.arrowsOn; onClicked: mz.arrowsOn = !mz.arrowsOn } }
-    Row { visible: mz.arrowsOn; z: 5; anchors.bottom: board.bottom; anchors.bottomMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
+    Row { visible: mz.arrowsOn; anchors.top: btns.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
         Repeater { model: [["↑", 0], ["→", 1], ["↓", 2], ["←", 3]]
             Btn { width: 150; label: modelData[0]; size: 44; dim: mz.done; onClicked: mz.go(modelData[1]) } } }
-    Row { anchors.top: arrows.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
+    Row { id: btns; anchors.top: arrows.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
         Btn { width: mz.hintsOn ? 205 : 274; size: mz.hintsOn ? 26 : 32; label: "Size: " + mz.sizes[mz.level].n; onClicked: { mz.mk((mz.level + 1) % 3); mz.save() } }
         Btn { width: mz.hintsOn ? 205 : 274; size: mz.hintsOn ? 26 : 32; label: "New maze"; filled: mz.done; onClicked: mz.mk(mz.level) }
         Btn { visible: mz.hintsOn; width: 205; size: 26; label: "Hint"; dim: mz.done; onClicked: mz.giveHint() }

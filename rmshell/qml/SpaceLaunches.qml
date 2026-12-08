@@ -15,7 +15,7 @@ Item {
     Component.onCompleted: feed.load()
 
     AppHeader { id: hd; title: "Space Launches"
-        note: sl.sel >= 0 ? "UPCOMING LAUNCH" : feed.status === "cached" ? "OFFLINE · SAVED LIST" : "NEXT " + sl.launches.length + " WORLDWIDE" }
+        note: sl.sel >= 0 ? "UPCOMING LAUNCH" : feed.status === "cached" ? "OFFLINE · SAVED LIST" : "NEXT " + sl.launches.length }
 
     // ── list ──
     Item {
@@ -24,7 +24,7 @@ Item {
             id: lbar; y: hd.height + 12; anchors.left: parent.left; anchors.leftMargin: 30; anchors.right: parent.right; anchors.rightMargin: 30
             spacing: 20
             Caps { height: 84; verticalAlignment: Text.AlignVCenter; width: lbar.width - 320; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18
-                   text: feed.status === "loading" && !sl.launches.length ? "LOADING LAUNCHES…" : feed.status === "error" && !sl.launches.length ? "COULD NOT REACH THE LAUNCH LIBRARY" : "COUNTDOWNS UPDATE EVERY MINUTE" }
+                   text: feed.status === "loading" && !sl.launches.length ? "LOADING LAUNCHES…" : feed.status === "error" && !sl.launches.length ? "COULD NOT REACH THE LAUNCH LIBRARY" : "UPDATES EVERY MINUTE" }
             Btn { width: 300; height: 84; size: 28; label: "Refresh"; onClicked: feed.load() }
         }
         Column {
@@ -45,7 +45,7 @@ Item {
                         Text { width: parent.width; elide: Text.ElideRight; color: "#666"; font.family: "Noto Sans"; font.pixelSize: 20
                                text: parent.parent.ln.pad + (parent.parent.ln.location ? ", " + parent.parent.ln.location : "") } }
                     Column { x: 620; y: 22; width: 220; spacing: 10
-                        Text { width: parent.width; horizontalAlignment: Text.AlignRight; font.family: "Noto Sans"; font.pixelSize: 30; font.weight: Font.Bold
+                        Text { width: parent.width; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22; font.family: "Noto Sans"; font.pixelSize: 30; font.weight: Font.Bold
                                color: parent.parent.ln.tone === "go" ? root.green : "black"
                                text: SL.countdown(parent.parent.ln.net, root.now.getTime()) }
                         Caps { width: parent.width; horizontalAlignment: Text.AlignRight; color: "#666"; font.pixelSize: 18; font.letterSpacing: 1.5; text: SL.when(parent.parent.ln.net, root.clock24, root.setting("region.dateFormat", "dmy")) }

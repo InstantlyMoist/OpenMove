@@ -23,6 +23,7 @@ Item {
     property var installed: []                  // ids of packs whose map file is on the tablet
     property var localPacks: []                 // [{id, name, bytes, date, box}] read from <folder>/*/pack.json
     property var bookmarks: []
+    property int bmPage: 0
     property var packs: M.validPacks(index.data)
     readonly property string folder: mv.mapsFolder
     readonly property bool hasInstalled: installed.length > 0
@@ -98,10 +99,10 @@ Item {
         Text { id: note; x: 40; y: 150 + intro.height + 16; width: 778; wrapMode: Text.WordWrap
                visible: mp.msg !== ""; font.family: "Noto Sans"; font.pixelSize: 24; color: root.accent; text: mp.msg }
 
-        Text { id: regionsHead; x: 40; y: note.y + (note.visible ? note.height + 24 : 0) + 4; font.family: "Noto Sans"; font.pixelSize: 22
+        Text { id: regionsHead; visible: mp.localPacks.length > 0; x: 40; y: note.y + (note.visible ? note.height + 24 : 0) + 4; font.family: "Noto Sans"; font.pixelSize: 22
                font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"; text: "REGIONS ON THIS TABLET" }
         Column {
-            id: regionList; x: 40; y: regionsHead.y + 44; width: 778; spacing: 14
+            id: regionList; x: 40; y: regionsHead.y + (regionsHead.visible ? 44 : 0); width: 778; spacing: 14
             Repeater {
                 model: mp.localPacks
                 Row {
@@ -122,10 +123,22 @@ Item {
         Column {
             x: 40; y: savedHead.y + 44; width: 778; spacing: 14; visible: mp.bookmarks.length > 0
             Repeater {
-                model: mp.bookmarks.slice(0, 4)
-                Btn { width: 778; height: 88; size: 28; label: modelData.name + "  ·  " + mp.nameOf(modelData.pack || "")
-                      onClicked: { var b = modelData; mp.openPack(b.pack, b.lon, b.lat, b.zoom) } }
+                model: Math.max(0, Math.min(4, mp.bookmarks.length - mp.bmPage * 4))
+                Row {
+                    spacing: 14
+                    readonly property int bi: mp.bookmarks.length - 1 - (mp.bmPage * 4 + index)
+                    Btn { width: 640; height: 88; size: 28; label: mp.bookmarks[parent.bi].name + "  ·  " + mp.nameOf(mp.bookmarks[parent.bi].pack || "")
+                          onClicked: { var b = mp.bookmarks[parent.bi]; mp.openPack(b.pack, b.lon, b.lat, b.zoom) } }
+                    Btn { width: 124; height: 88; size: 24; label: "Delete"; dim: true
+                          onClicked: { mp.bookmarks = M.removeBookmark(mp.bookmarks, parent.bi); mp.saveBookmarks()
+                                       if (mp.bmPage * 4 >= mp.bookmarks.length) mp.bmPage = Math.max(0, Math.ceil(mp.bookmarks.length / 4) - 1) } }
+                }
             }
+        }
+        Row {
+            x: 40; y: 1400; spacing: 14; visible: mp.bookmarks.length > 4
+            Btn { width: 382; height: 70; size: 24; label: "‹ Newer"; dim: mp.bmPage === 0; onClicked: if (mp.bmPage > 0) mp.bmPage-- }
+            Btn { width: 382; height: 70; size: 24; label: "Older ›"; dim: (mp.bmPage + 1) * 4 >= mp.bookmarks.length; onClicked: if ((mp.bmPage + 1) * 4 < mp.bookmarks.length) mp.bmPage++ }
         }
         Text { x: 40; y: 1500; width: 778; font.family: "Noto Sans"; font.pixelSize: 18; color: "#777"
                text: "Map data © OpenStreetMap contributors (ODbL)." }

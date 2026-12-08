@@ -27,6 +27,7 @@ private:
     QTimer m_idle;
     QByteArray m_buf;
     bool m_busy = false;
+    int m_skip = 0;
     int m_score = 0, m_mate = 0;
     QString m_pending;   // command queued until "readyok"
     bool m_ready = false;

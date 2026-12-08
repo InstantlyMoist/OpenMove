@@ -102,7 +102,8 @@ Item {
         Btn { width: sp.hintOn ? 220 : 250; size: 28; label: "Deal row (" + Math.floor(sp.stock.length / 10) + ")"; dim: !sp.stock.length; filled: sp.stock.length > 0; onClicked: sp.dealRow()
               Rectangle { visible: sp.hm !== null && sp.hm.deal === true; anchors.fill: parent; anchors.margins: -6; radius: 18; color: "transparent"; border.width: 5; border.color: root.accent } }
         Btn { width: sp.hintOn ? 140 : 190; size: 28; label: "Undo"; dim: !sp.undoStack.length; onClicked: if (sp.undoStack.length) { var u = sp.undoStack.slice(), o = JSON.parse(u.pop()); sp.tab = o.tab; sp.stock = o.stock; sp.done = o.done; sp.moves = o.moves; sp.undoStack = u; sp.sel = null; sp.save() } }
-        Btn { width: sp.hintOn ? 150 : 190; size: 26; label: sp.suits + (sp.suits === 1 ? " suit" : " suits"); onClicked: { sp.suits = sp.suits === 1 ? 2 : sp.suits === 2 ? 4 : 1; sp.newGame() } }
+        NewBtn { width: sp.hintOn ? 150 : 190; size: 26; caption: sp.suits + (sp.suits === 1 ? " suit" : " suits"); busy: sp.moves > 0 && sp.done < 8
+                 onConfirmed: { sp.suits = sp.suits === 1 ? 2 : sp.suits === 2 ? 4 : 1; sp.newGame() } }
         NewBtn { width: sp.hintOn ? 140 : 186; size: 28; caption: "New"; filledWhen: sp.stuck; busy: sp.moves > 0 && sp.done < 8; onConfirmed: sp.newGame() }
         Btn { visible: sp.hintOn; width: 140; size: 28; label: "Hint"; onClicked: sp.showHint() } }
 }

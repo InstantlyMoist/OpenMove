@@ -99,7 +99,7 @@ Item {
         Serif { anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: fk.hintText !== "" ? 30 : 36
                 color: fk.hintText !== "" ? root.accent : fk.over === 0 ? root.green : fk.msg.indexOf("farkled") >= 0 ? root.accent : "#555"
                 text: fk.hintText || fk.msg || (fk.rolled ? (fk.held.some(function(x) { return x }) && !fk.heldPts ? "Those dice don't all score" : "Tap scoring dice to keep them") : "") }
-        Caps { width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#999"; font.pixelSize: 16; lineHeight: 1.5
+        Caps { width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#555"; font.pixelSize: 20; font.letterSpacing: 1.5; lineHeight: 1.3
                text: "1 = 100 · 5 = 50 · THREE OF A KIND = 100× (1s 1000) · EACH EXTRA DIE DOUBLES · STRAIGHT 1500 · THREE PAIRS 750" } }
     Row { anchors.bottom: parent.bottom; spacing: 18
         Btn { width: fk.hintsOn ? 273 : 420; size: fk.hintsOn ? 30 : 32; label: fk.over >= 0 ? "New game" : fk.rolled ? "Keep & roll" : "Roll"; filled: fk.who === 0 && (fk.over >= 0 || !fk.rolled || fk.heldPts > 0); dim: fk.who !== 0 && fk.over < 0

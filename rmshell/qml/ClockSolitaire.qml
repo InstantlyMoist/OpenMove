@@ -21,7 +21,7 @@ Item {
         save()
     }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("clocksolitaire") || "null"); if (o && o.piles) { piles = o.piles; cur = o.cur; turned = o.turned; status = o.status; wins = o.wins || 0; best = o.best || 0 } else newGame() } catch (e) { newGame() } }
-    AppHeader { id: hd; title: "Clock Solitaire"; note: ck.status === "won" ? "WON · " + ck.wins + " WINS" : ck.status === "lost" ? "NO MOVES LEFT · " + ck.turned + "/52" : ck.turned + "/52 TURNED · BEST " + ck.best }
+    AppHeader { id: hd; title: "Clock Solitaire"; note: ck.status === "won" ? "WON" : ck.status === "lost" ? "STUCK" : ck.turned + "/52" }
     // the thirteen piles laid out like a clock, with the Kings in the centre
     Item { id: face; anchors.top: hd.bottom; width: 858; height: 1130
         Repeater { model: 13
@@ -30,19 +30,19 @@ Item {
                 readonly property real ang: -Math.PI / 2 + (rk % 12) / 12 * 2 * Math.PI
                 readonly property var pd: ck.piles[index] || { down: [], up: [] }
                 readonly property bool here: ck.cur === rk && ck.status === "play"
-                x: 429 + (rk === 13 ? 0 : Math.cos(ang) * 320) - 75
-                y: 565 + (rk === 13 ? 0 : Math.sin(ang) * 320) - 60
+                x: 429 + (rk === 13 ? 0 : Math.cos(ang) * 330) - 75
+                y: 565 + (rk === 13 ? 0 : Math.sin(ang) * 470) - 60
                 width: 150; height: 130
                 Rectangle { anchors.fill: parent; radius: 12; color: pl.here ? "#fbe8bf" : "transparent"; border.color: pl.here ? root.accent : "transparent"; border.width: 4 }
                 Card { visible: pl.pd.down.length > 0; up: false; s: 0.55; x: 8; y: 8 }
                 Card { visible: pl.pd.up.length > 0; x: 82; y: 8; s: 0.55
                        rank: visible ? pl.pd.up[pl.pd.up.length - 1].r : 1; suit: visible ? pl.pd.up[pl.pd.up.length - 1].s : 0 }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 2
-                       text: ck.rankNames[pl.rk - 1] + "  ·  " + pl.pd.down.length + " hidden"; font.family: "Noto Sans"; font.pixelSize: 17
-                       font.weight: Font.DemiBold; color: pl.pd.down.length ? "black" : "#999" } } } }
+                       text: ck.rankNames[pl.rk - 1] + "  ·  " + pl.pd.down.length + " hidden"; font.family: "Noto Sans"; font.pixelSize: 18
+                       font.weight: Font.DemiBold; color: pl.pd.down.length ? "black" : "#666" } } } }
     Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter
-           text: ck.status === "won" ? "All 52 cards turned: you win" : ck.status === "lost" ? "No moves left: the 4th king is out. Start again." : "Turn the next card from the highlighted pile"
-           color: ck.status === "won" ? root.green : ck.status === "lost" ? root.accent : "#555"; font.pixelSize: 17 }
+           text: ck.status === "won" ? "All 52 cards turned: you win" : ck.status === "lost" ? "No moves left: the 4th king is out. Start again." : "Turn the next card  ·  BEST " + ck.best
+           color: ck.status === "won" ? root.green : ck.status === "lost" ? root.accent : "#555"; font.pixelSize: 18 }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
         Btn { width: 480; label: "Turn card"; filled: ck.status === "play"; dim: ck.status !== "play"; onClicked: ck.turnCard() }
         NewBtn { width: 360; caption: "New game"; filledWhen: ck.status !== "play"; busy: ck.turned > 0 && ck.status === "play"; onConfirmed: ck.newGame() } }

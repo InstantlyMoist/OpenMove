@@ -17,12 +17,15 @@ Item {
     property bool explaining: false
     property string err: ""
     function get(url, cb) {
-        var x = new XMLHttpRequest()
+        var x = new XMLHttpRequest(), fin = false
+        function done(d) { if (fin) return; fin = true; cb(d) }
         x.onreadystatechange = function() {
             if (x.readyState !== XMLHttpRequest.DONE) return
-            if (x.status === 200) { try { cb(JSON.parse(x.responseText)) } catch (e) { cb(null) } } else cb(null)
+            if (x.status === 200) { try { done(JSON.parse(x.responseText)) } catch (e) { done(null) } } else done(null)
         }
-        x.open("GET", url); x.setRequestHeader("Api-User-Agent", "rmshell/1.0"); x.send()
+        x.ontimeout = function () { done(null) }
+        x.onerror = function () { done(null) }
+        x.open("GET", url); x.timeout = 15000; x.setRequestHeader("Api-User-Agent", "rmshell/1.0"); x.send()
     }
     property int ticket: 0
     function search() {
@@ -67,8 +70,8 @@ Item {
     // ── search ──
     Item { visible: aw.view === "search"; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.bottom: parent.bottom; width: 858
         Row { id: top; spacing: 12; width: 858
-            Rectangle { width: 640; height: 90; radius: 16; border.width: 3; border.color: aw.typing ? "black" : "#bbb"
-                Text { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 600; elide: Text.ElideLeft; font.family: "Noto Sans"; font.pixelSize: 32
+            Rectangle { width: 628; height: 90; radius: 16; border.width: 3; border.color: aw.typing ? "black" : "#bbb"
+                Text { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 588; elide: Text.ElideLeft; font.family: "Noto Sans"; font.pixelSize: 32
                        text: kb.text.length ? kb.text + (aw.typing ? "▏" : "") : "Search Wikipedia…"; color: kb.text.length ? "black" : "#999" }
                 MouseArea { anchors.fill: parent; onClicked: aw.typing = true } }
             Repeater { model: ["en", "nl"]
@@ -92,7 +95,7 @@ Item {
     // ── article ──
     Item { visible: aw.view === "article" || aw.view === "simple"; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.bottom: parent.bottom; width: 858
         Serif { id: ttl; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 54; font.weight: Font.DemiBold; text: aw.title }
-        Caps { id: ds; visible: aw.descr !== "" && aw.view === "article"; anchors.top: ttl.bottom; anchors.topMargin: 4; width: 858; elide: Text.ElideRight; font.pixelSize: 15; color: "#777"; text: aw.descr.toUpperCase() }
+        Caps { id: ds; visible: aw.descr !== "" && aw.view === "article"; anchors.top: ttl.bottom; anchors.topMargin: 4; width: 858; elide: Text.ElideRight; font.pixelSize: 18; color: "#777"; text: aw.descr.toUpperCase() }
         Rectangle { id: rl; anchors.top: ds.visible ? ds.bottom : ttl.bottom; anchors.topMargin: 10; width: 858; height: 3 }
         Serif { anchors.top: rl.bottom; anchors.topMargin: 24; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 40; lineHeight: 1.18
                 color: aw.view === "article" && aw.astatus !== "ok" || aw.view === "simple" && aw.explaining ? "#777" : "black"

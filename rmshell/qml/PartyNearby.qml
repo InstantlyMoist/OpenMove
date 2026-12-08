@@ -54,10 +54,15 @@ Item {
         onDisconnected: (why) => { pn.notice = why; pn.stage = "hub"; pn.game = "" }
     }
 
-    Component.onCompleted: {
+    property bool dictLoading: false
+    // Loaded on demand, only when the host starts Tessera.
+    function loadDict() {
+        if (dictReady || dictLoading) return
+        dictLoading = true
         var x = new XMLHttpRequest()
         x.onreadystatechange = function () {
             if (x.readyState !== XMLHttpRequest.DONE) return
+            pn.dictLoading = false
             if (x.status === 0 || x.status === 200) {
                 pn.dict = T.dictFromText(x.responseText)
                 pn.dictReady = true
@@ -65,6 +70,9 @@ Item {
         }
         x.open("GET", Qt.resolvedUrl("words/enable1.txt"))
         x.send()
+    }
+
+    Component.onCompleted: {
         if (meName === "") { nextStage = "hub"; stage = "name" }
     }
 
@@ -117,7 +125,7 @@ Item {
         var ids = roster.map(function (r) { return r.id })
         if (name === "ww" && ids.length < 4) { notice = "Moonfall needs at least 4 players."; return }
         if (name === "words" && ids.length < 2) { notice = "Tessera needs at least 2 players."; return }
-        if (name === "words" && !dictReady) { notice = "The word list is still loading. Try again in a moment."; return }
+        if (name === "words" && !dictReady) { loadDict(); notice = "The word list is still loading. Try again in a moment."; return }
         refs = {}
         broadcast({ k: "start", game: name })
         if (name === "ww") startWerewolf(ids)
@@ -366,6 +374,13 @@ Item {
         Text { width: 800; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 26; color: "#555"
                text: "Type a name, then press Enter. Each tablet is one player. Everyone must be on the same Wi-Fi." }
     }
+    Rectangle {
+        visible: pn.stage === "name"
+        anchors.top: hd.bottom; anchors.topMargin: 400; anchors.horizontalCenter: parent.horizontalCenter
+        width: 800; height: 100; color: "white"; border.width: 2; border.color: "black"
+        Text { anchors.fill: parent; anchors.margins: 16; verticalAlignment: Text.AlignVCenter; elide: Text.ElideLeft
+               font.family: "EB Garamond"; font.pixelSize: 48; text: nameKb.text + "|" }
+    }
     Keyboard {
         id: nameKb
         visible: pn.stage === "name"
@@ -613,6 +628,13 @@ Item {
                 }
             }
         }
+        Item {
+            x: sGrid.x; y: sGrid.y; width: 810; height: 810
+            Repeater { model: 4
+                Rectangle { x: index * 270 - (index === 3 ? 3 : (index === 0 ? 0 : 1)); y: 0; width: 3; height: 810; color: "black" } }
+            Repeater { model: 4
+                Rectangle { y: index * 270 - (index === 3 ? 3 : (index === 0 ? 0 : 1)); x: 0; width: 810; height: 3; color: "black" } }
+        }
         Grid {
             anchors.top: sGrid.bottom; anchors.topMargin: 18; anchors.horizontalCenter: parent.horizontalCenter; columns: 5; spacing: 12
             Repeater {
@@ -653,9 +675,9 @@ Item {
                     }
                 }
             }
-            Btn { visible: pn.qv && !pn.qv.over && pn.qv.mode === "buzz" && pn.qv.phase === "asking" && !pn.qv.buzzed && !pn.isHost
+            Btn { visible: pn.qv && !pn.qv.over && pn.qv.mode === "buzz" && pn.qv.phase === "asking" && !pn.qv.buzzed
                   width: 820; height: 130; filled: true; size: 42; label: "BUZZ IN"; onClicked: pn.submit({ k: "buzz" }) }
-            Text { visible: pn.qv && pn.qv.phase === "asking" && !pn.isHost; width: 820; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 24; color: "#555"
+            Text { visible: pn.qv && pn.qv.phase === "asking"; width: 820; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 24; color: "#555"
                    text: pn.qv ? "Answered so far: " + pn.qv.answered.length + " of " + pn.roster.length : "" }
             Text { font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"; text: "SCOREBOARD" }
             Repeater {

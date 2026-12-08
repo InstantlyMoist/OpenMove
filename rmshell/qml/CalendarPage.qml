@@ -27,7 +27,7 @@ Item {
         Repeater {
             model: { var n = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"], r = ["WK"]; for (var i = 0; i < 7; i++) r.push(n[(root.weekStart + i) % 7]); return r }
             Item { width: index === 0 ? 74 : 112; height: 44
-                   Caps { anchors.centerIn: parent; text: modelData; font.pixelSize: 18; color: index === 0 ? "#999" : (modelData === "SAT" || modelData === "SUN" ? "#777" : "black") } }
+                   Caps { anchors.centerIn: parent; text: modelData; font.pixelSize: 18; color: index === 0 ? "#777" : (modelData === "SAT" || modelData === "SUN" ? "#777" : "black") } }
         }
         Repeater {
             model: 6 * 8
@@ -40,7 +40,7 @@ Item {
                 readonly property string hname: col > 0 ? cal.holidayOf(d) : ""
                 width: col === 0 ? 74 : 112; height: 118
                 Rectangle { visible: col > 0; width: parent.width; height: 1; color: "#ccc" }
-                Caps { visible: col === 0; anchors.centerIn: parent; text: root.isoWeek(new Date(d.getFullYear(), d.getMonth(), d.getDate() + (8 - root.weekStart) % 7)); color: "#aaa"; font.pixelSize: 18 }
+                Caps { visible: col === 0; anchors.centerIn: parent; text: root.isoWeek(new Date(d.getFullYear(), d.getMonth(), d.getDate() + (8 - root.weekStart) % 7)); color: "#777"; font.pixelSize: 18 }
                 Rectangle {
                     visible: col > 0 && today
                     anchors.centerIn: parent; width: 84; height: 84; radius: 42; color: "black"
@@ -50,7 +50,7 @@ Item {
                     anchors.centerIn: parent
                     text: d.getDate()
                     font.family: root.serif; font.pixelSize: 44; font.weight: today || hname ? Font.DemiBold : Font.Normal
-                    color: today ? "white" : !inMonth ? "#ccc" : hname ? root.accent : (d.getDay() === 0 || d.getDay() === 6 ? "#666" : "black")
+                    color: today ? "white" : !inMonth ? "#777" : hname ? root.accent : (d.getDay() === 0 || d.getDay() === 6 ? "#666" : "black")
                 }
                 Rectangle { visible: hname !== "" && inMonth && !today; width: 8; height: 8; radius: 4; color: root.accent
                             anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 14 }

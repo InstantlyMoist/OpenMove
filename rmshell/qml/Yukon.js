@@ -32,9 +32,10 @@ function canFound(card, pile) {
     var t = pile[pile.length - 1]
     return t.s === card.s && t.r === card.r - 1
 }
-// Move the run col[i..] from column src to column dst. Returns new tab or null.
+// Move col[i..] from column src to column dst. In Yukon any face-up card moves with everything on top of it,
+// in order or not; only the bottom card must fit. Returns new tab or null.
 function moveToCol(tab, src, i, dst) {
-    if (src === dst || !runFrom(tab[src], i)) return null
+    if (src === dst || !tab[src] || i < 0 || i >= tab[src].length || !tab[src][i].up) return null
     var cards = copy(tab[src].slice(i))
     if (!canPlaceOnCol(cards[0], tab[dst])) return null
     var t = copy(tab)

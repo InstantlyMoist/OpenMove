@@ -112,8 +112,8 @@ Item {
             border.color: bg.hintMv !== null && bg.hintMv.t === -1 ? "black" : can ? root.amber : "black"; border.width: bg.hintMv !== null && bg.hintMv.t === -1 ? 9 : 4; color: can ? "#fff3d6" : "white"
             Serif { anchors.centerIn: parent; text: "Bear off · " + bg.st.off[0] + "/15"; font.pixelSize: 38; font.weight: Font.DemiBold }
             MouseArea { anchors.fill: parent; onClicked: { var t = bg.targets.filter(function(m) { return m.t === -1 }); if (t.length) bg.move(t[0]) } } }
-        Btn { width: bg.hintOn ? 150 : 200; height: 110; label: "Undo"; dim: bg.phase !== 1 || bg.turnStart === bg.st
-              onClicked: if (bg.phase === 1 && bg.turnStart) { bg.st = bg.turnStart; bg.diceLeft = bg.dice[0] === bg.dice[1] ? [bg.dice[0], bg.dice[0], bg.dice[0], bg.dice[0]] : bg.dice.slice(); bg.sel = -100 } }
+        Btn { width: bg.hintOn ? 150 : 200; height: 110; label: "Undo"; dim: bg.phase !== 1 || bg.turnStart === bg.st || endMine.running
+              onClicked: if (bg.phase === 1 && bg.turnStart && !endMine.running) { bg.st = bg.turnStart; bg.diceLeft = bg.dice[0] === bg.dice[1] ? [bg.dice[0], bg.dice[0], bg.dice[0], bg.dice[0]] : bg.dice.slice(); bg.sel = -100 } }
         Btn { width: 150; height: 110; visible: bg.hintOn; label: "Hint"; dim: bg.phase !== 1; onClicked: bg.showHint() }
         Btn { width: bg.hintOn ? 190 : 220; height: 110; filled: bg.phase === 0 || bg.phase === 3; dim: bg.phase === 1 || bg.phase === 2; size: 32
               label: bg.phase === 3 ? "New game" : "Roll"

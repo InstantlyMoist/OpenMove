@@ -9,6 +9,7 @@ Item {
     // ── read together (LanLink: one tablet turns the pages, friends with the same book follow) ──
     property var hostsHere: []           // friends reading the current book: [{name, host, port}]
     property bool following: false
+    onModeChanged: if (mode !== "together" && !lan.isHost && !following && !lan.connected) lan.stop()
     property string syncNote: ""
     LanLink {
         id: lan; game: BC.GAME
@@ -32,14 +33,14 @@ Item {
     readonly property int savedPages: Math.max(1, Math.ceil(saved.length / 5))
     readonly property var savedRows: saved.slice(savedPage * 5, savedPage * 5 + 5)
     property bool typing: false          // keyboard open for a search
-    property var lib: []                 // downloaded books: {id,title,author,pages,page}
+    property var lib: []                 // downloaded books: {id,title,author,pages,page,v}
     property int libPage: 0
     property var results: []             // catalogue entries on screen
     property string rlabel: ""
     property string rstatus: ""          // "" | loading | empty | error | cached
     property int rpage: 0
     property int ticket: 0
-    property string dl: ""               // "" | downloading | error
+    property string dl: ""               // "" | downloading | opening | error
     property var cur: null               // library entry being read
     property var pages: []
     property int pg: 0
@@ -196,27 +197,39 @@ Item {
             var text = B.clean(x.responseText)
             if (text.length < 500) { dl = "error"; return }
             sys.writeData("book_" + b.id, text)
-            var entry = { id: b.id, title: b.title, author: b.author, pages: B.paginate(text, pageChars).length, page: 0 }
-            var rest = lib.filter(function(e) { return e.id !== b.id })
-            rest.unshift(entry)
-            lib = rest; saveLib(); dl = ""
-            if (mode === "results") openBook(entry)
+            dl = "opening"
+            Qt.callLater(function() {
+                var entry = { id: b.id, title: b.title, author: b.author, pages: B.paginate(text, pageChars).length, page: 0, v: B.PAGEV }
+                var rest = lib.filter(function(e) { return e.id !== b.id })
+                rest.unshift(entry)
+                lib = rest; saveLib(); dl = ""
+                if (mode === "results") openBook(entry)
+            })
         }
         x.open("GET", b.url); x.send()
     }
     function openBook(e) {
-        var t = sys.readData("book_" + e.id)
-        if (!t) { dl = "error"; return }
-        cur = e; pages = B.paginate(t, pageChars)
-        pg = Math.max(0, Math.min(pages.length - 1, e.page || 0))
-        mode = "reader"
+        dl = "opening"
+        Qt.callLater(function() {
+            var t = sys.readData("book_" + e.id)
+            if (!t) { dl = "error"; return }
+            var ps = B.paginate(t, pageChars), p = e.page || 0
+            if (e.v !== B.PAGEV) {           // older pagination: map the saved page onto the new page count
+                p = e.pages > 1 ? Math.round(p / (e.pages - 1) * (ps.length - 1)) : 0
+                var ne = { id: e.id, title: e.title, author: e.author, pages: ps.length, page: p, v: B.PAGEV }
+                lib = lib.map(function(x) { return x.id === e.id ? ne : x }); saveLib(); e = ne
+            }
+            cur = e; pages = ps
+            pg = Math.max(0, Math.min(ps.length - 1, p))
+            dl = ""; mode = "reader"
+        })
     }
     Connections { target: root; function onPageTurn(d) { if (bk.mode === "reader") bk.turn(d) } }   // page turners and keyboards (Main.qml)
     function turn(d) {
         if (!cur) return
         pg = Math.max(0, Math.min(pages.length - 1, pg + d))
         var a = lib.slice()
-        for (var i = 0; i < a.length; i++) if (a[i].id === cur.id) a[i] = { id: a[i].id, title: a[i].title, author: a[i].author, pages: a[i].pages, page: pg }
+        for (var i = 0; i < a.length; i++) if (a[i].id === cur.id) a[i] = { id: a[i].id, title: a[i].title, author: a[i].author, pages: a[i].pages, page: pg, v: a[i].v }
         lib = a; saveLib()
         if (lan.isHost) lan.send(BC.pageMessage(cur.title, pg, pages.length))
     }
@@ -280,7 +293,7 @@ Item {
                     Rectangle { width: parent.width; height: 1; color: "#ccc" }
                     Column { x: 40; anchors.verticalCenter: parent.verticalCenter; width: 600; spacing: 4
                         Serif { text: parent.parent.e.title; width: parent.width; elide: Text.ElideRight; font.pixelSize: 38; font.weight: Font.DemiBold }
-                        Caps { text: parent.parent.e.author.toUpperCase(); color: "#666"; font.pixelSize: 16; width: parent.width; elide: Text.ElideRight } }
+                        Caps { text: parent.parent.e.author.toUpperCase(); color: "#555"; font.pixelSize: 18; font.letterSpacing: 2; width: parent.width; elide: Text.ElideRight } }
                     Caps { anchors.right: parent.right; anchors.rightMargin: 40; anchors.verticalCenter: parent.verticalCenter; color: root.blue; font.pixelSize: 18
                            text: "p. " + (parent.e.page + 1) + " / " + parent.e.pages }
                     MouseArea { anchors.fill: parent; onClicked: bk.openBook(parent.e) }
@@ -330,16 +343,16 @@ Item {
                     Rectangle { width: parent.width; height: 1; color: "#ccc" }
                     Column { x: 40; anchors.verticalCenter: parent.verticalCenter; width: 580; spacing: 4
                         Serif { text: parent.parent.b.title; width: parent.width; elide: Text.ElideRight; font.pixelSize: 36; font.weight: Font.DemiBold }
-                        Caps { text: parent.parent.b.author.toUpperCase(); color: "#666"; font.pixelSize: 16; width: parent.width; elide: Text.ElideRight } }
+                        Caps { text: parent.parent.b.author.toUpperCase(); color: "#555"; font.pixelSize: 18; font.letterSpacing: 2; width: parent.width; elide: Text.ElideRight } }
                     Caps { anchors.right: parent.right; anchors.rightMargin: 40; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 18
                            color: parent.have ? root.blue : "black"; text: parent.have ? "IN LIBRARY ›" : "DOWNLOAD ›" }
                     MouseArea { anchors.fill: parent; onClicked: parent.have ? bk.openBook(parent.have) : bk.download(parent.b) }
                 }
             }
         }
-        Text { visible: bk.dl === "downloading" || bk.dl === "error"; anchors.bottom: rNav.top; anchors.bottomMargin: 14; anchors.horizontalCenter: parent.horizontalCenter
+        Text { visible: bk.dl !== ""; anchors.bottom: rNav.top; anchors.bottomMargin: 14; anchors.horizontalCenter: parent.horizontalCenter
                font.family: "Noto Sans"; font.pixelSize: 24; color: bk.dl === "error" ? root.accent : "#333"
-               text: bk.dl === "error" ? "Download failed. Check the connection and try again." : "Downloading… this can take a moment for long books." }
+               text: bk.dl === "error" ? "Download failed. Check the connection and try again." : bk.dl === "opening" ? "Opening…" : "Downloading… this can take a moment for long books." }
         Row {
             id: rNav; anchors.bottom: parent.bottom; anchors.bottomMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; spacing: 22
             Btn { width: 260; label: "‹ Prev"; dim: bk.rpage === 0; onClicked: bk.rpage = Math.max(0, bk.rpage - 1) }
@@ -358,7 +371,7 @@ Item {
             anchors.left: rback.right; anchors.leftMargin: 24; anchors.right: rrm.left; anchors.rightMargin: 24
             anchors.verticalCenter: rback.verticalCenter
             Serif { width: parent.width; elide: Text.ElideRight; font.pixelSize: 34; font.weight: Font.DemiBold; text: bk.cur ? bk.cur.title : "" }
-            Caps { width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: 16; text: bk.cur ? bk.cur.author.toUpperCase() : "" }
+            Caps { width: parent.width; elide: Text.ElideRight; color: "#555"; font.pixelSize: 18; font.letterSpacing: 2; text: bk.cur ? bk.cur.author.toUpperCase() : "" }
         }
         Row {
             id: rtool; anchors.top: rback.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; spacing: 18

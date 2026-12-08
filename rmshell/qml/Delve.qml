@@ -80,16 +80,18 @@ Item {
             id: map; x: 4; y: 56; width: 17 * dv.cs; height: 17 * dv.cs
             Rectangle { anchors.fill: parent; color: "white"; border.width: 3; border.color: "black" }
             Repeater {
-                model: dv.vw ? dv.vw.cells : []
+                model: 17 * 17
                 Rectangle {
+                    id: cellR
+                    readonly property var c: dv.vw ? dv.vw.cells[index] : ({ k: "unknown", g: "", vis: false })
                     x: (index % 17) * dv.cs; y: Math.floor(index / 17) * dv.cs; width: dv.cs; height: dv.cs
-                    color: dv.cellFill(modelData)
-                    border.width: modelData.k === "floor" || modelData.k === "down" || modelData.k === "item" || modelData.k === "mon" ? 1 : 0
+                    color: dv.cellFill(c)
+                    border.width: c.k === "floor" || c.k === "down" || c.k === "item" || c.k === "mon" ? 1 : 0
                     border.color: "#dcdcdc"
                     Text {
-                        anchors.centerIn: parent; text: modelData.g
-                        font.family: "DejaVu Sans"; font.pixelSize: dv.glyphSize(modelData); font.bold: true
-                        color: dv.glyphColour(modelData)
+                        anchors.centerIn: parent; text: c.g
+                        font.family: "DejaVu Sans"; font.pixelSize: dv.glyphSize(c); font.bold: true
+                        color: dv.glyphColour(c)
                     }
                 }
             }
@@ -147,7 +149,7 @@ Item {
 
         Rectangle {
             visible: dv.invSel >= 0 && dv.st !== null && dv.invSel < (dv.st ? dv.st.pack.length : 0)
-            x: 0; y: 1200; width: 858; height: 260; color: "white"; border.width: 3; border.color: "black"
+            x: 0; y: 1096; width: 858; height: 260; color: "white"; border.width: 3; border.color: "black"
             Text { x: 20; y: 20; width: 818; wrapMode: Text.WordWrap; font.family: "EB Garamond"; font.pixelSize: 38
                    text: dv.st && dv.invSel >= 0 && dv.invSel < dv.st.pack.length ? D.describe(dv.st, dv.st.pack[dv.invSel]) : "" }
             Btn { x: 20; y: 150; width: 400; size: 34; filled: true
@@ -155,7 +157,7 @@ Item {
                   onClicked: dv.apply({ type: "use", i: dv.invSel }) }
             Btn { x: 438; y: 150; width: 400; size: 34; label: "Close"; onClicked: dv.invSel = -1 }
         }
-        Btn { x: 14; y: 1480; width: 830; height: 96; size: 34; label: "‹ Back to the Delve"; onClicked: dv.scr = "play" }
+        Btn { x: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; width: 830; height: 96; size: 34; label: "‹ Back to the Delve"; onClicked: dv.scr = "play" }
     }
 
     // ---- run over ----

@@ -84,7 +84,7 @@ Item {
         Rectangle { x: 29; y: ivy.y + ivy.height + 30; width: 800; height: 2; color: "#ddd" }
         Serif { x: 29; anchors.top: ivy.bottom; anchors.topMargin: 60; width: 800; wrapMode: Text.WordWrap
                 lineHeightMode: Text.FixedHeight; lineHeight: 50; font.pixelSize: 36; text: iv.cur ? iv.cur.story : "" }
-        Caps { x: 29; y: 1080; text: "CATEGORY · " + (iv.cur ? iv.cur.cat.toUpperCase() : ""); color: "#777"; font.pixelSize: 16 }
+        Caps { x: 29; y: 1080; text: "CATEGORY · " + (iv.cur ? iv.cur.cat.toUpperCase() : ""); color: "#555"; font.pixelSize: 18; font.letterSpacing: 2 }
         Row {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; spacing: 14
             Btn { width: 250; label: "‹ Prev"; dim: iv.idx === 0; onClicked: iv.move(-1) }

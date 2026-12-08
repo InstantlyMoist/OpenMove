@@ -285,9 +285,9 @@ function negamax(st, depth, alpha, beta, ctx, ply) {
     if (ctx.stop) return 0;
     ctx.nodes++;
     if ((ctx.nodes & 127) === 0 && Date.now() > ctx.deadline) { ctx.stop = true; return 0; }
+    if (depth <= 0) return evalFor(st, st.turn);
     var ms = legalMoves(st);
     if (!ms.length) return -MATE + ply;
-    if (depth <= 0) return evalFor(st, st.turn);
     ms = ordered(st, ms);
     var best = -Infinity;
     for (var k = 0; k < ms.length; k++) {

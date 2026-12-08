@@ -113,12 +113,13 @@ function group(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
 
 // Quiz: kind 0 "who invented", kind 1 "in what year". Options are distinct.
 function makeQuiz(list, n, rnd) {
-    var out = [], guard = 0;
+    var out = [], guard = 0, used = {};
     var shuffle = function (a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
     while (out.length < n && guard++ < 5000) {
         var kind = out.length % 2, d = list[Math.floor(rnd() * list.length)], q, correct, opts;
+        if (used[d.n] && guard < 4000) continue;
         if (kind === 0) {
-            q = "Who invented or developed the " + d.n.toLowerCase() + "?";
+            q = "Who invented or developed the " + d.n + "?";
             correct = d.who;
             var seen = {}; seen[correct] = 1; opts = [correct];
             var t = 0;
@@ -127,7 +128,7 @@ function makeQuiz(list, n, rnd) {
                 if (!seen[o]) { seen[o] = 1; opts.push(o); }
             }
         } else {
-            q = "In what year was the " + d.n.toLowerCase() + " invented?";
+            q = "In what year was the " + d.n + " invented?";
             correct = String(d.y);
             var seenY = {}; seenY[correct] = 1; opts = [correct];
             var t2 = 0;
@@ -138,6 +139,7 @@ function makeQuiz(list, n, rnd) {
         }
         if (opts.length !== 4) continue;
         shuffle(opts);
+        used[d.n] = 1;
         out.push({ q: q, opts: opts, ans: opts.indexOf(correct) });
     }
     return out;

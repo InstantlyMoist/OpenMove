@@ -104,7 +104,8 @@ Item {
 
     AppHeader { id: hd; title: "Checkers"; note: "W " + ck.rec[0] + " · L " + ck.rec[1] + " · D " + ck.rec[2] + (ck.hints > 0 && ck.result === "You win!" ? " · " + ck.hints + (ck.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 28; color: "#777"; text: "English draughts · you are white, moving up · captures are mandatory" }
+            width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
+            font.pixelSize: 28; color: "#777"; text: "You are white · captures are mandatory" }
     Item {
         id: board
         y: hd.y + hd.height + 70; width: 858; height: 858

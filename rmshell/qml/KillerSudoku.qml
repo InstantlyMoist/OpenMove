@@ -75,6 +75,15 @@ Item {
                 Rectangle { width: 94; height: 94
                     readonly property var cg: ks.cages.length ? ks.cages[ks.cage[index]] : null
                     color: ks.sel === index ? "#fff0b3" : cg ? ks.tints[cg.color] : "white"; border.color: "#c8c8c8"; border.width: 1
+                    readonly property int myCage: ks.cage[index]
+                    readonly property bool eT: index < 9 || ks.cage[index - 9] !== myCage
+                    readonly property bool eB: index >= 72 || ks.cage[index + 9] !== myCage
+                    readonly property bool eL: index % 9 === 0 || ks.cage[index - 1] !== myCage
+                    readonly property bool eR: index % 9 === 8 || ks.cage[index + 1] !== myCage
+                    Rectangle { visible: parent.eT; x: 0; y: 0; width: parent.width; height: 3; color: "#333" }
+                    Rectangle { visible: parent.eB; x: 0; y: parent.height - 3; width: parent.width; height: 3; color: "#333" }
+                    Rectangle { visible: parent.eL; x: 0; y: 0; width: 3; height: parent.height; color: "#333" }
+                    Rectangle { visible: parent.eR; x: parent.width - 3; y: 0; width: 3; height: parent.height; color: "#333" }
                     Text { visible: parent.cg !== null && Math.min.apply(null, parent.cg.cells) === index
                            x: 5; y: 2; text: parent.cg ? parent.cg.sum : ""; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 18; color: "#444" }
                     Text { anchors.centerIn: parent; anchors.verticalCenterOffset: 4; visible: ks.vals[index] > 0; text: ks.vals[index] || ""

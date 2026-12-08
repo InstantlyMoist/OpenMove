@@ -1,7 +1,7 @@
 .pragma library
 // English draughts (checkers) on an 8x8 board. Squares are indexed 0..63, r = floor(i / 8), c = i % 8.
 // Cell values: "" empty, "w"/"b" man, "W"/"B" king. White (the player) starts at the bottom and moves up.
-// Rules: men move one step diagonally forward; men and kings capture by jumping in any diagonal direction;
+// Rules: men move one step diagonally forward; men capture by jumping forward only, kings in any diagonal direction;
 // capture is mandatory and a jump sequence must be completed; kings fly any distance along a diagonal.
 
 function at(r, c) { return r < 0 || r > 7 || c < 0 || c > 7 ? -1 : r * 8 + c }
@@ -29,6 +29,7 @@ function jumpOptions(b, origin, sq, king, taken, side) {
     for (var d = 0; d < 4; d++) {
         var dr = dirs[d][0], dc = dirs[d][1];
         if (!king) {
+            if (dr !== (side === "w" ? -1 : 1)) continue;
             var o = at(r + dr, c + dc), l = at(r + 2 * dr, c + 2 * dc);
             if (o < 0 || l < 0) continue;
             if (owner(b[o]) === other(side) && taken.indexOf(o) < 0 && empty(l)) out.push({ over: o, land: l });

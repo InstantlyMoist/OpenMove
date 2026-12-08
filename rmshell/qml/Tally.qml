@@ -2,27 +2,33 @@ import QtQuick
 Item {
     id: tl
     readonly property var names: ["Counter", "Coffee", "Water", "Push-ups", "Pages", "Laps", "Score", "People"]
-    property var counters: [{ name: 0, n: 0 }, { name: 1, n: 0 }, { name: 2, n: 0 }]
-    function save() { sys.writeData("tally", JSON.stringify(counters)) }
-    function change(i, f) { var c = JSON.parse(JSON.stringify(counters)); f(c[i]); counters = c; save() }
-    Component.onCompleted: { try { var c = JSON.parse(sys.readData("tally") || "null"); if (c && c.length === 3) counters = c } catch (e) {} }
+    ListModel { id: counters; ListElement { nm: 0; cnt: 0 } ListElement { nm: 1; cnt: 0 } ListElement { nm: 2; cnt: 0 } }
+    function save() {
+        var a = []
+        for (var i = 0; i < 3; i++) a.push({ name: counters.get(i).nm, n: counters.get(i).cnt })
+        sys.writeData("tally", JSON.stringify(a))
+    }
+    function setName(i, v) { counters.setProperty(i, "nm", v); save() }
+    function setCount(i, v) { counters.setProperty(i, "cnt", v); save() }
+    Component.onCompleted: { try { var c = JSON.parse(sys.readData("tally") || "null")
+        if (c && c.length === 3) for (var i = 0; i < 3; i++) { counters.setProperty(i, "nm", c[i].name); counters.setProperty(i, "cnt", c[i].n) } } catch (e) {} }
     AppHeader { id: hd; title: "Tally" }
     Column {
         anchors.top: hd.bottom; anchors.topMargin: 10; spacing: 20
         Repeater {
-            model: tl.counters
+            model: counters
             Rectangle {
                 width: 858; height: 470; radius: 20; border.width: 4
-                Caps { x: 28; y: 24; text: tl.names[modelData.name].toUpperCase() + "  ›"; font.pixelSize: 22
-                       MouseArea { anchors.fill: parent; anchors.margins: -16; onClicked: tl.change(index, function(c) { c.name = (c.name + 1) % tl.names.length }) } }
-                Caps { anchors.right: parent.right; anchors.rightMargin: 28; y: 24; text: "RESET"; color: "#999"; font.pixelSize: 18
-                       MouseArea { anchors.fill: parent; anchors.margins: -16; onClicked: tl.change(index, function(c) { c.n = 0 }) } }
-                Text { anchors.centerIn: parent; anchors.verticalCenterOffset: -20; text: modelData.n
+                Caps { x: 28; y: 24; text: tl.names[nm].toUpperCase() + "  ›"; font.pixelSize: 22
+                       MouseArea { anchors.fill: parent; anchors.margins: -16; onClicked: tl.setName(index, (nm + 1) % tl.names.length) } }
+                Caps { anchors.right: parent.right; anchors.rightMargin: 28; y: 24; text: "HOLD TO RESET"; color: "#555"; font.pixelSize: 22
+                       MouseArea { anchors.fill: parent; anchors.margins: -16; pressAndHoldInterval: 700; onPressAndHold: tl.setCount(index, 0) } }
+                Text { anchors.centerIn: parent; anchors.verticalCenterOffset: -20; text: cnt
                        font.family: "EB Garamond"; font.pixelSize: 230; font.weight: Font.DemiBold }
                 Row {
                     anchors.bottom: parent.bottom; anchors.bottomMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; spacing: 20
-                    Btn { width: 250; label: "−1"; size: 40; onClicked: tl.change(index, function(c) { c.n = Math.max(0, c.n - 1) }) }
-                    Btn { width: 520; label: "+1"; size: 40; filled: true; color: root.green; border.color: root.green; onClicked: tl.change(index, function(c) { c.n++ }) }
+                    Btn { width: 250; label: "−1"; size: 40; onClicked: tl.setCount(index, Math.max(0, cnt - 1)) }
+                    Btn { width: 520; label: "+1"; size: 40; filled: true; color: root.green; border.color: root.green; onClicked: tl.setCount(index, cnt + 1) }
                 }
             }
         }

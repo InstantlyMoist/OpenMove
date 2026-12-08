@@ -64,10 +64,11 @@ signals:
     void runningChanged();
 private:
     void done(bool ok, const QString &msg);
+    void finish();
     QNetworkAccessManager m_net;
     QNetworkReply *m_reply = nullptr;
     QFile m_file;
     QString m_path, m_sha;
-    qint64 m_have = 0, m_got = 0, m_total = 0;
+    qint64 m_have = 0, m_got = 0, m_total = 0, m_lastSpaceCheck = -1;
     int m_status = 0;
 };

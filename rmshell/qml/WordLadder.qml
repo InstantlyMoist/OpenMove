@@ -97,7 +97,7 @@ Item {
         newPuzzle()
     }
 
-    AppHeader { id: hd; title: "Word Ladder"; note: wl.solvedCount + " SOLVED · " + (wl.solved && wl.hints > 0 ? wl.hints + (wl.hints === 1 ? " HINT" : " HINTS") : wl.perfect + " PERFECT") }
+    AppHeader { id: hd; title: "Word Ladder"; note: wl.solvedCount + " SOLVED" }
 
     Text {
         id: goal

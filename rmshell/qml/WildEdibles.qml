@@ -44,7 +44,7 @@ Item {
         anchors.top: hd.bottom; anchors.topMargin: 14; width: 858; height: 1420
         Serif { x: 0; y: 0; width: 858; text: we.plant ? we.plant.name : ""; font.pixelSize: 62; font.weight: Font.DemiBold }
         Text { x: 2; y: 72; width: 858; font.family: "EB Garamond"; font.italic: true; font.pixelSize: 30; color: root.green; text: we.plant ? we.plant.latin : "" }
-        Caps { x: 2; y: 116; width: 858; wrapMode: Text.WordWrap; color: "#555"; font.pixelSize: 15
+        Caps { x: 2; y: 114; width: 858; wrapMode: Text.WordWrap; color: "#444"; font.pixelSize: 20
                text: we.plant ? "IN SEASON: " + we.plant.season.toUpperCase() : "" }
         Rectangle { y: 160; width: 858; height: 3; color: "black" }
         Text {
@@ -77,7 +77,7 @@ Item {
                 }
             }
         }
-        Caps { x: 0; y: dangerCol.y + dangerCol.height + 16; width: 858; wrapMode: Text.WordWrap; color: "#777"; font.pixelSize: 15
+        Caps { x: 0; y: dangerCol.y + dangerCol.height + 16; width: 858; wrapMode: Text.WordWrap; color: "#444"; font.pixelSize: 22
                text: "Learn plants with a local expert or guide. In an emergency, call 112 or your local poison information centre." }
         Btn { x: 0; y: 1300; width: 274; height: 96; size: 30; label: "‹ Plants"; onClicked: we.sel = -1 }
     }

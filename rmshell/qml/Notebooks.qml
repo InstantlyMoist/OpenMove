@@ -22,13 +22,14 @@ Item {
                 width: 420; height: 420
                 Rectangle { width: 420; height: 330; color: "#f1f1ee"; border.width: 1; border.color: "#bbb"
                     Image { anchors.fill: parent; anchors.margins: 2; fillMode: Image.PreserveAspectFit
+                            sourceSize.width: 420; sourceSize.height: 330; asynchronous: true; cache: false
                             source: modelData.thumb ? "file://" + modelData.thumb : "" }
                     Text { visible: !modelData.thumb; anchors.centerIn: parent; text: root.caps(modelData.type || "notes"); font.family: root.sans
                            font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 3; color: "#888" }
                 }
                 Text { y: 336; width: 420; elide: Text.ElideRight; text: modelData.name
                        font.family: root.serif; font.pixelSize: 30; font.weight: Font.DemiBold }
-                Text { y: 380; width: 420; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 15; font.weight: Font.Bold; font.letterSpacing: 2; color: "#777"
+                Text { y: 380; width: 420; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 1; color: "#777"
                        text: modelData.pages + (modelData.pages === 1 ? " PAGE" : " PAGES") + "  ·  " + nb.ago(modelData.lastOpened) }
                 MouseArea { anchors.fill: parent; onClicked: sys.openDocument(modelData.id) }
             }

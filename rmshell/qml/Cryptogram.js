@@ -163,7 +163,7 @@ function usedCipher(enc) {
 // Pick a quote index not in `seen` (an array). Returns -1 when all are seen.
 function pickIndex(seen, rnd) {
     var free = []
-    for (var i = 0; i < QUOTES.length; i++) if (seen.indexOf(i) < 0) free.push(i)
+    for (var i = 0; i < QUOTES.length; i++) if (seen.indexOf(i) < 0 && QUOTES[i][0].length <= 112) free.push(i)   // the very longest quotes would not fit above the keys
     if (!free.length) return -1
     return free[Math.floor(rnd() * free.length)]
 }

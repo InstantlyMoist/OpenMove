@@ -34,7 +34,7 @@ GbView::GbView(QQuickItem *parent) : QQuickPaintedItem(parent) {
 GbView::~GbView() { stop(); }
 
 bool GbView::installed() const { return QFile::exists(m_dir + "/rmgb") && QFile::exists(m_dir + "/boot/dmg_boot.bin"); }
-void GbView::setMode(int m) { if (m != m_mode) { m_mode = m; emit modeChanged(); } }
+void GbView::setMode(int m) { if (m != m_mode) { m_mode = m; m_last.clear(); m_lastFrame = 0; emit modeChanged(); } }
 
 void GbView::rescan() {
     QVariantList list;
@@ -74,7 +74,7 @@ void GbView::start(const QString &file) {
     connect(m_proc, &QProcess::finished, this, [this]() { stop(); emit finished(); });
     connect(m_proc, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) { stop(); emit finished(); } });
     m_proc->start(m_dir + "/rmgb", {m_dir + "/roms/" + file, m_dir + "/saves", m_dir + "/boot"});
-    m_lastFrame = 0; m_frames = 0; m_fpsClock.start(); m_sincePresent.start();
+    m_last.clear(); m_lastFrame = 0; m_frames = 0; m_fpsClock.start(); m_sincePresent.start();
     m_poll.start();
     emit runningChanged();
 }
@@ -82,6 +82,7 @@ void GbView::start(const QString &file) {
 void GbView::stop() {
     m_poll.stop();
     stopSound();
+    m_last.clear();
     if (m_proc) {
         QProcess *p = m_proc; m_proc = nullptr;
         p->disconnect(this);
@@ -151,11 +152,10 @@ void GbView::poll() {
     if (m_sincePresent.elapsed() < minGap) return;
     const uint32_t *px = reinterpret_cast<const uint32_t *>(h + 1);
     // skip frames identical to the one on screen (menus, text): no needless flashing
-    static QByteArray last;
     const QByteArray now(reinterpret_cast<const char *>(px), 160 * 144 * 4);
     m_lastFrame = h->frame;
-    if (now == last && !m_frame.isNull()) return;
-    last = now;
+    if (now == m_last && !m_frame.isNull()) return;
+    m_last = now;
     render(px, h->w, h->h);
     m_sincePresent.restart();
     m_frames++;

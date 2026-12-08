@@ -8,7 +8,7 @@ Item {
     property var favs: []                  // saved articles {title, description, extract}
     property int spage: 0                  // saved-list page (4 per page)
     readonly property var a: art ? art : (feed.data && feed.data.extract ? feed.data : null)
-    readonly property var pages: a && a.extract ? B.paginate(a.extract, 640) : []
+    readonly property var pages: a && a.extract ? B.paginate(a.extract, 1000) : []
     readonly property int spages: Math.max(1, Math.ceil(favs.length / 4))
     readonly property var srows: favs.slice(spage * 4, spage * 4 + 4)
     readonly property bool isFav: a !== null && favIndex(a.title) >= 0
@@ -73,7 +73,7 @@ Item {
         Row {
             id: rnav; anchors.bottom: parent.bottom; anchors.bottomMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; spacing: 22
             Btn { width: 240; label: "‹ Prev"; dim: ra.pg === 0; onClicked: ra.pg = Math.max(0, ra.pg - 1) }
-            Caps { width: 240; horizontalAlignment: Text.AlignHCenter; height: 96; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: 18
+            Caps { width: 280; horizontalAlignment: Text.AlignHCenter; height: 96; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: 18
                    text: ra.pages.length > 1 ? "PAGE " + (ra.pg + 1) + " / " + ra.pages.length : "WIKIPEDIA · CC BY-SA" }
             Btn { width: 240; label: "Next ›"; dim: ra.pg >= ra.pages.length - 1; onClicked: ra.pg = Math.min(ra.pages.length - 1, ra.pg + 1) }
         }

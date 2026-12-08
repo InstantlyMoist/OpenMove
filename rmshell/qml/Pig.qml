@@ -82,13 +82,13 @@ Item {
 
     // Scoreboard
     Rectangle {
-        x: 24; y: 144; width: 414; height: 200; radius: 18; border.width: 4; border.color: "black"
+        x: 40; y: 144; width: 379; height: 200; radius: 18; border.width: 4; border.color: "black"
         color: !pg.over && pg.owner === 0 ? "#cfe0f7" : "white"
         Caps { x: 28; y: 22; text: "YOU"; color: root.blue }
         Text { x: 28; y: 52; text: pg.me; font.family: "EB Garamond"; font.pixelSize: 120; font.weight: Font.DemiBold }
     }
     Rectangle {
-        x: 444; y: 144; width: 414; height: 200; radius: 18; border.width: 4; border.color: "black"
+        x: 439; y: 144; width: 379; height: 200; radius: 18; border.width: 4; border.color: "black"
         color: !pg.over && pg.owner === 1 ? "#f7d0d2" : "white"
         Caps { x: 28; y: 22; text: "ROOK"; color: root.accent }
         Text { x: 28; y: 52; text: pg.bot; font.family: "EB Garamond"; font.pixelSize: 120; font.weight: Font.DemiBold }

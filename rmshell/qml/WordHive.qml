@@ -25,18 +25,34 @@ Item {
     readonly property int pages: Math.max(1, Math.ceil(shown.length / pageSize))
     readonly property int pangrams: found.filter(function(w) { return H.mask(w) === set }).length
 
-    function save() { sys.writeData("wordhive", JSON.stringify({ set: set, centre: centre, outer: outer, found: found, revealed: revealed, solved: solved })) }
-    function ensurePrep() { if (!prep) prep = H.prepare(sys.readData("words") || "") }
+    function save() { if (!prep) return; sys.writeData("wordhive", JSON.stringify({ set: set, centre: centre, outer: outer, found: found, revealed: revealed, solved: solved })) }
+    property bool loading: true
+    function ensurePrep() {
+        if (prep) return
+        var x = new XMLHttpRequest()
+        x.onreadystatechange = function () {
+            if (x.readyState !== XMLHttpRequest.DONE) return
+            var txt = (x.status === 0 || x.status === 200) ? x.responseText : ""
+            Qt.callLater(function() {
+                wh.prep = H.prepare(txt); wh.loading = false; wh.msg = ""
+                wh.load2()
+                if (wh.pendingHint) Qt.callLater(wh.hint)
+            })
+        }
+        x.open("GET", Qt.resolvedUrl("words/enable1.txt"))
+        x.send()
+    }
+    property bool pendingHint: false
     function setup(g) { set = g.set; centre = g.centre; outer = g.outer; list = g.list || H.solve(prep, g.set, g.centre) }
     function newGame() {
-        ensurePrep()
+        if (!prep) return
         if (found.length && !revealed && rk >= 7) solved++
         var g = H.pick(prep, Math.random)
         if (!g) { msg = "Word list unavailable"; return }
         setup(g); found = []; cur = ""; msg = ""; revealed = false; pageNo = 0; hints = 0; hintWord = ""; clearHint(); save()
     }
-    function load() {
-        ensurePrep()
+    function load() { msg = "Loading words…"; ensurePrep() }
+    function load2() {
         try {
             var o = JSON.parse(sys.readData("wordhive") || "null")
             if (o && o.set && o.centre) { solved = o.solved || 0; setup(o); found = o.found || []; revealed = !!o.revealed; return }
@@ -45,6 +61,7 @@ Item {
     }
     function clearHint() { hintStart = ""; hintT.stop() }
     function hint() {
+        if (!prep) return
         if (revealed) { msg = "No hint: the puzzle is revealed"; return }
         var h = H.hint(list, found)
         if (!h) { msg = "No hint: you have found every word"; return }
@@ -70,7 +87,7 @@ Item {
             msg = (pg ? "Pangram! +" : "+") + H.points(w, set) + "  " + w.toUpperCase(); save()
         }
     }
-    Component.onCompleted: { load(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
+    Component.onCompleted: { load(); if (startPage.indexOf("#hint") >= 0) pendingHint = true }
 
     AppHeader { id: hd; title: "Word Hive"; note: wh.found.length + " / " + wh.list.length + " WORDS" + (wh.rk >= 7 && wh.hints > 0 ? " · " + wh.hints + (wh.hints === 1 ? " HINT" : " HINTS") : "") }
 
@@ -123,7 +140,7 @@ Item {
             Repeater { model: wh.shown.slice(wh.pageNo * wh.pageSize, (wh.pageNo + 1) * wh.pageSize)
                 Text { readonly property bool got: wh.found.indexOf(modelData) >= 0
                        text: modelData; font.family: "EB Garamond"; font.pixelSize: 34; font.weight: H.mask(modelData) === wh.set ? Font.Bold : Font.Normal
-                       color: !got ? "#999" : H.mask(modelData) === wh.set ? root.green : "black"
+                       color: !got ? "#666" : H.mask(modelData) === wh.set ? root.green : "black"
                        font.underline: H.mask(modelData) === wh.set } } }
     }
     Row { id: foot; anchors.bottom: parent.bottom; spacing: 8

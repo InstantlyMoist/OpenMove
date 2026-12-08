@@ -45,7 +45,7 @@ Item {
     }
     function restart() { start(lv) }
     function move(dx, dy) {
-        if (won) return
+        if (won || picker) return
         var x = player % lvl.w + dx, y = Math.floor(player / lvl.w) + dy
         if (x < 0 || y < 0 || x >= lvl.w || y >= lvl.h) return
         var t = y * lvl.w + x

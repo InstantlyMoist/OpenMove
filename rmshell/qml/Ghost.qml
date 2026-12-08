@@ -21,10 +21,25 @@ Item {
     readonly property string spell: "GHOST"
 
     function save() { sys.writeData("ghost", JSON.stringify({ wins: wins, losses: losses })) }
+    property bool loading: true           // word list still being read
     function ensure() {
-        if (!idx) idx = G.build(sys.readData("words") || "")
-        return idx.arr.length > 0
+        if (idx) return idx.arr.length > 0
+        var x = new XMLHttpRequest()
+        x.onreadystatechange = function () {
+            if (x.readyState !== XMLHttpRequest.DONE) return
+            var txt = (x.status === 0 || x.status === 200) ? x.responseText : ""
+            Qt.callLater(function() {
+                gh.idx = G.build(txt); gh.loading = false
+                gh.msg = gh.idx.arr.length > 0 ? gh.startMsg : "Word list unavailable"
+                if (gh.pendingHint) Qt.callLater(gh.hint)
+            })
+        }
+        x.open("GET", Qt.resolvedUrl("words/enable1.txt"))
+        x.send()
+        return false
     }
+    property bool pendingHint: false
+    readonly property string startMsg: "Add a letter. Never complete a word of four or more letters"
     function endRound(who, text) {
         loser = who; roundOver = true; turn = ""
         if (who === "you") youL++; else tabL++
@@ -45,7 +60,7 @@ Item {
         turn = "you"
     }
     function play(c) {
-        if (over || roundOver || turn !== "you") return
+        if (loading || over || roundOver || turn !== "you") return
         clearHint()
         var nf = frag + c
         if (!G.isPrefix(idx, nf)) { endRound("you", nf.toUpperCase() + " starts no word, so you lose the round"); return }
@@ -55,6 +70,7 @@ Item {
     }
     function clearHint() { hintLetter = ""; hintT.stop() }
     function hint() {
+        if (loading) return
         if (over || roundOver || turn !== "you") return
         var h = G.hint(idx, frag)
         if (!h) { msg = "No hint: no safe letter here. Any letter you add loses the round"; return }
@@ -78,13 +94,13 @@ Item {
     function newMatch() {
         hints = 0; hintKey = ""; clearHint()
         youL = 0; tabL = 0; over = false; roundOver = false; frag = ""; history = []; turn = "you"; loser = ""
-        msg = "New match. Add a letter. Never complete a word of four or more letters"
+        msg = loading ? "Loading words…" : "New match. " + startMsg
     }
     Component.onCompleted: {
         try { var o = JSON.parse(sys.readData("ghost") || "null"); if (o) { wins = o.wins || 0; losses = o.losses || 0 } } catch (e) {}
-        ensure()
         newMatch()
-        if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint)
+        ensure()
+        if (startPage.indexOf("#hint") >= 0) pendingHint = true
     }
 
     AppHeader { id: hd; title: "Ghost"; note: gh.wins + " W · " + gh.losses + " L" + (gh.over && gh.youL < 5 && gh.hints > 0 ? " · " + gh.hints + (gh.hints === 1 ? " HINT" : " HINTS") : "") }
@@ -161,7 +177,7 @@ Item {
             Btn {
                 width: 114; height: 84; size: 34; label: modelData
                 readonly property bool hl: gh.hintLetter === modelData.toLowerCase()
-                dim: gh.roundOver || gh.over || gh.turn !== "you"
+                dim: gh.loading || gh.roundOver || gh.over || gh.turn !== "you"
                 border.width: hl ? 8 : 3; border.color: hl ? root.accent : dim ? "#bbb" : "black"
                 onClicked: gh.play(modelData.toLowerCase())
             }

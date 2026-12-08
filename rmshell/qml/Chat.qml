@@ -44,23 +44,30 @@ Item {
                         Rectangle { width: st.implicitWidth + 40; height: 72; radius: 36; border.width: 3; color: "white"
                             Text { id: st; anchors.centerIn: parent; text: modelData; font.family: "Noto Sans"; font.pixelSize: 26 }
                             MouseArea { anchors.fill: parent; onClicked: ch.send(modelData) } } } } }
-            Repeater { model: ch.msgs.concat(ch.live || (llm.status === "thinking" || (llm.status === "loading" && ch.msgs.length && ch.msgs[ch.msgs.length - 1].role === "user")) ? [{ role: "assistant", content: ch.live || "…", streaming: true }] : [])
+            Repeater { model: ch.msgs
                 Item { width: 858; height: bubble.height
                     readonly property bool mine: modelData.role === "user"
                     Rectangle { id: bubble; anchors.right: parent.mine ? parent.right : undefined
                         width: Math.min(760, txt.implicitWidth + 44); height: txt.height + 32; radius: 22
-                        color: parent.mine ? "black" : "#f0f0f0"; border.width: modelData.streaming ? 3 : 0; border.color: root.blue
+                        color: parent.mine ? "black" : "#f0f0f0"
                         Text { id: txt; x: 22; y: 16; width: Math.min(716, implicitWidth); text: modelData.content; wrapMode: Text.Wrap
                                font.family: parent.parent.mine ? "Noto Sans" : root.serif; font.pixelSize: parent.parent.mine ? 30 : 34; lineHeight: 1.1
                                color: parent.parent.mine ? "white" : "black" } } } }
+            Item { id: liveItem
+                visible: ch.live !== "" || llm.status === "thinking" || (llm.status === "loading" && ch.msgs.length > 0 && ch.msgs[ch.msgs.length - 1].role === "user")
+                width: 858; height: visible ? liveBubble.height : 0
+                Rectangle { id: liveBubble; width: Math.min(760, liveTxt.implicitWidth + 44); height: liveTxt.height + 32; radius: 22
+                    color: "#f0f0f0"; border.width: 3; border.color: root.blue
+                    Text { id: liveTxt; x: 22; y: 16; width: Math.min(716, implicitWidth); text: ch.live || "…"; wrapMode: Text.Wrap
+                           font.family: root.serif; font.pixelSize: 34; lineHeight: 1.1; color: "black" } } }
             Serif { visible: ch.err !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 30; color: root.accent; text: ch.err }
         }
     }
     Column {
         id: bottomBox; anchors.bottom: parent.bottom; spacing: 12; width: 858
         Rectangle { width: 858; height: Math.max(90, inp.height + 30); radius: 16; border.width: 3; border.color: ch.typing ? "black" : "#bbb"
-            Text { id: inp; x: 20; y: 15; width: 818; wrapMode: Text.Wrap; font.family: "Noto Sans"; font.pixelSize: 32; maximumLineCount: 4; elide: Text.ElideLeft
-                   text: kb.text.length ? kb.text + (ch.typing ? "▏" : "") : (ch.typing ? "Type a message…" : "Tap here to type"); color: kb.text.length ? "black" : "#999" }
+            Text { id: inp; x: 20; y: 15; width: 818; wrapMode: Text.Wrap; font.family: "Noto Sans"; font.pixelSize: 32; maximumLineCount: 4
+                   text: kb.text.length ? (kb.text.length > 150 ? "…" + kb.text.slice(-150) : kb.text) + (ch.typing ? "▏" : "") : (ch.typing ? "Type a message…" : "Tap here to type"); color: kb.text.length ? "black" : "#666" }
             MouseArea { anchors.fill: parent; onClicked: ch.typing = true } }
         Keyboard { id: kb; visible: ch.typing; onEnter: ch.send(kb.text); onHide: ch.typing = false }
         Row { visible: !ch.typing; spacing: 18
@@ -72,7 +79,7 @@ Item {
             Repeater { model: [["fast", "Fast · 0.5B"], ["smart", "Smart · 1.5B"]]
                 Btn { width: 420; height: 80; size: 26; label: modelData[1]; filled: llm.model === modelData[0]
                       onClicked: { llm.model = modelData[0]; llm.warm() } } } }
-        Caps { visible: !ch.typing && llm.hasSmart; color: "#999"; font.pixelSize: 18
+        Caps { visible: !ch.typing && llm.hasSmart; color: "#666"; font.pixelSize: 18
                text: llm.model === "smart" ? "SMARTER, ~3 WORDS/S · TAKES ~10 S TO LOAD" : "QUICK, ~10 WORDS/S · MAKES MORE MISTAKES" }
     }
 }

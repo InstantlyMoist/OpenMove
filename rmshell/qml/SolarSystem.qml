@@ -154,13 +154,13 @@ Item {
                 model: ss.facts
                 Item {
                     width: 858; height: modelData[0] === "Did you know" ? 150 : 96
-                    Caps { x: 29; width: 240; anchors.verticalCenter: parent.verticalCenter; text: modelData[0].toUpperCase(); color: "#777"; font.pixelSize: 16 }
+                    Caps { x: 29; width: 240; anchors.verticalCenter: parent.verticalCenter; text: modelData[0].toUpperCase(); color: "#555"; font.pixelSize: 18 }
                     Serif { x: 290; width: 540; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap; font.pixelSize: 32; text: modelData[1] }
                     Rectangle { x: 29; y: parent.height - 2; width: 800; height: 2; color: "#ddd" }
                 }
             }
         }
-        Caps { x: 29; y: 900; text: "SIZE, LOG SCALE (EARTH IN BLUE)"; color: "#777"; font.pixelSize: 16 }
+        Caps { x: 29; y: 900; text: "SIZE, LOG SCALE (EARTH IN BLUE)"; color: "#555"; font.pixelSize: 18 }
         Rectangle { x: 29; y: 940; width: ss.cur ? S.logWidth(ss.cur.dia, 800) : 0; height: 56; color: "black" }
         Rectangle { x: 29 + (ss.cur ? S.logWidth(S.EARTH, 800) : 0) - 3; y: 926; width: 6; height: 84; color: root.blue }
         Row {

@@ -36,6 +36,7 @@ public:
     };
 
     explicit MapView(QQuickItem *parent = nullptr);
+    ~MapView() override { unmapFile(); }
     void paint(QPainter *p) override;
 
     QString packDir() const { return m_dir; }
@@ -68,6 +69,7 @@ signals:
 
 private:
     void load();
+    void unmapFile();
     const uchar *base() const { return m_map; }
     bool findTile(int level, quint32 tx, quint32 ty, mappack::IndexEntry &e) const;
     const Tile *tile(int level, quint32 tx, quint32 ty);

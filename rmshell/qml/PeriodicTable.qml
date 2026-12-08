@@ -30,15 +30,15 @@ Item {
                     color: PT.CATS[el.cat].col
                     border.color: "black"; border.width: (pt.filt === "" || pt.filt === el.cat) ? 2 : 0
                     opacity: (pt.filt === "" || pt.filt === el.cat) ? 1 : 0.35
-                    Text { x: 3; y: 1; text: el.z; font.family: "Noto Sans"; font.pixelSize: 13; color: "#333" }
+                    Text { x: 3; y: 1; text: el.z; font.family: "Noto Sans"; font.pixelSize: 16; color: "#333" }
                     Text { anchors.centerIn: parent; anchors.verticalCenterOffset: 4; text: el.sym; font.family: "EB Garamond"; font.pixelSize: 26; font.weight: Font.Bold; color: "black" }
                     MouseArea { anchors.fill: parent; onClicked: pt.cur = el.z }
                 }
             }
             Text { x: pt.cellX({col: 3}); y: pt.cellY({row: 6}); width: pt.cw - 2; height: pt.ch; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   text: "57–71"; font.family: "Noto Sans"; font.pixelSize: 13; color: "#555" }
+                   text: "57–71"; font.family: "Noto Sans"; font.pixelSize: 16; color: "#555" }
             Text { x: pt.cellX({col: 3}); y: pt.cellY({row: 7}); width: pt.cw - 2; height: pt.ch; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   text: "89–103"; font.family: "Noto Sans"; font.pixelSize: 13; color: "#555" }
+                   text: "89–103"; font.family: "Noto Sans"; font.pixelSize: 16; color: "#555" }
             Text { x: pt.cellX({col: 3}); y: pt.cellY({row: 1}); width: 6 * pt.cw; height: 3 * pt.ch + 10; wrapMode: Text.WordWrap; lineHeight: 1.1
                    text: "Tap an element for details. Tap a colour below to highlight a family."; font.family: "EB Garamond"; font.pixelSize: 26; color: "#444" }
         }

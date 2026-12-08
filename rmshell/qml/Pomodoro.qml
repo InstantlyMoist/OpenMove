@@ -12,7 +12,10 @@ Item {
         remaining = lengths[phase]; running = false
     }
     function fmt(s) { var m = Math.floor(s / 60), r = s % 60; return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r }
-    Timer { interval: 1000; repeat: true; running: po.running; onTriggered: { po.remaining--; if (po.remaining <= 0) po.next() } }
+    property real endMs: 0
+    onRunningChanged: if (running) endMs = Date.now() + remaining * 1000
+    Timer { interval: 1000; repeat: true; running: po.running
+            onTriggered: { po.remaining = Math.max(0, Math.ceil((po.endMs - Date.now()) / 1000)); if (po.remaining <= 0) po.next() } }
     AppHeader { id: hd; title: "Pomodoro"; note: po.done + " DONE" }
     Rectangle {
         id: face

@@ -2,7 +2,7 @@ import QtQuick
 Item {
     id: pp
     property int pageNo: 0
-    readonly property int perPage: 9
+    readonly property int perPage: 6
     readonly property int pages: Math.max(1, Math.ceil(live.p2000.length / perPage))
     onPagesChanged: if (pageNo > pages - 1) pageNo = pages - 1
     Header { id: ph; title: "112 Nearby" }

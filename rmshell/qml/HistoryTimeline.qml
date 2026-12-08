@@ -113,7 +113,7 @@ Item {
                 Serif { x: 30; width: 740; y: 24; wrapMode: Text.WordWrap; font.pixelSize: 36; lineHeightMode: Text.FixedHeight; lineHeight: 44
                         text: ev ? ev.t : "" }
                 Serif { x: 30; anchors.bottom: parent.bottom; anchors.bottomMargin: 18; font.pixelSize: 36; font.weight: Font.DemiBold
-                        color: ht.picked >= 0 ? "black" : "#999"; text: ht.picked >= 0 && ev ? T.yearText(ev.y) : "tap to choose" }
+                        color: ht.picked >= 0 ? "black" : "#666"; text: ht.picked >= 0 && ev ? T.yearText(ev.y) : "tap to choose" }
                 MouseArea { anchors.fill: parent; onClicked: ht.pick(index) }
             }
         }

@@ -41,7 +41,7 @@ Item {
     Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
         try { var d = JSON.parse(sys.readData("ultimatenoughts") || "{}"); if (d.rec) rec = d.rec; if (d.level !== undefined) level = d.level } catch (e) {} }
 
-    AppHeader { id: hd; title: "Ultimate Noughts"; note: "W " + un.rec[0] + " · L " + un.rec[1] + " · D " + un.rec[2] + (un.hints > 0 && un.s.w === 1 ? " · " + un.hints + (un.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: "Ultimate"; note: "W" + un.rec[0] + " L" + un.rec[1] + " D" + un.rec[2] + (un.hints > 0 && un.s.w === 1 ? " · " + un.hints + (un.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 12; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
             color: un.s.w === 1 ? root.green : un.s.w === 2 ? root.accent : "black"; text: un.hintText && !un.s.w ? un.hintText : un.msg }

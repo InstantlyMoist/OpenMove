@@ -20,7 +20,7 @@ Item {
         Repeater {
             model: Th.THEMES.slice(tp.pg * tp.per, tp.pg * tp.per + tp.per)
             Item {
-                width: (858 - 36) / 3; height: shot.height + 92
+                width: (858 - 36) / 3; height: shot.height + 140
                 readonly property bool cur: root.theme === modelData.id
                 Rectangle {
                     id: shot; width: parent.width; height: Math.round(width * 1696 / 954)
@@ -30,7 +30,7 @@ Item {
                 }
                 Text { anchors.top: shot.bottom; anchors.topMargin: 8; width: parent.width; elide: Text.ElideRight
                        text: (parent.cur ? "✓ " : "") + modelData.name; font.family: root.serif; font.pixelSize: 34; font.weight: Font.DemiBold }
-                Text { anchors.top: shot.bottom; anchors.topMargin: 50; width: parent.width; elide: Text.ElideRight
+                Text { anchors.top: shot.bottom; anchors.topMargin: 50; width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3
                        text: modelData.blurb; font.family: root.sans; font.pixelSize: 18; color: "#666" }
                 MouseArea { anchors.fill: parent; onClicked: { root.touch(); root.setTheme(modelData.id) } }
             }

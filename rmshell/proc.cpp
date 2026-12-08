@@ -1,4 +1,5 @@
 #include "proc.h"
+#include <QThread>
 #include <QDir>
 #include <QFileInfo>
 #include <QStorageInfo>
@@ -86,6 +87,7 @@ void FileDownload::start(const QString &url, const QString &path, const QString 
     m_file.setFileName(path + ".part");
     if (!m_file.open(QIODevice::ReadWrite)) { done(false, "Can't write to " + QFileInfo(path).path()); return; }
     m_have = m_file.size();
+    m_lastSpaceCheck = -1;
     m_file.seek(m_have);
     QNetworkRequest rq{QUrl(url)};
     rq.setRawHeader("User-Agent", "OpenMove");
@@ -107,8 +109,11 @@ void FileDownload::start(const QString &url, const QString &path, const QString 
     connect(m_reply, &QNetworkReply::downloadProgress, this, [this](qint64 got, qint64 total) {
         Q_UNUSED(got);
         if (total > 0) m_total = m_have + total;
-        if (m_total > 0 && QStorageInfo(QFileInfo(m_path).path()).bytesAvailable() < (m_total - m_have - m_got) + 50 * 1024 * 1024) {
-            setProperty("noSpace", true); m_reply->abort(); return;
+        if (m_total > 0 && (m_lastSpaceCheck < 0 || m_got - m_lastSpaceCheck >= 8 * 1024 * 1024)) {      // statvfs: first signal, then every ~8 MB
+            m_lastSpaceCheck = m_got;
+            if (QStorageInfo(QFileInfo(m_path).path()).bytesAvailable() < (m_total - m_have - m_got) + 50 * 1024 * 1024) {
+                setProperty("noSpace", true); m_reply->abort(); return;
+            }
         }
         emit progress();
     });
@@ -124,16 +129,28 @@ void FileDownload::start(const QString &url, const QString &path, const QString 
         if (whole) m_total = m_have;
         else if (r->error() == QNetworkReply::OperationCanceledError) { done(false, property("noSpace").toBool() ? "Not enough free space on the tablet." : "Stopped. Start again to continue where it left off."); return; }
         if (!whole && r->error() != QNetworkReply::NoError) { done(false, "Download failed: " + r->errorString() + ". Start again to continue."); return; }
-        if (!m_sha.isEmpty()) {
-            QFile f(m_path + ".part");
+        if (m_sha.isEmpty()) { finish(); return; }
+        // the checksum of a big file takes seconds: hash on a worker thread, finish when it is done
+        const QString part = m_path + ".part";
+        auto *t = QThread::create([this, part] {
+            QFile f(part);
             QCryptographicHash h(QCryptographicHash::Sha256);
             if (f.open(QIODevice::ReadOnly)) h.addData(&f);
-            if (QString::fromLatin1(h.result().toHex()) != m_sha) { QFile::remove(m_path + ".part"); done(false, "The download is damaged (checksum mismatch). Try again."); return; }
-        }
-        QFile::remove(m_path);
-        if (!QFile::rename(m_path + ".part", m_path)) { done(false, "Couldn't save " + m_path); return; }
-        done(true, "Done");
+            const QString hex = QString::fromLatin1(h.result().toHex());
+            QMetaObject::invokeMethod(this, [this, hex] {
+                if (hex != m_sha) { QFile::remove(m_path + ".part"); done(false, "The download is damaged (checksum mismatch). Try again."); return; }
+                finish();
+            }, Qt::QueuedConnection);
+        });
+        connect(t, &QThread::finished, t, &QObject::deleteLater);
+        t->start();
     });
+}
+
+void FileDownload::finish() {
+    QFile::remove(m_path);
+    if (!QFile::rename(m_path + ".part", m_path)) { done(false, "Couldn't save " + m_path); return; }
+    done(true, "Done");
 }
 
 void FileDownload::cancel() { if (m_reply) m_reply->abort(); }

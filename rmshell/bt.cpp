@@ -87,12 +87,29 @@ Bt::Bt(const QString &home, QObject *parent) : QObject(parent), m_home(home) {
     connect(w, &QFileSystemWatcher::directoryChanged, this, [this]() {
         const QStringList now = QDir(pictures()).entryList(QDir::Files);
         for (const QString &f : now)
-            if (!m_seenFiles.contains(f) && m_state == "on" && m_obex) { m_lastFile = f; emit fileReceived(pictures() + "/" + f); }
+            if (!m_seenFiles.contains(f) && !m_pendingFiles.contains(f) && m_state == "on" && m_obex) { m_pendingFiles << f; watchFile(f, -1, 0); }
         m_seenFiles = now;
+        for (const QString &f : m_pendingFiles) m_seenFiles.removeAll(f);      // not announced yet: the transfer may still be running
     });
 }
 
 Bt::~Bt() { stopObex(); }
+
+// obexd creates the file when a transfer starts: announce it once its size has stopped changing
+void Bt::watchFile(const QString &name, qint64 prev, int tries) {
+    QTimer::singleShot(1500, this, [this, name, prev, tries]() {
+        const QFileInfo fi(pictures() + "/" + name);
+        if (!fi.exists()) { m_pendingFiles.remove(name); return; }
+        const qint64 sz = fi.size();
+        if ((sz > 0 && sz == prev) || tries >= 80) {
+            m_pendingFiles.remove(name);
+            m_seenFiles << name;
+            if (sz > 0) { m_lastFile = name; emit fileReceived(pictures() + "/" + name); }
+            return;
+        }
+        watchFile(name, sz, tries + 1);
+    });
+}
 
 void Bt::setState(const QString &s) { if (m_state != s) { m_state = s; emit stateChanged(); } }
 void Bt::setMessage(const QString &m) { m_message = m; emit messageChanged(); }
@@ -119,15 +136,21 @@ void Bt::setOn(bool on) {
         m_wait.stop();
         stopObex();
         if (audio()) audioCmd({"stop"});
-        if (!m_adapter.isEmpty()) {
+        const int gen = ++m_powerGen;
+        const bool hadAdapter = !m_adapter.isEmpty();
+        if (hadAdapter) {
             if (m_scanning) call(m_adapter, "org.bluez.Adapter1", "StopDiscovery", QString(), nullptr, 3000);
             QDBusMessage m = QDBusMessage::createMethodCall(BLUEZ, m_adapter, "org.freedesktop.DBus.Properties", "Set");
             m << QString("org.bluez.Adapter1") << QString("Powered") << QVariant::fromValue(QDBusVariant(false));
-            QDBusConnection::systemBus().call(m, QDBus::Block, 8000);
+            auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 8000), this);
+            connect(w, &QDBusPendingCallWatcher::finished, this, [this, w, gen]() {
+                w->deleteLater();
+                if (gen == m_powerGen && m_state == "stopping") setState("off");
+            });
         }
         m_scanning = m_discoverable = false;
         m_devices.clear(); emit devicesChanged();
-        setState("off");
+        if (!hadAdapter) setState("off");
     }
 }
 
@@ -145,25 +168,39 @@ void Bt::afterStart() {
     }
     // power on and wait for it, so Search works right away; a controller still busy with its firmware
     // answers "Invalid Index": try a few times, and as a last resort restart bluetoothd once
-    bool powered = false;
-    for (int i = 0; i < 6 && !powered; i++) {
-        QDBusMessage m = QDBusMessage::createMethodCall(BLUEZ, m_adapter, "org.freedesktop.DBus.Properties", "Set");
-        m << QString("org.bluez.Adapter1") << QString("Powered") << QVariant::fromValue(QDBusVariant(true));
-        QDBusMessage r = bus.call(m, QDBus::Block, 8000);
-        powered = r.type() != QDBusMessage::ErrorMessage;
-        if (!powered) { fprintf(stderr, "[rmshell] bt: power on: %s\n", qPrintable(r.errorMessage())); QThread::msleep(1500); }
-    }
-    if (!powered) {
+    powerOn(0, ++m_powerGen);
+}
+
+void Bt::powerOn(int tries, int gen) {
+    if (gen != m_powerGen || (m_state != "starting" && m_state != "on")) return;
+    QDBusMessage m = QDBusMessage::createMethodCall(BLUEZ, m_adapter, "org.freedesktop.DBus.Properties", "Set");
+    m << QString("org.bluez.Adapter1") << QString("Powered") << QVariant::fromValue(QDBusVariant(true));
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 8000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, w, tries, gen]() {
+        w->deleteLater();
+        if (gen != m_powerGen || (m_state != "starting" && m_state != "on")) return;
+        const QDBusPendingReply<> r = *w;
+        if (!r.isError()) { finishStart(); return; }
+        fprintf(stderr, "[rmshell] bt: power on: %s\n", qPrintable(r.error().message()));
+        if (tries + 1 < 6) { QTimer::singleShot(1500, this, [this, tries, gen]() { powerOn(tries + 1, gen); }); return; }
         if (!m_retried) {
             m_retried = true;
             fprintf(stderr, "[rmshell] bt: restarting bluetoothd\n");
-            QProcess::execute("/bin/systemctl", {"restart", "bluetooth"});
-            m_adapter.clear(); m_waitTries = 0; m_wait.start();
+            auto *p = new QProcess(this);
+            connect(p, &QProcess::finished, this, [this, p, gen]() {
+                p->deleteLater();
+                if (gen != m_powerGen) return;
+                m_adapter.clear(); m_waitTries = 0; m_wait.start();
+            });
+            p->start("/bin/systemctl", {"restart", "bluetooth"});
             return;
         }
         setState("error"); setMessage("Bluetooth didn't switch on. Turn it off and on again, or restart the tablet.");
-        return;
-    }
+    });
+}
+
+void Bt::finishStart() {
+    QDBusConnection bus = QDBusConnection::systemBus();
     m_retried = false;
     setProp(m_adapter, "org.bluez.Adapter1", "Alias", QString("reMarkable Move"));
     setProp(m_adapter, "org.bluez.Adapter1", "Pairable", true);
@@ -295,6 +332,7 @@ void Bt::refresh() {
     QDBusReply<BtObjects> r = QDBusConnection::systemBus().call(m, QDBus::Block, 3000);
     if (!r.isValid()) { m_adapter.clear(); return; }
     const BtObjects objs = r.value();
+    const bool wasScanning = m_scanning, wasDiscoverable = m_discoverable;
     QVariantList list;
     QString adapter;
     for (auto it = objs.constBegin(); it != objs.constEnd(); ++it) {
@@ -313,7 +351,7 @@ void Bt::refresh() {
         if (name.isEmpty()) name = d.value("Alias").toString();
         list << QVariantMap{{"address", addr}, {"name", name}, {"kind", kindOf(d)}, {"paired", paired},
                             {"connected", d.value("Connected").toBool()},
-                            {"rssi", d.contains("RSSI") ? d.value("RSSI").toInt() : -999}};
+                            {"rssi", d.contains("RSSI") ? d.value("RSSI").toInt() / 10 : -999}};   // coarse: signal jitter must not rebuild the list
     }
     std::sort(list.begin(), list.end(), [](const QVariant &a, const QVariant &b) {
         const QVariantMap x = a.toMap(), y = b.toMap();
@@ -323,7 +361,8 @@ void Bt::refresh() {
         return x.value("name").toString().compare(y.value("name").toString(), Qt::CaseInsensitive) < 0;
     });
     m_adapter = adapter;
-    if (list != m_devices) m_devices = list;
+    bool changed = m_scanning != wasScanning || m_discoverable != wasDiscoverable;
+    if (list != m_devices) { m_devices = list; changed = true; }
     // The controller's power saving (btnxpuart sleeps the UART link between packets) loses A2DP start requests
     // ("No reply to Start request") and the headphones drop. Off while headphones are connected, on otherwise.
     // HCI vendor command 0xfc23: 0x03 = power save off, 0x02 = on (the driver handles it).
@@ -339,7 +378,7 @@ void Bt::refresh() {
         QProcess::startDetached("/usr/bin/hcitool", {"-i", "hci0", "cmd", "0x3f", "0x023", linked ? "0x03" : "0x02"});
         fprintf(stderr, "[rmshell] bt: controller power save %s\n", linked ? "off (headphones)" : "on");
     }
-    emit devicesChanged();
+    if (changed) emit devicesChanged();
 }
 
 QString Bt::pathOf(const QString &address) const {
@@ -536,7 +575,7 @@ void Bt::audioDownload(const QString &url, const QString &sumUrl) {
         const QString file = m_home + "/audio-dl/audio.tar.gz";
         QNetworkReply *r = m_nam->get(dlReq(url));
         auto *f = new QFile(file, r);
-        if (!f->open(QIODevice::WriteOnly)) { r->abort(); audioFail("Can't write to " + m_home); return; }
+        if (!f->open(QIODevice::WriteOnly)) { r->abort(); r->deleteLater(); audioFail("Can't write to " + m_home); return; }
         auto hash = std::make_shared<QCryptographicHash>(QCryptographicHash::Sha256);
         auto failed = std::make_shared<QString>();
         connect(r, &QNetworkReply::readyRead, this, [r, f, hash] { const QByteArray b = r->readAll(); hash->addData(b); f->write(b); });

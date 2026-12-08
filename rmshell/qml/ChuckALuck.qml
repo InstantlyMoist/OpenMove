@@ -61,6 +61,7 @@ Item {
         sys.writeData("chuckaluck", JSON.stringify({ counts: c, rolls: rolls, bestWin: bestWin }))
     }
 
+    Component.onDestruction: if (staked > 0) bank.add(staked)
     Component.onCompleted: {
         try { var o = JSON.parse(sys.readData("chuckaluck") || "{}"); if (o.counts) counts = o.counts; rolls = o.rolls || 0; bestWin = o.bestWin || 0 } catch (e) {}
     }
@@ -84,11 +85,11 @@ Item {
         Rectangle {
             readonly property int face: index + 1
             readonly property bool won: cl.lastWinners.indexOf(String(face)) >= 0
-            x: 6 + (index % 3) * 290; y: 456 + Math.floor(index / 3) * 230; width: 282; height: 218; radius: 18
+            x: (index % 3) * 289; y: 456 + Math.floor(index / 3) * 230; width: 280; height: 218; radius: 18
             border.width: won ? 7 : 3; border.color: "black"; color: won ? "#d6eedc" : "white"
             Die { anchors.horizontalCenter: parent.horizontalCenter; y: 18; width: 110; height: 110; v: face }
             Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 14
-                   font.family: "Noto Sans"; font.pixelSize: 30; font.weight: Font.Bold; color: cl.amt(String(face)) > 0 ? root.blue : "#999"
+                   font.family: "Noto Sans"; font.pixelSize: 30; font.weight: Font.Bold; color: cl.amt(String(face)) > 0 ? root.blue : "#777"
                    text: cl.amt(String(face)) > 0 ? "$" + cl.amt(String(face)) + " on " + face : "Tap to bet " + face }
             MouseArea { anchors.fill: parent; onClicked: cl.place(String(face)) }
         }
@@ -110,21 +111,21 @@ Item {
 
     // Chip selector
     Row {
-        x: 6; y: 1110; spacing: 14
+        x: 0; y: 1110; spacing: 14
         Caps { width: 100; anchors.verticalCenter: parent.verticalCenter; text: "CHIP" }
         Repeater {
             model: cl.chips
-            Btn { width: 176; height: 96; size: 34; label: modelData; filled: cl.chip === modelData; dim: bank.chips < modelData; onClicked: cl.chip = modelData }
+            Btn { width: 150; height: 96; size: 34; label: modelData; filled: cl.chip === modelData; dim: bank.chips < modelData; onClicked: cl.chip = modelData }
         }
     }
     Row {
-        x: 6; y: 1236; spacing: 6
-        Btn { width: 290; height: 120; size: 40; filled: true; label: "Roll"; dim: cl.staked === 0; onClicked: cl.roll() }
-        Btn { width: 200; height: 120; size: 30; label: "Undo"; dim: cl.stack.length === 0; onClicked: cl.undo() }
+        x: 0; y: 1236; spacing: 6
+        Btn { width: 286; height: 120; size: 40; filled: true; label: "Roll"; dim: cl.staked === 0; onClicked: cl.roll() }
+        Btn { width: 196; height: 120; size: 30; label: "Undo"; dim: cl.stack.length === 0; onClicked: cl.undo() }
         Btn { width: 170; height: 120; size: 30; label: "Clear"; dim: cl.staked === 0; onClicked: cl.clearBets() }
-        Btn { width: 186; height: 120; size: 30; label: "Repeat"; onClicked: cl.repeat() }
+        Btn { width: 188; height: 120; size: 30; label: "Repeat"; onClicked: cl.repeat() }
     }
-    Btn { visible: bank.chips < 5; x: 6; y: 1370; width: 846; height: 96; size: 30; label: "Out of chips · refill 1000"; onClicked: bank.add(1000 - bank.chips) }
-    Caps { x: 6; y: 1490; width: 846; color: "#777"; font.pixelSize: 18; font.letterSpacing: 1.5; wrapMode: Text.WordWrap
+    Btn { visible: bank.chips < 5; x: 0; y: 1370; width: 858; height: 96; size: 30; label: "Out of chips · refill 1000"; onClicked: bank.add(1000 - bank.chips) }
+    Caps { x: 0; y: 1490; width: 858; color: "#777"; font.pixelSize: 18; font.letterSpacing: 1.5; wrapMode: Text.WordWrap
            text: "STAKED " + cl.staked + "   ·   BEST WIN +" + cl.bestWin + "   ·   FACE HITS " + cl.counts.slice(1).join(" ") }
 }

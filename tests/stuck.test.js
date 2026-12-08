@@ -132,6 +132,14 @@ test("yukon: partial run moves and a two-step sequence", () => {
     assert.ok(free(S.yukon(yk(["-QD 6H 5S", "7C 2D", "3S", "9S", "JS", "5S", "KS"]))))
     assert.ok(stuck(S.yukon(yk(["-QD 6H 5S", "7C 2D", "9S", "JS", "9S", "5S", "KS"]))))
 })
+test("yukon: any face-up card moves with the cards on top, in order or not", () => {
+    assert.ok(free(S.yukon(yk(["-QD 6H 9S", "7C", "9S", "JS", "9S", "5S", "KS"]))))
+    const Y = require("./hints-load.js").loadAll("Yukon")
+    const tab = [[{ r: 12, s: 1, up: false }, { r: 6, s: 2, up: true }, { r: 9, s: 0, up: true }], [{ r: 7, s: 3, up: true }]]
+    const t = Y.moveToCol(tab, 0, 1, 1)
+    assert.ok(t); assert.equal(t[1].length, 3); assert.equal(t[0][0].up, true)
+    assert.equal(Y.moveToCol(tab, 0, 0, 1), null)        // face-down cards never move
+})
 test("yukon: a top card that can go home is progress; won; cap", () => {
     assert.ok(free(S.yukon(yk(["AS", "9S", "JS", "3S", "5S", "7S", "QS"]))))
     assert.ok(free(S.yukon(yk(["", "", "", "", "", "", ""], fullFound()))))

@@ -147,8 +147,7 @@ Item {
             // game bonus 100 to the winner (higher score), plus 20 per hand won
             var yt = you + yb + (you >= bot ? 100 : 0), bt = bot + bb + (bot > you ? 100 : 0)
             youWon = yt >= bt
-            lines.push("GAME OVER. Box bonuses 20 per hand won (" + hwYou + " vs " + hwBot + ") and 100 for the game.")
-            lines.push("Final: you " + yt + " · bot " + bt + ".")
+            lines.push("Game over · bonus 20 per hand won, 100 for the game. Final: you " + yt + " · bot " + bt)
             res = { kind: o.kind, title: (youWon ? "You win the game! " : "Bot wins the game. ") + o.title, lines: lines, p: o.p, b: o.b, good: youWon }
             if (youWon) wins++; else losses++
             phase = "over"; save(); return
@@ -161,7 +160,7 @@ Item {
                      if (you >= 100 || bot >= 100) { you = 0; bot = 0; hwYou = 0; hwBot = 0; handNo = 0 } } } catch (e) {}
         newHand()
     }
-    AppHeader { id: hd; title: "Gin Rummy"; note: "YOU " + gr.you + " · BOT " + gr.bot + " · TO 100" + (gr.phase === "over" && gr.hints > 0 ? " · " + gr.hints + (gr.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: "Gin Rummy"; note: "YOU " + gr.you + " · BOT " + gr.bot + (gr.phase === "over" && gr.hints > 0 ? " · " + gr.hints + (gr.hints === 1 ? " HINT" : " HINTS") : "") }
 
     // bot hand
     Caps { x: 24; y: 134; font.pixelSize: 18; color: "#777"
@@ -197,18 +196,18 @@ Item {
                     : gr.selDw === 0 ? "Discarding that is GIN (0 deadwood)" : "Discarding that leaves " + gr.selDw + " deadwood" + (gr.selDw <= 10 ? " · you may knock" : "") }
     }
     // result panel
-    Rectangle { x: 24; y: 290; width: 810; height: 280; radius: 14; visible: !pile.visible
+    Rectangle { x: 24; y: 290; width: 810; height: Math.max(280, rcol.height + 32); radius: 14; visible: !pile.visible
         border.width: 3; border.color: gr.res && gr.res.kind === "undercut" ? root.accent : "black"
         color: gr.res && gr.res.kind === "gin" ? "#d6eedc" : (gr.res && gr.res.kind === "undercut" ? "#f7d0d2" : "white")
-        Column { x: 24; y: 16; width: 762; spacing: 6
+        Column { id: rcol; x: 24; y: 16; width: 762; spacing: 6
             Serif { width: parent.width; text: gr.res ? gr.res.title : ""; font.pixelSize: 40; font.weight: Font.DemiBold; wrapMode: Text.WordWrap
                     color: gr.res && gr.res.kind === "undercut" ? root.accent : (gr.res && gr.res.good ? root.green : "black") }
             Repeater { model: gr.res ? gr.res.lines : []
                 Serif { width: 762; text: modelData; font.pixelSize: 27; wrapMode: Text.WordWrap; color: "#222" } } } }
 
     // your hand
-    Caps { x: 24; y: 588; font.pixelSize: 18; font.letterSpacing: 2; color: "#777"; text: "YOUR HAND · TINTS MARK MELDS · UNTINTED = DEADWOOD (" + gr.arr.dw + ")" }
-    Repeater { model: gr.ph.length
+    Caps { visible: gr.phase !== "over"; x: 24; y: 588; font.pixelSize: 18; font.letterSpacing: 2; color: "#777"; text: "YOUR HAND · TINTS MARK MELDS · UNTINTED = DEADWOOD (" + gr.arr.dw + ")" }
+    Repeater { model: gr.phase === "over" ? 0 : gr.ph.length
         Item { readonly property int grp: gr.arr.group[index] !== undefined ? gr.arr.group[index] : -1
                readonly property var c: gr.arr.cards[index]
                x: 24 + (index % 6) * 138; y: 624 + Math.floor(index / 6) * 196; width: 120; height: 168

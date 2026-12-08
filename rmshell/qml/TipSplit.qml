@@ -11,7 +11,7 @@ Item {
         id: display; anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: 130; radius: 14; border.width: 3
         Caps { x: 24; y: 18; text: "BILL"; color: "#777" }
         Serif { anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right; anchors.rightMargin: 24
-                text: "€ " + (pad.value || "0"); font.pixelSize: 80; font.weight: Font.DemiBold }
+                text: "€ " + (pad.value || "0").replace(".", ","); font.pixelSize: 80; font.weight: Font.DemiBold }
     }
     Row {
         id: tips; anchors.top: display.bottom; anchors.topMargin: 18; spacing: 10

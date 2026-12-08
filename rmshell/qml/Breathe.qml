@@ -15,7 +15,7 @@ Item {
         return name === "Breathe in" ? f : name === "Breathe out" ? 1 - f : (step > 0 && steps[step - 1][0] === "Breathe in" ? 1 : 0)
     }
     Timer {
-        interval: 1000; repeat: true; running: br.running
+        id: tick; interval: 1000; repeat: true; running: br.running
         onTriggered: {
             br.sec++
             if (br.sec >= br.steps[br.step][1]) { br.sec = 0; br.step = (br.step + 1) % br.steps.length; if (br.step === 0) br.cycles++ }
@@ -45,7 +45,7 @@ Item {
         Repeater {
             model: br.patterns
             Btn { width: 190; size: 26; label: modelData[0]; filled: br.pattern === index
-                  onClicked: { br.pattern = index; br.step = 0; br.sec = 0 } }
+                  onClicked: { br.step = 0; br.sec = 0; br.pattern = index; tick.restart() } }
         }
         Btn { width: 212; label: br.running ? "Stop" : "Start"; filled: !br.running
               onClicked: { br.running = !br.running; br.step = 0; br.sec = 0; if (br.running) br.cycles = 0 } }

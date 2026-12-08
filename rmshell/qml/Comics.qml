@@ -11,6 +11,7 @@ Item {
     property string mode: "lib"            // lib | get | read
     property var files: []                 // comic file names in the folder
     property int libPage: 0
+    readonly property int perLib: 4        // comics per library page: two rows of big covers above the buttons
     property var progress: CL.parseProgress(sys.readData("comics_progress"))
     property var covers: ({})              // file -> cover image url
     property int coverTick: 0
@@ -57,7 +58,7 @@ Item {
         onLine: (t) => got.push(t)
         onFinished: (code) => {
             cm.files = CL.sortNatural(code === 0 ? got.filter(CL.isComicFile) : [])
-            cm.libPage = CL.clampPage(cm.libPage, Math.ceil(cm.files.length / 6))
+            cm.libPage = CL.clampPage(cm.libPage, Math.ceil(cm.files.length / cm.perLib))
             got = []
             cm.ensureCovers()
         }
@@ -103,7 +104,7 @@ Item {
         coverTick++
     }
     function ensureCovers() {
-        var rows = files.slice(libPage * 6, libPage * 6 + 6)
+        var rows = files.slice(libPage * cm.perLib, libPage * cm.perLib + cm.perLib)
         for (var i = 0; i < rows.length; i++) {
             var f = rows[i]
             if (covers[f] || coverAsked[f] || !doc.helperOk) continue
@@ -290,7 +291,7 @@ Item {
             columns: 2; spacing: 18
             y: hd.height + 70; anchors.horizontalCenter: parent.horizontalCenter
             Repeater {
-                model: cm.files.slice(cm.libPage * 6, cm.libPage * 6 + 6)
+                model: cm.files.slice(cm.libPage * cm.perLib, cm.libPage * cm.perLib + cm.perLib)
                 Rectangle {
                     id: cell
                     readonly property var prog: CL.progressFor(cm.progress, modelData)
@@ -321,9 +322,9 @@ Item {
                 }
             }
         }
-        Btn { visible: cm.files.length > 6 && cm.libPage > 0; x: 20; y: 1330; label: "‹ Prev"
+        Btn { visible: cm.files.length > cm.perLib && cm.libPage > 0; x: 20; y: 1330; label: "‹ Prev"
               onClicked: { cm.libPage--; cm.ensureCovers() } }
-        Btn { visible: cm.files.length > 6 && (cm.libPage + 1) * 6 < cm.files.length; x: 638; y: 1330; label: "Next ›"
+        Btn { visible: cm.files.length > cm.perLib && (cm.libPage + 1) * cm.perLib < cm.files.length; x: 638; y: 1330; label: "Next ›"
               onClicked: { cm.libPage++; cm.ensureCovers() } }
         Btn { x: 20; y: 1460; width: 400; label: "Get free comics"; filled: true; onClicked: { cm.note = ""; cm.mode = "get" } }
         Btn { x: 438; y: 1460; width: 400; label: "Refresh"; onClicked: { cm.note = ""; cm.refresh() } }

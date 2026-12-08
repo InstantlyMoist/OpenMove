@@ -55,7 +55,7 @@ Item {
     readonly property bool stuck: tiles.length > 0 && M.status(tiles) === "stuck"
     Timer { id: hintTimer; interval: 8000; onTriggered: mj.clearHint() }
     Component.onCompleted: { newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
-    AppHeader { id: hd; title: "Mahjong Solitaire"; note: mj.stuck ? "NO PAIRS LEFT" : mj.remaining === 0 && mj.hints > 0 ? "CLEARED · " + mj.hints + (mj.hints === 1 ? " HINT" : " HINTS") : mj.remaining + " TILES LEFT" }
+    AppHeader { id: hd; title: "Mahjong"; note: mj.stuck ? "NO PAIRS LEFT" : mj.remaining === 0 && mj.hints > 0 ? "CLEARED · " + mj.hints + (mj.hints === 1 ? " HINT" : " HINTS") : mj.remaining + " TILES LEFT" }
     Item {
         id: board; anchors.top: hd.bottom; anchors.topMargin: 20; width: 858; height: 8 * mj.th + 30
         Repeater { model: mj.tiles
@@ -75,7 +75,7 @@ Item {
                        font.family: modelData.f < 12 ? "EB Garamond" : "DejaVu Sans"; font.weight: Font.DemiBold; font.pixelSize: modelData.f < 12 ? 90 : 70 }
                 MouseArea { anchors.fill: parent; onClicked: mj.tap(index) } } }
     }
-    Serif { anchors.bottom: ctl.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 40; font.weight: Font.DemiBold
+    Serif { anchors.bottom: ctl.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.pixelSize: 32; font.weight: Font.DemiBold
             color: mj.remaining === 0 ? root.green : mj.stuck ? root.accent : mj.hintText !== "" ? "black" : "#777"
             text: mj.remaining === 0 ? "Cleared!" : mj.hintText !== "" ? mj.hintText : mj.stuck ? "No pairs left. Shuffle or start again." : "Match free tiles (nothing on top, a free side)" }
     Row { id: ctl; anchors.bottom: parent.bottom; spacing: 18

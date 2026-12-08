@@ -17,14 +17,26 @@ var PASSAGES = [
 ]
 
 // Words-mode target: n random words from a newline separated list, 3 to 8 letters, joined by spaces.
-function wordTarget(text, n, rnd) {
-    var pool = []
+var listsCache = null
+// The word list parsed once and shared: dict (lookup), arr (words of 3+ letters), pool (3-8 lowercase letters).
+function wordLists(text) {
+    if (listsCache) return listsCache
+    var dict = {}, arr = [], pool = []
     var lines = (text || "").split("\n")
     for (var i = 0; i < lines.length; i++) {
-        var w = lines[i].trim()
+        var w = lines[i]
+        if (!w) continue
+        dict[w] = 1
+        if (w.length >= 3) arr.push(w)
+        w = w.trim()
         if (w.length >= 3 && w.length <= 8 && /^[a-z]+$/.test(w)) pool.push(w)
     }
-    if (!pool.length) return ""
+    if (arr.length) listsCache = { dict: dict, arr: arr, pool: pool }
+    return { dict: dict, arr: arr, pool: pool }
+}
+
+function wordTarget(pool, n, rnd) {
+    if (!pool || !pool.length) return ""
     var out = []
     for (var k = 0; k < n; k++) out.push(pool[Math.floor(rnd() * pool.length)])
     return out.join(" ")

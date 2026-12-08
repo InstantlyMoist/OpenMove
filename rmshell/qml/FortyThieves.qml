@@ -13,6 +13,7 @@ Item {
     property int moves: 0
     property int best: 0
     property int wins: 0
+    property bool counted: false
     property string hint: ""
     property var hm: null                    // hinted move (see Stuck.js hint()), marked on the board
     property string hmText: ""
@@ -38,13 +39,13 @@ Item {
     function isWon() { return FT.won(st()) }
     function fTop(f) { var p = found[f]; return p && p.length ? p[p.length - 1] : null }
     function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("fortythieves", JSON.stringify({ tab: tab, stock: stock, waste: waste, found: found, moves: moves, best: best, wins: wins })) }
-    function newGame() { hints = 0; var g = FT.deal(C.deck(2)); tab = g.tab; stock = g.stock; waste = g.waste; found = g.found; sel = null; undoStack = []; moves = 0; save() }
+    function newGame() { hints = 0; var g = FT.deal(C.deck(2)); tab = g.tab; stock = g.stock; waste = g.waste; found = g.found; sel = null; undoStack = []; moves = 0; counted = false; save() }
     function say(t) { hint = t; hintT.restart() }
     function commit(g, counts) {
         var u = undoStack.slice(); u.push(JSON.stringify({ st: st(), moves: moves })); undoStack = u.slice(-80)
         tab = g.tab; stock = g.stock; waste = g.waste; found = g.found; sel = null
         if (counts) moves++
-        if (isWon()) { wins++; if (!best || moves < best) best = moves }
+        if (isWon() && !counted) { counted = true; wins++; if (!best || moves < best) best = moves }
         save()
     }
     function undo() {
@@ -87,9 +88,9 @@ Item {
         if (g) commit(g, false); else say("No redeal: the stock is used up")
     }
     Timer { id: hintT; interval: 3500; onTriggered: ft.hint = "" }
-    Component.onCompleted: { try { var o = JSON.parse(sys.readData("fortythieves") || "null"); if (o && o.tab) { tab = o.tab; stock = o.stock; waste = o.waste; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0 } else newGame() } catch (e) { newGame() }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("fortythieves") || "null"); if (o && o.tab) { tab = o.tab; stock = o.stock; waste = o.waste; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0; counted = isWon() } else newGame() } catch (e) { newGame() }
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
-    AppHeader { id: hd; title: "Forty Thieves"; note: ft.isWon() ? "SOLVED IN " + ft.moves + ft.hintNote : ft.stuck ? "NO MOVES LEFT" : ft.moves + " MOVES · BEST " + (ft.best || "-") }
+    AppHeader { id: hd; title: "Forty Thieves"; note: ft.isWon() ? "SOLVED IN " + ft.moves + ft.hintNote : ft.stuck ? "NO MOVES LEFT" : ft.moves + " MOVES" }
     // top row: stock, waste, then the eight foundations
     Item { id: topRow; anchors.top: hd.bottom; anchors.topMargin: 12; width: 858; height: 111
         Repeater { model: 10
@@ -103,7 +104,7 @@ Item {
                        picked: ft.sel !== null && ft.sel.kind === "waste" }
                 Card { visible: index >= 2 && ft.fTop(index - 2) !== null
                        rank: visible ? ft.fTop(index - 2).r : 1; suit: visible ? ft.fTop(index - 2).s : 0; s: 0.66 }
-                Text { visible: index >= 2 && ft.fTop(index - 2) === null; anchors.centerIn: parent; text: ["♠", "♥", "♦", "♣"][Math.max(0, index - 2) % 4]
+                Text { visible: index >= 2 && ft.fTop(index - 2) === null; anchors.centerIn: parent; text: "A"
                        font.family: "DejaVu Sans"; font.pixelSize: 40; color: "#ccc" }
                 Rectangle { visible: ft.hm !== null && ((index === 0 && ft.hm.from.k === "stock") || (index === 1 && ft.hm.from.k === "waste") || (index >= 2 && ft.hm.to !== null && ft.hm.to.k === "found" && ft.hm.to.f === index - 2)); anchors.fill: parent; anchors.margins: -4; radius: 10; color: "transparent"; border.width: 5; border.color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: { if (index === 0) ft.drawStock(); else if (index === 1) ft.tapWaste(); else ft.tapFound(index - 2) } } } } }

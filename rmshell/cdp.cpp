@@ -19,6 +19,8 @@
 #define OPENMOVE_VERSION "dev"
 #endif
 
+static int s_capSeq = 0;          // screenshot request generation (timeout guard)
+
 // ── frames ───────────────────────────────────────────────────────────────────
 QImage CdpFrames::requestImage(const QString &, QSize *size, const QSize &) {
     QMutexLocker l(&m_mu);
@@ -93,7 +95,6 @@ void Cdp::startChromium() {
     if (!s.listen(QHostAddress::LocalHost, 0)) { becameOff("No free network port."); return; }
     m_port = s.serverPort();
     s.close();
-    QProcess::execute("/bin/systemctl", {"stop", m_unit});          // a leftover unit from a crashed launcher
     const bool keep = QFile::exists(m_home + "/chromium-keep-profile");
     auto *p = new QProcess(this);
     connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus) {
@@ -102,9 +103,18 @@ void Cdp::startChromium() {
             becameOff("Could not start Chromium: " + QString::fromUtf8(p->readAllStandardError()).trimmed());
     });
     // its own unit with a memory cap: an out-of-memory kill takes Chromium, never the launcher or xochitl
-    p->start("/usr/bin/systemd-run", {"-q", "--unit=" + m_unit, "--collect", "-p", "MemoryMax=900M", "-p", "CPUWeight=50", "--nice=5", "-p", "ExecStopPost=/bin/sh " + m_runner + " --cleanup",
+    auto *stopper = new QProcess(this);                             // a leftover unit from a crashed launcher: stop it first, without blocking the UI
+    const QStringList runArgs = {"-q", "--unit=" + m_unit, "--collect", "-p", "MemoryMax=900M", "-p", "CPUWeight=50", "--nice=5", "-p", "ExecStopPost=/bin/sh " + m_runner + " --cleanup",
                                       "--setenv=OM_CHROMIUM=" + m_dir, "/bin/sh", m_runner, QString::number(m_port), keep ? "keep" : "-",
-                                      QString::number(QCoreApplication::applicationPid())});
+                                      QString::number(QCoreApplication::applicationPid())};
+    auto launch = [this, p, stopper, runArgs] {
+        stopper->deleteLater();
+        if (m_state != Starting) { p->deleteLater(); return; }
+        p->start("/usr/bin/systemd-run", runArgs);
+    };
+    connect(stopper, &QProcess::finished, this, launch);
+    connect(stopper, &QProcess::errorOccurred, this, [stopper, launch](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) launch(); });
+    stopper->start("/bin/systemctl", {"stop", m_unit});
     m_polls = 0;
     QTimer::singleShot(600, this, &Cdp::pollVersion);
 }
@@ -166,12 +176,13 @@ void Cdp::connected() {
 
 void Cdp::becameOff(const QString &why) {
     const bool wasOff = m_state == Off;
+    setState(Off);                           // before abort(): its stateChanged lambda must see Off
     m_ws.abort();
     m_cbs.clear();
     m_waiting.clear();
     m_capBusy = false; m_capAgain = false; m_capDone.clear();
+    ++s_capSeq;
     m_settle.stop(); m_fallback.stop();
-    setState(Off);
     setLoading(false);
     if (!wasOff && !why.isEmpty()) emit failed(why);
 }
@@ -243,6 +254,8 @@ void Cdp::onEvent(const QString &m, const QJsonObject &p) {
     } else if (m == "Inspector.targetCrashed") {
         emit failed("The page crashed.");
         setLoading(false);
+        m_capBusy = false; m_capAgain = false; m_capDone.clear();
+        stop();
     }
 }
 
@@ -282,14 +295,20 @@ void Cdp::capture(std::function<void()> done) {
     if (done) m_capDone << done;
     if (m_capBusy) { m_capAgain = true; return; }
     m_capBusy = true; m_capAgain = false;
+    const int seq = ++s_capSeq;
+    QTimer::singleShot(15000, this, [this, seq] {            // Chromium never answered: do not queue forever
+        if (seq == s_capSeq && m_capBusy) { m_capBusy = false; m_capAgain = false; m_capDone.clear(); }
+    });
     static const bool jpeg = qgetenv("OM_CDP_FORMAT") == "jpeg";
     QJsonObject prm = jpeg ? QJsonObject{{"format", "jpeg"}, {"quality", 88}} : QJsonObject{{"format", "png"}, {"optimizeForSpeed", true}};
     call("Page.captureScreenshot", prm, [this](const QJsonObject &r, const QString &) {
+        ++s_capSeq;
         m_capBusy = false;
         QImage img = QImage::fromData(QByteArray::fromBase64(r["data"].toString().toLatin1()));
         if (!img.isNull()) {
             img = img.convertToFormat(QImage::Format_Grayscale8);       // e-ink: no colour to carry around
-            const quint64 h = qHashBits(img.constBits(), img.sizeInBytes());
+            quint64 h = 0;
+            for (int y = 0; y < img.height(); ++y) h = qHashBits(img.constScanLine(y), size_t(img.width()), h);
             if (h != m_hash || !m_hasFrame) {                           // unchanged picture: no e-ink refresh
                 m_hash = h;
                 m_frames->set(img);

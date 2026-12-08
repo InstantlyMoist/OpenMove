@@ -14,6 +14,7 @@ Item {
         var js = expr.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-")
         if (js.trim() === "") return
         if (!/^[0-9+\-*/(). ]+$/.test(js)) { result = "error"; return }
+        js = js.replace(/(^|[^0-9.])0+(?=[0-9])/g, "$1")   // strict mode rejects octal-looking literals such as 05
         try {
             var v = Function('"use strict"; return (' + js + ')')()
             result = (typeof v === "number" && isFinite(v)) ? String(parseFloat(v.toPrecision(12))) : "error"

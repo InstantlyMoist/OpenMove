@@ -166,7 +166,7 @@ Item {
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: index === 0 ? "YOU & BRAM" : "ADA & CEES"
                        color: eu.phase >= 3 && eu.maker >= 0 && eu.maker % 2 === index ? root.accent : "#777" }
                 Serif { anchors.horizontalCenter: parent.horizontalCenter; text: eu.scores[index]; font.pixelSize: 54; font.weight: Font.DemiBold }
-                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: eu.phase >= 3 ? "TRICKS " + eu.tricks[index] : "GOAL 10"; color: "#777"; font.pixelSize: 15 } } } }
+                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: eu.phase >= 3 ? "TRICKS " + eu.tricks[index] : "GOAL 10"; color: "#555"; font.pixelSize: 18 } } } }
 
     Rectangle {
         id: felt; anchors.top: board.bottom; anchors.topMargin: 10; width: 858; height: 700; radius: 30; color: "#d3e9d8"; border.color: "#0f5c2a"; border.width: 3

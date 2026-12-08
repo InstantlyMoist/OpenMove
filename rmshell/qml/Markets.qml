@@ -43,7 +43,7 @@ Item {
     // ── list ──
     Item {
         anchors.fill: parent; visible: !mk.sel
-        AppHeader { id: hd; title: "Markets"; note: feed.status === "ok" ? "TOP 10 · EUR" : feed.status === "cached" ? "OFFLINE" : "" }
+        AppHeader { id: hd; title: "Markets"; note: feed.status === "ok" ? "TOP 10 · " + mk.cur.toUpperCase() : feed.status === "cached" ? "OFFLINE" : "" }
         Serif { visible: mk.coins.length === 0; anchors.top: hd.bottom; anchors.topMargin: 60; color: "#777"
                 text: feed.status === "error" ? "Couldn't reach CoinGecko." : "Loading…" }
         Column {
@@ -120,6 +120,8 @@ Item {
             anchors.top: rangeRow.bottom; anchors.topMargin: 20; width: 858; height: 620
             property var pts: det.pts
             property color col: det.col
+            property string st: chart.status
+            onStChanged: requestPaint()
             onPtsChanged: requestPaint()
             onColChanged: requestPaint()
             onPaint: {

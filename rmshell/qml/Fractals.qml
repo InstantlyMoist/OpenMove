@@ -14,9 +14,11 @@ Item {
     property int nextRow: 0
     property bool busy: false
     property var pending: []
+    property int shownRow: 0
+    property double lastPaint: 0
     property bool wipe: true
     function home() { view = mode === 0 ? { cx: -0.5, cy: 0, span: 3.2 } : { cx: 0, cy: 0, span: 3.2 }; render() }
-    function render() { nextRow = 0; pending = []; wipe = true; busy = true; cv.requestPaint(); work.restart() }
+    function render() { nextRow = 0; shownRow = 0; lastPaint = Date.now(); pending = []; wipe = true; busy = true; cv.requestPaint(); work.restart() }
     function setMode(m) { mode = m; home() }
     function zoomIn(mx, my) { view = Fc.zoomAt(view, mx / 5, my / 5, px, 3); render() }
     function zoomOut() { view = { cx: view.cx, cy: view.cy, span: Math.min(view.span * 2.5, 6) }; render() }
@@ -30,12 +32,14 @@ Item {
         id: work; interval: 30; repeat: false
         onTriggered: {
             var t0 = Date.now(), out = pending.slice()
-            while (nextRow < px && Date.now() - t0 < 350) { out.push({ y: nextRow, s: Fc.row(view, nextRow, px, mode, jc, maxIt, palette) }); nextRow++ }
-            pending = out; cv.requestPaint()
+            while (nextRow < px && Date.now() - t0 < 120) { out.push({ y: nextRow, s: Fc.row(view, nextRow, px, mode, jc, maxIt, palette) }); nextRow++ }
+            pending = out
+            var now = Date.now()
+            if (nextRow >= px || now - lastPaint > 1500) { lastPaint = now; shownRow = nextRow; cv.requestPaint() }
             if (nextRow < px) work.restart(); else { busy = false; save() }
         }
     }
-    AppHeader { id: hd; title: "Fractals"; note: (fx.mode === 0 ? "MANDELBROT" : "JULIA") + (fx.busy ? " · DRAWING " + Math.round(fx.nextRow * 100 / fx.px) + "%" : "") }
+    AppHeader { id: hd; title: "Fractals"; note: (fx.mode === 0 ? "MANDELBROT" : "JULIA") + (fx.busy ? " · DRAWING " + Math.round(fx.shownRow * 100 / fx.px) + "%" : "") }
     Item {
         id: frame; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
         width: 800; height: 800; clip: true

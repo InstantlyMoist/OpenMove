@@ -34,20 +34,26 @@ Item {
     property string pzText: ""
     property string pzName: ""
     readonly property int n: g ? g.w : 0
-    readonly property int cellSz: g ? Math.min(96, Math.floor(676 / g.w)) : 52
+    readonly property int freeH: Math.min(676, Math.floor(kb.y - 262 - 190))
+    readonly property int cellSz: g ? Math.max(20, Math.min(96, Math.floor(676 / g.w), Math.floor(freeH / g.w))) : 52
     readonly property int gridX: g ? Math.floor((858 - g.w * cellSz) / 2) : 0
-    readonly property int gridY: 262 + (g ? Math.floor((676 - g.w * cellSz) / 2) : 0)
+    readonly property int gridY: 262 + (g ? Math.floor((freeH - g.w * cellSz) / 2) : 0)
     readonly property var curSlot: g ? CW.slotAt(g, sel, dir) : null
     readonly property var curCells: curSlot ? curSlot.cells : []
     readonly property var pageItems: g ? g.slots.slice(cluePage * 10, cluePage * 10 + 10) : []
     readonly property var filePageItems: files.slice(filePage * 5, filePage * 5 + 5)
+    readonly property string minText: Math.floor(elapsed / 60) + " MIN"
     readonly property string timeText: Math.floor(elapsed / 60) + ":" + (elapsed % 60 < 10 ? "0" : "") + (elapsed % 60)
 
     function bank() { if (!bankData) bankData = JSON.parse(CB.DATA); return bankData }
     function sizeOf(w) { return w === 5 ? "mini" : w === 9 ? "medium" : w === 13 ? "large" : "other" }
     function sizeName(sz) { return CW.SIZES[sz] ? CW.SIZES[sz].name : (sz === "other" ? "Custom grid" : sz) }
     function saveAll() { sys.writeData("crossword", JSON.stringify(store)); saves++ }
+    // Keystrokes only schedule a save; everything else writes straight away.
+    function scheduleSave() { saveT.restart() }
+    Timer { id: saveT; interval: 2500; onTriggered: cw.saveGame() }
     function saveGame() {
+        saveT.stop()
         if (!key) return
         store.games[key] = { title: title, size: size, puz: puz, entry: entry, rev: rev, sel: sel, dir: dir,
                              elapsed: elapsed, done: done }
@@ -110,8 +116,9 @@ Item {
             if (!(isDaily && store.daily[key])) store.solved = (store.solved || 0) + 1
             if (isDaily) store.daily[key] = true
             msg = "Solved in " + timeText + (rev.indexOf("r") >= 0 ? ", with some help" : "") + "!"
+            saveGame(); return
         }
-        saveGame()
+        scheduleSave()
     }
     function tapCell(i) {
         if (!g || done || g.black[i]) return
@@ -141,7 +148,7 @@ Item {
                 if (rev[pv] !== "r") { entry = CW.setChar(entry, pv, "."); flags = CW.setChar(flags, pv, ".") }
             }
         }
-        saveGame()
+        scheduleSave()
     }
     // Enter: jump to the start (or first gap) of the next word in the same direction.
     function nextWord() {
@@ -241,16 +248,16 @@ Item {
     AppHeader {
         id: hd
         title: "Crossword"
-        note: cw.view === "play" ? cw.sizeName(cw.size).toUpperCase() + " · " + cw.timeText
+        note: cw.view === "play" ? cw.sizeName(cw.size).toUpperCase() + " · " + cw.minText
                                  : (cw.view === "clues" ? "CLUE LIST" : "PUZZLES")
     }
 
     // ── menu ─────────────────────────────────────────────────────────────────
     Column {
         visible: cw.view === "menu"
-        x: 0; y: 140; width: 858; spacing: 0
+        x: 0; y: 140; width: 858; spacing: 10
         Caps { text: "TODAY'S PUZZLE"; color: "#555" }
-        Item { width: 1; height: 16 }
+        Item { width: 1; height: 2 }
         Repeater {
             model: CW.SIZE_ORDER
             delegate: Btn {
@@ -261,29 +268,29 @@ Item {
                 onClicked: cw.playDaily(modelData)
             }
         }
-        Item { width: 1; height: 26 }
+        Item { width: 1; height: 8 }
         Caps { text: "NEW PUZZLE"; color: "#555" }
-        Item { width: 1; height: 16 }
+        Item { width: 1; height: 2 }
         Row {
             spacing: 16
             Btn { width: 290; height: 92; size: 30; label: "Size: " + CW.SIZES[CW.SIZE_ORDER[cw.sizeIdx]].name.split(" ")[0]
                   onClicked: cw.sizeIdx = (cw.sizeIdx + 1) % CW.SIZE_ORDER.length }
             Btn { width: 552; height: 92; size: 30; label: "New puzzle"; filled: true; onClicked: cw.playNew() }
         }
-        Item { width: 1; height: 26 }
+        Item { width: 1; height: 8 }
         Btn {
             visible: cw.saves >= 0 && cw.store.current !== "" && !!cw.store.games[cw.store.current] && !cw.store.games[cw.store.current].done
             width: 858; height: 92; size: 30
             label: "Continue: " + (cw.store.games[cw.store.current] ? cw.store.games[cw.store.current].title : "")
             onClicked: cw.openGame(cw.store.current)
         }
-        Item { width: 1; height: 26 }
+        Item { width: 1; height: 8 }
         Caps { text: "PUZZLES YOU COPIED TO THE TABLET"; color: "#555" }
         Text {
             width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 24; color: "#444"
             text: "Put .puz files in " + cw.folder + " and open this app again."
         }
-        Item { width: 1; height: 12 }
+        Item { width: 1; height: 2 }
         Repeater {
             model: cw.filePageItems
             delegate: Btn {
@@ -309,7 +316,7 @@ Item {
             width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 26; color: "#c0392b"
             text: cw.msg; visible: cw.msg !== ""
         }
-        Item { width: 1; height: 20 }
+        Item { width: 1; height: 8 }
         Caps { text: "SOLVED SO FAR: " + (cw.store.solved || 0); color: "#777" }
     }
 
@@ -364,7 +371,7 @@ Item {
 
     Row {
         visible: cw.view === "play" && cw.g !== null
-        x: 0; y: 952; spacing: 8
+        x: 0; y: Math.min(952, kb.y - 206); spacing: 8
         Btn { width: 204; height: 84; size: 28; label: "Check"; onClicked: cw.doCheck() }
         Btn { width: 204; height: 84; size: 28; label: "Reveal"; onClicked: cw.doReveal() }
         Btn { width: 204; height: 84; size: 26; label: "Scope: " + cw.scope; onClicked: cw.nextScope() }
@@ -372,7 +379,7 @@ Item {
     }
     Row {
         visible: cw.view === "play" && cw.g !== null
-        x: 0; y: 1046; spacing: 8
+        x: 0; y: Math.min(1046, kb.y - 104); spacing: 8
         Btn { width: 421; height: 84; size: 28; label: "Show mistakes: " + (cw.mistakes ? "on" : "off"); filled: cw.mistakes; onClicked: cw.toggleMistakes() }
         Btn { width: 429; height: 84; size: 28; label: "‹ Puzzles"; onClicked: { cw.view = "menu"; cw.refreshFiles(); cw.saveGame() } }
     }

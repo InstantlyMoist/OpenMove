@@ -114,9 +114,9 @@ Item {
                         Rectangle { x: 42; y: 7; width: 4; height: 8; color: "white" }
                         Rectangle { x: 4; y: 4; height: 14; radius: 1; color: "white"; width: Math.max(2, 34 * sys.battery / 100) }
                     }
-                    Text { text: sys.battery + "%" + (sys.charging ? "  CHARGING" : ""); font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2.5
+                    Text { visible: sys.battery >= 0; text: sys.battery + "%" + (sys.charging ? "  CHARGING" : ""); font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2.5
                            color: sys.charging ? root.lightGreen : sys.battery <= 20 ? root.accent : "white" }
-                    Text { visible: sys.marker >= 0; text: "·"; font.pixelSize: 19; color: "#888" }
+                    Text { visible: sys.marker >= 0 && sys.battery >= 0; text: "·"; font.pixelSize: 19; color: "#888" }
                     Text { visible: sys.marker >= 0                    // the Marker's battery (from the pen holder)
                            text: "MARKER " + sys.marker + "%" + (sys.markerCharging ? "  CHARGING" : "")
                            font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2.5
@@ -124,14 +124,14 @@ Item {
                 }
                 Row {                                  // network (or: this Wi-Fi needs a login in the Browser)
                     visible: root.showNetwork || browser.portal; spacing: 14
-                    Text { visible: root.showBattery; text: "·"; font.pixelSize: 19; color: "#888" }
+                    Text { visible: root.showBattery && sys.battery >= 0; text: "·"; font.pixelSize: 19; color: "#888" }
                     Text { text: browser.portal ? "WI-FI NEEDS LOGIN · OPEN ›" : sys.network.indexOf("Wi-Fi 1") === 0 ? "ONLINE" : "OFFLINE"; font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2.5
                            color: browser.portal ? "#ffc233" : sys.network.indexOf("Wi-Fi 1") === 0 ? root.lightGreen : root.accent
                            MouseArea { enabled: browser.portal; anchors.fill: parent; anchors.margins: -26; onClicked: root.openBrowser("portal") } }
                 }
                 Row {                                  // day of the year
                     visible: root.showDayOfYear; spacing: 14
-                    Text { visible: root.showBattery || root.showNetwork; text: "·"; font.pixelSize: 19; color: "#888" }
+                    Text { visible: (root.showBattery && sys.battery >= 0) || root.showNetwork; text: "·"; font.pixelSize: 19; color: "#888" }
                     Text { text: "DAY " + root.dayOfYear(root.now) + "  " + Math.round(100 * root.dayOfYear(root.now) / 365) + "%"
                            font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2.5; color: "white" }
                 }
@@ -224,13 +224,13 @@ Item {
                         width: 858; height: 60
                         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#ccc"; visible: index < 2 }
                         Text { id: idx; anchors.verticalCenter: parent.verticalCenter; width: 62
-                               text: "0" + (index + 2); font.family: root.serif; font.pixelSize: 30; color: "#999" }
+                               text: "0" + (index + 2); font.family: root.serif; font.pixelSize: 30; color: "#666" }
                         Text { anchors.left: idx.right; anchors.right: meta.left; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
                                elide: Text.ElideRight; text: modelData.title; font.family: root.serif; font.pixelSize: 36; font.weight: Font.DemiBold }
                         Column {
                             id: meta; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                             Text { anchors.right: parent.right; text: root.caps(modelData.source); font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 2 }
-                            Text { anchors.right: parent.right; text: root.caps(root.ago(modelData.when)); font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 2; color: "#888" }
+                            Text { anchors.right: parent.right; text: root.caps(root.ago(modelData.when)); font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 2; color: "#666" }
                         }
                         MouseArea { anchors.fill: parent; onClicked: root.openReader(modelData.title, modelData.source, modelData.summary || "", modelData.link || "") }
                     }
@@ -272,7 +272,7 @@ Item {
                         Text { anchors.left: parent.left; anchors.right: hm.left; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
                                elide: Text.ElideRight; text: modelData.title; font.family: root.serif; font.pixelSize: 34; font.weight: Font.DemiBold }
                         Text { id: hm; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: root.caps(modelData.feed || "")
-                               font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 2; color: "#888" }
+                               font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 2; color: "#666" }
                         MouseArea { anchors.fill: parent; onClicked: root.openReader(modelData.title, modelData.feed, modelData.summary || "", modelData.link || "") }
                     }
                 }
@@ -308,7 +308,7 @@ Item {
                         Text { y: 160; width: parent.width - 8; x: 4; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2
                                text: modelData.text; font.family: root.serif; font.pixelSize: 22; color: "#444" }
                         Text { y: 230; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.rain + "%"
-                               font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; color: modelData.rain >= 50 ? root.blue : "#999" }
+                               font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; color: modelData.rain >= 50 ? root.blue : "#666" }
                     }
                 }
             }
@@ -337,15 +337,15 @@ Item {
                     Item {
                         width: 204; height: 330
                         Rectangle { width: 204; height: 250; color: nbp.dark ? "#222" : "#f1f1ee"; border.width: 1; border.color: nbp.dark ? "#666" : "#bbb"
-                            Image { anchors.fill: parent; anchors.margins: 2; fillMode: Image.PreserveAspectFit; asynchronous: false
+                            Image { anchors.fill: parent; anchors.margins: 2; fillMode: Image.PreserveAspectFit; asynchronous: true; cache: true; sourceSize: Qt.size(204, 250)
                                     source: modelData.thumb ? "file://" + modelData.thumb : "" }
                             Text { visible: !modelData.thumb; anchors.centerIn: parent; text: root.caps(modelData.type || "notes"); font.family: root.sans
-                                   font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 3; color: "#888" }
+                                   font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 3; color: nbp.dark ? "#888" : "#666" }
                         }
                         Text { y: 256; width: 204; height: 48; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.9
                                text: modelData.name; font.family: root.serif; font.pixelSize: 24; font.weight: Font.DemiBold; color: nbp.dark ? "white" : "black" }
                         Text { y: 306; text: modelData.pages + (modelData.pages === 1 ? " PAGE" : " PAGES"); font.family: root.sans; font.pixelSize: 18
-                               font.weight: Font.Bold; font.letterSpacing: 2; color: "#888" }
+                               font.weight: Font.Bold; font.letterSpacing: 2; color: "#666" }
                         MouseArea { anchors.fill: parent; onClicked: sys.openDocument(modelData.id) }
                     }
                 }

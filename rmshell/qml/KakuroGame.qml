@@ -48,8 +48,8 @@ Item {
         Repeater { model: kk.puz ? kk.puz.cells : []
             Rectangle { width: kk.cell; height: kk.cell; border.width: 1; border.color: "#888"
                 color: !modelData.w ? "#2b2b2b" : kk.sel === index ? "#fff3d6" : "white"
-                Canvas { anchors.fill: parent; visible: !modelData.w && (modelData.a || modelData.d)
-                    onPaint: { var c = getContext("2d"); c.reset(); c.strokeStyle = "#999"; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(width, height); c.stroke() } }
+                Rectangle { visible: !modelData.w && (modelData.a || modelData.d); anchors.centerIn: parent
+                            width: parent.width * 1.414; height: 2; rotation: 45; color: "#999" }
                 Text { visible: !modelData.w && modelData.a > 0; anchors.right: parent.right; anchors.rightMargin: 6; y: 4; text: modelData.a || ""
                        color: "white"; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: kk.cell * 0.3 }
                 Text { visible: !modelData.w && modelData.d > 0; x: 6; anchors.bottom: parent.bottom; anchors.bottomMargin: 2; text: modelData.d || ""

@@ -33,7 +33,7 @@ function generate(target, rand) {   // -> { sol, puz }: a full grid and a puzzle
     var puz = sol.slice(), givens = 81, t0 = Date.now()
     var idx = []; for (var q = 0; q < 81; q++) idx.push(q)
     var order = shuffled(rand, idx)
-    for (var i = 0; i < 81 && givens > target && Date.now() - t0 < 4000; i++) {
+    for (var i = 0; i < 81 && givens > target && Date.now() - t0 < 1500; i++) {
         var p = order[i], keep = puz[p]
         puz[p] = 0
         if (count(puz.slice(), 2) !== 1) puz[p] = keep; else givens--

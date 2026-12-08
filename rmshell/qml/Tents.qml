@@ -82,7 +82,7 @@ Item {
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
-        font.pixelSize: 34; color: tw.solved ? root.green : tw.hintText ? "black" : (tw.msg === "Keep going" ? "#777" : root.accent)
+        font.pixelSize: 34; color: tw.solved ? root.green : tw.hintText ? "black" : (tw.msg === "Keep going" || tw.msg === "Every tree needs a tent" ? "#555" : root.accent)
         text: tw.hintText ? tw.hintText : tw.msg
     }
     Serif {

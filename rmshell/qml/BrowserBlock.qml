@@ -52,10 +52,10 @@ Item {
     Image {
         id: im
         visible: bl.imgOk
-        y: 10; asynchronous: false; cache: false
+        y: 10; asynchronous: true; cache: false; sourceSize.width: 858   // implicit size is the decoded size (never above the native one)
         source: bl.imgOk ? "file://" + bl.imgInfo.path : ""
-        readonly property real sc: sourceSize.width > 0 ? Math.min(1, 858 / sourceSize.width, (owner.pageH - 30) / sourceSize.height) : 1
-        width: sourceSize.width * sc; height: sourceSize.height * sc
+        readonly property real sc: implicitWidth > 0 && implicitHeight > 0 ? Math.min(1, 858 / implicitWidth, (owner.pageH - 30) / implicitHeight) : 1
+        width: implicitWidth * sc; height: implicitHeight * sc
         fillMode: Image.PreserveAspectFit
     }
     Text {

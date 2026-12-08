@@ -59,7 +59,7 @@ Item {
             Rectangle {
                 width: 858; height: 150; radius: 16; border.width: 3; border.color: "black"; color: "white"
                 Serif { x: 28; y: 16; text: modelData.name; font.pixelSize: 50; font.weight: Font.DemiBold }
-                Caps { x: 28; y: 90; text: modelData.sub; color: "#666"; font.pixelSize: 15 }
+                Caps { x: 28; y: 90; text: modelData.sub; color: "#555"; font.pixelSize: 18; font.letterSpacing: 1.5 }
                 Text { anchors.right: parent.right; anchors.rightMargin: 28; anchors.verticalCenter: parent.verticalCenter
                        text: "›"; font.family: "Noto Sans"; font.pixelSize: 64 }
                 MouseArea { anchors.fill: parent; onClicked: fn.openTopic(index) }
@@ -72,7 +72,7 @@ Item {
         visible: fn.tab === "learn" && fn.sel >= 0
         anchors.top: tabs.bottom; anchors.topMargin: 16; width: 858; height: 1300
         Serif { x: 0; y: 0; width: 858; text: fn.topic ? fn.topic.name : ""; font.pixelSize: 60; font.weight: Font.DemiBold }
-        Caps { x: 2; y: 72; width: 858; elide: Text.ElideRight; text: fn.topic ? fn.topic.sub.toUpperCase() : ""; color: root.blue; font.pixelSize: 16 }
+        Caps { x: 2; y: 72; width: 858; elide: Text.ElideRight; text: fn.topic ? fn.topic.sub.toUpperCase() : ""; color: root.blue; font.pixelSize: 18; font.letterSpacing: 1.5 }
         Rectangle { y: 110; width: 858; height: 3; color: "black" }
         Item {
             id: body

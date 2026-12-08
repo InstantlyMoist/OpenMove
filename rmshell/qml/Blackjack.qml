@@ -35,7 +35,7 @@ Item {
         clearHint(); hints = 0
         stake = bet; bank.add(-bet)
         player = [draw(), draw()]; dealer = [draw(), draw()]; phase = 1; msg = ""
-        if (total(player) === 21) finish()
+        if (total(player) === 21 || total(dealer) === 21) finish()
     }
     function hit() { clearHint(); var p = player.slice(); p.push(draw()); player = p; if (total(p) > 21) finish(); else if (total(p) === 21) stand() }
     function stand() { clearHint(); finish() }

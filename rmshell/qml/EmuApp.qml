@@ -82,8 +82,8 @@ Item {
             }
         }
     }
-    Text { visible: app.playing; x: 40; y: 876; width: 874; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 17; font.weight: Font.Bold; font.letterSpacing: 2; color: "#888"
-           text: (emu.message !== "" ? emu.message.toUpperCase() : Emulator.romTitle(emu.rom).toUpperCase()) + "  ·  " + emu.fps + " FPS" }
+    Text { visible: app.playing; x: 40; y: 876; width: 874; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 2; color: "#555"
+           text: emu.message !== "" ? emu.message.toUpperCase() : Emulator.romTitle(emu.rom).toUpperCase() }
     MultiPointTouchArea {
         visible: app.playing; enabled: app.playing
         x: 0; y: 900; width: 954; height: 796

@@ -212,13 +212,13 @@ Item {
                         Text { width: parent.width; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 20; color: "#666"
                                text: [modelData.country, modelData.tags].filter(function (t) { return t }).join("  ·  ") || " " }
                     }
-                    Caps { x: 672; width: 90; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight; color: "#777"; font.pixelSize: 16
+                    Caps { x: 672; width: 90; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight; color: "#777"; font.pixelSize: 18
                            text: modelData.bitrate ? modelData.bitrate + "K" : "" }
                     MouseArea { width: 770; height: parent.height; onClicked: { root.touch(); ra.play(modelData) } }
                     Item {
                         anchors.right: parent.right; width: 88; height: parent.height
                         Text { anchors.centerIn: parent; text: parent.parent.fav ? "★" : "☆"; font.family: "DejaVu Sans"; font.pixelSize: 46
-                               color: parent.parent.fav ? root.accent : "#999" }
+                               color: parent.parent.fav ? root.accent : "#666" }
                         MouseArea { anchors.fill: parent; onClicked: { root.touch(); ra.toggleFav(modelData) } }
                     }
                 }
@@ -240,7 +240,7 @@ Item {
         anchors.bottom: parent.bottom; width: 858; height: 196; radius: 18; border.width: 3; border.color: "black"; color: "white"
         Column {
             x: 26; y: 18; width: 806; spacing: 2
-            Caps { color: ra.ok && ra.pl.state === "error" && ra.onRadio ? root.accent : "#777"; font.pixelSize: 16
+            Caps { color: ra.ok && ra.pl.state === "error" && ra.onRadio ? root.accent : "#777"; font.pixelSize: 18
                    text: !ra.onRadio ? "NOT PLAYING" : ra.pl.state === "loading" ? "TUNING IN…" : ra.pl.state === "paused" ? "PAUSED"
                          : ra.pl.state === "error" ? "COULDN'T PLAY THIS STATION" : "ON AIR" }
             Text { width: 806; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: 36; font.weight: Font.DemiBold

@@ -1,6 +1,7 @@
 import QtQuick
 Item {
     id: quick
+    Connections { target: sys; function onWifiChanged() { quick.wifi = sys.wifiEnabled() } }   // the real state, once nmcli answers
     z: 1000
     anchors.fill: parent
     visible: false

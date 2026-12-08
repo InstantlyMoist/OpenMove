@@ -74,7 +74,7 @@ Item {
         Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 54; font.weight: Font.DemiBold; text: "The Moon Lantern" }
         Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 36; color: "#333"; lineHeight: 1.15
                 text: "Brasswick's Moon Lantern has been stolen, and the streetlamps are failing. You are an apprentice lamplighter. Climb down into the tunnels beneath the clockwork city and bring it home.\n\nThe local AI tells the story and offers three choices each turn. Your health, depth and pack are tracked for real: ten steps down, ten health." }
-        Caps { color: "#999"; text: "VICTORIES: " + ad.wins }
+        Caps { color: "#666"; text: "VICTORIES: " + ad.wins }
         Serif { visible: ad.err !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: root.accent; text: ad.err }
         Btn { visible: ad.story !== "" && ad.choices.length > 0 && ad.hp > 0; width: 420; height: 110; label: "Continue"; size: 38; onClicked: ad.phase = "play" }
         Btn { width: 420; height: 110; label: llm.status === "loading" ? "Waking the AI…" : "Begin"; filled: true; size: 38; onClicked: ad.begin() } }
@@ -84,11 +84,11 @@ Item {
         // status bar
         Item { id: bar; width: 858; height: 150
             Rectangle { width: 858; height: 3; color: "black" }
-            Caps { x: 0; y: 16; text: "HEALTH"; color: "#777"; font.pixelSize: 15 }
+            Caps { x: 0; y: 16; text: "HEALTH"; color: "#555"; font.pixelSize: 18; font.letterSpacing: 2 }
             Row { x: 0; y: 44; spacing: 6
                 Repeater { model: 10
                     Rectangle { width: 40; height: 30; radius: 6; border.width: 3; color: index < ad.hp ? (ad.hp <= 3 ? root.accent : root.green) : "white" } } }
-            Caps { x: 560; y: 16; text: "DEPTH"; color: "#777"; font.pixelSize: 15 }
+            Caps { x: 560; y: 16; text: "DEPTH"; color: "#555"; font.pixelSize: 18; font.letterSpacing: 2 }
             Row { x: 560; y: 44; spacing: 4
                 Repeater { model: 10
                     Rectangle { width: 26; height: 30; border.width: 3; color: index < ad.depth ? root.blue : "white" } } }
@@ -99,11 +99,11 @@ Item {
                         color: usable ? "#d6eedc" : "white"
                         Text { id: it; anchors.centerIn: parent; font.family: "Noto Sans"; font.pixelSize: 22; text: modelData + (parent.usable ? " · use" : "") }
                         MouseArea { anchors.fill: parent; onClicked: ad.use(modelData) } } }
-                Text { visible: ad.inv.length === 0; font.family: "Noto Sans"; font.pixelSize: 22; color: "#999"; text: "Pack empty" } } }
+                Text { visible: ad.inv.length === 0; font.family: "Noto Sans"; font.pixelSize: 22; color: "#666"; text: "Pack empty" } } }
         // narration
         Serif { id: nar; anchors.top: bar.bottom; anchors.topMargin: 16; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 38; lineHeight: 1.15
                 color: ad.phase === "thinking" ? "#777" : "black"
-                text: ad.phase === "thinking" ? (ad.live ? A.parseTurn(ad.live).story : "The lamps flicker…") : ad.story }
+                text: ad.phase === "thinking" ? "The lamps flicker…" : ad.story }
         Caps { visible: ad.phase === "thinking"; anchors.top: nar.bottom; anchors.topMargin: 10; color: root.blue
                text: llm.status === "loading" ? "WAKING THE AI…" : ad.live ? "WRITING…" : "THINKING…" }
         Serif { visible: ad.err !== ""; anchors.top: nar.bottom; anchors.topMargin: 10; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: root.accent; text: ad.err }
