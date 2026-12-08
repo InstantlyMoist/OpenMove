@@ -1,4 +1,5 @@
 import QtQuick
+import Rmshell 1.0
 import "PartyLib.js" as P
 import "PartyWerewolf.js" as W
 import "PartyWords.js" as T
@@ -18,7 +19,7 @@ Item {
     property int peerPage: 0
     property string game: ""              // ww | words | sudoku | quiz while a game runs
     property string quizMode: "answer"
-    property var G: ({})                  // host only: the referee's game states
+    property var refs: ({})                  // host only: the referee's game states
     readonly property string meId: lan.isHost ? "host" : lan.myId
     readonly property bool isHost: lan.isHost
     // what this tablet shows
@@ -105,10 +106,10 @@ Item {
     function hostMove(from, m) {
         if (!m || typeof m !== "object") return
         if (m.k === "reveal" || m.k === "next" || m.k === "force") { if (from !== "host") return }
-        if (m.k === "act" || m.k === "vote" || m.k === "force") { if (G.ww) wwMove(from, m); return }
-        if (m.k === "play" || m.k === "pass") { if (G.words) wordsMove(from, m); return }
-        if (m.k === "fill") { if (G.sudoku) sudokuMove(from, m); return }
-        if (m.k === "buzz" || m.k === "ans" || m.k === "reveal" || m.k === "next") { if (G.quiz) quizMove(from, m); return }
+        if (m.k === "act" || m.k === "vote" || m.k === "force") { if (refs.ww) wwMove(from, m); return }
+        if (m.k === "play" || m.k === "pass") { if (refs.words) wordsMove(from, m); return }
+        if (m.k === "fill") { if (refs.sudoku) sudokuMove(from, m); return }
+        if (m.k === "buzz" || m.k === "ans" || m.k === "reveal" || m.k === "next") { if (refs.quiz) quizMove(from, m); return }
     }
 
     function startGame(name) {
@@ -117,7 +118,7 @@ Item {
         if (name === "ww" && ids.length < 4) { notice = "Moonfall needs at least 4 players."; return }
         if (name === "words" && ids.length < 2) { notice = "Tessera needs at least 2 players."; return }
         if (name === "words" && !dictReady) { notice = "The word list is still loading. Try again in a moment."; return }
-        G = {}
+        refs = {}
         broadcast({ k: "start", game: name })
         if (name === "ww") startWerewolf(ids)
         else if (name === "words") startWords(ids)
@@ -127,17 +128,17 @@ Item {
 
     function backToLobby() {
         if (!lan.isHost) return
-        G = {}
+        refs = {}
         broadcast({ k: "lobby" })
     }
 
-    function closeTable() { lan.stop(); G = {}; game = ""; stage = "hub"; notice = "" }
+    function closeTable() { lan.stop(); refs = {}; game = ""; stage = "hub"; notice = "" }
 
     // ---- Moonfall (werewolf) ---------------------------------------------------------------------
 
     function startWerewolf(ids) {
         var g = W.create(ids, Math.random)
-        G.ww = g
+        refs.ww = g
         ids.forEach(function (id) {
             var sec = W.secretFor(g, id)
             var mates = g.order.filter(function (x) { return x !== id && g.players[x].role === "wolf" })
@@ -147,7 +148,7 @@ Item {
     }
 
     function wwMove(from, m) {
-        var g = G.ww, r
+        var g = refs.ww, r
         if (m.k === "act") r = W.nightAct(g, from, m.act, m.target)
         else if (m.k === "vote") r = W.vote(g, from, m.target)
         else if (m.k === "force" && from === "host") {
@@ -164,14 +165,14 @@ Item {
     // The Seer's answer is private. The announcement is for everyone.
     function announceNight(res) {
         if (res.peek) {
-            var g = G.ww
+            var g = refs.ww
             toPlayer(res.peek.seer, { k: "peek", text: P.nameOf(roster, res.peek.target) + (res.peek.wolf ? " is a WOLF." : " is not a wolf.") })
         }
     }
 
     function publishWw() {
-        var v = W.publicView(G.ww)
-        v.waiting = G.ww.phase === "night" ? W.pendingNight(G.ww).length : W.pendingVotes(G.ww).length
+        var v = W.publicView(refs.ww)
+        v.waiting = refs.ww.phase === "night" ? W.pendingNight(refs.ww).length : W.pendingVotes(refs.ww).length
         broadcast({ k: "ww", view: v })
     }
 
@@ -230,19 +231,19 @@ Item {
 
     function startWords(ids) {
         var g = T.create(ids, Math.random)
-        G.words = g
+        refs.words = g
         ids.forEach(function (id) { toPlayer(id, { k: "rack", rack: g.rack[id].slice() }) })
         publishWords()
     }
-    function publishWords() { broadcast({ k: "words", view: T.publicView(G.words) }) }
+    function publishWords() { broadcast({ k: "words", view: T.publicView(refs.words) }) }
 
     function playerLeft(id) {
-        if (!lan.isHost || !G.words || G.words.over) return
-        if (G.words.turn === id) wordsMove(id, { k: "pass" })
+        if (!lan.isHost || !refs.words || refs.words.over) return
+        if (refs.words.turn === id) wordsMove(id, { k: "pass" })
     }
 
     function wordsMove(from, m) {
-        var g = G.words, r
+        var g = refs.words, r
         if (m.k === "play") {
             if (!dictReady) { toPlayer(from, { k: "err", text: "The word list is still loading." }); return }
             r = T.play(g, from, m.tiles, dict)
@@ -298,16 +299,16 @@ Item {
     property int sudokuSel: -1
     function startSudoku() {
         var made = S.generate(40, Math.random)
-        G.sudoku = PS.create(made.puz, made.sol, roster.map(function (r) { return r.id }))
+        refs.sudoku = PS.create(made.puz, made.sol, roster.map(function (r) { return r.id }))
         sudokuSel = -1
         publishSudoku()
     }
-    function publishSudoku() { broadcast({ k: "sudoku", view: PS.publicView(G.sudoku) }) }
+    function publishSudoku() { broadcast({ k: "sudoku", view: PS.publicView(refs.sudoku) }) }
     function sudokuMove(from, m) {
-        var r = PS.fill(G.sudoku, from, m.i, m.v)
+        var r = PS.fill(refs.sudoku, from, m.i, m.v)
         if (!r.ok && r.error) { toPlayer(from, { k: "err", text: r.error }); return }
         publishSudoku()
-        if (PS.done(G.sudoku)) toPlayer(from, { k: "err", text: "Solved! Well done, everyone." })
+        if (PS.done(refs.sudoku)) toPlayer(from, { k: "err", text: "Solved! Well done, everyone." })
     }
     function sudokuPick(i) {
         if (!sv || sv.puz[i] || sv.grid[i]) return
@@ -322,12 +323,12 @@ Item {
     // ---- Quiz night ------------------------------------------------------------------------------
 
     function startQuiz(ids) {
-        G.quiz = Q.create(ids, quizMode, 10, Math.random)
+        refs.quiz = Q.create(ids, quizMode, 10, Math.random)
         publishQuiz()
     }
-    function publishQuiz() { broadcast({ k: "quiz", view: Q.publicView(G.quiz) }) }
+    function publishQuiz() { broadcast({ k: "quiz", view: Q.publicView(refs.quiz) }) }
     function quizMove(from, m) {
-        var st = G.quiz, r
+        var st = refs.quiz, r
         if (m.k === "buzz") r = Q.buzz(st, from)
         else if (m.k === "ans") {
             r = Q.answer(st, from, m.c)
@@ -547,7 +548,7 @@ Item {
                     color: (placed || mine) ? "white" : (pm.w === 3 ? "#f5d6d2" : pm.w === 2 ? "#fbf0d0" : pm.l === 2 ? "#d6eedc" : "#f6f6f6")
                     border.width: (placed || mine) ? 3 : 1; border.color: (placed || mine) ? "black" : "#bbb"
                     Text {
-                        anchors.centerIn: parent; font.family: "Noto Sans"; font.pixelSize: 34; font.weight: Font.Bold
+                        anchors.centerIn: parent; font.weight: Font.Bold
                         text: placed ? placed.toUpperCase() : mine ? mine.toUpperCase() : (cell.r === 7 && cell.c === 7 ? "★" : (cell.pm.w === 3 ? "3×" : cell.pm.w === 2 ? "2×" : cell.pm.l === 2 ? "L2" : ""))
                         font.pixelSize: placed || mine ? 34 : 18; color: placed || mine ? "black" : "#777"
                         font.family: placed || mine ? "Noto Sans" : "DejaVu Sans"

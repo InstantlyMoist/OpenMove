@@ -686,6 +686,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     // the vendor e-ink platform + scenegraph (xochitl sets these internally)
+    qputenv("QML_XHR_ALLOW_FILE_READ", "1");   // apps read their bundled word lists and data with XMLHttpRequest
     if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) qputenv("QT_QPA_PLATFORM", "epaper");
     if (qEnvironmentVariableIsEmpty("QT_QUICK_BACKEND")) qputenv("QT_QUICK_BACKEND", "epaper");
     {   // time zone from config.json unless the environment already sets one

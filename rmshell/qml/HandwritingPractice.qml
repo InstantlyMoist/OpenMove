@@ -17,12 +17,12 @@ Item {
     property var prog: HP.parseProgress(sys.readData("handwritingPractice") || "")
 
     // geometry: the model panel and the writing box (the pad is 858 wide)
-    readonly property real MS: 220            // model box size
-    readonly property real MX: 319            // model box x
-    readonly property real MY: 14             // model box y (inside the model panel)
-    readonly property real S: 520             // writing box size
-    readonly property real SQX: 169           // writing box position inside the pad
-    readonly property real SQY: 30
+    readonly property real mBox: 220            // model box size
+    readonly property real mX: 319            // model box x
+    readonly property real mY: 14             // model box y (inside the model panel)
+    readonly property real wBox: 520             // writing box size
+    readonly property real wX: 169           // writing box position inside the pad
+    readonly property real wY: 30
 
     function itemsOf(m) { HP.useData(HPD); return HP.items(m) }
     readonly property var chars: itemsOf(modeId)
@@ -62,7 +62,7 @@ Item {
         if (!cur) return
         if (!userStrokes.length) { msg = "Write the character in the box first."; return }
         msg = ""
-        var box = userStrokes.map(function (st) { return st.map(function (p) { return [(p[0] - SQX) / S, (p[1] - SQY) / S] }) })
+        var box = userStrokes.map(function (st) { return st.map(function (p) { return [(p[0] - wX) / wBox, (p[1] - wY) / wBox] }) })
         var r = HP.score(box, cur.strokes, cur.maxY)
         result = r
         prog = HP.recordAttempt(prog, curKey, r.score)
@@ -184,8 +184,8 @@ Item {
                 var c = getContext("2d"); c.reset()
                 c.fillStyle = "#fff"; c.fillRect(0, 0, width, height)
                 if (!hp.cur) return
-                hp.drawLines(c, hp.MX, hp.MY, hp.MS, hp.lowerLines)
-                hp.drawModel(c, hp.cur.strokes, hp.MX, hp.MY, hp.MS, "#000", 9, true)
+                hp.drawLines(c, hp.mX, hp.mY, hp.mBox, hp.lowerLines)
+                hp.drawModel(c, hp.cur.strokes, hp.mX, hp.mY, hp.mBox, "#000", 9, true)
             }
         }
         Text {
@@ -205,8 +205,8 @@ Item {
                 onPaint: {
                     var c = getContext("2d"); c.reset()
                     c.fillStyle = "#fff"; c.fillRect(0, 0, width, height)
-                    hp.drawLines(c, hp.SQX, hp.SQY, hp.S, hp.lowerLines)
-                    if (hp.guideOn && hp.cur) hp.drawModel(c, hp.cur.strokes, hp.SQX, hp.SQY, hp.S, "#c4c4c4", 34, false)
+                    hp.drawLines(c, hp.wX, hp.wY, hp.wBox, hp.lowerLines)
+                    if (hp.guideOn && hp.cur) hp.drawModel(c, hp.cur.strokes, hp.wX, hp.wY, hp.wBox, "#c4c4c4", 34, false)
                     for (var k = 0; k < hp.userStrokes.length; k++) {
                         var st = hp.userStrokes[k]
                         if (st.length < 2) continue

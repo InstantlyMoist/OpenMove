@@ -183,7 +183,7 @@ Item {
         anchors.fill: parent
         visible: app.screen === "menu"
         Caps { anchors.bottom: bDaily.top; anchors.bottomMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; color: "#a00"; text: app.notice }
-        Caps { id: statLine; anchors.top: hd.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"
+        Caps { id: statLine; y: hd.y + hd.height + 24; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"
                text: "Solved " + app.stats.solved + " of " + app.stats.tried + "   ·   Streak " + app.stats.streak + "   ·   Best " + app.stats.best }
         Text { id: ratingBig; anchors.top: statLine.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter
                text: app.stats.rating; font.family: "EB Garamond"; font.pixelSize: 110; font.weight: Font.DemiBold }
@@ -212,7 +212,7 @@ Item {
         anchors.fill: parent
         visible: app.screen === "themes"
         Caps { anchors.top: themeHead.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; color: "#a00"; text: app.notice }
-        Caps { id: themeHead; anchors.top: hd.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"
+        Caps { id: themeHead; y: hd.y + hd.height + 24; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"
                text: "Pick a theme (page " + (app.themePage + 1) + " of " + app.themePages + ")" }
         Repeater {
             model: app.themes.slice(app.themePage * 8, app.themePage * 8 + 8)
@@ -240,7 +240,7 @@ Item {
         id: playGroup
         anchors.fill: parent
         visible: app.screen === "play"
-        Caps { id: info; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"
+        Caps { id: info; y: hd.y + hd.height + 8; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"
                text: app.pz ? "You play " + (app.meWhite ? "White" : "Black") + "   ·   Puzzle rating " + app.pz.rating : "" }
         Grid {
             id: boardGrid; anchors.top: info.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; columns: 8

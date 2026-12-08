@@ -35,8 +35,8 @@ Item {
         game: "tabletlink"
         info: "Tablet Link"
         onMessage: (from, data) => tk.receive(from, data)
-        onJoined: (id, name) => tk.rosterChanged()
-        onLeft: (id) => tk.rosterChanged()
+        onJoined: (id, name) => tk.updateRoster()
+        onLeft: (id) => tk.updateRoster()
         onDisconnected: (why) => { tk.note = why; tk.roster = []; tk.dropTransfers() }
     }
     TabletFiles { id: tf }
@@ -118,7 +118,7 @@ Item {
         for (var i = 0; i < cl.length; i++) l.push({ id: cl[i].id, name: cl[i].name })
         return l
     }
-    function rosterChanged() {
+    function updateRoster() {
         if (!lan.isHost) return
         roster = rosterList()
         sendEnv("all", "roster", { list: roster })

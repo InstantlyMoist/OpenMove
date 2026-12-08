@@ -228,7 +228,8 @@ Item {
                   onClicked: ow.bookIdx = (ow.bookIdx + 1) % ow.books.length }
             Btn { width: 206; height: 90; size: 26; label: "Manage"; onClicked: ow.manage() } }
         Column { anchors.bottom: parent.bottom; spacing: 10; width: 858
-            Keyboard { id: kb; visible: ow.typing && ow.view === "search"; onEnter: { ow.typing = false; ow.search(0) }; onHide: ow.typing = false }
+            Keyboard { id: kb; visible: ow.typing && ow.view === "search"; onEnter: { ow.typing = false; ow.search(0) }
+                       onHide: ow.typing = false }
             Btn { visible: !ow.typing && ow.ready; width: 858; label: "Search for another topic"; onClicked: ow.typing = true } } }
 
     // ── manage: what is on the tablet ──

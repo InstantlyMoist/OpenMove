@@ -204,11 +204,16 @@ var KATAKANA = {
 var CURSIVE_PAIRS = ["ai", "al", "an", "ar", "at", "be", "ch", "de", "ee", "el", "er", "fi", "ho", "il", "in", "ll",
     "ma", "me", "no", "oo", "ou", "ra", "re", "sh", "ta", "th", "ve", "wa", "we", "ye"]
 
+// writing order of each set (read by the page through useData)
+var LOWER_ORDER = "abcdefghijklmnopqrstuvwxyz"
+var UPPER_ORDER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+var DIGIT_ORDER = "0123456789"
+var HIRAGANA_ORDER = ["あ","い","う","え","お","か","き","く","け","こ","さ","し","す","せ","そ","た","ち","つ","て","と",
+        "な","に","ぬ","ね","の","は","ひ","ふ","へ","ほ","ま","み","む","め","も","や","ゆ","よ","ら","り","る","れ","ろ","わ","を","ん"]
+var KATAKANA_ORDER = ["ア","イ","ウ","エ","オ","カ","キ","ク","ケ","コ","サ","シ","ス","セ","ソ","タ","チ","ツ","テ","ト",
+        "ナ","ニ","ヌ","ネ","ノ","ハ","ヒ","フ","ヘ","ホ","マ","ミ","ム","メ","モ","ヤ","ユ","ヨ","ラ","リ","ル","レ","ロ","ワ","ヲ","ン"]
+
 if (typeof module !== "undefined") module.exports = {
     LOWER: LOWER, UPPER: UPPER, DIGITS: DIGITS, HIRAGANA: HIRAGANA, KATAKANA: KATAKANA, CURSIVE_PAIRS: CURSIVE_PAIRS,
-    LOWER_ORDER: "abcdefghijklmnopqrstuvwxyz", UPPER_ORDER: "ABCDEFGHIJKLMNOPQRSTUVWXYZ", DIGIT_ORDER: "0123456789",
-    HIRAGANA_ORDER: ["あ","い","う","え","お","か","き","く","け","こ","さ","し","す","せ","そ","た","ち","つ","て","と",
-        "な","に","ぬ","ね","の","は","ひ","ふ","へ","ほ","ま","み","む","め","も","や","ゆ","よ","ら","り","る","れ","ろ","わ","を","ん"],
-    KATAKANA_ORDER: ["ア","イ","ウ","エ","オ","カ","キ","ク","ケ","コ","サ","シ","ス","セ","ソ","タ","チ","ツ","テ","ト",
-        "ナ","ニ","ヌ","ネ","ノ","ハ","ヒ","フ","ヘ","ホ","マ","ミ","ム","メ","モ","ヤ","ユ","ヨ","ラ","リ","ル","レ","ロ","ワ","ヲ","ン"],
+    LOWER_ORDER: LOWER_ORDER, UPPER_ORDER: UPPER_ORDER, DIGIT_ORDER: DIGIT_ORDER, HIRAGANA_ORDER: HIRAGANA_ORDER, KATAKANA_ORDER: KATAKANA_ORDER,
     A: A, L: L, J: J }

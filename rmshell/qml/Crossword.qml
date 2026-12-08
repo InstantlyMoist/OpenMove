@@ -1,4 +1,5 @@
 import QtQuick
+import Rmshell 1.0
 import "Crossword.js" as CW
 import "CrosswordBank.js" as CB
 // Crossword: American-style grids (Mini 5×5, Medium 9×9, Large 13×13), one per day per size, plus new puzzles

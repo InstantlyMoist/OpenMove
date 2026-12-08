@@ -22,8 +22,8 @@ Item {
     readonly property int count: tb.length
     readonly property real slot: 858 / Math.max(1, count)
     readonly property real tw: Math.min(100, slot * 0.78)
-    readonly property real layer: 110
-    readonly property real tubeH: W.CAP * layer + 24
+    readonly property real layerH: 110
+    readonly property real tubeH: W.CAP * layerH + 24
     readonly property bool done: tb.length > 0 && W.solved(tb)
     // stuck: no pour left, or only pointless ones (a bounded search finds no way to sort it; when its cap is hit we say nothing)
     readonly property bool stuck: tb.length > 0 && !done && W.status(tb) === "stuck"
@@ -129,8 +129,8 @@ Item {
                     model: W.CAP
                     Rectangle {
                         visible: index < tube.content.length
-                        x: 10; width: tube.width - 20; height: ws.layer - 8
-                        y: ws.tubeH - 12 - (index + 1) * ws.layer + 4
+                        x: 10; width: tube.width - 20; height: ws.layerH - 8
+                        y: ws.tubeH - 12 - (index + 1) * ws.layerH + 4
                         radius: 10
                         color: visible ? ws.cols[tube.content[index]] : "white"
                     }

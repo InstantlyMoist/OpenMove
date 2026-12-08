@@ -138,6 +138,7 @@ Item {
     function cardText() {
         if (lookState === "loading") return "Looking it up…"
         if (lookState === "none") return "This word is not in the dictionary. Check the spelling, or it may be a name."
+        if (!lookSenses || !lookSenses.length) return ""
         if (!lookMore) {
             var s = lookSenses[0]
             return DL.posName(s[0]) + ": " + s[1] + (s[2] && s[2].length ? "\n“" + s[2][0] + "”" : "")
