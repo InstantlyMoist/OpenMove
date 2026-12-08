@@ -3,7 +3,7 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
-## Unreleased
+## 0.7.0
 
 ### New
 - Browser: the small web. Opens gopher:// and gemini:// addresses as clean text pages with links, search boxes and
