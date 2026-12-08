@@ -3,6 +3,15 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## 0.8.0
+
+### New
+- A third offline AI model, Best (Gemma 4 E2B), next to Fast and Smart in Chat and Settings › Offline AI. It gets
+  noticeably more right than Smart (facts, reasoning, Dutch, fewer made-up answers) at about 2 words a second, and takes
+  ~30 s to load. It's the most accurate model that still fits in the Move's memory; the 3–4B models answer better but
+  run at under 0.1 words a second. Install it with `scripts/fetch-models.sh --best` (+3.3 GB). The button only shows
+  when it's installed.
+
 ## 0.7.2
 
 ### Fixed

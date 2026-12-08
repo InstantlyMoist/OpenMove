@@ -27,7 +27,7 @@ Item {
     Component.onCompleted: { try { msgs = JSON.parse(sys.readData("chat") || "[]") } catch (e) {} llm.warm(); scrollDown.start()
                              var q = root.page.split("#")[1]; if (q) { msgs = []; send(decodeURIComponent(q)) } }
     AppHeader { id: hd; title: "Chat"
-        note: llm.status === "loading" ? (llm.model === "smart" ? "LOADING BIG MODEL…" : "WAKING UP…") : llm.status === "thinking" ? (ch.live ? "WRITING…" : "READING…") : llm.status === "missing" ? "MODEL MISSING"
+        note: llm.status === "loading" ? (llm.model !== "fast" ? "LOADING BIG MODEL…" : "WAKING UP…") : llm.status === "thinking" ? (ch.live ? "WRITING…" : "READING…") : llm.status === "missing" ? "MODEL MISSING"
               : "OFFLINE AI" + (llm.speed > 0 ? " · " + llm.speed.toFixed(1) + " TOK/S" : "") }
     Flickable {
         id: flick; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.bottom: bottomBox.top; anchors.bottomMargin: 14; width: 858
@@ -38,7 +38,7 @@ Item {
             Column { visible: ch.msgs.length === 0 && !ch.live; width: 858; spacing: 14
                 Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 40; text: "Ask me anything." }
                 Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#777"
-                        text: "A small language model (Qwen 2.5 " + (llm.model === "smart" ? "1.5B" : "0.5B") + ") running entirely on this tablet — no internet needed. It answers plainly, but it does make things up, so double-check anything that matters." }
+                        text: "A small language model (" + (llm.model === "best" ? "Gemma 4 E2B" : "Qwen 2.5 " + (llm.model === "smart" ? "1.5B" : "0.5B")) + ") running entirely on this tablet — no internet needed. It answers plainly, but it does make things up, so double-check anything that matters." }
                 Flow { width: 858; spacing: 12
                     Repeater { model: ch.starters
                         Rectangle { width: st.implicitWidth + 40; height: 72; radius: 36; border.width: 3; color: "white"
@@ -76,10 +76,11 @@ Item {
                   onClicked: { var m = ch.msgs.slice(); while (m.length && m[m.length - 1].role === "assistant") m.pop(); if (!m.length) return; var q = m.pop().content; ch.msgs = m; ch.send(q) } }
             Btn { width: 274; label: "New chat"; onClicked: { llm.stop(); ch.msgs = []; ch.live = ""; ch.err = ""; ch.save(); ch.typing = true } } }
         Row { visible: !ch.typing && llm.hasSmart; spacing: 18
-            Repeater { model: [["fast", "Fast · 0.5B"], ["smart", "Smart · 1.5B"]]
-                Btn { width: 420; height: 80; size: 26; label: modelData[1]; filled: llm.model === modelData[0]
+            Repeater { model: [["fast", llm.hasBest ? "Fast" : "Fast · 0.5B"], ["smart", llm.hasBest ? "Smart" : "Smart · 1.5B"]].concat(llm.hasBest ? [["best", "Best"]] : [])
+                Btn { width: llm.hasBest ? 274 : 420; height: 80; size: 26; label: modelData[1]; filled: llm.model === modelData[0]
                       onClicked: { llm.model = modelData[0]; llm.warm() } } } }
         Caps { visible: !ch.typing && llm.hasSmart; color: "#666"; font.pixelSize: 18
-               text: llm.model === "smart" ? "SMARTER, ~3 WORDS/S · TAKES ~10 S TO LOAD" : "QUICK, ~10 WORDS/S · MAKES MORE MISTAKES" }
+               text: llm.model === "best" ? "GEMMA 4 E2B · MOST ACCURATE, ~2 WORDS/S · TAKES ~30 S TO LOAD"
+                     : llm.model === "smart" ? "QWEN 1.5B · SMARTER, ~3 WORDS/S · TAKES ~10 S TO LOAD" : "QWEN 0.5B · QUICK, ~10 WORDS/S · MAKES MORE MISTAKES" }
     }
 }

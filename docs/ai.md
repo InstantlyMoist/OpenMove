@@ -23,6 +23,15 @@ models are small and 4-bit:
 |---|---|---|---|
 | Fast | Qwen 2.5 0.5B Instruct Q4_0 | ~400 MB | ~11 tokens/s |
 | Smart | Qwen 2.5 1.5B Instruct Q4_0 | ~1 GB | ~3 tokens/s |
+| Best (optional) | Gemma 4 E2B QAT Q4_0 | ~3.3 GB | ~2 tokens/s |
+
+Best is the most accurate model that still runs at a usable speed: about 3 of 16 more right answers than Smart in my
+test set (facts, reasoning, summaries, Dutch), and far fewer made-up answers. Its file is big, but most of it is a lookup
+table that's read a few rows at a time, so its working set fits next to the launcher. It takes ~30 s to load. Install it with
+`scripts/fetch-models.sh --best` (Gemma terms of use apply).
+
+I also tried the 3–4B models (Qwen 3.5 4B, Gemma 4 E4B, Ministral 3 3B). They answer better still, but don't fit in RAM:
+the tablet re-reads them from flash for every word, which gives 0.06–0.1 tokens/s.
 
 Pick one in Settings › Offline AI or in the Chat app. The same page sets answer length,
 creativity, style (plain, friendly, very concise) and language. Speeds measured with `llama-bench`,
@@ -61,6 +70,7 @@ Files on the tablet:
 /home/root/rmshell/llm/llama-server
 /home/root/rmshell/llm/model.gguf     # Fast
 /home/root/rmshell/llm/smart.gguf     # Smart (optional)
+/home/root/rmshell/llm/best.gguf      # Best (optional)
 /home/root/rmshell/llm/choice         # "fast" or "smart"
 ```
 

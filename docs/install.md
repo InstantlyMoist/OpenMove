@@ -62,6 +62,7 @@ These are separate because they're big or have their own licences:
 | Extra | Command | Size |
 |---|---|---|
 | Offline AI models (chat, summaries, stories) | `scripts/fetch-models.sh` | ~1.4 GB |
+| The most accurate AI model too (Best: Gemma 4 E2B) | `scripts/fetch-models.sh --best` | +3.3 GB |
 | Doom (Freedoom data) | `scripts/fetch-freedoom.sh` | ~30 MB |
 | News sources | `scripts/news.sh world tech` | tiny |
 

@@ -72,7 +72,7 @@ then with the tablet on USB (macOS or Linux):
 ```sh
 tar xzf openmove-*-aarch64.tar.gz && cd openmove-*-aarch64
 scripts/deploy.sh --default        # install, and make OpenMove the startup screen
-scripts/fetch-models.sh            # optional: offline AI models (~1.4 GB)
+scripts/fetch-models.sh            # optional: offline AI models (~1.4 GB; add --best for Gemma 4 E2B, +3.3 GB)
 scripts/fetch-freedoom.sh          # optional: Doom data
 ```
 
@@ -96,7 +96,7 @@ the top-right corner and tap Notebooks to get back.
 <td width="44%"><img src="docs/images/ai-chat.gif" alt="A language model writing a poem on a reMarkable Paper Pro Move, offline, with llama.cpp"></td>
 <td>
 
-OpenMove runs [llama.cpp](https://github.com/ggml-org/llama.cpp) with Qwen 2.5 on the tablet's
+OpenMove runs [llama.cpp](https://github.com/ggml-org/llama.cpp) with Qwen 2.5 (and optionally Gemma 4 E2B) on the tablet's
 own two ARM cores. No internet, no API key, nothing leaves the device. The recording on the left
 is the tablet answering in real time.
 

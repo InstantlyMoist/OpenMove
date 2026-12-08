@@ -28,7 +28,11 @@ Llm::Llm(QObject *parent) : QObject(parent) {
         if (wasLoading && code != 0) emit failed("The AI engine stopped while starting");
     });
     QFile f(QString(DIR) + "/choice");
-    if (f.open(QIODevice::ReadOnly) && f.readAll().trimmed() == "smart" && hasSmart()) m_model = "smart";
+    if (f.open(QIODevice::ReadOnly)) {
+        const QByteArray c = f.readAll().trimmed();
+        if (c == "smart" && hasSmart()) m_model = "smart";
+        else if (c == "best" && hasBest()) m_model = "best";
+    }
     m_proc.setProcessChannelMode(QProcess::MergedChannels);
     m_proc.setChildProcessModifier([] { prctl(PR_SET_PDEATHSIG, SIGTERM); });   // never outlive the launcher
     connect(&m_proc, &QProcess::readyRead, this, [this] { m_log += m_proc.readAll(); if (m_log.size() > 4000) m_log = m_log.right(2000); });
@@ -37,9 +41,10 @@ Llm::Llm(QObject *parent) : QObject(parent) {
 Llm::~Llm() { shutdown(); }
 
 bool Llm::hasSmart() const { return QFile::exists(QString(DIR) + "/smart.gguf"); }
+bool Llm::hasBest() const { return QFile::exists(QString(DIR) + "/best.gguf"); }
 
 void Llm::setModel(const QString &m) {
-    QString want = (m == "smart" && hasSmart()) ? "smart" : "fast";
+    QString want = (m == "smart" && hasSmart()) ? "smart" : (m == "best" && hasBest()) ? "best" : "fast";
     if (want == m_model) return;
     shutdown();
     m_model = want;
@@ -63,7 +68,7 @@ void Llm::startServer() {
     env.insert("LLAMA_CACHE", QString(DIR) + "/cache");
     m_proc.setProcessEnvironment(env);
     m_proc.start(QString(DIR) + "/llama-server", {
-        "-m", m_model == "smart" ? "smart.gguf" : "model.gguf", "-c", "2048", "-t", "2", "-np", "1",
+        "-m", m_model == "smart" ? "smart.gguf" : m_model == "best" ? "best.gguf" : "model.gguf", "-c", "2048", "-t", "2", "-np", "1",
         "--host", "127.0.0.1", "--port", QString::number(PORT), "--no-webui", "--log-disable" });
     if (!m_proc.waitForStarted(3000)) {                // not executable, wrong file: say so instead of loading forever
         m_pending = false;
@@ -99,6 +104,7 @@ void Llm::ask(const QVariantList &messages, int maxTokens, double temperature) {
     body["cache_prompt"] = true;
     body["repeat_penalty"] = 1.08;
     body["repeat_last_n"] = 128;
+    body["chat_template_kwargs"] = QJsonObject{{"enable_thinking", false}};   // Gemma 4 thinks by default: too slow here
     m_pendingBody = QJsonDocument(body).toJson(QJsonDocument::Compact);
     touch();
     if (m_status == "ready") send();
