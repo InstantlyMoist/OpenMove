@@ -97,7 +97,8 @@ Item {
         cache = c; cacheKeys = ks
     }
     function open(url, how, eng) {
-        if (how === "push" && (eng || (useFull && cdp.installed ? "full" : "text")) === "full") { openFull(url); return }
+        const small = /^(gopher|gemini):/i.test(url)          // the small web is text only: never the full-page engine
+        if (!small && how === "push" && (eng || (useFull && cdp.installed ? "full" : "text")) === "full") { openFull(url); return }
         if (fullMode) { fullMode = false; cdp.stop() }
         typing = false; menuOpen = false; sheet = null; picker = null
         pending = how; status = "loading"; shownUrl = url
@@ -448,6 +449,16 @@ Item {
             Serif { visible: br.view === "start"; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 38; text: "Search the web, or open a saved page." }
             Serif { visible: br.view === "start"; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 26; color: "#666"; bottomPadding: 6
                     text: "Tap the address bar above, then type words to search or a web address to open." }
+            // the small web: Gopher and Gemini, plain text that suits e-ink
+            Caps { visible: br.view === "start"; width: 858; height: 36; text: "THE SMALL WEB · GOPHER AND GEMINI"; color: "#777" }
+            Grid {
+                visible: br.view === "start"; columns: 2; spacing: 10; bottomPadding: 10
+                Repeater {
+                    model: [["Floodgap Gopher", "gopher://gopher.floodgap.com/"], ["Wikipedia on Gopher", "gopher://gopherpedia.com/"],
+                            ["Gemini project", "gemini://geminiprotocol.net/"], ["Search Gemini", "gemini://kennedy.gemi.dev/"]]
+                    Btn { width: 424; height: 76; size: 24; label: modelData[0]; onClicked: br.open(modelData[1], "push") }
+                }
+            }
             Caps { visible: br.view !== "start"; width: 858; height: 36; text: br.view === "history" ? "RECENT PAGES" : "BOOKMARKS"; color: "#777" }
             Serif { visible: br.listItems.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 30; color: "#666"
                     text: br.view === "history" ? "Nothing visited yet." : "No bookmarks. Open a page and tap Mark." }

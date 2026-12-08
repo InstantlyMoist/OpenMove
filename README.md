@@ -137,6 +137,10 @@ The stock software has no browser. OpenMove has one with two engines:
   It's a separate 210 MB download from Browser › Settings, it only runs while you use it, and its
   memory is capped so it can't take the launcher down. Pages take 2–5 s; heavy sites take longer.
 
+The text engine also opens the small web: gopher:// and gemini:// addresses become the same clean,
+paged text, with working links and search boxes, and ASCII art kept. Gemini certificates are trusted
+on first use and checked on every later visit.
+
 Hotel, train and café Wi-Fi that wants you to log in first works too, which the stock software
 can't do. The launcher notices the login page, shows "Wi-Fi needs login" on the home screen, and
 opens it as a working form.

@@ -5,6 +5,10 @@ const path = require("node:path")
 const { load, QML_DIR } = require("./run.js")
 const B = load("BrowserLib")
 
+test("classify: gopher and gemini addresses open as they are", () => {
+    assert.deepEqual(B.classify("gopher://gopher.floodgap.com/", "duckduckgo"), { url: "gopher://gopher.floodgap.com/", search: false })
+    assert.deepEqual(B.classify("gemini://geminiprotocol.net/", "duckduckgo"), { url: "gemini://geminiprotocol.net/", search: false })
+})
 test("classify: addresses, bare domains and search words", () => {
     assert.deepEqual(B.classify("https://example.org/a?b=1", "duckduckgo"), { url: "https://example.org/a?b=1", search: false })
     assert.deepEqual(B.classify("example.org", "duckduckgo"), { url: "https://example.org", search: false })
@@ -165,4 +169,32 @@ test("C++ parser: DuckDuckGo results are unwrapped", { skip: !hasVm }, () => {
     const out = parse(["--search", path.join(QML_DIR, "browser", "search.html")])
     assert.match(out, /"href":"https:\/\/www\.eink\.com\/"/)
     assert.doesNotMatch(out, /duckduckgo\.com\/l\//)
+})
+
+test("C++ parser: a Gopher menu (prose, art, links, search, web and binary items)", { skip: !hasVm }, () => {
+    const out = parse(["--gopher", "--base", "gopher://example.org/", path.join(__dirname, "fixtures", "small-menu.gopher")])
+    assert.match(out, /\{"text":"Welcome to the test hole\. This line is long prose that should wrap at words on the small screen of the tablet\.","type":"p"\}/)
+    assert.match(out, /\{"text":"  _____  \\n \|_____\| art","type":"pre"\}/)
+    assert.match(out, /L0 gopher:\/\/example\.org\/1\/phlog/)
+    assert.match(out, /L1 gopher:\/\/example\.org:7070\/0\/about\.txt/)
+    assert.match(out, /L2 gopher:\/\/other\.example\/7\/search/)
+    assert.match(out, /L3 https:\/\/example\.com\/page/)
+    assert.match(out, /A binary file  <i>\(file, can't be opened here\)<\/i>/)
+    assert.match(out, /links: 4/)
+})
+
+test("C++ parser: a Gemini page (headings, links resolved, list, quote, preformatted, no emoji)", { skip: !hasVm }, () => {
+    const out = parse(["--gemini", "--base", "gemini://capsule.example/dir/index.gmi", path.join(__dirname, "fixtures", "small-page.gmi")])
+    assert.match(out, /title: Hello capsule/)
+    assert.match(out, /\{"text":"Hello capsule","type":"h1"\}/)
+    assert.match(out, /\{"text":"Some text &amp; more\.","type":"p"\}/)
+    assert.match(out, /L0 gemini:\/\/capsule\.example\/next\.gmi/)
+    assert.match(out, /L1 gemini:\/\/other\.example\//)
+    assert.match(out, /L2 https:\/\/example\.com\//)
+    assert.match(out, /L3 gemini:\/\/capsule\.example\/dir\/plain\.gmi/)
+    assert.match(out, /A web page<\/a>  <i>\(example\.com\)<\/i>/)
+    assert.match(out, /\{"text":"a list item","type":"li"\}/)
+    assert.match(out, /\{"text":"a quote","type":"quote"\}/)
+    assert.match(out, /\{"text":"Sub","type":"h2"\}/)
+    assert.match(out, /\{"text":"  \/\\\\_\/\\\\\\n \( o\.o \)","type":"pre"\}/)
 })

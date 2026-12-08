@@ -5,6 +5,8 @@
 #include <QHash>
 #include <QSet>
 #include <QTimer>
+#include <QPointer>
+#include <QAbstractSocket>
 #include <QVariantMap>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -19,7 +21,7 @@ class Browser : public QObject {
     Q_PROPERTY(QString internet READ internet NOTIFY portalChanged)    // unknown | online | portal | offline
 public:
     explicit Browser(Sys *sys, QObject *parent = nullptr);
-    bool busy() const { return m_reply != nullptr; }
+    bool busy() const { return m_reply != nullptr || m_sock; }
     bool portal() const { return m_internet == "portal"; }
     QString portalUrl() const { return m_portalUrl; }
     QString internet() const { return m_internet; }
@@ -51,6 +53,12 @@ private:
     Sys *m_sys;
     QNetworkAccessManager m_nam, m_probe;
     QNetworkReply *m_reply = nullptr;
+    // the small web (gopher://, gemini://): one raw socket at a time
+    QPointer<QAbstractSocket> m_sock;
+    void startSmall(const QUrl &url, int redirects);
+    void smallDone(const QUrl &url, const QByteArray &body, int redirects);
+    void ready(QVariantMap doc, const QUrl &url, const QString &kind);
+    QString tofuCheck(const QString &host, const QString &fingerprint);   // "" = trusted (or first visit, now remembered)
     int m_gen = 0;
     bool m_wantReader = true, m_wantImages = false;
     QSet<QString> m_plainHosts;           // hosts that don't speak https (captive portals, LAN): don't try the upgrade again

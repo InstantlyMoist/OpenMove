@@ -1,0 +1,12 @@
+iWelcome to the test hole.	fake	(NULL)	0
+iThis line is long prose that should wrap at words on the	fake	(NULL)	0
+ismall screen of the tablet.	fake	(NULL)	0
+i	fake	(NULL)	0
+i  _____  	fake	(NULL)	0
+i |_____| art	fake	(NULL)	0
+1Phlog posts	/phlog	example.org	70
+0About me	/about.txt	example.org	7070
+7Search	/search	other.example	70
+hA web page	URL:https://example.com/page	example.org	70
+9A binary file	/file.zip	example.org	70
+.

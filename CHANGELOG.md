@@ -3,6 +3,13 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## Unreleased
+
+### New
+- Browser: the small web. Opens gopher:// and gemini:// addresses as clean text pages with links, search boxes and
+  ASCII art kept intact. The start page links to Floodgap, Wikipedia on Gopher, the Gemini project and a Gemini search.
+  Gemini certificates are trusted on first use and checked on every later visit.
+
 ## 0.6.1
 
 ### Faster, lighter on the battery

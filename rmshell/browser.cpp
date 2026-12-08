@@ -13,6 +13,11 @@
 #include <QNetworkCookieJar>
 #include <QRegularExpression>
 #include <QUrlQuery>
+#include <QSslSocket>
+#include <QSslCertificate>
+#include <QTcpSocket>
+#include <QJsonObject>
+#include <memory>
 
 static const QByteArray kUA = "Mozilla/5.0 (X11; Linux aarch64; rv:128.0) Gecko/20100101 Firefox/128.0";
 static const char *kProbeDefault = "http://connectivitycheck.gstatic.com/generate_204";
@@ -65,7 +70,7 @@ void Browser::load(const QString &url, bool reader, bool images) {
     m_wantReader = reader; m_wantImages = images;
     QUrl u(url, QUrl::TolerantMode);
     // "localhost:8080" parses with "localhost" as the scheme: only known schemes count as one
-    static const QStringList schemes{"http", "https", "file", "data", "about"};
+    static const QStringList schemes{"http", "https", "file", "data", "about", "gopher", "gemini"};
     bool added = false;
     if (u.scheme().isEmpty() || !schemes.contains(u.scheme().toLower())) {
         const QUrl w("https://" + url, QUrl::TolerantMode);
@@ -100,15 +105,22 @@ void Browser::stop() {
     ++m_gen;
     dropImages();
     if (m_reply) { QNetworkReply *r = m_reply; m_reply = nullptr; r->abort(); r->deleteLater(); emit busyChanged(); }
+    if (m_sock) { QAbstractSocket *s = m_sock; m_sock = nullptr; s->abort(); s->deleteLater(); emit busyChanged(); }
 }
 
 void Browser::start(const QUrl &url, const QByteArray &post, bool upgraded) {
     ++m_gen;
-    const bool wasBusy = m_reply != nullptr;
+    const bool wasBusy = busy();
     if (m_reply) { QNetworkReply *o = m_reply; m_reply = nullptr; o->abort(); o->deleteLater(); }
+    if (m_sock) { QAbstractSocket *o = m_sock; m_sock = nullptr; o->abort(); o->deleteLater(); }
     dropImages();
     const auto old = QDir(kImgDir).entryList(QStringList() << "*.png", QDir::Files);        // tmpfs: don't let page images pile up
     for (const QString &f : old) QFile::remove(kImgDir + "/" + f);
+    if (url.isValid() && (url.scheme() == "gopher" || url.scheme() == "gemini") && !url.host().isEmpty()) {
+        if (wasBusy) emit busyChanged();
+        startSmall(url, 0);
+        return;
+    }
     if (!url.isValid() || (url.scheme() != "http" && url.scheme() != "https" && url.scheme() != "file")) {
         if (wasBusy) emit busyChanged();
         emit pageFailed(url.toString(), "That address doesn't look right.");
@@ -205,13 +217,157 @@ void Browser::deliver(QVariantMap meta, const QUrl &finalUrl, const QByteArray &
                         : status >= 500 ? "The site has a problem (error " + QString::number(status) + "). Try again later." : "The site answered with error " + QString::number(status) + ".");
         return;
     }
-    doc.insert("url", finalUrl.toString(QUrl::FullyEncoded));
-    doc.insert("kind", kind);
     doc.insert("status", status);
-    if (doc.value("title").toString().isEmpty()) doc.insert("title", finalUrl.host());
+    ready(doc, finalUrl, kind);
+}
+
+void Browser::ready(QVariantMap doc, const QUrl &url, const QString &kind) {
+    doc.insert("url", url.toString(QUrl::FullyEncoded));
+    doc.insert("kind", kind);
+    if (!doc.contains("status")) doc.insert("status", 200);
+    if (doc.value("title").toString().isEmpty()) doc.insert("title", url.host());
     if (!m_wantImages) doc.insert("images", QVariantList());
     emit pageReady(doc);
     if (m_wantImages) fetchImages(doc.value("images").toList());
+}
+
+// ── the small web: Gopher (port 70, plain text menus) and Gemini (port 1965, TLS, text/gemini pages) ──────────────
+// Search boxes (Gopher type 7, Gemini status 1x) come back from QML as <url>?__query=<text> (see BrowserParse::inputDoc).
+static QString takeInput(QUrl &url) {
+    const QString q = url.query(QUrl::FullyEncoded);
+    if (!q.startsWith("__query=")) return QString();
+    QString raw = q.mid(8); raw.replace('+', "%20");
+    url.setQuery(QString());
+    return QUrl::fromPercentEncoding(raw.toUtf8());
+}
+
+void Browser::startSmall(const QUrl &in, int redirects) {
+    QUrl url = in;
+    const bool gem = url.scheme() == "gemini";
+    const QString input = takeInput(url);
+    QByteArray request;
+    QChar type = '1';
+    if (gem) {
+        if (!input.isNull()) url.setQuery(QString::fromLatin1(QUrl::toPercentEncoding(input)), QUrl::StrictMode);
+        if (url.path().isEmpty()) url.setPath("/");
+        request = url.toString(QUrl::FullyEncoded).toUtf8() + "\r\n";
+    } else {
+        const QString path = url.path(QUrl::FullyDecoded);
+        type = path.size() > 1 ? path[1] : QChar('1');
+        QString sel = path.size() > 2 ? path.mid(2) : QString();
+        if (type == '7' && input.isNull() && !sel.contains('\t')) {           // a search item: ask for the words first
+            ready(BrowserParse::inputDoc("Search " + url.host(), in, false), in, "html");
+            return;
+        }
+        if (!input.isNull()) sel += "\t" + input;
+        request = sel.toUtf8() + "\r\n";
+    }
+    QAbstractSocket *s = gem ? static_cast<QAbstractSocket *>(new QSslSocket(this)) : new QTcpSocket(this);
+    m_sock = s;
+    emit busyChanged();
+    const int gen = m_gen;
+    auto buf = std::make_shared<QByteArray>();
+    auto done = std::make_shared<bool>(false);
+    auto finish = [this, s, gen, buf, done, url, redirects](const QString &err) {
+        if (*done) return;
+        *done = true;
+        s->deleteLater();
+        if (gen != m_gen) return;
+        m_sock = nullptr;
+        emit busyChanged();
+        if (!err.isEmpty() && buf->isEmpty()) { emit pageFailed(url.toString(), err); return; }
+        smallDone(url, *buf, redirects);
+    };
+    connect(s, &QAbstractSocket::readyRead, this, [s, buf, finish]() {
+        buf->append(s->readAll());
+        if (buf->size() > kMaxBody) { buf->clear(); finish("That page is too big to show."); }
+    });
+    connect(s, &QAbstractSocket::disconnected, this, [finish]() { finish(QString()); });
+    connect(s, &QAbstractSocket::errorOccurred, this, [this, s, finish, url](QAbstractSocket::SocketError e) {
+        if (e == QAbstractSocket::RemoteHostClosedError) { finish(QString()); return; }
+        if (e == QAbstractSocket::HostNotFoundError) { finish("Can't find " + url.host() + ". Check the address, and that Wi-Fi is on."); return; }
+        if (e == QAbstractSocket::ConnectionRefusedError) { finish(url.host() + " refused the connection."); return; }
+        if (e == QAbstractSocket::SslHandshakeFailedError) { finish("A secure connection to " + url.host() + " could not be made."); return; }
+        finish("Couldn't load the page (" + s->errorString() + ").");
+    });
+    QTimer::singleShot(20000, s, [finish]() { finish("The page took too long to answer (20 seconds)."); });
+    const quint16 port = quint16(url.port(gem ? 1965 : 70));
+    if (gem) {
+        auto *ss = static_cast<QSslSocket *>(s);
+        ss->setPeerVerifyMode(QSslSocket::VerifyNone);         // Gemini sites use their own certificates: trust on first use instead
+        connect(ss, &QSslSocket::encrypted, this, [this, ss, request, url, finish]() {
+            const QString fp = QString::fromLatin1(ss->peerCertificate().digest(QCryptographicHash::Sha256).toHex());
+            const QString bad = tofuCheck(url.host() + ":" + QString::number(url.port(1965)), fp);
+            if (!bad.isEmpty()) { ss->abort(); finish(bad); return; }
+            ss->write(request);
+        });
+        ss->connectToHostEncrypted(url.host(), port);
+    } else {
+        connect(s, &QAbstractSocket::connected, this, [s, request]() { s->write(request); });
+        s->connectToHost(url.host(), port);
+    }
+}
+
+QString Browser::tofuCheck(const QString &host, const QString &fp) {
+    QJsonObject known = QJsonDocument::fromJson(m_sys->readData("gemini_hosts").toUtf8()).object();
+    const QString had = known.value(host).toString();
+    if (had == fp) return QString();
+    if (!had.isEmpty())
+        return host.section(':', 0, 0) + " now shows a different certificate than on your first visit. That can mean someone is"
+               " listening in, or the site renewed it. To trust the new one, remove " + host + " from data/gemini_hosts.json.";
+    known.insert(host, fp);
+    m_sys->writeData("gemini_hosts", QString::fromUtf8(QJsonDocument(known).toJson(QJsonDocument::Compact)));
+    return QString();
+}
+
+void Browser::smallDone(const QUrl &url, const QByteArray &body, int redirects) {
+    if (url.scheme() == "gopher") {
+        const QString path = url.path(QUrl::FullyDecoded);
+        const QChar type = path.size() > 1 ? path[1] : QChar('1');
+        if (type == '1' || type == '7') { ready(BrowserParse::gopherMenu(body, url), url, "html"); return; }
+        if (type == 'h') { ready(BrowserParse::htmlToDoc(BrowserParse::decodeBody(body, QString(), true), url, m_wantReader), url, "html"); return; }
+        if (type == '0') {
+            QString t = QString::fromUtf8(body);
+            if (t.endsWith("\r\n.\r\n")) t.chop(5); else if (t.endsWith("\n.\n")) t.chop(3);
+            ready(BrowserParse::textDoc(t), url, "text");
+            return;
+        }
+        ready(BrowserParse::noteDoc("Can't show this kind of Gopher item (type " + QString(type) + ")."), url, "unsupported");
+        return;
+    }
+    // gemini: "<status> <meta>\r\n" then the body
+    const int nl = body.indexOf("\r\n");
+    const QString head = QString::fromUtf8(nl < 0 ? body : body.left(nl));
+    const int status = head.left(2).toInt();
+    const QString meta = head.mid(3).trimmed();
+    const QByteArray content = nl < 0 ? QByteArray() : body.mid(nl + 2);
+    switch (status / 10) {
+    case 1: ready(BrowserParse::inputDoc(meta, url, status == 11), url, "html"); return;
+    case 2: {
+        const QString mime = meta.isEmpty() ? QStringLiteral("text/gemini") : meta.toLower();
+        QVariantMap doc;
+        if (mime.startsWith("text/gemini")) doc = BrowserParse::gemtextDoc(BrowserParse::decodeBody(content, meta, false), url);
+        else if (mime.startsWith("text/html")) doc = BrowserParse::htmlToDoc(BrowserParse::decodeBody(content, meta, true), url, m_wantReader);
+        else if (mime.startsWith("text/")) doc = BrowserParse::textDoc(BrowserParse::decodeBody(content, meta, false));
+        else { ready(BrowserParse::noteDoc("Can't show this file type (" + mime.section(';', 0, 0) + ")."), url, "unsupported"); return; }
+        doc.insert("status", status);
+        ready(doc, url, mime.startsWith("text/gemini") || mime.startsWith("text/html") ? "html" : "text");
+        return;
+    }
+    case 3: {
+        const QUrl to = url.resolved(QUrl(meta, QUrl::TolerantMode));
+        if (redirects >= 5 || !to.isValid()) { emit pageFailed(url.toString(), "The page keeps redirecting."); return; }
+        if (to.scheme() == "gemini" || to.scheme() == "gopher") startSmall(to, redirects + 1);
+        else start(to, QByteArray(), false);
+        return;
+    }
+    case 4: case 5:
+        emit pageFailed(url.toString(), status == 51 ? QStringLiteral("That page doesn't exist (51).")
+                        : (meta.isEmpty() ? QStringLiteral("The site answered with an error") : meta) + " (" + QString::number(status) + ").");
+        return;
+    case 6: emit pageFailed(url.toString(), "This page needs a client certificate, which this browser doesn't have."); return;
+    default: emit pageFailed(url.toString(), "The site sent an answer this browser doesn't understand.");
+    }
 }
 
 void Browser::loadFile(const QString &fileUrl, const QString &pretendUrl, bool reader, bool images, const QString &kind) {

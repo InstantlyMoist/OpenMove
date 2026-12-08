@@ -650,6 +650,125 @@ QVariantMap noteDoc(const QString &message) {
     return {{"title", QString()}, {"blocks", QVariantList{QVariantMap{{"type", "note"}, {"text", message}}}}, {"links", QStringList()}, {"images", QVariantList()}, {"forms", QVariantList()}, {"chars", 0}};
 }
 
+// ── the small web: Gopher and Gemini ────────────────────────────────────────
+// emoji (the tablet's fonts have none, they'd show as empty boxes), with their joiners and variation selectors
+static QString noEmoji(const QString &s) {
+    QString out; out.reserve(s.size());
+    const QList<uint> cps = s.toUcs4();
+    for (uint c : cps) {
+        if ((c >= 0x1F000 && c <= 0x1FAFF) || c == 0xFE0F || c == 0x200D || (c >= 0x1F1E6 && c <= 0x1F1FF) || (c >= 0xE0020 && c <= 0xE007F)) continue;
+        out += QString::fromUcs4(reinterpret_cast<const char32_t *>(&c), 1);
+    }
+    return out.contains("  ") ? out.replace(QRegularExpression("(\\S)  +(\\S)"), "\\1 \\2") : out;
+}
+static QString escHtml(const QString &s) { QString t = noEmoji(s).trimmed(); return t.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;"); }
+
+QString gopherUrl(const QString &host, int port, QChar type, const QString &selector) {
+    QString u = "gopher://" + host + (port > 0 && port != 70 ? ":" + QString::number(port) : QString()) + "/" + type;
+    return u + QString::fromLatin1(QUrl::toPercentEncoding(selector, "/-._~:@!$'()*+,;="));
+}
+
+QVariantMap gopherMenu(const QByteArray &body, const QUrl &base) {
+    QVariantList blocks; QStringList links;
+    QStringList info;                                   // consecutive info lines: one monospaced block (keeps ASCII art)
+    int chars = 0;
+    // ASCII art and tables stay monospaced; plain prose becomes paragraphs that wrap at words
+    static const QRegularExpression gap("\\S {3,}\\S"), art("[|_/\\\\=*#+~<>^-]{3,}");
+    auto prose = [](const QStringList &ls) {
+        for (const QString &l : ls) if (l.contains(gap) || l.contains(art) || l.startsWith("  ")) return false;
+        return true;
+    };
+    auto flush = [&]() {
+        while (!info.isEmpty() && info.last().trimmed().isEmpty()) info.removeLast();
+        while (!info.isEmpty() && info.first().trimmed().isEmpty()) info.removeFirst();
+        QStringList group;                              // paragraphs (split at blank lines), each judged on its own
+        auto out = [&]() {
+            if (group.isEmpty()) return;
+            if (prose(group)) { const QString t = group.join(' ').simplified(); blocks << QVariantMap{{"type", "p"}, {"text", escHtml(t)}}; chars += t.size(); }
+            else { const QString t = group.join('\n'); blocks << QVariantMap{{"type", "pre"}, {"text", t}}; chars += t.size(); }
+            group.clear();
+        };
+        for (const QString &l : std::as_const(info)) { if (l.trimmed().isEmpty()) out(); else group << l; }
+        out();
+        info.clear();
+    };
+    const QString text = QString::fromUtf8(body);
+    for (QString line : text.split('\n')) {
+        if (line.endsWith('\r')) line.chop(1);
+        if (line == ".") break;
+        if (line.isEmpty()) { info << QString(); continue; }
+        const QChar ty = line[0];
+        const QStringList f = line.mid(1).split('\t');
+        const QString name = f.value(0), sel = f.value(1), host = f.value(2).isEmpty() ? base.host() : f.value(2);
+        const int port = f.value(3).trimmed().toInt();
+        if (ty == 'i') { info << name; continue; }
+        if (ty == '3') { info << name; continue; }      // error line: shown as text
+        flush();
+        QString url, note;
+        if (ty == 'h' && sel.startsWith("URL:")) url = sel.mid(4);
+        else if (ty == '1' || ty == '0' || ty == '7' || ty == 'h') url = gopherUrl(host, port, ty, sel);
+        else if (ty == '8' || ty == 'T') note = "(telnet, not supported)";
+        else note = "(file, can't be opened here)";
+        if (url.isEmpty()) { blocks << QVariantMap{{"type", "p"}, {"text", escHtml(name) + "  <i>" + escHtml(note) + "</i>"}}; chars += name.size(); continue; }
+        links << url;
+        const QString tail = ty == '1' ? QStringLiteral(" ›") : ty == '7' ? QStringLiteral("  <i>(search)</i>") : ty == 'h' && sel.startsWith("URL:") ? "  <i>(" + escHtml(QUrl(url).host()) + ")</i>" : QString();
+        blocks << QVariantMap{{"type", "li"}, {"text", "<a href=\"L" + QString::number(links.size() - 1) + "\">" + escHtml(name.trimmed().isEmpty() ? url : name) + "</a>" + tail}};
+        chars += name.size();
+    }
+    flush();
+    return {{"title", base.host()}, {"blocks", blocks}, {"links", links}, {"images", QVariantList()}, {"forms", QVariantList()}, {"chars", chars}};
+}
+
+QVariantMap gemtextDoc(const QString &textIn, const QUrl &base) {
+    QVariantList blocks; QStringList links, pre; QString title; bool inPre = false; int chars = 0;
+    QString text = textIn; text.replace("\r\n", "\n");
+    for (const QString &line : text.split('\n')) {
+        if (line.startsWith("```")) {
+            if (inPre && !pre.isEmpty()) { const QString t = pre.join('\n'); blocks << QVariantMap{{"type", "pre"}, {"text", t}}; chars += t.size(); }
+            pre.clear();
+            inPre = !inPre; continue;
+        }
+        if (inPre) { pre << line; continue; }
+        if (line.trimmed().isEmpty()) continue;
+        if (line.startsWith("=>")) {
+            const QString rest = line.mid(2).trimmed();
+            const int sp = rest.indexOf(QRegularExpression("\\s"));
+            const QString target = sp < 0 ? rest : rest.left(sp), label = sp < 0 ? QString() : rest.mid(sp).trimmed();
+            const QUrl u = base.resolved(QUrl(target, QUrl::TolerantMode));
+            links << u.toString(QUrl::FullyEncoded);
+            const bool other = u.scheme() != "gemini";
+            blocks << QVariantMap{{"type", "li"}, {"text", "<a href=\"L" + QString::number(links.size() - 1) + "\">" + escHtml(label.isEmpty() ? target : label) + "</a>"
+                                                     + (other ? "  <i>(" + escHtml(u.scheme() == "http" || u.scheme() == "https" ? u.host() : u.scheme()) + ")</i>" : QString())}};
+            chars += label.size() + 1;
+            continue;
+        }
+        QString type = "p", t = line;
+        if (line.startsWith("###")) { type = "h3"; t = line.mid(3); }
+        else if (line.startsWith("##")) { type = "h2"; t = line.mid(2); }
+        else if (line.startsWith("#")) { type = "h1"; t = line.mid(1); }
+        else if (line.startsWith("* ")) { type = "li"; t = line.mid(2); }
+        else if (line.startsWith(">")) { type = "quote"; t = line.mid(1); }
+        t = t.trimmed();
+        if (type == "h1" && title.isEmpty()) title = noEmoji(t).trimmed();
+        blocks << QVariantMap{{"type", type}, {"text", escHtml(t)}};
+        chars += t.size();
+    }
+    if (inPre && !pre.isEmpty()) { const QString t = pre.join('\n'); blocks << QVariantMap{{"type", "pre"}, {"text", t}}; chars += t.size(); }
+    return {{"title", title.isEmpty() ? base.host() : title}, {"blocks", blocks}, {"links", links}, {"images", QVariantList()}, {"forms", QVariantList()}, {"chars", chars}};
+}
+
+QVariantMap inputDoc(const QString &prompt, const QUrl &target, bool secret) {
+    // a GET form: the Browser sends <target>?__query=<text>, which the small-web loader turns into the real request
+    const QVariantMap field{{"name", "__query"}, {"kind", secret ? "password" : "search"}, {"value", ""}, {"checked", false}, {"options", QVariantList()}};
+    const QVariantMap submit{{"name", ""}, {"kind", "submit"}, {"value", "Send"}, {"checked", false}, {"options", QVariantList()}};
+    const QVariantMap form{{"action", target.toString(QUrl::RemoveQuery | QUrl::FullyEncoded)}, {"method", "get"}, {"fields", QVariantList{field, submit}}};
+    QVariantList blocks{
+        QVariantMap{{"type", "h2"}, {"text", escHtml(prompt.isEmpty() ? QStringLiteral("Search") : prompt)}},
+        QVariantMap{{"type", "field"}, {"form", 0}, {"fi", 0}, {"kind", secret ? "password" : "search"}, {"name", "__query"}, {"label", QString()}, {"hint", secret ? "Hidden input" : "Type here"}, {"value", ""}, {"options", QVariantList()}},
+        QVariantMap{{"type", "field"}, {"form", 0}, {"fi", 1}, {"kind", "submit"}, {"name", ""}, {"label", QString()}, {"hint", QString()}, {"value", "Send"}, {"options", QVariantList()}}};
+    return {{"title", target.host()}, {"blocks", blocks}, {"links", QStringList()}, {"images", QVariantList()}, {"forms", QVariantList{form}}, {"chars", int(prompt.size())}};
+}
+
 // ── search results ──────────────────────────────────────────────────────────
 static QString stripTags(const QString &s) { return decodeEntities(stripMarkup(s)).simplified(); }
 static QString hostOf(const QString &url) { static const QRegularExpression re("^www\\."); return QUrl(url).host().remove(re); }
@@ -714,20 +833,24 @@ QVariantMap wikiResults(const QByteArray &json, const QString &host) {
 // ── command line test: rmshell --browser-parse file.html [--full] [--search] [--base URL] ─────────
 int runBrowserParse(int argc, char **argv) {
     QCoreApplication app(argc, argv);
-    bool full = false, search = false;
+    bool full = false, search = false, gopher = false, gemini = false;
     QString base = "https://example.org/page";
     QString path;
     for (int i = 2; i < argc; i++) {
         const QByteArray a = argv[i];
         if (a == "--full") full = true;
         else if (a == "--search") search = true;
+        else if (a == "--gopher") gopher = true;
+        else if (a == "--gemini") gemini = true;
         else if (a == "--base" && i + 1 < argc) base = QString::fromLocal8Bit(argv[++i]);
         else path = QString::fromLocal8Bit(argv[i]);
     }
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly)) { fprintf(stderr, "browser-parse: can't read %s\n", qPrintable(path)); return 1; }
-    const QString html = BrowserParse::decodeBody(f.readAll(), QString(), true);
-    const QVariantMap doc = search ? BrowserParse::ddgResults(html) : BrowserParse::htmlToDoc(html, QUrl(base), !full);
+    const QByteArray raw = f.readAll();
+    const QString html = BrowserParse::decodeBody(raw, QString(), !gopher && !gemini);
+    const QVariantMap doc = gopher ? BrowserParse::gopherMenu(raw, QUrl(base)) : gemini ? BrowserParse::gemtextDoc(QString::fromUtf8(raw), QUrl(base))
+                          : search ? BrowserParse::ddgResults(html) : BrowserParse::htmlToDoc(html, QUrl(base), !full);
     printf("title: %s\n", qPrintable(doc.value("title").toString()));
     printf("chars: %d  links: %d  images: %d  forms: %d\n", doc.value("chars").toInt(), int(doc.value("links").toStringList().size()),
            int(doc.value("images").toList().size()), int(doc.value("forms").toList().size()));

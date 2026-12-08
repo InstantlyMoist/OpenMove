@@ -1,0 +1,15 @@
+# Hello 🔭 capsule
+
+Some text & more.
+
+=> /next.gmi Next page
+=> gemini://other.example/ Elsewhere
+=> https://example.com/ A web page
+=> plain.gmi
+* a list item
+> a quote
+## Sub
+```ascii art
+  /\_/\
+ ( o.o )
+```

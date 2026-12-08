@@ -22,7 +22,7 @@ function searchUrl(engine, q) {
 function classify(input, engine) {
     var s = String(input || "").trim()
     if (!s) return { url: "", search: false }
-    if (/^https?:\/\/\S+$/i.test(s)) return { url: s, search: false }
+    if (/^(https?|gopher|gemini):\/\/\S+$/i.test(s)) return { url: s, search: false }
     if (/^[a-z][a-z0-9+.-]*:\/\//i.test(s) || /^(javascript|data|mailto|file):/i.test(s)) return { url: "", search: false }
     if (/\s/.test(s)) return { url: searchUrl(engine, s), search: true }
     var hostPart = s.split(/[\/?#]/)[0]
