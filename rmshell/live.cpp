@@ -526,7 +526,8 @@ private:
                 const QString msg = tag(item, "message").simplified();
                 if (msg.isEmpty() || m_seen.contains(msg)) {
                     // a later capcode of the same alert may carry the coordinates
-                    if (!msg.isEmpty() && !m_geo.contains(msg) && !tag(item, "lat").isEmpty()) consider(item, msg, changed);
+                    // (also when only a street lookup is pending for it: feed coordinates are exact)
+                    if (!msg.isEmpty() && m_geo.value(msg, {0, 0}) == QPair<double, double>(0, 0) && !tag(item, "lat").isEmpty()) consider(item, msg, changed);
                     continue;
                 }
                 m_seen.insert(msg, QDateTime::currentDateTimeUtc());
@@ -553,7 +554,7 @@ private:
         if (lat != 0 && lon != 0) {
             m_geo.insert(msg, {lat, lon});
             if (add(when, msg, kind, distance(lat, lon))) changed = true;
-        } else if (!m_geo.contains(msg) && msg.contains(QRegularExpression("bosch|shertb|dbosch", QRegularExpression::CaseInsensitiveOption))) {
+        } else if (!m_geo.contains(msg) && inMunicipality(msg)) {
             m_geo.insert(msg, {0, 0});
             geocode(when, msg, kind);
         }
@@ -598,6 +599,18 @@ private:
         std::sort(m_alerts.begin(), m_alerts.end(), [](const Alert &a, const Alert &b) { return a.when > b.when; });
         fprintf(stderr, "p2000: %d m: %s\n", dist, qPrintable(msg));
         return true;
+    }
+
+    // Does the message name the home municipality (p2000.conf "municipality=")? Without one set, no street lookups.
+    bool inMunicipality(const QString &msg) const {
+        if (m_municipality.isEmpty()) return false;
+        auto squash = [](QString s) { return s.toLower().remove(QRegularExpression("[^a-z]")); };
+        const QString m = squash(msg), name = squash(m_municipality);
+        if (name.size() >= 3 && m.contains(name)) return true;
+        // short forms the pager messages use
+        static const QHash<QString, QStringList> alias{{"shertogenbosch", {"shertb", "dbosch", "denbosch"}}};
+        for (const QString &a : alias.value(name)) if (m.contains(a)) return true;
+        return false;
     }
 
     // No coordinates in the feed: find the street via PDOK (Dutch government geocoder),

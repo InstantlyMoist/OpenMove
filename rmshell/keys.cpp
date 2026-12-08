@@ -77,6 +77,7 @@ void Keys::scan() {
                 }
             if (r < 0 && errno != EAGAIN) {          // gone (disconnected)
                 fprintf(stderr, "[rmshell] keys: %s disconnected\n", qPrintable(it->name));
+                if (m_held) button(false);             // let go of a click held on the mouse that went away
                 it->n->setEnabled(false); it->n->deleteLater(); ::close(it->fd);
                 m_devs.erase(it);
                 emit devicesChanged();

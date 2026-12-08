@@ -38,6 +38,7 @@ Item {
         var j = queue.shift()
         job = j; out = []
         if (!helperOk || !lp.start("/bin/sh", [dp.rmdoc].concat(j.args))) {
+            if (job !== j) return                 // onFinished already answered this job and moved on
             job = null
             if (j.cb) j.cb(j.kind === "pages" ? [] : "")
             pump()

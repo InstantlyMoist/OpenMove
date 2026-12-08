@@ -4,6 +4,7 @@
 #include <QTcpSocket>
 #include <QNetworkInterface>
 #include <QJsonDocument>
+#include <QSet>
 #include <QJsonObject>
 #include <QDateTime>
 #include <cstdio>
@@ -156,17 +157,25 @@ void LanLink::writeTo(QTcpSocket *s, const QVariantMap &m) {
 }
 
 void LanLink::readSocket(QTcpSocket *s) {
-    QByteArray &buf = m_bufs[s];
-    buf += s->readAll();
-    if (buf.size() > 4 * 1024 * 1024) { s->abort(); return; }
-    int nl;
-    while ((nl = buf.indexOf('\n')) >= 0) {
-        const QVariantMap m = QJsonDocument::fromJson(buf.left(nl)).object().toVariantMap();
-        buf.remove(0, nl + 1);
+    {
+        QByteArray &buf = m_bufs[s];
+        buf += s->readAll();
+        if (buf.size() > 4 * 1024 * 1024) { s->abort(); return; }
+    }
+    // a handler may call stop() or drop this socket: look the buffer up again for every line
+    for (;;) {
+        auto it = m_bufs.find(s);
+        if (it == m_bufs.end()) return;
+        const int nl = it->indexOf('\n');
+        if (nl < 0) return;
+        const QVariantMap m = QJsonDocument::fromJson(it->left(nl)).object().toVariantMap();
+        it->remove(0, nl + 1);
         const QString t = m.value("t").toString();
         if (m_server) {                                   // host receiving from a client
             if (t == "hello") {
                 if (m.value("game").toString() != m_game) { writeTo(s, {{"t", "wrong"}}); s->disconnectFromHost(); continue; }
+                if (m_ids.contains(s)) continue;                                       // second hello
+                if (m_ids.size() + 1 >= m_max) { writeTo(s, {{"t", "full"}}); s->disconnectFromHost(); continue; }
                 const QString id = "p" + QString::number(m_nextId++);
                 m_ids[s] = id; m_names[id] = m.value("name").toString();
                 writeTo(s, {{"t", "welcome"}, {"id", id}, {"host", m_name}});
@@ -212,7 +221,10 @@ void LanLink::dropClient(QTcpSocket *s, bool notify) {
 void LanLink::stop() {
     m_announce.stop(); m_expire.stop();
     if (m_server) {
-        for (QTcpSocket *s : m_ids.keys()) { s->disconnect(this); s->abort(); s->deleteLater(); }
+        QSet<QTcpSocket *> all(m_bufs.keyBegin(), m_bufs.keyEnd());          // also sockets that never said hello
+        for (QTcpSocket *s : m_ids.keys()) all.insert(s);
+        all.remove(m_conn);
+        for (QTcpSocket *s : all) { s->disconnect(this); s->abort(); s->deleteLater(); }
         m_ids.clear(); m_names.clear();
         m_server->close(); m_server->deleteLater(); m_server = nullptr;
     }

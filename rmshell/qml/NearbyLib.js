@@ -113,6 +113,7 @@ function newC4(seats, opts) {
         if (g.gone[i]) return ""
         if (a.type === "again") {
             if (!g.over) return "The game is still on."
+            if (g.gone[1 - i]) return "Your opponent left. Wait for another tablet to join."
             g.starter = 1 - g.starter
             resetBoard(); g.notice = ""
             return ""

@@ -71,11 +71,11 @@ Item {
         pages = []; srcs = ({}); ratios = ({}); pg = 0; part = 0; note = ""
         mode = "read"
         var my = ++token
-        if (!isPdf) { pages = ["1"]; srcs = ({ 0: "file://" + curPath }); return }
+        if (!isPdf) { pages = ["1"]; srcs = ({ 0: "file://" + encodeURI(curPath).replace(/#/g, "%23").replace(/\?/g, "%3F") }); return }
         doc.pages(curPath, function (keys) {
             if (my !== token) return
             pages = keys
-            if (!keys.length) { note = "This file could not be opened."; mode = "lib"; return }
+            if (!keys.length) { note = "This file could not be opened."; mode = "lib"; playing = ""; playList = []; return }
             ensurePage(0)
             ensurePage(1)
         })

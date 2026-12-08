@@ -99,6 +99,7 @@ Item {
     function delRecipe() {
         userList = userList.filter(function (u) { return u.id !== cur.id })
         persist(); goList()
+        lpage = Math.min(lpage, lpages - 1)
     }
 
     // shopping list: ingredient names into the same store the Shopping app uses (key -> true)
@@ -120,8 +121,8 @@ Item {
     function turn(d) {
         if (mode === "cook" && !ingsOpen) goStep(stepIx + d)
         else if (mode === "list") lpage = Math.max(0, Math.min(lpages - 1, lpage + d))
-        else if (mode === "view" && tab === "ing") ipage = Math.max(0, ipage + d)
-        else if (mode === "view") mpage = Math.max(0, mpage + d)
+        else if (mode === "view" && tab === "ing") ipage = Math.max(0, Math.min(Math.ceil(cur.ingredients.length / 9) - 1, ipage + d))
+        else if (mode === "view") mpage = Math.max(0, Math.min(Math.ceil(steps.length / 3) - 1, mpage + d))
     }
     function startTimer(sec) { timerLen = sec; nowMs = Date.now(); timerEnd = nowMs + sec * 1000 }
     function toggleCheck(i) { var c = JSON.parse(JSON.stringify(checks)); c[i] = !c[i]; checks = c }

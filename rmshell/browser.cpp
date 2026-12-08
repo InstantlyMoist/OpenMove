@@ -62,7 +62,12 @@ static bool isPlainHost(const QUrl &u) {            // IP addresses, single-word
 void Browser::load(const QString &url, bool reader, bool images) {
     m_wantReader = reader; m_wantImages = images;
     QUrl u(url, QUrl::TolerantMode);
-    if (u.scheme().isEmpty()) u = QUrl("https://" + url, QUrl::TolerantMode);
+    // "localhost:8080" parses with "localhost" as the scheme: only known schemes count as one
+    static const QStringList schemes{"http", "https", "file", "data", "about"};
+    if (u.scheme().isEmpty() || !schemes.contains(u.scheme().toLower())) {
+        const QUrl w("https://" + url, QUrl::TolerantMode);
+        if (u.scheme().isEmpty() || (w.isValid() && !w.host().isEmpty() && !url.contains("://"))) u = w;
+    }
     const bool up = u.scheme() == "http" && !isPlainHost(u) && !m_plainHosts.contains(u.host());
     if (up) u.setScheme("https");
     start(u, QByteArray(), up);

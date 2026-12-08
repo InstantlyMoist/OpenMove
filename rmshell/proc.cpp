@@ -60,6 +60,11 @@ void LineProcess::stop() {
 bool LineProcess::exists(const QString &path) { return QFileInfo::exists(path); }
 bool LineProcess::removePath(const QString &path) {
     if (path.isEmpty() || !path.startsWith("/home/root/") || path.contains("..")) return false;   // add-on folders only
+    // never a whole home, app or library folder, even through a bad (empty) name
+    static const QStringList keep{"/home/root", "/home/root/rmshell", "/home/root/rmnews", "/home/root/rmshell/data",
+                                  "/home/root/.local", "/home/root/.local/share", "/home/root/.local/share/remarkable",
+                                  "/home/root/.local/share/remarkable/xochitl", "/home/root/.config", "/home/root/.ssh"};
+    if (keep.contains(QDir::cleanPath(path))) { fprintf(stderr, "[rmshell] removePath: refused %s\n", qPrintable(path)); return false; }
     QFileInfo fi(path);
     return fi.isDir() ? QDir(path).removeRecursively() : QFile::remove(path);
 }
@@ -76,7 +81,7 @@ FileDownload::FileDownload(QObject *parent) : QObject(parent) {}
 
 void FileDownload::start(const QString &url, const QString &path, const QString &sha256) {
     if (m_reply) return;
-    m_path = path; m_sha = sha256.toLower(); m_got = 0; m_total = 0;
+    m_path = path; m_sha = sha256.toLower(); m_got = 0; m_total = 0; m_status = 0;
     QDir().mkpath(QFileInfo(path).path());
     m_file.setFileName(path + ".part");
     if (!m_file.open(QIODevice::ReadWrite)) { done(false, "Can't write to " + QFileInfo(path).path()); return; }
@@ -90,11 +95,12 @@ void FileDownload::start(const QString &url, const QString &path, const QString 
     m_reply = m_net.get(rq);
     emit runningChanged();
     connect(m_reply, &QNetworkReply::metaDataChanged, this, [this]() {
-        const int status = m_reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const int status = m_status = m_reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         if (m_have > 0 && status == 200) { m_file.resize(0); m_file.seek(0); m_have = 0; }   // server ignored Range: start over
     });
     connect(m_reply, &QNetworkReply::readyRead, this, [this]() {
         const QByteArray b = m_reply->readAll();
+        if (m_status >= 400) return;                       // an error page, not the file
         if (m_file.write(b) != b.size()) { m_reply->abort(); return; }
         m_got += b.size();
     });
@@ -110,11 +116,14 @@ void FileDownload::start(const QString &url, const QString &path, const QString 
         QNetworkReply *r = m_reply; m_reply = nullptr;
         r->deleteLater();
         const QByteArray rest = r->readAll();
-        m_file.write(rest); m_got += rest.size();
+        if (m_status < 400) { m_file.write(rest); m_got += rest.size(); }
         m_file.close();
         emit runningChanged();
-        if (r->error() == QNetworkReply::OperationCanceledError) { done(false, "Stopped. Start again to continue where it left off."); return; }
-        if (r->error() != QNetworkReply::NoError) { done(false, "Download failed: " + r->errorString() + ". Start again to continue."); return; }
+        // 416: the .part already holds everything (stopped between the last byte and the rename): check it and finish
+        const bool whole = m_status == 416 && m_have > 0;
+        if (whole) m_total = m_have;
+        else if (r->error() == QNetworkReply::OperationCanceledError) { done(false, "Stopped. Start again to continue where it left off."); return; }
+        if (!whole && r->error() != QNetworkReply::NoError) { done(false, "Download failed: " + r->errorString() + ". Start again to continue."); return; }
         if (!m_sha.isEmpty()) {
             QFile f(m_path + ".part");
             QCryptographicHash h(QCryptographicHash::Sha256);

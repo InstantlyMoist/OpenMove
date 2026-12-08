@@ -112,6 +112,7 @@ Item {
     }
     function unpacked(code) {
         busy = false
+        if (stopping) return                  // paused or cancelled while unpacking
         if (code !== 0) { msg = "Could not unpack the offline reader. Tap Continue to try again."; return }
         fs.removePath(tgz)
         step()

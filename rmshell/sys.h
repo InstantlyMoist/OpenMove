@@ -50,6 +50,7 @@ public:
     Q_INVOKABLE void openDocument(const QString &id);   // set xochitl's LastOpen to id, then hand over the screen
     Q_INVOKABLE void suspend();         // waits for the display PMIC, retries until the tablet really sleeps
     Q_INVOKABLE void cancelSuspend();
+    void noteInput() { m_lastInput = QDateTime::currentMSecsSinceEpoch(); }   // Bluetooth keyboards, mice, page turners
     Q_INVOKABLE int idleSeconds() const;   // seconds since the last touch, pen or button event
     bool lidClosed() const { return m_lidClosed; }
     // Plain-text config files other than config.json, for the Settings app. Only these are allowed:

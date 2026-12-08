@@ -69,4 +69,5 @@ private:
     QFile m_file;
     QString m_path, m_sha;
     qint64 m_have = 0, m_got = 0, m_total = 0;
+    int m_status = 0;
 };

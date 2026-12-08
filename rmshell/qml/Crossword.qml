@@ -216,7 +216,9 @@ Item {
             try {
                 var p = CW.parsePuz(CW.base64Bytes(cw.pzText))
                 var sz = cw.sizeOf(p.w)
-                cw.startGame("file-" + cw.pzName, p, sz, p.title || cw.pzName.replace(/\.puz$/i, ""))
+                var key = "file-" + cw.pzName, old = cw.store.games[key]
+                if (old && old.puz && old.puz.w === p.w && old.puz.h === p.h) { cw.openGame(key); return }   // keep progress
+                cw.startGame(key, p, sz, p.title || cw.pzName.replace(/\.puz$/i, ""))
             } catch (e) { cw.msg = e.message }
         }
     }

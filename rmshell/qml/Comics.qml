@@ -144,7 +144,7 @@ Item {
         var np = pg + d
         if (np < 0 || np >= pages.length) return
         pg = np
-        wantLastPanel = d < 0
+        wantLastPanel = panelMode && d < 0
         showPage()
     }
     function tapTurn(x) {

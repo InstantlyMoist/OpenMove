@@ -33,26 +33,36 @@ fi
 
 # 2. systemd units: /etc is a tmpfs-backed overlay, so also write them into the
 #    real /etc on the system partition so they survive reboots
-mount -o remount,rw /
-mkdir -p /tmp/rmroot
-mount --bind / /tmp/rmroot
-for f in $UNITS; do
-  cp units/$f /tmp/rmroot/etc/systemd/system/$f
-  cp units/$f /etc/systemd/system/$f
-done
-mkdir -p /tmp/rmroot/etc/systemd/system/timers.target.wants
-ln -sf /etc/systemd/system/rmnews.timer /tmp/rmroot/etc/systemd/system/timers.target.wants/rmnews.timer
-for t in suspend suspend-then-hibernate hibernate hybrid-sleep; do
-  mkdir -p /tmp/rmroot/etc/systemd/system/$t.target.wants
-  ln -sf /etc/systemd/system/rmnews-resume.service /tmp/rmroot/etc/systemd/system/$t.target.wants/rmnews-resume.service
-done
-sync
-umount /tmp/rmroot
-mount -o remount,ro / 2>/dev/null || echo "note: / stays writable until the next reboot"
+verity() {   # dm-verity system partition: writing to it would stop it from booting
+  grep -qE 'dm-mod\.create|verity' /proc/cmdline 2>/dev/null && return 0
+  case "$(awk '$2=="/" {print $1; exit}' /proc/mounts)" in /dev/dm-*|/dev/mapper/*) return 0 ;; esac
+  return 1
+}
+put_units() {   # put_units <root of an /etc tree>
+  S=$1/systemd/system
+  for f in $UNITS; do cp units/$f $S/$f; done
+  mkdir -p $S/timers.target.wants
+  ln -sf /etc/systemd/system/rmnews.timer $S/timers.target.wants/rmnews.timer
+  for t in suspend suspend-then-hibernate hibernate hybrid-sleep; do
+    mkdir -p $S/$t.target.wants
+    ln -sf /etc/systemd/system/rmnews-resume.service $S/$t.target.wants/rmnews-resume.service
+  done
+}
+put_units /etc
+if ! verity && mount -o remount,rw / 2>/dev/null; then
+  mkdir -p /tmp/rmroot
+  mount --bind / /tmp/rmroot
+  put_units /tmp/rmroot/etc
+  sync
+  umount /tmp/rmroot
+  mount -o remount,ro / 2>/dev/null || echo "note: / stays writable until the next reboot"
+else
+  echo "note: the system partition can't be written, so the news service is gone after a reboot (run this again then)"
+fi
 systemctl daemon-reload
 systemctl enable rmnews.timer rmnews-resume.service >/dev/null 2>&1 || true
 systemctl start rmnews.timer
 
 # 3. a new document only shows up in the library after xochitl restarts
-if [ $NEW = 1 ]; then systemctl restart xochitl; fi
+if [ $NEW = 1 ] && systemctl -q is-active xochitl; then systemctl restart xochitl; fi
 echo "installed: 'The Daily Move' (refreshes hourly and on wake-up)"

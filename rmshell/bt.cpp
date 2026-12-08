@@ -108,6 +108,7 @@ void Bt::setOn(bool on) {
         auto *p = new QProcess(this);
         connect(p, &QProcess::finished, this, [this, p](int code) {
             p->deleteLater();
+            if (m_state != "starting") return;   // turned off again while the driver loaded
             if (code != 0) { setState("error"); setMessage("Couldn't load the Bluetooth driver"); return; }
             m_waitTries = 0;
             m_wait.start();
@@ -115,6 +116,7 @@ void Bt::setOn(bool on) {
         p->start("/bin/sh", {"-c", START_SH});
     } else {
         setState("stopping");
+        m_wait.stop();
         stopObex();
         if (audio()) audioCmd({"stop"});
         if (!m_adapter.isEmpty()) {
@@ -555,6 +557,7 @@ void Bt::audioDownload(const QString &url, const QString &sumUrl) {
             audioSay("Unpacking…");
             const QString sh = QString("set -e; cd '%1'; rm -rf audio.new; mkdir audio.new; tar xzf '%2' -C audio.new; rm -f '%2'; "
                                        "[ -x audio.new/rootfs/usr/bin/bluealsa ] || { echo 'the download has no bluealsa in it' >&2; exit 1; }; "
+                                       "if grep -q '%1/audio/rootfs' /proc/mounts; then echo 'audio is in use: turn Bluetooth off, then try again' >&2; rm -rf audio.new; exit 1; fi; "
                                        "rm -rf audio; mv audio.new audio; rm -rf audio-dl; sync").arg(m_home, file);
             auto *p = new QProcess(this);
             connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus st) {

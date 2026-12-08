@@ -107,7 +107,7 @@ Item {
                     spacing: 14
                     Btn { width: 560; height: 92; label: "Open " + modelData.name + "  ·  " + M.sizeLabel(modelData.bytes); size: 30; filled: true; onClicked: mp.openPack(modelData.id) }
                     Btn { width: 204; height: 92; label: "Remove"; size: 28; dim: false
-                          onClicked: { var nm = modelData.name; LineProcess.removePath(mp.folder + "/" + modelData.id); mp.msg = "Removed " + nm + "."; mp.refresh() } }
+                          onClicked: { var nm = modelData.name; if (modelData.id) LineProcess.removePath(mp.folder + "/" + modelData.id); mp.msg = "Removed " + nm + "."; mp.refresh() } }
                 }
             }
         }
@@ -155,9 +155,9 @@ Item {
                            text: M.sizeLabel(modelData.bytes) + (modelData.region ? "  ·  " + modelData.region : "") + (have ? "  ·  on the tablet" : "") }
                     Text { x: 28; y: 116; width: 720; font.family: "Noto Sans"; font.pixelSize: 22; color: "#777"; visible: busy
                            text: "Downloading " + (dl.total > 0 ? Math.round(dl.received / dl.total * 100) + "%" : "...") }
-                    Btn { x: 28; y: 110; width: 330; height: 80; size: 28; visible: !busy
+                    Btn { x: 28; y: 110; width: 330; height: 80; size: 28; visible: !busy; dim: dl.running   // one download at a time
                           label: !have ? "Download" : M.hasUpdate(mp.localById(modelData.id), modelData) ? "Update" : "Download again"; filled: !have
-                          onClicked: { mp.msg = ""; dl.pack = modelData.id; dl.start(modelData.url, mp.folder + "/" + modelData.id + "/map.omp", modelData.sha256) } }
+                          onClicked: { if (dl.running) { mp.msg = "Wait for the current download to finish, or pause it."; return } mp.msg = ""; dl.pack = modelData.id; dl.start(modelData.url, mp.folder + "/" + modelData.id + "/map.omp", modelData.sha256) } }
                     Btn { x: 380; y: 110; width: 330; height: 80; size: 28; visible: busy; label: "Pause"; onClicked: dl.cancel() }
                 }
             }

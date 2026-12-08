@@ -29,8 +29,8 @@ Item {
     Connections {
         target: sys
         function onUpdateInfo(info) {
+            root.setSetting("updates.lastCheck", info.error ? Date.now() - 6 * 86400000 : Date.now())   // failed: try again in a day
             if (info.error) return
-            root.setSetting("updates.lastCheck", Date.now())
             root.setSetting("updates.available", info.newer ? info.latest : "")
         }
     }
@@ -45,6 +45,7 @@ Item {
     }
 
     Column {
+        id: catList
         visible: sg.cat === ""
         y: hd.height + 10; width: 858
         Repeater {
@@ -61,7 +62,7 @@ Item {
         }
     }
 
-    Serif { visible: sg.cat === "" && sg.updAvail !== ""; y: hd.height + 10 + 8 * 128 + 10; width: 858; wrapMode: Text.WordWrap
+    Serif { visible: sg.cat === "" && sg.updAvail !== ""; y: catList.y + catList.height + 10; width: 858; wrapMode: Text.WordWrap
             font.pixelSize: 26; color: "#444"; text: "Update " + sg.updAvail + " is available. See Data & about." }
 
     // the category page fills the space under the header

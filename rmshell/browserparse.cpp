@@ -35,8 +35,9 @@ QString decodeEntities(const QString &s) {
     out.reserve(s.size());
     for (int i = 0; i < s.size(); i++) {
         if (s[i] != '&') { out += s[i]; continue; }
-        const int semi = s.indexOf(';', i + 1);
-        if (semi < 0 || semi - i > 10) { out += '&'; continue; }
+        int semi = -1;                                     // look only a few characters ahead (no quadratic scan)
+        for (int j = i + 1; j < s.size() && j - i <= 10; j++) if (s[j] == ';') { semi = j; break; }
+        if (semi < 0) { out += '&'; continue; }
         const QString name = s.mid(i + 1, semi - i - 1);
         QString rep;
         if (name.startsWith('#')) {

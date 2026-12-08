@@ -26,7 +26,7 @@ Item {
         hintCol = h.col; hintText = "Hint: " + h.why; hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: fr.clearHint() }
-    function reset() { var z = []; for (var i = 0; i < nr * nc; i++) z.push(0); g = z; winner = 0; line = []; hints = 0; toMove = 1; clearHint() }
+    function reset() { var z = []; for (var i = 0; i < nr * nc; i++) z.push(0); g = z; winner = 0; line = []; hints = 0; toMove = 1; ai.stop(); clearHint() }
     function toggleFtf() { ftf = !ftf; reset() }
     function drop(b, c, p) { for (var r = nr - 1; r >= 0; r--) if (!b[r * nc + c]) { b[r * nc + c] = p; return r } return -1 }
     function check(b) {

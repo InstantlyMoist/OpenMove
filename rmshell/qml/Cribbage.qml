@@ -49,7 +49,7 @@ Item {
                            : "The computer deals. Pick 2 cards to throw into the crib (it counts for the computer)."
     }
     function nextHand() { handNo++; dealer = handNo % 2 === 0 ? 1 : 0; deal(); save() }
-    function newGame() { scores = [0, 0]; handNo = 0; dealer = 0; deal(); save() }
+    function newGame() { scores = [0, 0]; handNo = 0; dealer = 1; deal(); save() }   // same rule as nextHand: even hands, dealer 1
     function finish() {
         phase = 3
         if (scores[0] >= 121) { wins++; msg = "You win the game! Well played." }
@@ -124,7 +124,7 @@ Item {
     Timer { id: bot; interval: 900; onTriggered: if (cr.phase === 1 && cr.peg && cr.peg.turn === 1) cr.botPeg() }
     Component.onCompleted: {
         try { var o = JSON.parse(sys.readData("cribbage") || "null")
-            if (o && o.scores && Math.max(o.scores[0], o.scores[1]) < 121) { handNo = o.handNo || 0; wins = o.wins || 0; losses = o.losses || 0 }
+            if (o && o.scores && Math.max(o.scores[0], o.scores[1]) < 121) { handNo = o.handNo || 0; wins = o.wins || 0; losses = o.losses || 0; scores = o.scores.slice(0, 2) }
         } catch (e) {}
         dealer = handNo % 2 === 0 ? 1 : 0
         deal()

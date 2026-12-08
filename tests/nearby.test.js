@@ -59,14 +59,22 @@ test("four in a row: full column and bad column are refused", () => {
     assert.match(g.act("host", { type: "drop", col: 9 }), /1 to 7/)
 })
 
-test("four in a row: leaving hands the win to the one who stays; again flips the starter", () => {
+test("four in a row: leaving hands the win to the one who stays; no rematch against an empty seat", () => {
     const g = NB.newGame("c4", two(), { C })
     g.act("host", { type: "drop", col: 2 })
     g.leave("p1")
     assert.equal(g.over, true)
     assert.equal(g.winner, 0)
     assert.match(g.notice, /Bo left the table\. Ann wins\./)
-    assert.equal(g.act("host", { type: "again" }), "")  // over: again resets
+    assert.match(g.act("host", { type: "again" }), /opponent left/)   // it would be the empty seat's turn forever
+    assert.equal(g.over, true)
+})
+
+test("four in a row: again flips the starter", () => {
+    const g = NB.newGame("c4", two(), { C })
+    for (const col of [0, 1, 0, 1, 0, 1, 0]) g.act(g.turn === 0 ? "host" : "p1", { type: "drop", col })
+    assert.equal(g.over, true)
+    assert.equal(g.act("host", { type: "again" }), "")
     assert.equal(g.turn, 1)                      // the other player starts the rematch
 })
 

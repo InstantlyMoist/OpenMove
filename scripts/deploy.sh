@@ -13,7 +13,8 @@ fi
 [ -x rmshell/rmshell ] || { echo "build first: rmshell/build.sh"; exit 1; }
 echo "launcher -> $RM_HOST:/home/root/rmshell"
 rm_ssh 'mkdir -p /home/root/rmshell /home/root/rmnews'
-tar czf - -C rmshell qml units install.sh uninstall.sh etcsync.sh onupdate.sh self-update.sh chromium-run.sh audio-run.sh rmreturn ai.conf | rm_ssh 'tar xzf - -C /home/root/rmshell'
+tar czf - -C rmshell qml units install.sh uninstall.sh etcsync.sh onupdate.sh self-update.sh chromium-run.sh audio-run.sh rmreturn | rm_ssh 'tar xzf - -C /home/root/rmshell'
+rm_ssh '[ -f /home/root/rmshell/ai.conf ]' || rm_ssh 'cat > /home/root/rmshell/ai.conf' < rmshell/ai.conf   # the user's edits stay
 # the running binary is busy: copy next to it and rename
 rm_ssh 'cat > /home/root/rmshell/rmshell.new && chmod +x /home/root/rmshell/rmshell.new && mv /home/root/rmshell/rmshell.new /home/root/rmshell/rmshell' < rmshell/rmshell
 # Game Boy emulator (rmgb/build.sh)

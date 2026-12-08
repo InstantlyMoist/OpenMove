@@ -26,6 +26,7 @@ void DoomView::setMode(int m) { if (m != m_mode) { m_mode = m; emit modeChanged(
 
 void DoomView::start() {
     if (m_proc) return;
+    m_wad.clear();
     // the original game data wins if the user copied it in; otherwise Freedoom
     for (const char *w : {"doom.wad", "doom1.wad", "doom2.wad", "DOOM.WAD", "DOOM1.WAD", "DOOM2.WAD", "freedoom1.wad", "freedoom2.wad"})
         if (QFile::exists(DIR + "/" + w)) { m_wad = w; break; }

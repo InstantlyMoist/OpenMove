@@ -9,6 +9,7 @@ Item {
     property string msg: ""
     property bool needRestart: false
     property int tab: 0
+    property int reqId: 0
     readonly property bool busy: searching || results.length > 0
     readonly property var cfg: sys.config
     readonly property bool hasLocation: cfg.location && (cfg.location.lat !== 0 || cfg.location.lon !== 0)
@@ -18,9 +19,9 @@ Item {
         var q = kb.text.trim()
         if (!q) return
         searching = false; results = []; msg = "Searching…"
-        var x = new XMLHttpRequest()
+        var x = new XMLHttpRequest(), id = ++st.reqId
         x.onreadystatechange = function() {
-            if (x.readyState !== XMLHttpRequest.DONE) return
+            if (x.readyState !== XMLHttpRequest.DONE || id !== st.reqId) return   // cancelled or a newer search
             try { st.results = (JSON.parse(x.responseText).results || []).slice(0, 6) } catch (e) { st.results = [] }
             st.msg = st.results.length ? "Tap your city" : x.status === 200 ? "No place found with that name" : "Could not reach the geocoder. Check Wi-Fi."
         }
@@ -58,7 +59,7 @@ Item {
         Serif { y: 90; font.pixelSize: 24; color: "#666"
                 text: st.hasLocation ? st.cfg.location.lat.toFixed(2) + ", " + st.cfg.location.lon.toFixed(2) + "  ·  " + st.cfg.timezone : "Weather, sky and air quality need a location" }
         Btn { anchors.right: parent.right; y: 24; width: 260; label: st.searching ? "Cancel" : "Change"; filled: !st.hasLocation
-              onClicked: { st.searching = !st.searching; st.results = []; st.msg = st.searching ? "Type a city, then Send" : "" } }
+              onClicked: { st.reqId++; st.searching = !st.searching; st.results = []; st.msg = st.searching ? "Type a city, then Send" : "" } }
     }
 
     // search results (while searching)

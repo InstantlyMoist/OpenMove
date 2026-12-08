@@ -12,7 +12,7 @@ Item {
     property int passed: 0               // face to face: 1 or 2 = that side had no move and passed
     readonly property var wts: [100, -20, 10, 5, 5, 10, -20, 100, -20, -50, -2, -2, -2, -2, -50, -20, 10, -2, 1, 1, 1, 1, -2, 10, 5, -2, 1, 0, 0, 1, -2, 5,
                               5, -2, 1, 0, 0, 1, -2, 5, 10, -2, 1, 1, 1, 1, -2, 10, -20, -50, -2, -2, -2, -2, -50, -20, 100, -20, 10, 5, 5, 10, -20, 100]
-    function reset() { var z = []; for (var i = 0; i < 64; i++) z.push(0); z[27] = z[36] = 2; z[28] = z[35] = 1; b = z; turn = 1; over = false; hints = 0; passed = 0; clearHint() }
+    function reset() { var z = []; for (var i = 0; i < 64; i++) z.push(0); z[27] = z[36] = 2; z[28] = z[35] = 1; b = z; turn = 1; over = false; hints = 0; passed = 0; ai.stop(); thinking = false; clearHint() }
     function toggleFtf() { ftf = !ftf; reset() }
     function flips(g, i, p) {
         if (g[i]) return []

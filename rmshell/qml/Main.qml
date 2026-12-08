@@ -280,9 +280,11 @@ Rectangle {
     Component {
         id: pageHost
         Loader {
-            source: Qt.resolvedUrl(root.pageFile(root.page) + ".qml")
+            source: root.themeFailed && String(Qt.resolvedUrl(root.pageFile(root.page) + ".qml")).indexOf("/themes/") >= 0
+                    ? Qt.resolvedUrl((root.page === "apps" ? "AppsPage" : "HomePage") + ".qml")
+                    : Qt.resolvedUrl(root.pageFile(root.page) + ".qml")
             // a broken theme page falls back to the built-in one, so a theme can never lock you out
-            onStatusChanged: if (status === Loader.Error && String(source).indexOf("/themes/") >= 0) { console.log("[rmshell] theme page failed: " + source); root.themeFailed = true; source = Qt.resolvedUrl((root.page === "apps" ? "AppsPage" : "HomePage") + ".qml") }
+            onStatusChanged: if (status === Loader.Error && String(source).indexOf("/themes/") >= 0) { console.log("[rmshell] theme page failed: " + source); root.themeFailed = true }
                              else if (status === Loader.Error) console.log("[rmshell] " + (root.page.indexOf("app:") === 0 ? "app" : "page") + " failed: " + root.page)
         }
     }

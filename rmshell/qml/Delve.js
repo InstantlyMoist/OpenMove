@@ -370,6 +370,7 @@ function walk(s, tx, ty) {
         if (!stepTurn(s, path[i][0] - s.px, path[i][1] - s.py)) break
         moved = true
         endTurn(s)
+        if (s.px !== path[i][0] || s.py !== path[i][1]) break   // attacked instead of stepping: stop walking
         if (s.hp < hpBefore || itemsAt(s, s.px, s.py).length) break
     }
     return moved

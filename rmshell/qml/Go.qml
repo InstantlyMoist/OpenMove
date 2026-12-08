@@ -214,6 +214,7 @@ Item {
         pStage = 1; msg = "Correct! Problem solved."; markDone(); touch()
     }
     function probReply() {
+        if (!probMode) return                  // left the problem before the reply came
         var p = P.PROBLEMS[pIdx]
         if (pStage !== 0) return
         var r = G.defenderReply(cx(), b, me, p.goal, p.depth, pRegion, ko, 3 - me)

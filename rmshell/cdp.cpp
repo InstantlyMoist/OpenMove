@@ -111,7 +111,7 @@ void Cdp::startChromium() {
 
 void Cdp::pollVersion() {
     if (m_state != Starting) return;
-    if (++m_polls > 90) { stop(); becameOff("Chromium did not start in time."); return; }
+    if (++m_polls > 90) { stop(); emit failed("Chromium did not start in time."); return; }
     const QString base = "http://127.0.0.1:" + QString::number(m_port);
     QNetworkReply *r = m_nam.get(req(base + "/json/version", 2000));
     connect(r, &QNetworkReply::finished, this, [this, r, base] {

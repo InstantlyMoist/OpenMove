@@ -733,6 +733,7 @@ int main(int argc, char **argv) {
     Cdp cdp(HOME, cdpFrames);
     Bt bt(HOME);                                      // before the view: QML bindings use them until the view is gone
     Keys keys;
+    QObject::connect(&keys, &Keys::activity, &sys, &Sys::noteInput);   // typing on a Bluetooth keyboard keeps the tablet awake
     Player player(HOME, &bt);
     QQuickView view;
     view.engine()->addImageProvider("cdp", cdpFrames);

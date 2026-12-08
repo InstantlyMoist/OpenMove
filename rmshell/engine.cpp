@@ -9,7 +9,7 @@ static const char *kPath = "/home/root/rmshell/stockfish/stockfish";
 Engine::Engine(QObject *parent) : QObject(parent) {
     m_idle.setSingleShot(true);
     m_idle.setInterval(180000);
-    connect(&m_idle, &QTimer::timeout, this, [this] { if (!m_busy && m_p) { send("quit"); m_p->waitForFinished(1500); m_p->deleteLater(); m_p = nullptr; m_ready = false; } });
+    connect(&m_idle, &QTimer::timeout, this, [this] { if (!m_busy && m_p) { QProcess *p = m_p; m_p = nullptr; m_ready = false; p->disconnect(this); p->write("quit\n"); if (!p->waitForFinished(1500)) p->kill(); p->deleteLater(); } });
 }
 Engine::~Engine() { if (m_p) { m_p->kill(); m_p->waitForFinished(1000); } }
 bool Engine::available() const { return QFile::exists(kPath); }

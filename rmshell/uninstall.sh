@@ -3,6 +3,7 @@
 UNITS="rmshell.service rmshell-boot.service rmshell-fallback.service rmreturn.service rm-cpu-perf.service rmp2000.service openmove-keep.service rmshell-watch.service"
 rm -f /home/root/rmshell/enabled /home/root/openmove-repair.sh
 mkdir -p /run/rmshell && touch /run/rmshell/allow-xochitl
+rm -f /etc/systemd/system/openmove-keep.service   # first: stopping it must not copy units into a staged update
 systemctl stop openmove-keep.service rmp2000.service rmreturn.service rmshell.service 2>/dev/null
 remove_from() {
   for f in $UNITS; do rm -f $1/systemd/system/$f; done

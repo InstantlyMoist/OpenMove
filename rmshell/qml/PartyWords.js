@@ -77,7 +77,7 @@ function check(state, id, tiles, dict) {
         var t = tiles[k]
         if (!inside(t.r, t.c)) return { ok: false, error: "Off the board." }
         if (at(state, t.r, t.c)) return { ok: false, error: "That square is taken." }
-        if (!VALUE[t.l]) return { ok: false, error: "Only letters can be placed." }
+        if (typeof t.l !== "string" || !Object.prototype.hasOwnProperty.call(VALUE, t.l)) return { ok: false, error: "Only letters can be placed." }
         used[t.l] = (used[t.l] || 0) + 1
         if (used[t.l] > (need[t.l] || 0)) return { ok: false, error: "You do not have that letter." }
     }

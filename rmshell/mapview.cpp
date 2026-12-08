@@ -51,7 +51,7 @@ MapView::MapView(QQuickItem *parent) : QQuickPaintedItem(parent) {
 }
 
 void MapView::setPackDir(const QString &d) {
-    if (d == m_dir) return;
+    // the same folder is loaded again too: its map file may have been updated or downloaded again
     m_dir = d;
     load();
     emit packDirChanged();

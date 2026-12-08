@@ -11,8 +11,11 @@ chmod +x rmshell rmreturn onupdate.sh
 
 # environment the epaper QPA needs: copy it from the running xochitl if we can
 if P=$(pidof xochitl 2>/dev/null) && [ -n "$P" ]; then
-  tr '\0' '\n' < /proc/$P/environ | grep -E '^(LANG|LC_)' > env.new || true
-  [ -s env.new ] && mv env.new env || rm -f env.new
+  tr '\0' '\n' < /proc/$P/environ | grep -E '^(LANG|LC_)' > env.lang || true
+  if [ -s env.lang ]; then   # replace only the language lines: TZ (from Settings) stays
+    { grep -vE '^(LANG|LC_)' env 2>/dev/null; cat env.lang; } > env.new && mv env.new env
+  fi
+  rm -f env.lang env.new
 fi
 
 # /etc is a tmpfs-backed overlay: write the live copy and the real one underneath

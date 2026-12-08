@@ -84,6 +84,7 @@ Item {
 
     // Client side (and the host, for its own screen).
     function handleMsg(m) {
+        if (!m || typeof m !== "object") return
         switch (m.k) {
         case "roster": roster = m.list; break
         case "lobby": game = ""; stage = "lobby"; break
@@ -102,6 +103,7 @@ Item {
     // ---- referee (host) --------------------------------------------------------------------------
 
     function hostMove(from, m) {
+        if (!m || typeof m !== "object") return
         if (m.k === "reveal" || m.k === "next" || m.k === "force") { if (from !== "host") return }
         if (m.k === "act" || m.k === "vote" || m.k === "force") { if (G.ww) wwMove(from, m); return }
         if (m.k === "play" || m.k === "pass") { if (G.words) wordsMove(from, m); return }

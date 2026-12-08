@@ -63,13 +63,14 @@ function place(g, b, i, c, ko) {
     if (mine.l === 0) { b[i] = 0; return null }
     return { cap: cap, ko: (cap === 1 && mine.s.length === 1 && mine.l === 1) ? capPt : -1 }
 }
-// An eye for c: an empty point whose orthogonal neighbours are all c, with at most one diagonal enemy stone.
+// An eye for c: an empty point whose orthogonal neighbours are all c, with at most one diagonal enemy stone
+// (none on the edge).
 function isEye(g, b, i, c) {
     var nb = g.NB[i], k
     for (k = 0; k < nb.length; k++) if (b[nb[k]] !== c) return false
-    var bad = 0, d = g.DG[i]
-    for (k = 0; k < 4; k++) { if (d[k] < 0) bad++; else if (b[d[k]] === 3 - c) bad++ }
-    return bad < 2
+    var enemy = 0, off = 0, d = g.DG[i]
+    for (k = 0; k < 4; k++) { if (d[k] < 0) off++; else if (b[d[k]] === 3 - c) enemy++ }
+    return off ? enemy === 0 : enemy < 2   // on the edge or in a corner, one enemy diagonal already spoils the eye
 }
 // Area score: { b, w, own } where own[] is 1 for black, 2 for white, 0 for neutral or stone-less dame.
 function areaScore(g, b) {

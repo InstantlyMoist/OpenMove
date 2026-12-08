@@ -105,6 +105,7 @@ install_rmnews() {   # $1 = the bundle's rmnews/; only when news is installed al
 }
 
 main() {
+  WAS_RUNNING=; systemctl -q is-active rmshell.service 2>/dev/null && WAS_RUNNING=1
   if [ "$1" = "--rollback" ]; then
     [ -f "$D/rollback/rmshell" ] || { say "no previous version kept in $D/rollback"; return 1; }
     say "rolling back to $(cat "$D/rollback/version" 2>/dev/null || echo the previous version)"
@@ -134,7 +135,8 @@ main() {
   say "done"
   # the unpacked release (this script sits in it) is not needed any more
   case "$0" in */update/*) rm -rf "$D/update";; esac
-  [ -n "$OM_NOSERVICE" ] || systemctl --no-block restart rmshell.service
+  # only take the screen back if the launcher was running or is the startup screen
+  if [ -z "$OM_NOSERVICE" ] && { [ -n "$WAS_RUNNING" ] || [ -e "$D/enabled" ]; }; then systemctl --no-block restart rmshell.service; fi
   return 0
 }
 

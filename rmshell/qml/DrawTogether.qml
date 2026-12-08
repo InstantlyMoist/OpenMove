@@ -59,6 +59,7 @@ Item {
     property int pStep: 0                   // host: current step
     property var pSubmitted: ({})           // host: who has sent this step
     property var chains: []                 // host: [{ owner, e: [entry per step] }]
+    property var pOrder: []                 // host: the telephone players, fixed at the start (late joiners watch)
     property var revealList: []
 
     // ---- notes ----
@@ -135,8 +136,9 @@ Item {
     function hostHandle(from, m) {
         var t = m.t
         if (t === "stroke" || t === "undo" || t === "wipe") {
+            var before = strokes
             strokes = DT.applyShared(strokes, m, from)
-            lan.send(m)
+            if (strokes !== before) lan.send(m)   // only relay what was allowed (relayed messages are trusted as the host's)
             return
         }
         if (t === "guess") { hostGuess(from, m.text); return }
@@ -171,6 +173,7 @@ Item {
         broadcast({ t: "start", mode: mode, level: level })
         if (mode === "guess") { gRound = 0; gUsed = []; gScores = ({}); startRound() }
         if (mode === "phone") {
+            pOrder = order
             chains = order.map(function (id) { return { owner: nameOf(id), e: [] } })
             pStep = 0; pSubmitted = ({})
             sendTasks()
@@ -234,7 +237,7 @@ Item {
 
     // ============ telephone (host) ============
     function sendTasks() {
-        var order = playersOrder(), n = order.length
+        var order = pOrder, n = order.length
         for (var p = 0; p < n; p++) {
             var c = DT.chainFor(p, pStep, n)
             var prev = pStep > 0 ? chains[c].e[pStep - 1] : null
@@ -248,7 +251,7 @@ Item {
     }
     function takeEntry(id, m, step) {
         if (step !== pStep || pSubmitted[id]) return
-        var order = playersOrder(), n = order.length
+        var order = pOrder, n = order.length
         var c = DT.chainFor(order.indexOf(id), pStep, n)
         if (c < 0 || order.indexOf(id) < 0) return
         chains[c].e[pStep] = m.kind === "draw"
@@ -260,12 +263,12 @@ Item {
     function moveOn() {
         if (!isHost || mode !== "phone") return
         var s = pStep, kind = DT.kindAt(pStep)
-        DT.missing(playersOrder(), pSubmitted).forEach(function (id) {
+        DT.missing(pOrder, pSubmitted).forEach(function (id) {
             takeEntry(id, { kind: kind, text: "(no answer)", strokes: [] }, s)
         })
     }
     function advance() {
-        var n = playersOrder().length
+        var n = pOrder.length
         pStep++; pSubmitted = ({})
         if (pStep >= n) {
             var out = chains.map(function (c) {

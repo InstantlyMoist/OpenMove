@@ -65,6 +65,12 @@ void Llm::startServer() {
     m_proc.start(QString(DIR) + "/llama-server", {
         "-m", m_model == "smart" ? "smart.gguf" : "model.gguf", "-c", "2048", "-t", "2", "-np", "1",
         "--host", "127.0.0.1", "--port", QString::number(PORT), "--no-webui", "--log-disable" });
+    if (!m_proc.waitForStarted(3000)) {                // not executable, wrong file: say so instead of loading forever
+        m_pending = false;
+        setStatus("off");
+        emit failed("The AI engine couldn't start: " + m_proc.errorString());
+        return;
+    }
     setStatus("loading");
     m_health.start();
 }

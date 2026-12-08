@@ -64,7 +64,7 @@ Item {
     function stepMax(i, d) { var l = feeds.map(function (f) { return f.slice() }); l[i][2] = Math.max(1, Math.min(20, l[i][2] + d)); saveFeeds(l) }
     function addCustom() {
         var n = fName.replace(/\|/g, " ").trim(), u = fUrl.trim()
-        if (!n || !/^https?:\/\/\S+$/.test(u)) { msg = "Enter a name and a full http(s) address."; return }
+        if (!n || !/^https?:\/\/[^\s|]+$/.test(u)) { msg = "Enter a name and a full http(s) address."; return }
         if (hasUrl(u)) { msg = "That feed is already in the list."; return }
         var l = feeds.slice(); l.push([n, u, 5]); saveFeeds(l)
         fName = ""; fUrl = ""; target = ""; tab = "feeds"; fpage = Math.floor((l.length - 1) / perPage)
@@ -90,7 +90,7 @@ Item {
     }
     function saveNear(r, m) {
         var loc = sys.config.location || {}
-        if (loc.lat === undefined) { msg = "Set your location first (Location & region)."; return }
+        if (!loc.lat && !loc.lon) { msg = "Set your location first (Location & region)."; return }
         radius = r; muni = m
         var first = loc.lat.toFixed(5) + " " + loc.lon.toFixed(5) + " " + r
         if (extra.length) first += " " + extra.join(" ")

@@ -70,7 +70,7 @@ Item {
     }
     function restart() {
         var st = PL.startState(Ch, pz)
-        promo = null; sel = -1; targets = []; finished = false; tone = 0; ratingNote = ""
+        promo = null; sel = -1; targets = []; finished = false; tone = 0; ratingNote = ""; mistake = false
         if (!st) { board = null; finished = true; msg = "This puzzle could not be loaded. Tap Next."; return }
         board = st
         meWhite = st.w
