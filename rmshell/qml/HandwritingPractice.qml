@@ -79,7 +79,16 @@ Item {
         echoRect = [p.x, p.y, pad.width, pad.height]
         sys.setPenEcho(p.x, p.y, pad.width, pad.height)
     }
-    Component.onCompleted: { HP.useData(HPD); Qt.callLater(updateEcho) }
+    Component.onCompleted: {
+        HP.useData(HPD); Qt.callLater(updateEcho)
+        // screenshot hook: app:HandwritingPractice#open=<mode>#step=<n> (opens the set, then steps n times)
+        var hk = String(root.page), oi = hk.indexOf("#open=")
+        if (oi > 0) {
+            openSet(hk.slice(oi + 6).split("#")[0], 0)
+            var si = hk.indexOf("#step="), n = si > 0 ? Number(hk.slice(si + 6).split("#")[0]) : 0
+            Qt.callLater(function () { for (var i = 0; i < n; i++) step(1) })
+        }
+    }
     Component.onDestruction: if (echoRect) sys.releasePenEcho(echoRect[0], echoRect[1], echoRect[2], echoRect[3])
 
     // ── drawing helpers ──
@@ -180,6 +189,9 @@ Item {
         Canvas {
             id: modelCanvas
             x: 0; y: charLabel.y + charLabel.height + 6; width: 858; height: 300
+            // repaint whenever the character or set changes (a Canvas only paints once on its own)
+            Connections { target: hp; function onCurChanged() { modelCanvas.requestPaint() }
+                          function onViewChanged() { modelCanvas.requestPaint() } }
             onPaint: {
                 var c = getContext("2d"); c.reset()
                 c.fillStyle = "#fff"; c.fillRect(0, 0, width, height)

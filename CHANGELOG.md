@@ -3,15 +3,9 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
-## Unreleased
+## 0.6.0
 
-### Fixed (OS 3.28)
-- The launcher starts on OS versions whose e-ink library no longer has the fast-refresh calls (fast refresh is then off). No preload shim needed.
-- No more frozen screen when neither the launcher nor the reMarkable app ends up running: the launcher comes back after 15 s.
-- The 112 collector no longer restarts every 10 s before a location is set.
-- No more error from Net.qml at every start.
-- On systems with a protected (dm-verity) system partition, install and update keep out of it, and install says to run the repair line after a reboot.
-
+### New
 - New games: Crossword (daily Mini, Medium and Large, plus .puz files), Delve (a turn-based dungeon crawler), Text
   Adventures (Frotz; Curses downloadable), Chess Puzzles (Lichess puzzle database, daily, rated and by theme), Go on
   13×13 and 19×19 with 70 problems, Shogi and Xiangqi, and the card games Spades, Cribbage and Euchre.
@@ -26,6 +20,27 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 - Books: press and hold a word for a WordNet definition, saved words to Flashcards, and Read together.
 - Recipes with a cooking mode, Handwriting Practice (letters, digits, joined writing, hiragana and katakana), and
   Tablet Link (send files to a nearby tablet, shared scoreboard, presenter mode).
+- Comics: zoom with the Zoom button, a double-tap or a pinch; drag to move around a zoomed page.
+- 112: optional short forms of your town's name (aliases= in p2000.conf), for pager messages that abbreviate it.
+
+### Fixed (OS 3.28)
+- The launcher starts on OS versions whose e-ink library no longer has the fast-refresh calls (fast refresh is then off). No preload shim needed.
+- No more frozen screen when neither the launcher nor the reMarkable app ends up running: the launcher comes back after 15 s.
+- The 112 collector no longer restarts every 10 s before a location is set.
+- No more error from Net.qml at every start.
+- On systems with a protected (dm-verity) system partition, install and update keep out of it, and install says to run the repair line after a reboot.
+
+### Fixed
+- Over 180 bugs found in a full sweep, among them: a Stockfish crash when idle, a crash in multi-tablet play, Mancala
+  moving the tablet's seeds, Markets for USD and GBP, Play again in nearby chess and checkers, stuck Blackjack stacks,
+  a Bluetooth on/off race, resumable downloads that stuck at the end, and the keyboard now keeps the tablet awake.
+- Comics and Sheet Music: files didn't open (the helper used commands the tablet doesn't have).
+- Seven apps that didn't open: Crossword, Handwriting Practice, Offline Wikipedia, Party nearby, Tablet Link, Water
+  Sort and Chess Puzzles. The Books dictionary can read its files again.
+- Offline Wikipedia: articles open in the Browser (the reader no longer stops when the page closes).
+- The keyboard sits at the bottom of the screen in Maps and Books.
+- Handwriting Practice shows the right example for every character (it kept showing "a").
+- Install keeps your time zone, and leaves the system partition alone only when it really is protected.
 
 ## 0.5.2
 
