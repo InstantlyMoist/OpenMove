@@ -25,7 +25,7 @@ test("bag has 100 tiles and the rack is seven letters", () => {
 })
 
 test("the word list keeps plain words only", () => {
-    const real = fs.readFileSync(path.join(QML_DIR, "data", "enable1.txt"), "utf8")
+    const real = fs.readFileSync(path.join(QML_DIR, "words", "enable1.txt"), "utf8")
     const d = T.dictFromText(real)
     assert.equal(d.cat, true)
     assert.equal(d.zzzzzz, undefined)
