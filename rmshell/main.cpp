@@ -17,6 +17,7 @@
 #include "pen.h"
 #include "doom.h"
 #include "gb.h"
+#include "proc.h"
 #include "llm.h"
 #include "engine.h"
 #include "web.h"
@@ -704,6 +705,8 @@ int main(int argc, char **argv) {
     qmlRegisterType<InkCanvas>("Rmshell", 1, 0, "InkCanvas");
     qmlRegisterType<DoomView>("Rmshell", 1, 0, "DoomView");
     qmlRegisterType<GbView>("Rmshell", 1, 0, "GbView");
+    qmlRegisterType<LineProcess>("Rmshell", 1, 0, "LineProcess");
+    qmlRegisterType<FileDownload>("Rmshell", 1, 0, "FileDownload");
     Sys sys;
     Live live;
     Notes notes;

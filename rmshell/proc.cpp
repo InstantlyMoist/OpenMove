@@ -1,0 +1,136 @@
+#include "proc.h"
+#include <QDir>
+#include <QFileInfo>
+#include <QStorageInfo>
+#include <QNetworkReply>
+#include <cstdio>
+
+LineProcess::LineProcess(QObject *parent) : QObject(parent) {
+    m_quiet.setSingleShot(true);
+    m_quiet.setInterval(150);
+    connect(&m_quiet, &QTimer::timeout, this, [this]() { flush(true); });
+}
+LineProcess::~LineProcess() { stop(); }
+
+bool LineProcess::start(const QString &program, const QStringList &args, const QString &workDir) {
+    stop();
+    m_proc = new QProcess(this);
+    m_proc->setProcessChannelMode(QProcess::MergedChannels);
+    if (!workDir.isEmpty()) m_proc->setWorkingDirectory(workDir);
+    connect(m_proc, &QProcess::readyRead, this, [this]() { m_buf += m_proc->readAll(); flush(false); m_quiet.start(); });
+    connect(m_proc, &QProcess::finished, this, [this](int code) {
+        m_buf += m_proc->readAll(); flush(true);
+        m_proc->deleteLater(); m_proc = nullptr;
+        emit runningChanged(); emit finished(code);
+    });
+    m_proc->start(program, args);
+    if (!m_proc->waitForStarted(3000)) {
+        fprintf(stderr, "[rmshell] proc: can't start %s\n", qPrintable(program));
+        m_proc->deleteLater(); m_proc = nullptr;
+        emit finished(-1);
+        return false;
+    }
+    emit runningChanged();
+    return true;
+}
+
+void LineProcess::flush(bool all) {
+    int nl;
+    while ((nl = m_buf.indexOf('\n')) >= 0) {
+        emit line(QString::fromUtf8(m_buf.left(nl)).remove('\r'));
+        m_buf.remove(0, nl + 1);
+    }
+    if (all && !m_buf.isEmpty()) { emit partial(QString::fromUtf8(m_buf).remove('\r')); m_buf.clear(); }
+}
+
+void LineProcess::write(const QString &text) {
+    if (m_proc && m_proc->state() == QProcess::Running) m_proc->write((text + "\n").toUtf8());
+}
+
+void LineProcess::stop() {
+    if (!m_proc) return;
+    QProcess *p = m_proc; m_proc = nullptr;
+    p->disconnect(this);
+    if (p->state() != QProcess::NotRunning) { p->terminate(); if (!p->waitForFinished(1500)) p->kill(); p->waitForFinished(500); }
+    p->deleteLater();
+    m_buf.clear();
+    emit runningChanged();
+}
+
+bool LineProcess::exists(const QString &path) { return QFileInfo::exists(path); }
+bool LineProcess::removePath(const QString &path) {
+    if (path.isEmpty() || !path.startsWith("/home/root/") || path.contains("..")) return false;   // add-on folders only
+    QFileInfo fi(path);
+    return fi.isDir() ? QDir(path).removeRecursively() : QFile::remove(path);
+}
+QStringList LineProcess::listDir(const QString &dir, const QStringList &patterns) {
+    return QDir(dir).entryList(patterns, QDir::Files, QDir::Name | QDir::IgnoreCase);
+}
+double LineProcess::freeBytes(const QString &dir) {
+    QString d = dir;
+    while (!d.isEmpty() && !QFileInfo::exists(d)) d = QFileInfo(d).path();
+    return double(QStorageInfo(d.isEmpty() ? "/home" : d).bytesAvailable());
+}
+
+FileDownload::FileDownload(QObject *parent) : QObject(parent) {}
+
+void FileDownload::start(const QString &url, const QString &path, const QString &sha256) {
+    if (m_reply) return;
+    m_path = path; m_sha = sha256.toLower(); m_got = 0; m_total = 0;
+    QDir().mkpath(QFileInfo(path).path());
+    m_file.setFileName(path + ".part");
+    if (!m_file.open(QIODevice::ReadWrite)) { done(false, "Can't write to " + QFileInfo(path).path()); return; }
+    m_have = m_file.size();
+    m_file.seek(m_have);
+    QNetworkRequest rq{QUrl(url)};
+    rq.setRawHeader("User-Agent", "OpenMove");
+    rq.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    rq.setTransferTimeout(120000);
+    if (m_have > 0) rq.setRawHeader("Range", "bytes=" + QByteArray::number(m_have) + "-");
+    m_reply = m_net.get(rq);
+    emit runningChanged();
+    connect(m_reply, &QNetworkReply::metaDataChanged, this, [this]() {
+        const int status = m_reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (m_have > 0 && status == 200) { m_file.resize(0); m_file.seek(0); m_have = 0; }   // server ignored Range: start over
+    });
+    connect(m_reply, &QNetworkReply::readyRead, this, [this]() {
+        const QByteArray b = m_reply->readAll();
+        if (m_file.write(b) != b.size()) { m_reply->abort(); return; }
+        m_got += b.size();
+    });
+    connect(m_reply, &QNetworkReply::downloadProgress, this, [this](qint64 got, qint64 total) {
+        Q_UNUSED(got);
+        if (total > 0) m_total = m_have + total;
+        if (m_total > 0 && QStorageInfo(QFileInfo(m_path).path()).bytesAvailable() < (m_total - m_have - m_got) + 50 * 1024 * 1024) {
+            m_reply->abort(); return;
+        }
+        emit progress();
+    });
+    connect(m_reply, &QNetworkReply::finished, this, [this]() {
+        QNetworkReply *r = m_reply; m_reply = nullptr;
+        r->deleteLater();
+        const QByteArray rest = r->readAll();
+        m_file.write(rest); m_got += rest.size();
+        m_file.close();
+        emit runningChanged();
+        if (r->error() == QNetworkReply::OperationCanceledError) { done(false, "Stopped. Start again to continue where it left off."); return; }
+        if (r->error() != QNetworkReply::NoError) { done(false, "Download failed: " + r->errorString() + ". Start again to continue."); return; }
+        if (!m_sha.isEmpty()) {
+            QFile f(m_path + ".part");
+            QCryptographicHash h(QCryptographicHash::Sha256);
+            if (f.open(QIODevice::ReadOnly)) h.addData(&f);
+            if (QString::fromLatin1(h.result().toHex()) != m_sha) { QFile::remove(m_path + ".part"); done(false, "The download is damaged (checksum mismatch). Try again."); return; }
+        }
+        QFile::remove(m_path);
+        if (!QFile::rename(m_path + ".part", m_path)) { done(false, "Couldn't save " + m_path); return; }
+        done(true, "Done");
+    });
+}
+
+void FileDownload::cancel() { if (m_reply) m_reply->abort(); }
+
+void FileDownload::done(bool ok, const QString &msg) {
+    if (m_file.isOpen()) m_file.close();
+    emit progress();
+    emit finished(ok, msg);
+}
