@@ -3,6 +3,28 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## 0.6.1
+
+### Faster, lighter on the battery
+- Pages stop redrawing and polling while they're hidden; the timer page no longer keeps the tablet awake when idle.
+- Turning Wi-Fi or Bluetooth on or off no longer freezes the screen for seconds.
+- Big downloads are checked off the screen's thread; pictures and thumbnails load at the size they're shown.
+- The 112 collector writes to storage only for new alerts, and checks the feed once a minute.
+- The Game Boy, NES and Game Gear screens skip identical frames; the comic page cache stays under 200 MB.
+
+### Display
+- Grey text is darker, so it reads well on e-ink.
+- Empty screens explain themselves instead of showing NaN or -1%.
+- Nothing sits behind the keyboard or the bottom buttons any more; Comics shows four big covers per page.
+
+### Fixed
+- The timer keeps counting when you leave its page; Restart asks for a second tap, like Power off.
+- The calculator accepts numbers like 05.
+- Yukon lets any face-up card move with the cards on top of it, as in the real game.
+- A file sent over Bluetooth is announced only once the transfer is complete.
+- About 60 more fixes in games and apps, among them Bridges, Calcudoku, Converter, Go 9×9, Killer Sudoku, Kakuro,
+  Maze and Pipes right after a new puzzle or size change.
+
 ## 0.6.0
 
 ### New
