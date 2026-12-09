@@ -11,7 +11,7 @@ Rectangle {
     border.color: dim ? "#bbb" : "black"; border.width: 3
     Text {
         anchors.centerIn: parent; text: b.label
-        font.family: "Noto Sans"; font.pixelSize: b.size; font.weight: Font.DemiBold
+        font.family: root.sans; font.pixelSize: b.size; font.weight: Font.DemiBold
         color: b.filled ? "white" : (b.dim ? "#aaa" : "black")
     }
     MouseArea { anchors.fill: parent; onClicked: b.clicked() }

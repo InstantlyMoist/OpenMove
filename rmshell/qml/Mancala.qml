@@ -61,8 +61,8 @@ Item {
             Rectangle { readonly property int si: index    // 0 = yours (right), 1 = tablet (left)
                 x: si === 0 ? 858 - 24 - 112 : 24; y: 24; width: 112; height: 472; radius: 56
                 color: si === 0 ? "#cfe0f7" : "#f7d0d2"; border.width: 4; border.color: "black"
-                Text { anchors.centerIn: parent; text: mc.b[si === 0 ? 6 : 13]; font.family: "EB Garamond"; font.pixelSize: 72; font.weight: Font.DemiBold; color: "black" }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; y: 330; text: si === 0 ? "YOU" : "TABLET"; font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 2; color: "#555" } } }
+                Text { anchors.centerIn: parent; text: mc.b[si === 0 ? 6 : 13]; font.family: root.serif; font.pixelSize: 72; font.weight: Font.DemiBold; color: "black" }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; y: 330; text: si === 0 ? "YOU" : "TABLET"; font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 2; color: "#555" } } }
         // pits: two rows
         Repeater { model: 12
             Rectangle {
@@ -73,9 +73,9 @@ Item {
                 x: 162 + (mine ? index : index - 6) * 90; y: mine ? 280 : 40; width: 84; height: 200; radius: 42
                 color: mc.last === pit ? "#fbe8bf" : "white"
                 border.width: mc.hintPit === pit ? 12 : ok ? 6 : 3; border.color: mc.hintPit === pit ? root.accent : mine ? root.blue : "#999"
-                Text { anchors.centerIn: parent; text: parent.cnt; font.family: "EB Garamond"; font.pixelSize: 64; font.weight: Font.DemiBold; color: parent.cnt ? "black" : "#bbb" }
+                Text { anchors.centerIn: parent; text: parent.cnt; font.family: root.serif; font.pixelSize: 64; font.weight: Font.DemiBold; color: parent.cnt ? "black" : "#bbb" }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 14
-                       text: parent.mine ? parent.pit + 1 : parent.pit - 6; font.family: "Noto Sans"; font.pixelSize: 20; color: "#888" }
+                       text: parent.mine ? parent.pit + 1 : parent.pit - 6; font.family: root.sans; font.pixelSize: 20; color: "#888" }
                 MouseArea { anchors.fill: parent; onClicked: mc.tap(parent.pit) } } }
     }
     Caps { id: c2; anchors.top: board.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; text: "YOU — TAP A PIT" }

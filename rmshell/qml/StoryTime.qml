@@ -84,13 +84,13 @@ Item {
                             Rectangle { readonly property string key: parent.parent.cfg[2]
                                 readonly property bool on: key === "hi" ? st.hi === index : key === "pi" ? st.pi === index : st.mi === index
                                 width: lb.implicitWidth + 40; height: 72; radius: 36; border.width: 3; color: on ? "black" : "white"
-                                Text { id: lb; anchors.centerIn: parent; text: modelData; font.family: "Noto Sans"; font.pixelSize: 27; color: parent.on ? "white" : "black" }
+                                Text { id: lb; anchors.centerIn: parent; text: modelData; font.family: root.sans; font.pixelSize: 27; color: parent.on ? "white" : "black" }
                                 MouseArea { anchors.fill: parent; onClicked: { if (parent.key === "hi") st.hi = index; else if (parent.key === "pi") st.pi = index; else st.mi = index } } } } } } }
             Btn { width: 858; height: 110; filled: true; size: 38; label: "Tell me a story"; onClicked: st.startStory() }
             Caps { visible: st.saved.length > 0; text: "SAVED STORIES"; color: "#666"; font.pixelSize: 18 }
             Repeater { model: st.saved
                 Rectangle { width: 858; height: 90; radius: 14; border.width: 3
-                    Text { x: 24; anchors.verticalCenter: parent.verticalCenter; width: 700; elide: Text.ElideRight; font.family: "EB Garamond"; font.pixelSize: 36; text: modelData.title }
+                    Text { x: 24; anchors.verticalCenter: parent.verticalCenter; width: 700; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: 36; text: modelData.title }
                     Caps { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 18; color: modelData.done ? root.green : root.amber; text: modelData.done ? "THE END" : modelData.pages.length + " PAGES" }
                     MouseArea { anchors.fill: parent; onClicked: { st.story = modelData; st.pendingDone = false; st.pageIdx = 0; st.opts = []; st.err = ""; st.view = "read"; if (!modelData.done) st.askOptions() } } } }
             Serif { visible: st.saved.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#666"; text: "Stories you read are saved here. The AI writes slowly, so each page takes a little while." } } }
@@ -108,7 +108,7 @@ Item {
             Caps { visible: !st.busy && st.pageIdx === st.story.pages.length - 1 && !st.story.done && st.opts.length > 0; text: "WHAT HAPPENS NEXT?"; color: "#666"; font.pixelSize: 18 }
             Repeater { model: !st.busy && st.pageIdx === st.story.pages.length - 1 && !st.story.done ? st.opts : []
                 Rectangle { width: 858; height: 100; radius: 14; border.width: 3; color: "#fbe8bf"
-                    Text { anchors.fill: parent; anchors.margins: 18; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: "Noto Sans"; font.pixelSize: 28; font.weight: Font.DemiBold; text: modelData }
+                    Text { anchors.fill: parent; anchors.margins: 18; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 28; font.weight: Font.DemiBold; text: modelData }
                     MouseArea { anchors.fill: parent; onClicked: st.pick(index) } } }
             Rectangle { visible: st.story.done && st.pageIdx === st.story.pages.length - 1 && !st.busy; width: 858; height: 70; radius: 14; color: "#d6eedc"; border.width: 3
                 Caps { anchors.centerIn: parent; text: "THE END · SAVED" } }

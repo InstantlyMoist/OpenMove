@@ -79,7 +79,7 @@ Item {
             Btn { width: 150; label: "-"; size: 44; onClicked: gd.setR(gd.bigR - 5) }
             Btn { width: 150; label: "+"; size: 44; onClicked: gd.setR(gd.bigR + 5) }
             Text { anchors.verticalCenter: parent.verticalCenter; width: 150; horizontalAlignment: Text.AlignHCenter
-                   font.family: "Noto Sans"; font.pixelSize: 40; font.weight: Font.DemiBold; text: gd.bigR }
+                   font.family: root.sans; font.pixelSize: 40; font.weight: Font.DemiBold; text: gd.bigR }
         }
         Row {
             spacing: 14
@@ -87,7 +87,7 @@ Item {
             Btn { width: 150; label: "-"; size: 44; onClicked: gd.setr(gd.smallR - 1) }
             Btn { width: 150; label: "+"; size: 44; onClicked: gd.setr(gd.smallR + 1) }
             Text { anchors.verticalCenter: parent.verticalCenter; width: 150; horizontalAlignment: Text.AlignHCenter
-                   font.family: "Noto Sans"; font.pixelSize: 40; font.weight: Font.DemiBold; text: gd.smallR }
+                   font.family: root.sans; font.pixelSize: 40; font.weight: Font.DemiBold; text: gd.smallR }
         }
         Row {
             spacing: 14
@@ -95,7 +95,7 @@ Item {
             Btn { width: 150; label: "-"; size: 44; onClicked: gd.setd(gd.pen - 3) }
             Btn { width: 150; label: "+"; size: 44; onClicked: gd.setd(gd.pen + 3) }
             Text { anchors.verticalCenter: parent.verticalCenter; width: 150; horizontalAlignment: Text.AlignHCenter
-                   font.family: "Noto Sans"; font.pixelSize: 40; font.weight: Font.DemiBold; text: gd.pen }
+                   font.family: root.sans; font.pixelSize: 40; font.weight: Font.DemiBold; text: gd.pen }
         }
         Row {
             spacing: 0

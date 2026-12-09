@@ -64,7 +64,7 @@ Item {
                 Rectangle { width: parent.width; height: index === 6 ? 3 : 1; color: index === 6 ? "black" : "#ddd" }
                 Rectangle { visible: ya.hintCat === index; x: -8; y: 4; width: parent.width + 16; height: parent.height - 8; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
                 Serif { anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; font.pixelSize: 36; color: parent.used ? "#999" : "black" }
-                Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; font.family: "EB Garamond"; font.pixelSize: 44; font.weight: Font.DemiBold
+                Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; font.family: root.serif; font.pixelSize: 44; font.weight: Font.DemiBold
                        text: parent.used ? ya.card[index] : ya.rolls > 0 ? parent.pv : ""; color: parent.used ? "black" : parent.pv > 0 ? "#178a3c" : "#777" }
                 MouseArea { anchors.fill: parent; onClicked: ya.score(index) } } }
     }

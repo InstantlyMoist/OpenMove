@@ -39,9 +39,9 @@ Item {
                 border.color: modelData.turn ? root.accent : "#777"; color: modelData.away ? "#f1f1f1" : "white"
                 Serif { x: 20; y: 12; width: 420; font.pixelSize: 32; font.weight: Font.DemiBold
                         text: modelData.name + (index + 1 === bj.v.you ? " (you)" : "") }
-                Text { x: 20; y: 60; width: 420; font.family: "Noto Sans"; font.pixelSize: 26; color: "#444"
+                Text { x: 20; y: 60; width: 420; font.family: root.sans; font.pixelSize: 26; color: "#444"
                        text: modelData.away ? "left the table" : modelData.bet ? "bet " + modelData.bet + "   ·   chips " + modelData.stack : "sitting out this round   ·   chips " + modelData.stack }
-                Text { x: 20; y: 100; width: 820; font.family: "Noto Sans"; font.pixelSize: 26; color: "#444"
+                Text { x: 20; y: 100; width: 820; font.family: root.sans; font.pixelSize: 26; color: "#444"
                        text: modelData.result ? modelData.result : (modelData.cards.length ? "Hand " + modelData.total + (modelData.status === "bust" ? " (bust)" : modelData.status === "stand" ? " (stands)" : "") : "") }
                 Row {
                     x: 460; y: 8; spacing: 6
@@ -75,7 +75,7 @@ Item {
             visible: !!bj.v && bj.v.canDeal
             onClicked: bj.act({ type: "deal" })
         }
-        Text { width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 26; color: "#555"
+        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; color: "#555"
                horizontalAlignment: Text.AlignHCenter; text: bj.v ? bj.v.notice : "" }
     }
 }

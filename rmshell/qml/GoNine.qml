@@ -153,7 +153,7 @@ Item {
                 readonly property real ownV: go.over ? (go.sc ? (go.sc.own[index] === 1 ? 1 : go.sc.own[index] === 2 ? -1 : 0) : 0) : (go.est ? go.est[index] : 0)
                 Rectangle { visible: cell.v > 0; anchors.centerIn: parent; width: 86; height: 86; radius: 43
                             color: cell.v === 1 ? "#111" : "white"; border.width: 2; border.color: "black"; opacity: cell.isDead ? 0.4 : 1 }
-                Text { visible: cell.isDead; anchors.centerIn: parent; text: "×"; font.family: "Noto Sans"; font.pixelSize: 60; font.weight: Font.Bold; color: root.accent }
+                Text { visible: cell.isDead; anchors.centerIn: parent; text: "×"; font.family: root.sans; font.pixelSize: 60; font.weight: Font.Bold; color: root.accent }
                 Rectangle { visible: (cell.v === 0 || cell.isDead) && cell.ownV !== 0 && (go.over || Math.abs(cell.ownV) > 0.5)
                             anchors.centerIn: parent; width: 28; height: 28
                             color: cell.ownV > 0 ? "#111" : "white"; border.width: 3; border.color: "#111"; opacity: go.over ? 1 : 0.7 }

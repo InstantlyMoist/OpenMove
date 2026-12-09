@@ -105,11 +105,11 @@ Item {
         Text { x: 30; y: 38; visible: !home.wxOk; text: "--"; font.family: bang.name; font.pixelSize: 150; color: "#999" }
         Column {
             anchors.right: parent.right; anchors.rightMargin: 28; y: 78; spacing: 6; visible: home.wxOk
-            Text { anchors.right: parent.right; text: live.weather.text || ""; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 28; color: home.ink; style: Text.Outline; styleColor: "white" }
-            Text { anchors.right: parent.right; text: "H " + root.temp(live.weather.high) + "  L " + root.temp(live.weather.low); font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 24; color: home.ink; style: Text.Outline; styleColor: "white" }
-            Text { anchors.right: parent.right; text: "↑ " + root.hm(live.weather.sunrise) + "  ↓ " + root.hm(live.weather.sunset); font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 22; color: home.ink; style: Text.Outline; styleColor: "white" }
+            Text { anchors.right: parent.right; text: live.weather.text || ""; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 28; color: home.ink; style: Text.Outline; styleColor: "white" }
+            Text { anchors.right: parent.right; text: "H " + root.temp(live.weather.high) + "  L " + root.temp(live.weather.low); font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 24; color: home.ink; style: Text.Outline; styleColor: "white" }
+            Text { anchors.right: parent.right; text: "↑ " + root.hm(live.weather.sunrise) + "  ↓ " + root.hm(live.weather.sunset); font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 22; color: home.ink; style: Text.Outline; styleColor: "white" }
         }
-        Text { visible: !home.wxOk; anchors.right: parent.right; anchors.rightMargin: 28; y: 90; text: "waiting for the sky…"; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 24; color: "#777" }
+        Text { visible: !home.wxOk; anchors.right: parent.right; anchors.rightMargin: 28; y: 90; text: "waiting for the sky…"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 24; color: "#777" }
         Tag { jp: "天気"; en: "WEATHER" }
         MouseArea { anchors.fill: parent; onClicked: root.go("weather") }
     }
@@ -130,7 +130,7 @@ Item {
                 }
                 Text { text: (sys.battery >= 0 ? sys.battery + "%" : "--") + (sys.charging ? " ⚡" : ""); font.family: bang.name; font.pixelSize: 50; color: home.ink; anchors.verticalCenter: parent.verticalCenter }
             }
-            Text { visible: sys.marker >= 0; text: "MARKER " + sys.marker + "%"; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 22; font.letterSpacing: 1; color: home.ink }
+            Text { visible: sys.marker >= 0; text: "MARKER " + sys.marker + "%"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 22; font.letterSpacing: 1; color: home.ink }
             Rectangle {
                 width: onTxt.width + 30; height: 40; radius: 20
                 color: home.online ? home.ink : home.seal
@@ -220,7 +220,7 @@ Item {
         Text { x: 14; y: 8; text: "ひかり"; font.family: home.jp; font.weight: Font.Black; font.pixelSize: 22; color: home.deep }
         Text { x: 90; y: 6; text: "LIGHT"; font.family: bang.name; font.pixelSize: 28; font.letterSpacing: 2; color: home.ink }
         Rectangle { x: 14; y: 40; width: 76; height: 70; color: home.ink
-            Text { anchors.centerIn: parent; text: "−"; font.family: "Noto Sans"; font.weight: Font.Black; font.pixelSize: 64; color: "white" }
+            Text { anchors.centerIn: parent; text: "−"; font.family: root.sans; font.weight: Font.Black; font.pixelSize: 64; color: "white" }
             MouseArea { anchors.fill: parent; onClicked: { root.touch(); sys.light = Math.max(0, Math.round(sys.light / 10) * 10 - 10) } } }
         Text { x: 100; y: 40; width: 148; height: 70; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                text: sys.light; font.family: bang.name; font.pixelSize: 56; color: home.ink }

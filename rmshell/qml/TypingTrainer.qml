@@ -80,7 +80,7 @@ Item {
         id: body
         x: 39; y: modes.y + 170; width: 780
         textFormat: Text.StyledText; wrapMode: Text.WordWrap
-        font.family: "EB Garamond"; font.pixelSize: 46
+        font.family: root.serif; font.pixelSize: 46
         lineHeightMode: Text.ProportionalHeight; lineHeight: 1.25
         text: tt.marked
     }

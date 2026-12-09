@@ -2,7 +2,7 @@ import QtQuick
 Item {
     id: pg
     anchors.fill: parent
-    readonly property string ff: "Noto Sans"
+    readonly property string ff: root.sans
     readonly property var icoCols: ["#e0452f", "#2f8de0", "#37a526", "#f0a21b", "#8a4fc4", "#17a2a8", "#d9459a", "#5a6b7a", "#c46a1a"]
     readonly property int rowH: 66
     readonly property int perPage: 20

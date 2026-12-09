@@ -113,7 +113,7 @@ Item {
             Repeater {
                 model: 5
                 Text {
-                    text: gh.spell[index]; font.family: "EB Garamond"; font.pixelSize: 70; font.weight: Font.DemiBold
+                    text: gh.spell[index]; font.family: root.serif; font.pixelSize: 70; font.weight: Font.DemiBold
                     color: index < gh.youL ? root.accent : "#ccc"
                 }
             }
@@ -124,7 +124,7 @@ Item {
             Repeater {
                 model: 5
                 Text {
-                    text: gh.spell[index]; font.family: "EB Garamond"; font.pixelSize: 70; font.weight: Font.DemiBold
+                    text: gh.spell[index]; font.family: root.serif; font.pixelSize: 70; font.weight: Font.DemiBold
                     color: index < gh.tabL ? "black" : "#ccc"
                 }
             }
@@ -136,9 +136,9 @@ Item {
         y: 360; x: (858 - width) / 2; spacing: 4
         Repeater {
             model: gh.frag.split("")
-            Text { text: modelData.toUpperCase(); font.family: "EB Garamond"; font.pixelSize: 130; font.weight: Font.DemiBold }
+            Text { text: modelData.toUpperCase(); font.family: root.serif; font.pixelSize: 130; font.weight: Font.DemiBold }
         }
-        Text { visible: gh.frag === ""; text: "· · ·"; font.family: "EB Garamond"; font.pixelSize: 130; color: "#bbb" }
+        Text { visible: gh.frag === ""; text: "· · ·"; font.family: root.serif; font.pixelSize: 130; color: "#bbb" }
     }
 
     Caps {

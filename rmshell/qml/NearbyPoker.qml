@@ -46,9 +46,9 @@ Item {
                 Serif { x: 22; anchors.verticalCenter: parent.verticalCenter; width: 300; font.pixelSize: 34; font.weight: Font.DemiBold; elide: Text.ElideRight
                         color: modelData.folded || modelData.out ? "#999" : "black"
                         text: modelData.name + (index === pk.v.you ? " (you)" : "") }
-                Text { x: 330; anchors.verticalCenter: parent.verticalCenter; width: 200; font.family: "Noto Sans"; font.pixelSize: 28
+                Text { x: 330; anchors.verticalCenter: parent.verticalCenter; width: 200; font.family: root.sans; font.pixelSize: 28
                        text: modelData.away ? "left" : modelData.out ? "out" : "chips " + modelData.stack }
-                Text { x: 540; anchors.verticalCenter: parent.verticalCenter; width: 300; font.family: "Noto Sans"; font.pixelSize: 28; color: "#444"
+                Text { x: 540; anchors.verticalCenter: parent.verticalCenter; width: 300; font.family: root.sans; font.pixelSize: 28; color: "#444"
                        horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
                        text: (modelData.dealer ? "Dealer" + (modelData.last || modelData.bet ? " · " : "") : "") + (modelData.last ? modelData.last : (modelData.bet ? "bet " + modelData.bet : "")) }
             }
@@ -72,7 +72,7 @@ Item {
     Column {
         id: controls; anchors.top: myCards.bottom; anchors.topMargin: 22; x: 0; width: 858; spacing: 16
         Text {
-            width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.family: "Noto Sans"; font.pixelSize: 28; color: "#444"
+            width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: 28; color: "#444"
             text: pk.v ? pk.v.notice : ""
         }
         Row {

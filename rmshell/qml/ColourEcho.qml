@@ -80,7 +80,7 @@ Item {
                 width: 390; height: 390; radius: 48
                 color: isLit ? ce.pal[index] : ce.tint[index]
                 border.width: 6; border.color: isLit ? "black" : ce.pal[index]
-                Text { anchors.centerIn: parent; text: ce.names[index]; font.family: "Noto Sans"; font.pixelSize: 40; font.weight: Font.DemiBold
+                Text { anchors.centerIn: parent; text: ce.names[index]; font.family: root.sans; font.pixelSize: 40; font.weight: Font.DemiBold
                        color: parent.isLit ? "white" : "#222" }
                 MouseArea { anchors.fill: parent; onClicked: ce.tap(index) }
             }

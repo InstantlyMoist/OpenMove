@@ -6,9 +6,9 @@ Item {
     Column {
         anchors.centerIn: parent; spacing: 0
         Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(root.now, root.clock24 ? "HH" : "h")
-               font.family: "EB Garamond"; font.pixelSize: 440; font.weight: Font.DemiBold; color: "white"; height: 470 }
+               font.family: root.serif; font.pixelSize: 440; font.weight: Font.DemiBold; color: "white"; height: 470 }
         Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(root.now, "mm")
-               font.family: "EB Garamond"; font.pixelSize: 440; font.weight: Font.DemiBold; color: "white"; height: 520 }
+               font.family: root.serif; font.pixelSize: 440; font.weight: Font.DemiBold; color: "white"; height: 520 }
         Caps { anchors.horizontalCenter: parent.horizontalCenter; color: "#aaa"; font.pixelSize: 28; font.letterSpacing: 8
                text: (Qt.formatDate(root.now, { "mdy": "dddd MMMM d", "ymd": "dddd yyyy-MM-dd" }[root.setting("region.dateFormat", "dmy")] || "dddd d MMMM") + (root.clock24 ? "" : "  ·  " + Qt.formatTime(root.now, "AP"))).toUpperCase() }
         Item { width: 1; height: 30 }

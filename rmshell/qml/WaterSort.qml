@@ -138,7 +138,7 @@ Item {
                 Rectangle { visible: ws.hintF === tube.tIdx || ws.hintT === tube.tIdx; x: -9; y: -9; width: parent.width + 18; height: parent.height + 18; radius: 22
                             color: "transparent"; border.width: 6; border.color: ws.hintF === tube.tIdx ? "black" : root.accent }
                 Text { visible: ws.hintF === tube.tIdx || ws.hintT === tube.tIdx; anchors.horizontalCenter: parent.horizontalCenter; y: parent.height + 12
-                       text: ws.hintF === tube.tIdx ? "FROM" : "TO"; font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 2 }
+                       text: ws.hintF === tube.tIdx ? "FROM" : "TO"; font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 2 }
                 MouseArea { anchors.fill: parent; onClicked: ws.tap(tube.tIdx) }
             }
         }

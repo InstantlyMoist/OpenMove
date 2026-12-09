@@ -202,7 +202,7 @@ Item {
                 readonly property var g: modelData
                 width: 858; height: 196; radius: 14; border.width: 3; border.color: "black"; color: "white"
                 Serif { x: 24; y: 14; width: 810; elide: Text.ElideRight; font.pixelSize: 44; font.weight: Font.DemiBold; text: g.title }
-                Text { x: 24; y: 70; width: 810; elide: Text.ElideRight; font.family: "Noto Sans"; font.pixelSize: 22; color: "#444"
+                Text { x: 24; y: 70; width: 810; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 22; color: "#444"
                        text: g.author !== "" ? g.author : g.file }
                 Row { x: 24; y: 104; spacing: 16
                     Btn { width: g.resume ? 300 : 400; height: 80; size: 30; filled: true; label: g.resume ? "Continue" : "Play"
@@ -248,7 +248,7 @@ Item {
         x: 0; y: 118; width: 858; height: Math.max(0, navRow.y - 126)
         clip: true
         wrapMode: Text.NoWrap
-        font.family: "EB Garamond"; font.pixelSize: 32; lineHeight: 1.25; color: "black"
+        font.family: root.serif; font.pixelSize: 32; lineHeight: 1.25; color: "black"
         text: ta.pageText
     }
 
@@ -282,7 +282,7 @@ Item {
         visible: ta.mode === "play"
         anchors.bottom: kb.top; anchors.bottomMargin: 10
         width: 858; height: 84; radius: 14; border.width: 3; border.color: "black"
-        Text { x: 20; y: 18; width: 818; elide: Text.ElideLeft; font.family: "Noto Sans"; font.pixelSize: 32
+        Text { x: 20; y: 18; width: 818; elide: Text.ElideLeft; font.family: root.sans; font.pixelSize: 32
                text: kb.text.length ? kb.text + "▏" : (ta.ended ? "The game has ended" : "Type a command, then Enter")
                color: kb.text.length ? "black" : "#999" }
     }

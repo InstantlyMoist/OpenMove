@@ -82,13 +82,13 @@ Item {
                 border.width: ff.hint === index ? 6 : (current ? 4 : 0); border.color: ff.hint === index ? "black" : "white"
                 Rectangle { visible: ff.hint === index; anchors.fill: parent; anchors.margins: 6; color: "transparent"; border.width: 4; border.color: "white" }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
-                       text: ff.names[index]; font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.DemiBold; color: (index === 3 || index === 5) ? "black" : "white" }
+                       text: ff.names[index]; font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold; color: (index === 3 || index === 5) ? "black" : "white" }
                 MouseArea { anchors.fill: parent; onClicked: ff.pick(index) }
             }
         }
     }
     Text { anchors.top: sw.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
-           font.family: "Noto Sans"; font.pixelSize: 24; color: "#555"
+           font.family: root.sans; font.pixelSize: 24; color: "#555"
            text: ff.hint >= 0 ? "Pick the ringed colour: " + ff.names[ff.hint] + " grows your region most" : "Start cell has the black outline" }
     Row {
         anchors.bottom: parent.bottom; spacing: 12

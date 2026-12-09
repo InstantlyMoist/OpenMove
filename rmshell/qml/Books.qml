@@ -301,7 +301,7 @@ Item {
             }
         }
         Text { visible: bk.dl === "error"; anchors.bottom: libNav.top; anchors.bottomMargin: 14; anchors.horizontalCenter: parent.horizontalCenter
-               font.family: "Noto Sans"; font.pixelSize: 24; color: root.accent; text: "Could not download that book. Check the connection and try again." }
+               font.family: root.sans; font.pixelSize: 24; color: root.accent; text: "Could not download that book. Check the connection and try again." }
         Caps { id: libCount; anchors.bottom: libNav.top; anchors.bottomMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; color: "#777"; font.pixelSize: 18
                visible: bk.dl !== "error"; text: "PAGE " + (bk.libPage + 1) + " / " + bk.libPages }
         Row {
@@ -318,7 +318,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#555"; font.pixelSize: 34
                 text: "Type a title or author, then press Enter. Search covers English books on Project Gutenberg." }
         Text { id: field; anchors.top: prompt.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter
-               font.family: "EB Garamond"; font.pixelSize: 56; elide: Text.ElideRight
+               font.family: root.serif; font.pixelSize: 56; elide: Text.ElideRight
                text: kb.text.length ? kb.text + "▏" : "…" ; color: kb.text.length ? "black" : "#aaa" }
     }
     Keyboard { id: kb; visible: bk.typing; onEnter: bk.search(); onHide: bk.typing = false }
@@ -351,7 +351,7 @@ Item {
             }
         }
         Text { visible: bk.dl !== ""; anchors.bottom: rNav.top; anchors.bottomMargin: 14; anchors.horizontalCenter: parent.horizontalCenter
-               font.family: "Noto Sans"; font.pixelSize: 24; color: bk.dl === "error" ? root.accent : "#333"
+               font.family: root.sans; font.pixelSize: 24; color: bk.dl === "error" ? root.accent : "#333"
                text: bk.dl === "error" ? "Download failed. Check the connection and try again." : bk.dl === "opening" ? "Opening…" : "Downloading… this can take a moment for long books." }
         Row {
             id: rNav; anchors.bottom: parent.bottom; anchors.bottomMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; spacing: 22
@@ -387,7 +387,7 @@ Item {
             anchors.top: rtool.bottom; anchors.topMargin: 16; anchors.left: parent.left; anchors.leftMargin: 40
             anchors.right: parent.right; anchors.rightMargin: 40; anchors.bottom: rnav.top; anchors.bottomMargin: 18
             clip: true; wrapMode: Text.WordWrap; color: "black"
-            font.family: "EB Garamond"; font.pixelSize: 30
+            font.family: root.serif; font.pixelSize: 30
             lineHeightMode: Text.FixedHeight; lineHeight: 42
             text: bk.pages.length ? bk.pages[bk.pg] : ""
         }

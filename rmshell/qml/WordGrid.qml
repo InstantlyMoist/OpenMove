@@ -84,7 +84,7 @@ Item {
                 readonly property int at: wg.path.indexOf(index)
                 readonly property bool hl: wg.hintPath.indexOf(index) >= 0
                 color: at >= 0 ? (at === wg.path.length - 1 ? root.blue : "#cfe0f7") : "white"; border.width: hl ? 10 : 4; border.color: hl ? root.accent : wg.running ? "black" : "#bbb"
-                Text { anchors.centerIn: parent; text: wg.tiles[index] === "QU" ? "Qu" : (wg.tiles[index] || ""); font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 96
+                Text { anchors.centerIn: parent; text: wg.tiles[index] === "QU" ? "Qu" : (wg.tiles[index] || ""); font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 96
                        color: parent.at === wg.path.length - 1 && parent.at >= 0 ? "white" : "black" }
                 MouseArea { anchors.fill: parent; onClicked: wg.tap(index) } } } }
     Row { id: act; anchors.top: board.bottom; anchors.topMargin: 18; spacing: 18; visible: wg.running
@@ -93,8 +93,8 @@ Item {
         Btn { width: 240; label: "Hint"; visible: wg.hintsOn; onClicked: wg.hint() } }
     Caps { id: fl; anchors.top: act.bottom; anchors.topMargin: 18; text: wg.running ? "FOUND " + wg.found.length : "YOU " + wg.found.length + " · MISSED " + wg.missed.length + (wg.msg ? " · " + wg.msg.toUpperCase() : ""); color: "#777" }
     Flow { anchors.top: fl.bottom; anchors.topMargin: 10; anchors.bottom: btns.top; anchors.bottomMargin: 10; width: 858; spacing: 18; clip: true
-        Repeater { model: wg.found; Text { text: modelData; font.family: "Noto Sans"; font.pixelSize: 30; font.weight: Font.DemiBold; color: root.green } }
-        Repeater { model: wg.running ? [] : wg.missed.slice(0, 60); Text { text: modelData; font.family: "Noto Sans"; font.pixelSize: 30; color: "#666" } } }
+        Repeater { model: wg.found; Text { text: modelData; font.family: root.sans; font.pixelSize: 30; font.weight: Font.DemiBold; color: root.green } }
+        Repeater { model: wg.running ? [] : wg.missed.slice(0, 60); Text { text: modelData; font.family: root.sans; font.pixelSize: 30; color: "#666" } } }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
         Btn { width: 420; label: "End round"; dim: !wg.running; onClicked: if (wg.running) wg.finish() }
         Btn { width: 420; label: "New grid"; filled: !wg.running; onClicked: wg.newGame() } }

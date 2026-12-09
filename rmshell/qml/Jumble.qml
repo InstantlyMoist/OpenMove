@@ -140,7 +140,7 @@ Item {
                     Text {
                         anchors.centerIn: parent; visible: parent.filled
                         text: parent.filled ? jb.scr[jb.picked[index]].toUpperCase() : ""
-                        font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 56; color: "white"
+                        font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 56; color: "white"
                     }
                     MouseArea { anchors.fill: parent; onClicked: jb.untap(index) }
                 }
@@ -165,7 +165,7 @@ Item {
                     color: used ? "#e4e4e4" : "white"; border.width: hl ? 8 : 3; border.color: hl ? root.accent : used ? "#bbb" : "black"
                     Text {
                         anchors.centerIn: parent; text: modelData.toUpperCase()
-                        font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 56
+                        font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 56
                         color: parent.used ? "#bbb" : "black"
                     }
                     MouseArea { anchors.fill: parent; onClicked: jb.tap(index) }

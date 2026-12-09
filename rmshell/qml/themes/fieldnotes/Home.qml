@@ -111,7 +111,7 @@ Item {
                 Text { id: tt; x: 46; y: 0; width: 714; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95
                        text: modelData.title; font.family: hand.name; font.pixelSize: 38; color: page.ink }
                 Text { x: 46; y: tt.height + 4; text: "~ " + (modelData.feed || "") + (modelData.when ? ", " + root.ago(modelData.when) : "")
-                       font.family: "Noto Sans"; font.pixelSize: 20; color: "#7a7560" }
+                       font.family: root.sans; font.pixelSize: 20; color: "#7a7560" }
                 MouseArea { anchors.fill: parent; onClicked: root.openReader(modelData.title, modelData.feed, modelData.summary || "", modelData.link || "") }
             }
         }

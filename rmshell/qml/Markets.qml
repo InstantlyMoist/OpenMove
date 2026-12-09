@@ -76,7 +76,7 @@ Item {
                     }
                     Column { anchors.right: parent.right; y: 24; spacing: 8
                         Rectangle { anchors.right: parent.right; width: chT.width + 24; height: 50; radius: 10; color: mk.tone(parent.parent.ch)
-                            Text { id: chT; anchors.centerIn: parent; text: mk.pct(parent.parent.parent.ch); color: "white"; font.family: "Noto Sans"; font.pixelSize: 28; font.weight: Font.Bold } }
+                            Text { id: chT; anchors.centerIn: parent; text: mk.pct(parent.parent.parent.ch); color: "white"; font.family: root.sans; font.pixelSize: 28; font.weight: Font.Bold } }
                         Caps { anchors.right: parent.right; text: "7D " + mk.pct(parent.parent.ch7); color: mk.tone(parent.parent.ch7); font.pixelSize: 18; font.letterSpacing: 1.5 } }
                     MouseArea { anchors.fill: parent; onClicked: mk.open(modelData) }
                 }
@@ -99,15 +99,15 @@ Item {
             id: dh; width: 858; height: 120
             Btn { id: back; label: "‹ Markets"; width: 230; anchors.verticalCenter: parent.verticalCenter; onClicked: mk.sel = null }
             Text { anchors.left: back.right; anchors.leftMargin: 28; anchors.verticalCenter: parent.verticalCenter; width: 450; elide: Text.ElideRight
-                   text: info.data ? info.data.name : mk.sel ? mk.sel.name : ""; font.family: "EB Garamond"; font.pixelSize: 62; font.weight: Font.DemiBold }
+                   text: info.data ? info.data.name : mk.sel ? mk.sel.name : ""; font.family: root.serif; font.pixelSize: 62; font.weight: Font.DemiBold }
             Caps { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; color: "#777"
                    text: info.data ? info.data.symbol.toUpperCase() + " · #" + info.data.market_cap_rank : "" }
         }
         Row {
             id: priceRow; anchors.top: dh.bottom; anchors.topMargin: 6; spacing: 24
-            Text { text: mk.fmt(det.last); font.family: "EB Garamond"; font.pixelSize: 100; font.weight: Font.DemiBold }
+            Text { text: mk.fmt(det.last); font.family: root.serif; font.pixelSize: 100; font.weight: Font.DemiBold }
             Column { anchors.verticalCenter: parent.verticalCenter; spacing: 4
-                Text { text: mk.pct(det.change); font.family: "Noto Sans"; font.pixelSize: 38; font.weight: Font.Bold; color: det.col }
+                Text { text: mk.pct(det.change); font.family: root.sans; font.pixelSize: 38; font.weight: Font.Bold; color: det.col }
                 Caps { text: "OVER " + ["24 HOURS", "7 DAYS", "30 DAYS", "90 DAYS", "1 YEAR"][mk.range]; color: "#777"; font.pixelSize: 18 } }
         }
         Row {
@@ -127,14 +127,14 @@ Item {
             onPaint: {
                 var c = getContext("2d"); c.reset()
                 var L = 0, R = width - 130, T = 20, B = height - 50
-                if (pts.length < 2) { c.fillStyle = "#999"; c.font = "32px 'EB Garamond'"; c.fillText(chart.status === "error" ? "Couldn't load chart" : "Loading…", 20, height / 2); return }
+                if (pts.length < 2) { c.fillStyle = "#999"; c.font = "32px '" + root.serif + "'"; c.fillText(chart.status === "error" ? "Couldn't load chart" : "Loading…", 20, height / 2); return }
                 var v = pts.map(function(p) { return p[1] }), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), sp = Math.max(1e-9, hi - lo)
                 lo -= sp * 0.06; hi += sp * 0.06; sp = hi - lo
                 var t0 = pts[0][0], t1 = pts[pts.length - 1][0]
                 function X(t) { return L + (t - t0) / (t1 - t0) * (R - L) }
                 function Y(p) { return B - (p - lo) / sp * (B - T) }
                 // grid + price labels
-                c.font = "bold 18px 'Noto Sans'"; c.textAlign = "left"
+                c.font = "bold 18px '" + root.sans + "'"; c.textAlign = "left"
                 for (var g = 0; g <= 4; g++) {
                     var gp = lo + sp * g / 4, gy = Y(gp)
                     c.strokeStyle = g === 0 ? "#999" : "#ddd"; c.lineWidth = g === 0 ? 2 : 1
@@ -160,7 +160,7 @@ Item {
                 c.lineTo(R, B); c.lineTo(L, B); c.closePath(); c.globalAlpha = 0.18; c.fillStyle = col; c.fill(); c.globalAlpha = 1
                 // high / low markers
                 var hiI = v.indexOf(Math.max.apply(null, v)), loI = v.indexOf(Math.min.apply(null, v))
-                c.font = "bold 20px 'Noto Sans'"
+                c.font = "bold 20px '" + root.sans + "'"
                 var marks = [[hiI, mk.up, -16], [loI, mk.down, 34]]
                 for (var k = 0; k < 2; k++) {
                     var mi = marks[k][0], mx = X(pts[mi][0]), my = Y(v[mi])

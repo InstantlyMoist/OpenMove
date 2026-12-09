@@ -72,7 +72,7 @@ Item {
                 Row { x: 8; y: 8; spacing: 4; visible: modelData.l > 0
                     Repeater { model: modelData.l; Rectangle { width: 10; height: 10; radius: 5; color: "#888" } } }
                 Text { anchors.centerIn: parent; text: mj.faces[modelData.f] || ""; color: mj.faceColor[modelData.f] || "black"; opacity: parent.isFree ? 1 : 0.6
-                       font.family: modelData.f < 12 ? "EB Garamond" : "DejaVu Sans"; font.weight: Font.DemiBold; font.pixelSize: modelData.f < 12 ? 90 : 70 }
+                       font.family: modelData.f < 12 ? root.serif : "DejaVu Sans"; font.weight: Font.DemiBold; font.pixelSize: modelData.f < 12 ? 90 : 70 }
                 MouseArea { anchors.fill: parent; onClicked: mj.tap(index) } } }
     }
     Serif { anchors.bottom: ctl.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.pixelSize: 32; font.weight: Font.DemiBold

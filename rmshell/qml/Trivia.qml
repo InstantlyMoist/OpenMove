@@ -105,9 +105,9 @@ Item {
                     width: 858; x: 0; height: 128; radius: 14
                     color: isAns ? "#d6eedc" : isBad ? "#f7d0d2" : gone ? "#eee" : "white"
                     border.width: isAns || isBad ? 5 : 3; border.color: isAns ? root.green : isBad ? root.accent : gone ? "#bbb" : "black"
-                    Text { x: 24; anchors.verticalCenter: parent.verticalCenter; text: String.fromCharCode(65 + index); font.family: "Noto Sans"; font.pixelSize: 40; font.weight: Font.Bold; color: "#777" }
+                    Text { x: 24; anchors.verticalCenter: parent.verticalCenter; text: String.fromCharCode(65 + index); font.family: root.sans; font.pixelSize: 40; font.weight: Font.Bold; color: "#777" }
                     Text { x: 100; width: parent.width - 140; anchors.verticalCenter: parent.verticalCenter; text: modelData; wrapMode: Text.WordWrap; maximumLineCount: 2; color: parent.gone ? "#aaa" : "black"; font.strikeout: parent.gone
-                           font.family: "EB Garamond"; font.pixelSize: 40; font.weight: Font.DemiBold; elide: Text.ElideRight; fontSizeMode: Text.Fit; minimumPixelSize: 26; height: 110; verticalAlignment: Text.AlignVCenter }
+                           font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold; elide: Text.ElideRight; fontSizeMode: Text.Fit; minimumPixelSize: 26; height: 110; verticalAlignment: Text.AlignVCenter }
                     Text { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; font.family: "DejaVu Sans"; font.pixelSize: 44; font.weight: Font.Bold
                            text: parent.isAns ? "✓" : parent.isBad ? "✗" : ""; color: parent.isAns ? root.green : root.accent }
                     MouseArea { anchors.fill: parent; onClicked: tv.pick(index) } } } }

@@ -25,7 +25,7 @@ Item {
             anchors.centerIn: parent; spacing: 10
             Caps { anchors.horizontalCenter: parent.horizontalCenter; text: po.names[po.phase].toUpperCase(); font.pixelSize: 26; color: po.phase === 0 ? "white" : "black" }
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: po.fmt(po.remaining)
-                   font.family: "EB Garamond"; font.pixelSize: 250; font.weight: Font.DemiBold; color: po.phase === 0 ? "white" : "black" }
+                   font.family: root.serif; font.pixelSize: 250; font.weight: Font.DemiBold; color: po.phase === 0 ? "white" : "black" }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter; spacing: 18
                 Repeater {

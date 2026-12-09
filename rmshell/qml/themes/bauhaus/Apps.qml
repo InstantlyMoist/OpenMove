@@ -51,7 +51,7 @@ Item {
                 color: on ? page.cols[index % 6] : page.paper
                 Rectangle { anchors.fill: parent; color: "transparent"; border.width: 4; border.color: page.ink }
                 Rectangle { visible: !parent.on; x: 14; y: 14; width: 22; height: 22; radius: index % 2 ? 0 : 11; color: page.cols[index % 6] }
-                Text { x: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; text: "0" + (index + 1); font.family: "Noto Sans"; font.pixelSize: 20; font.weight: Font.Black
+                Text { x: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; text: "0" + (index + 1); font.family: root.sans; font.pixelSize: 20; font.weight: Font.Black
                        color: parent.on ? page.colText[index % 6] : page.ink; visible: true }
                 Text { x: 14; y: 14; visible: parent.on; text: ""; font.pixelSize: 1 }
                 Text { anchors.right: parent.right; anchors.rightMargin: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
@@ -68,7 +68,7 @@ Item {
     Shape { kind: "tri"; fill: page.ink; x: 40; y: 150; width: 90; height: 90; visible: false }
     Text { x: 36; y: 128; text: root.appTabs[root.appsTab][0].toUpperCase(); font.family: page.hf; font.pixelSize: 132
            width: 880; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 60; color: page.ink }
-    Text { x: 40; y: 292; text: "PAGE " + (page.cp + 1) + " / " + page.npages; font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.Black; font.letterSpacing: 4; color: page.ink }
+    Text { x: 40; y: 292; text: "PAGE " + (page.cp + 1) + " / " + page.npages; font.family: root.sans; font.pixelSize: 26; font.weight: Font.Black; font.letterSpacing: 4; color: page.ink }
     Rectangle { x: 0; y: 350; width: parent.width; height: 12; color: page.ink }
 
     // ── the list ──

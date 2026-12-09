@@ -1,2 +1,2 @@
 import QtQuick
-Text { font.family: "EB Garamond"; font.pixelSize: 40 }
+Text { font.family: root.serif; font.pixelSize: 40 }

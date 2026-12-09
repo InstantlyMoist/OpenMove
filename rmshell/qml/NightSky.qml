@@ -84,7 +84,7 @@ Item {
             if (s.moon.alt > -1) marks.push(ns.pos(s.moon))
             s.planets.forEach(function (p) { if (p.alt >= -1) marks.push(ns.pos(p)) })
             function lab(t, x, y, off, col) {
-                c.font = "bold 20px 'Noto Sans'"; c.textAlign = "left"; c.textBaseline = "alphabetic"
+                c.font = "bold 20px '" + root.sans + "'"; c.textAlign = "left"; c.textBaseline = "alphabetic"
                 var w = c.measureText(t).width, lx = x + off, ly = y + 7
                 if (lx + w > cx + R - 6) lx = x - off - w
                 var dir = y > cy + R * 0.6 ? -22 : 22   // near the bottom rim nudge upwards so the label stays inside
@@ -102,7 +102,7 @@ Item {
                 lbls.push({ x: lx, y: ly, w: w })
                 c.fillStyle = col; c.fillText(t, lx, ly)
             }
-            c.font = "18px 'Noto Sans'"; c.fillStyle = "#333"
+            c.font = "18px '" + root.sans + "'"; c.fillStyle = "#333"
             s.stars.forEach(function (st) {
                 if (st.alt < 3 || st.mag > 1.95) return
                 var p = ns.pos(st)
@@ -140,7 +140,7 @@ Item {
                 c.strokeStyle = "#d4141c"; c.lineWidth = 4; c.beginPath(); c.arc(q.x, q.y, 28, 0, 2 * Math.PI); c.stroke()
             }
             c.restore()
-            c.fillStyle = "black"; c.font = "bold 30px 'Noto Sans'"; c.textAlign = "center"; c.textBaseline = "middle"
+            c.fillStyle = "black"; c.font = "bold 30px '" + root.sans + "'"; c.textAlign = "center"; c.textBaseline = "middle"
             c.fillText("N", cx, cy - R - 20); c.fillText("S", cx, cy + R + 20)
             c.fillText("E", cx - R - 22, cy); c.fillText("W", cx + R + 22, cy)
         }

@@ -67,7 +67,7 @@ Item {
                 readonly property int v: bn.cells[index] === undefined ? -1 : bn.cells[index]
                 color: v === -1 ? "#f2f2f2" : v === 0 ? "#cfe0f7" : "#f7d0d2"; border.width: bn.bad.indexOf(index) >= 0 ? 6 : 2
                 border.color: bn.bad.indexOf(index) >= 0 ? root.accent : bn.given[index] ? "black" : "#bbb"
-                Text { anchors.centerIn: parent; visible: parent.v !== -1; text: parent.v; font.family: "EB Garamond"; font.pixelSize: bn.cell * 0.62
+                Text { anchors.centerIn: parent; visible: parent.v !== -1; text: parent.v; font.family: root.serif; font.pixelSize: bn.cell * 0.62
                        font.weight: bn.given[index] ? Font.Bold : Font.Normal; color: parent.v === 0 ? root.blue : root.accent }
                 MouseArea { anchors.fill: parent; onClicked: if (!bn.given[index] && !bn.solved) { var a = bn.cells.slice(); a[index] = a[index] === -1 ? 0 : a[index] === 0 ? 1 : -1; bn.cells = a; bn.check() } }
                 Rectangle { visible: bn.hintCells.indexOf(index) >= 0; anchors.fill: parent; radius: 10; color: "transparent"; border.width: 8; border.color: "black" } } } }

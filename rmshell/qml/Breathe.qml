@@ -35,7 +35,7 @@ Item {
             anchors.centerIn: parent; spacing: 4
             visible: br.running
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: br.steps[br.step][1] - br.sec
-                   font.family: "EB Garamond"; font.pixelSize: 120; font.weight: Font.DemiBold; color: br.fill > 0.35 ? "white" : "black" }
+                   font.family: root.serif; font.pixelSize: 120; font.weight: Font.DemiBold; color: br.fill > 0.35 ? "white" : "black" }
         }
     }
     Serif { id: phaseText; anchors.top: stage.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter

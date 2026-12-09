@@ -14,12 +14,12 @@ Item {
     Loader { id: rulesSrc; source: sys.fileExists(h.rulesUrl) ? h.rulesUrl : ""; visible: false }
     readonly property bool hasRules: rulesSrc.status === Loader.Ready && rulesSrc.item && rulesSrc.item.text !== undefined
     Btn { id: bk; label: root.backLabel(h.back); width: 220; anchors.verticalCenter: parent.verticalCenter; onClicked: root.go(root.backTo(h.back)) }
-    TextMetrics { id: tmBig; font.family: "EB Garamond"; font.pixelSize: 62; font.weight: Font.DemiBold; text: h.title }
-    TextMetrics { id: tmNote; font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 3; text: h.note }
+    TextMetrics { id: tmBig; font.family: root.serif; font.pixelSize: 62; font.weight: Font.DemiBold; text: h.title }
+    TextMetrics { id: tmNote; font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 3; text: h.note }
     readonly property real titleRoom: (h.hasRules ? 528 : 610) - (h.note ? Math.min(tmNote.width + 40, 380) : 0)
     Text { id: ttl; anchors.left: bk.right; anchors.leftMargin: 28; anchors.verticalCenter: parent.verticalCenter
            width: Math.min(implicitWidth, Math.max(300, h.titleRoom)); elide: Text.ElideRight
-           text: h.title; font.family: "EB Garamond"; font.pixelSize: tmBig.width <= h.titleRoom ? 62 : tmBig.width * 0.74 <= h.titleRoom ? 46 : 40; font.weight: Font.DemiBold }
+           text: h.title; font.family: root.serif; font.pixelSize: tmBig.width <= h.titleRoom ? 62 : tmBig.width * 0.74 <= h.titleRoom ? 46 : 40; font.weight: Font.DemiBold }
     Btn { id: rb; visible: h.hasRules; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 70; height: 70; radius: 35; size: 36; label: "?"
           onClicked: { rp.pageNo = 0; h.rulesOpen = true } }
     Caps { anchors.left: ttl.right; anchors.leftMargin: 28; anchors.right: h.hasRules ? rb.left : parent.right; anchors.rightMargin: h.hasRules ? 18 : 0
@@ -40,19 +40,19 @@ Item {
         MouseArea { anchors.fill: parent }                     // swallow taps meant for the game underneath
         Btn { id: cl; label: "‹ Back to game"; width: 300; y: 12; onClicked: h.rulesOpen = false }
         Caps { anchors.right: parent.right; anchors.verticalCenter: cl.verticalCenter; text: "HOW TO PLAY"; color: root.blue }
-        Text { id: rt; anchors.top: cl.bottom; anchors.topMargin: 26; width: 858; text: h.title; font.family: "EB Garamond"; font.pixelSize: 58; font.weight: Font.DemiBold
+        Text { id: rt; anchors.top: cl.bottom; anchors.topMargin: 26; width: 858; text: h.title; font.family: root.serif; font.pixelSize: 58; font.weight: Font.DemiBold
                visible: rp.pageNo === 0; height: rp.pageNo === 0 ? 76 : 0 }
         Item {
             id: body; clip: true; anchors.top: rt.bottom; anchors.topMargin: 20; anchors.bottom: nav.top; anchors.bottomMargin: 20; width: 858
             Item { width: 858; height: rp.pageH; clip: true
             Text { id: txt; width: 858; y: -rp.pageNo * rp.pageH; wrapMode: Text.WordWrap; textFormat: Text.StyledText
                    text: h.hasRules ? rulesSrc.item.text.replace(/\n/g, "<br>") : ""
-                   font.family: "EB Garamond"; font.pixelSize: 31; lineHeightMode: Text.FixedHeight; lineHeight: rp.lineH }
+                   font.family: root.serif; font.pixelSize: 31; lineHeightMode: Text.FixedHeight; lineHeight: rp.lineH }
             }
         }
         Row { id: nav; anchors.bottom: parent.bottom; spacing: 22
             Btn { label: "‹ Prev"; width: 260; dim: rp.pageNo === 0; onClicked: rp.pageNo = Math.max(0, rp.pageNo - 1) }
-            Text { text: (rp.pageNo + 1) + " / " + rp.pages; font.family: "Noto Sans"; font.pixelSize: 32; width: 294; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter }
+            Text { text: (rp.pageNo + 1) + " / " + rp.pages; font.family: root.sans; font.pixelSize: 32; width: 294; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter }
             Btn { label: "Next ›"; width: 260; dim: rp.pageNo >= rp.pages - 1; onClicked: rp.pageNo = Math.min(rp.pages - 1, rp.pageNo + 1) } }
     }
 }

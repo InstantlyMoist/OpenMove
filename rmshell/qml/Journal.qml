@@ -46,7 +46,7 @@ Item {
         Rectangle { y: 10; width: 858; height: 180; radius: 16; color: "#fbf3e0"; border.width: 2; border.color: root.amber
             Caps { x: 22; y: 14; text: (jr.sel === jr.todayKey ? "TODAY'S PROMPT" : "PROMPT FOR " + jr.label(jr.sel)); color: "#8a6a14"; font.pixelSize: 18 }
             Text { x: 22; y: 46; width: 814; height: 120; text: J.prompt(jr.sel); wrapMode: Text.WordWrap; elide: Text.ElideRight; maximumLineCount: 3
-                   font.family: "EB Garamond"; font.pixelSize: 44; font.italic: true; verticalAlignment: Text.AlignVCenter } }
+                   font.family: root.serif; font.pixelSize: 44; font.italic: true; verticalAlignment: Text.AlignVCenter } }
         Row { y: 204; spacing: 8
             Btn { width: 100; height: 76; size: 40; label: "‹"; onClicked: jr.shiftMonth(-1) }
             Serif { width: 442; height: 76; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: jr.months[jr.vm] + " " + jr.vy; font.pixelSize: 54; font.weight: Font.DemiBold }
@@ -68,10 +68,10 @@ Item {
                     visible: index < 35 || J.startOffset(jr.vy, jr.vm, root.weekStart) + J.daysIn(jr.vy, jr.vm) > 35
                     color: "white"; border.width: isSel ? 5 : 1; border.color: isSel ? "black" : "#ccc"
                     Rectangle { visible: parent.has; anchors.fill: parent; anchors.margins: 6; radius: 10; color: "#d6eedc"; border.width: 2; border.color: root.green }
-                    Text { visible: parent.inMonth; x: 12; y: 6; text: parent.dnum; font.family: "Noto Sans"; font.pixelSize: 30; font.weight: parent.k === jr.todayKey ? Font.Bold : Font.Normal
+                    Text { visible: parent.inMonth; x: 12; y: 6; text: parent.dnum; font.family: root.sans; font.pixelSize: 30; font.weight: parent.k === jr.todayKey ? Font.Bold : Font.Normal
                            color: parent.k === jr.todayKey ? root.accent : parent.k > jr.todayKey ? "#aaa" : "black" }
                     Text { visible: parent.has; anchors.right: parent.right; anchors.rightMargin: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 8
-                           text: J.wordCount(jr.entries[parent.k]); font.family: "Noto Sans"; font.pixelSize: 18; color: root.green }
+                           text: J.wordCount(jr.entries[parent.k]); font.family: root.sans; font.pixelSize: 18; color: root.green }
                     Rectangle { visible: parent.k === jr.todayKey; anchors.left: parent.left; anchors.leftMargin: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 10; width: 28; height: 5; color: root.accent }
                     MouseArea { anchors.fill: parent; enabled: parent.inMonth; onClicked: jr.sel = parent.k }
                 }
@@ -81,11 +81,11 @@ Item {
             Caps { x: 22; y: 14; text: jr.label(jr.sel) + (jr.selText ? "  ·  " + J.wordCount(jr.selText) + " WORDS" : "  ·  NO ENTRY"); color: jr.selText ? root.green : "#777"; font.pixelSize: 18 }
             Text { x: 22; y: 46; width: 814; height: 130; wrapMode: Text.WordWrap; elide: Text.ElideRight; maximumLineCount: 3
                    text: jr.selText ? jr.selText.replace(/\n+/g, "  ") : (jr.sel > jr.todayKey ? "This day has not happened yet." : "Nothing written. Tap Write to start.")
-                   font.family: "EB Garamond"; font.pixelSize: 36; color: jr.selText ? "black" : "#999" }
+                   font.family: root.serif; font.pixelSize: 36; color: jr.selText ? "black" : "#999" }
             Row { x: 14; y: 176; spacing: 12
                 Btn { width: 400; height: 80; size: 30; filled: jr.sel <= jr.todayKey; dim: jr.sel > jr.todayKey; label: jr.selText ? "Edit entry" : "Write entry"; onClicked: jr.openWrite() }
                 Btn { width: 400; height: 80; size: 30; dim: !jr.selText; label: "Read"; onClicked: if (jr.selText) jr.openRead(jr.sel) } } }
-        Text { y: 1190; width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 22; color: "#777"; lineHeight: 1.2
+        Text { y: 1190; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 22; color: "#777"; lineHeight: 1.2
                text: jr.st.count + (jr.st.count === 1 ? " entry" : " entries") + "  ·  " + jr.st.words + " words in total  ·  green days have an entry" }
     }
 
@@ -95,10 +95,10 @@ Item {
         anchors.top: hd.bottom; anchors.bottom: parent.bottom; width: 858
         Caps { x: 4; y: 8; text: jr.longLabel(jr.sel).toUpperCase(); font.pixelSize: 18; color: "#555" }
         Text { x: 4; y: 38; width: 850; height: 104; wrapMode: Text.WordWrap; elide: Text.ElideRight; maximumLineCount: 2; verticalAlignment: Text.AlignVCenter
-               text: J.prompt(jr.sel); font.family: "EB Garamond"; font.pixelSize: 38; font.italic: true; color: "#8a6a14" }
+               text: J.prompt(jr.sel); font.family: root.serif; font.pixelSize: 38; font.italic: true; color: "#8a6a14" }
         Rectangle { id: box; y: 150; width: 858; height: parent.height - 150 - 104 - kb.height - 10; border.width: 3; radius: 12; clip: true
             Text { x: 18; width: 822; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; wrapMode: Text.WordWrap
-                   text: jr.draft + "|"; font.family: "EB Garamond"; font.pixelSize: 40 } }
+                   text: jr.draft + "|"; font.family: root.serif; font.pixelSize: 40 } }
         Row { anchors.bottom: parent.bottom; anchors.bottomMargin: kb.height + 8; spacing: 12
             Btn { width: 220; height: 92; size: 30; label: "Save"; filled: true; onClicked: jr.closeWrite() }
             Btn { width: 220; height: 92; size: 30; label: "Discard"; onClicked: { jr.dirty = false; jr.mode = "month" } }
@@ -121,7 +121,7 @@ Item {
         Caps { y: 70; text: J.wordCount(jr.selText) + " WORDS"; color: root.green; font.pixelSize: 18 }
         Item { y: 108; width: 858; height: rd.pageH; clip: true
             Text { id: body; width: 858; y: -jr.rpage * rd.pageH; text: jr.selText; wrapMode: Text.WordWrap
-                   font.family: "EB Garamond"; font.pixelSize: 42; lineHeightMode: Text.FixedHeight; lineHeight: rd.lineH } }
+                   font.family: root.serif; font.pixelSize: 42; lineHeightMode: Text.FixedHeight; lineHeight: rd.lineH } }
         Row { anchors.bottom: parent.bottom; anchors.bottomMargin: 110; spacing: 12; visible: rd.pages > 1
             Btn { width: 274; height: 80; size: 28; label: "‹ Page"; dim: jr.rpage === 0; onClicked: if (jr.rpage > 0) jr.rpage-- }
             Serif { width: 274; height: 80; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: (jr.rpage + 1) + " / " + rd.pages; font.pixelSize: 36 }

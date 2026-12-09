@@ -191,8 +191,8 @@ Item {
                 width: 858; height: 132; radius: 14; border.width: 3; border.color: "black"; color: "white"
                 Column { anchors.left: parent.left; anchors.leftMargin: 30; anchors.right: parent.right; anchors.rightMargin: 30; anchors.verticalCenter: parent.verticalCenter; spacing: 6
                     Serif { text: NB.GAMES[parent.parent.key].name; font.pixelSize: 44; font.weight: Font.DemiBold }
-                    Text { width: 798; elide: Text.ElideRight; text: NB.GAMES[parent.parent.key].blurb; font.family: "Noto Sans"; font.pixelSize: 26 }
-                    Text { text: "For " + (NB.GAMES[parent.parent.key].min === NB.GAMES[parent.parent.key].max ? NB.GAMES[parent.parent.key].min : NB.GAMES[parent.parent.key].min + " to " + NB.GAMES[parent.parent.key].max) + " tablets"; font.family: "Noto Sans"; font.pixelSize: 20; color: "#777" }
+                    Text { width: 798; elide: Text.ElideRight; text: NB.GAMES[parent.parent.key].blurb; font.family: root.sans; font.pixelSize: 26 }
+                    Text { text: "For " + (NB.GAMES[parent.parent.key].min === NB.GAMES[parent.parent.key].max ? NB.GAMES[parent.parent.key].min : NB.GAMES[parent.parent.key].min + " to " + NB.GAMES[parent.parent.key].max) + " tablets"; font.family: root.sans; font.pixelSize: 20; color: "#777" }
                 }
                 MouseArea { anchors.fill: parent; onClicked: nb.pickGame(parent.key) }
             }
@@ -205,7 +205,7 @@ Item {
         x: 0; y: hd.height + 20; width: 858; spacing: 20
         Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 36; text: nb.info().blurb }
         Btn { width: 858; height: 110; filled: true; size: 36; label: "Host a table"; onClicked: nb.hostTable() }
-        Text { width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 26; color: "#555"; text: "Opens a table for " + nb.need() + ". Others on the same Wi-Fi will see it in their list." }
+        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; color: "#555"; text: "Opens a table for " + nb.need() + ". Others on the same Wi-Fi will see it in their list." }
         Btn { width: 858; height: 110; size: 36; label: "Join a table nearby"; onClicked: nb.browse() }
         Btn { width: 858; height: 110; size: 36; label: "Join by address"; onClicked: { nb.addrValue = ""; nb.screen = "address" } }
         Serif { width: 858; wrapMode: Text.WordWrap; visible: nb.note !== ""; color: root.accent; font.pixelSize: 32; text: nb.note }
@@ -218,7 +218,7 @@ Item {
         x: 0; y: hd.height + 20; width: 858; spacing: 18
         Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 40; text: nb.tables.length ? "Tables nearby" : "No tables yet" }
         Text {
-            width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 28
+            width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 28
             text: nb.tables.length ? "Tap a table to join it. Page " + (nb.page + 1) + " of " + nb.pages + "."
                                    : "Ask the host to open a table on the same Wi-Fi, then tap Refresh."
         }
@@ -229,9 +229,9 @@ Item {
                 width: 858; height: 128; radius: 14; border.width: 3; border.color: "black"; color: "white"
                 Column { anchors.left: parent.left; anchors.leftMargin: 28; anchors.verticalCenter: parent.verticalCenter; spacing: 6
                     Serif { text: parent.parent.p.name; font.pixelSize: 40; font.weight: Font.DemiBold }
-                    Text { font.family: "Noto Sans"; font.pixelSize: 24; color: "#555"; text: parent.parent.p.players + " of " + parent.parent.p.max + " seats taken" }
+                    Text { font.family: root.sans; font.pixelSize: 24; color: "#555"; text: parent.parent.p.players + " of " + parent.parent.p.max + " seats taken" }
                 }
-                Text { anchors.right: parent.right; anchors.rightMargin: 28; anchors.verticalCenter: parent.verticalCenter; text: "Join ›"; font.family: "Noto Sans"; font.pixelSize: 34; font.weight: Font.DemiBold }
+                Text { anchors.right: parent.right; anchors.rightMargin: 28; anchors.verticalCenter: parent.verticalCenter; text: "Join ›"; font.family: root.sans; font.pixelSize: 34; font.weight: Font.DemiBold }
                 MouseArea { anchors.fill: parent; onClicked: nb.joinAt(parent.p.host, parent.p.port) }
             }
         }
@@ -248,11 +248,11 @@ Item {
         visible: nb.screen === "address"
         x: 0; y: hd.height + 20; width: 858; spacing: 18
         Serif { width: 858; font.pixelSize: 40; text: "Join by address" }
-        Text { width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 28; text: "The host sees its address on the lobby screen. Type it here." }
+        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 28; text: "The host sees its address on the lobby screen. Type it here." }
         Rectangle {
             width: 858; height: 110; radius: 14; border.width: 3; border.color: "black"
             Text { text: nb.addrValue || "Tap to type the address"; anchors.left: parent.left; anchors.leftMargin: 24; anchors.verticalCenter: parent.verticalCenter
-                   font.family: "Noto Sans"; font.pixelSize: 40; color: nb.addrValue ? "black" : "#999" }
+                   font.family: root.sans; font.pixelSize: 40; color: nb.addrValue ? "black" : "#999" }
             MouseArea { anchors.fill: parent; onClicked: nb.editAddress() }
         }
         Serif { width: 858; wrapMode: Text.WordWrap; visible: nb.note !== ""; color: root.accent; font.pixelSize: 32; text: nb.note }
@@ -268,7 +268,7 @@ Item {
         x: 0; y: hd.height + 20; width: 858; spacing: 18
         Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 40; text: nb.role === "host" ? "Your table" : "Waiting for the host" }
         Text {
-            width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 28
+            width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 28
             text: nb.role === "host"
                   ? "Others on this Wi-Fi tap Join a table nearby. Or they type this address: " + (lan.ownAddress() || "?") + ":" + lan.port + ". Needs " + nb.need() + "."
                   : "The host starts the game when everyone is here. Players at the table:"

@@ -3,6 +3,15 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## Unreleased
+
+### New
+- Fonts. **Fonts** (Apps list, or Settings › Home screen) picks the launcher's text font and its label/button font,
+  with a live preview. Ten free fonts are included (Literata, Lora, Source Serif 4, Libre Baskerville, Playfair Display,
+  Inter, Atkinson Hyperlegible, IBM Plex Sans, Lexend, JetBrains Mono), and you can add any `.ttf`/`.otf` on the phone
+  page (new Fonts section: upload, list, delete) or over USB to `/home/root/rmshell/fonts/user`. Every screen follows
+  the choice; very wide fonts can cut off the odd label.
+
 ## 0.8.0
 
 ### New

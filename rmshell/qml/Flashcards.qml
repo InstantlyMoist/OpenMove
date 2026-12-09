@@ -89,7 +89,7 @@ Item {
                         Rectangle { width: 150; height: 100; radius: 10; border.width: 2; border.color: "#888"
                             color: ["#f7d0d2", "#fbe8bf", "#fff6d6", "#e1f1d7", "#d6eedc"][index]
                             Caps { anchors.horizontalCenter: parent.horizontalCenter; y: 10; text: "BOX " + (index + 1); font.pixelSize: 18; font.letterSpacing: 2; color: "#555" }
-                            Text { anchors.horizontalCenter: parent.horizontalCenter; y: 36; text: c ? c.boxes[index] : 0; font.family: "EB Garamond"; font.pixelSize: 52; font.weight: Font.DemiBold } } } }
+                            Text { anchors.horizontalCenter: parent.horizontalCenter; y: 36; text: c ? c.boxes[index] : 0; font.family: root.serif; font.pixelSize: 52; font.weight: Font.DemiBold } } } }
                 Row { x: 24; y: 262; spacing: 14
                     Btn { width: di === 2 ? 190 : 270; height: 96; label: ready > 0 ? "Study " + ready : "All done"; filled: ready > 0; dim: ready === 0; size: 32
                           onClicked: fc.start(di) }
@@ -100,7 +100,7 @@ Item {
                 Caps { visible: di === 2 && fc.custom.length === 0; x: 24; y: 374; text: "NO CARDS YET. TAP ADD TO MAKE YOUR OWN."; font.pixelSize: 18; font.letterSpacing: 1; color: "#777" }
             }
         }
-        Text { width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 22; color: "#777"; lineHeight: 1.2
+        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 22; color: "#777"; lineHeight: 1.2
                text: "A right answer moves a card up a box; a miss sends it back to box 1." }
     }
 
@@ -125,13 +125,13 @@ Item {
         Btn { visible: !fc.shown; y: 840; width: 858; height: 130; size: 40; filled: true; label: "Show answer"; onClicked: fc.shown = true }
         Row { visible: fc.shown; y: 840; spacing: 18
             Rectangle { width: 420; height: 130; radius: 14; color: "#f7d0d2"; border.width: 4; border.color: root.accent
-                Text { anchors.centerIn: parent; text: "Missed"; font.family: "Noto Sans"; font.pixelSize: 40; font.weight: Font.DemiBold }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; y: 88; text: "back to box 1"; font.family: "Noto Sans"; font.pixelSize: 20; color: "#555" }
+                Text { anchors.centerIn: parent; text: "Missed"; font.family: root.sans; font.pixelSize: 40; font.weight: Font.DemiBold }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; y: 88; text: "back to box 1"; font.family: root.sans; font.pixelSize: 20; color: "#555" }
                 MouseArea { anchors.fill: parent; onClicked: fc.answer(false) } }
             Rectangle { id: gotBtn; readonly property int nb: Math.min(5, parent.parent.box + 1)
                 width: 420; height: 130; radius: 14; color: "#d6eedc"; border.width: 4; border.color: root.green
-                Text { anchors.centerIn: parent; text: "Got it"; font.family: "Noto Sans"; font.pixelSize: 40; font.weight: Font.DemiBold }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; y: 88; text: "box " + gotBtn.nb + ", " + fc.when(gotBtn.nb); font.family: "Noto Sans"; font.pixelSize: 20; color: "#555" }
+                Text { anchors.centerIn: parent; text: "Got it"; font.family: root.sans; font.pixelSize: 40; font.weight: Font.DemiBold }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; y: 88; text: "box " + gotBtn.nb + ", " + fc.when(gotBtn.nb); font.family: root.sans; font.pixelSize: 20; color: "#555" }
                 MouseArea { anchors.fill: parent; onClicked: fc.answer(true) } }
         }
         Btn { y: 1000; width: 274; label: "End session"; onClicked: { fc.mode = "home"; fc.refresh() } }
@@ -143,11 +143,11 @@ Item {
         anchors.top: hd.bottom; anchors.topMargin: 60; width: 858; spacing: 30
         Serif { width: 858; horizontalAlignment: Text.AlignHCenter; text: "Session complete"; font.pixelSize: 72; font.weight: Font.DemiBold }
         Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 40
-            Column { Text { text: fc.nRight; font.family: "EB Garamond"; font.pixelSize: 120; color: root.green; anchors.horizontalCenter: parent.horizontalCenter }
+            Column { Text { text: fc.nRight; font.family: root.serif; font.pixelSize: 120; color: root.green; anchors.horizontalCenter: parent.horizontalCenter }
                      Caps { text: "GOT IT"; anchors.horizontalCenter: parent.horizontalCenter } }
-            Column { Text { text: fc.nWrong; font.family: "EB Garamond"; font.pixelSize: 120; color: root.accent; anchors.horizontalCenter: parent.horizontalCenter }
+            Column { Text { text: fc.nWrong; font.family: root.serif; font.pixelSize: 120; color: root.accent; anchors.horizontalCenter: parent.horizontalCenter }
                      Caps { text: "MISSED"; anchors.horizontalCenter: parent.horizontalCenter } } }
-        Text { width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 26; color: "#555"
+        Text { width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; color: "#555"
                text: fc.cnt[fc.deckIx] ? fc.cnt[fc.deckIx].due + " due again today, " + fc.cnt[fc.deckIx].fresh + " new cards left in this deck." : "" }
         Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 18
             Btn { width: 300; height: 110; label: "Decks"; onClicked: fc.mode = "home" }

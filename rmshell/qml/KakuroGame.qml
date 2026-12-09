@@ -51,11 +51,11 @@ Item {
                 Rectangle { visible: !modelData.w && (modelData.a || modelData.d); anchors.centerIn: parent
                             width: parent.width * 1.414; height: 2; rotation: 45; color: "#999" }
                 Text { visible: !modelData.w && modelData.a > 0; anchors.right: parent.right; anchors.rightMargin: 6; y: 4; text: modelData.a || ""
-                       color: "white"; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: kk.cell * 0.3 }
+                       color: "white"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: kk.cell * 0.3 }
                 Text { visible: !modelData.w && modelData.d > 0; x: 6; anchors.bottom: parent.bottom; anchors.bottomMargin: 2; text: modelData.d || ""
-                       color: "#f2c200"; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: kk.cell * 0.3 }
+                       color: "#f2c200"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: kk.cell * 0.3 }
                 Text { visible: modelData.w && kk.vals[index] !== undefined; anchors.centerIn: parent; text: kk.vals[index] || ""
-                       font.family: "EB Garamond"; font.weight: Font.DemiBold; font.pixelSize: kk.cell * 0.6; color: kk.bad.indexOf(index) >= 0 ? root.accent : kk.solved ? root.green : root.blue }
+                       font.family: root.serif; font.weight: Font.DemiBold; font.pixelSize: kk.cell * 0.6; color: kk.bad.indexOf(index) >= 0 ? root.accent : kk.solved ? root.green : root.blue }
                 MouseArea { anchors.fill: parent; enabled: modelData.w; onClicked: kk.sel = index }
     Rectangle { visible: kk.hintCells.indexOf(index) >= 0; anchors.fill: parent; color: "transparent"; border.width: 6; border.color: root.accent } } } }
     PenCells { x: grid.x; y: grid.y; cellsX: kk.n; cellsY: kk.n; cellW: kk.cell; cellH: kk.cell

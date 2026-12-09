@@ -14,6 +14,7 @@
 #include <QFileSystemWatcher>
 
 class Sys;
+class Fonts;
 
 class WebServer : public QObject {
     Q_OBJECT
@@ -33,6 +34,7 @@ public:
     Q_INVOKABLE QUrl pictureUrl(const QString &name) const;   // file:// URL of one picture ("" if the name is not a picture)
     Q_INVOKABLE bool removePicture(const QString &name);
     static QString picturesDir();
+    void setFonts(Fonts *f) { m_fonts = f; }
 signals:
     void changed();
     void picturesChanged();
@@ -69,6 +71,9 @@ private:
     void servePicture(QTcpSocket *s, const QString &query);
     void scanPictures();
     QByteArray picturesJson() const;
+    void uploadFont(QTcpSocket *s, const Conn &c);
+    QByteArray fontsJson() const;
+    Fonts *m_fonts = nullptr;
     QStringList m_pictures;
     QFileSystemWatcher m_picWatch;
     QTimer m_picScan;

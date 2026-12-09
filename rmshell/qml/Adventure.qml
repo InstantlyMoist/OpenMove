@@ -97,9 +97,9 @@ Item {
                     Rectangle { height: 48; width: it.implicitWidth + 28; radius: 24; border.width: 3
                         readonly property bool usable: modelData === "Healing herb" || modelData === "Brass compass"
                         color: usable ? "#d6eedc" : "white"
-                        Text { id: it; anchors.centerIn: parent; font.family: "Noto Sans"; font.pixelSize: 22; text: modelData + (parent.usable ? " · use" : "") }
+                        Text { id: it; anchors.centerIn: parent; font.family: root.sans; font.pixelSize: 22; text: modelData + (parent.usable ? " · use" : "") }
                         MouseArea { anchors.fill: parent; onClicked: ad.use(modelData) } } }
-                Text { visible: ad.inv.length === 0; font.family: "Noto Sans"; font.pixelSize: 22; color: "#666"; text: "Pack empty" } } }
+                Text { visible: ad.inv.length === 0; font.family: root.sans; font.pixelSize: 22; color: "#666"; text: "Pack empty" } } }
         // narration
         Serif { id: nar; anchors.top: bar.bottom; anchors.topMargin: 16; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 38; lineHeight: 1.15
                 color: ad.phase === "thinking" ? "#777" : "black"
@@ -112,10 +112,10 @@ Item {
         Column { id: opts; anchors.bottom: parent.bottom; spacing: 14; width: 858
             Repeater { model: ad.phase === "play" ? ad.choices : []
                 Rectangle { width: 858; height: 100; radius: 14; border.width: 3
-                    Text { x: 24; anchors.verticalCenter: parent.verticalCenter; width: 810; elide: Text.ElideRight; font.family: "Noto Sans"; font.pixelSize: 32; font.weight: Font.DemiBold; text: (index + 1) + ".  " + modelData }
+                    Text { x: 24; anchors.verticalCenter: parent.verticalCenter; width: 810; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 32; font.weight: Font.DemiBold; text: (index + 1) + ".  " + modelData }
                     MouseArea { anchors.fill: parent; onClicked: ad.choose(index) } } }
             Rectangle { visible: ad.phase === "won" || ad.phase === "dead"; width: 858; height: 100; radius: 14; color: ad.phase === "won" ? "#d6eedc" : "#f7d0d2"; border.width: 3
-                Text { anchors.centerIn: parent; font.family: "Noto Sans"; font.pixelSize: 32; font.weight: Font.DemiBold; text: ad.phase === "won" ? "You brought the lantern home!" : "You fell in the dark." } }
+                Text { anchors.centerIn: parent; font.family: root.sans; font.pixelSize: 32; font.weight: Font.DemiBold; text: ad.phase === "won" ? "You brought the lantern home!" : "You fell in the dark." } }
             Row { spacing: 18
                 Btn { width: 420; label: ad.phase === "thinking" ? "Stop" : "New adventure"; filled: ad.phase === "won" || ad.phase === "dead"
                       onClicked: { if (ad.phase === "thinking") { ad.asking = false; llm.stop(); ad.rollback(); ad.live = ""; ad.phase = ad.story ? "play" : "title"; if (ad.story && !ad.choices.length) ad.choices = A.parseTurn("").choices } else ad.begin() } }

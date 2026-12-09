@@ -9,6 +9,7 @@ Column {
     property string tab: ["panels", "mast", "apps", "sleep"].indexOf(root.page.split("#")[2]) >= 0 ? root.page.split("#")[2] : "panels"
 
     Button { width: 858; size: 30; label: "Theme: " + (root.themeInfo.name || "Newspaper") + "  ›"; onClicked: root.go("app:Themes") }
+    Button { width: 858; size: 30; label: "Fonts: " + root.serif + " · " + root.sans + "  ›"; onClicked: root.go("app:Fonts") }
     Row {
         spacing: 12
         Repeater {

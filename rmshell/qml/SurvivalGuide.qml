@@ -23,7 +23,7 @@ Item {
                 Serif { x: 28; y: 12; text: modelData.name; font.pixelSize: 50; font.weight: Font.DemiBold }
                 Caps { x: 28; y: 80; text: modelData.sub; color: "#555"; font.pixelSize: 18; font.letterSpacing: 1.5 }
                 Text { anchors.right: parent.right; anchors.rightMargin: 28; anchors.verticalCenter: parent.verticalCenter
-                       text: "›"; font.family: "Noto Sans"; font.pixelSize: 64 }
+                       text: "›"; font.family: root.sans; font.pixelSize: 64 }
                 MouseArea { anchors.fill: parent; onClicked: sg.open(index) }
             }
         }
@@ -45,7 +45,7 @@ Item {
                 width: 858; y: -sg.pageNo * sg.pageH
                 wrapMode: Text.WordWrap; textFormat: Text.StyledText
                 text: sg.topic ? sg.topic.text.replace(/\n/g, "<br>") : ""
-                font.family: "EB Garamond"; font.pixelSize: 31
+                font.family: root.serif; font.pixelSize: 31
                 lineHeightMode: Text.FixedHeight; lineHeight: sg.lineH
             }
         }
@@ -54,7 +54,7 @@ Item {
             Btn { width: 200; height: 96; size: 28; label: "‹ Topics"; onClicked: sg.sel = -1 }
             Btn { width: 170; height: 96; size: 30; label: "‹ Prev"; dim: sg.pageNo === 0; onClicked: sg.pageNo = Math.max(0, sg.pageNo - 1) }
             Text { width: 140; height: 96; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   text: (sg.pageNo + 1) + " / " + sg.pages; font.family: "Noto Sans"; font.pixelSize: 28 }
+                   text: (sg.pageNo + 1) + " / " + sg.pages; font.family: root.sans; font.pixelSize: 28 }
             Btn { width: 170; height: 96; size: 30; label: "Next ›"; dim: sg.pageNo >= sg.pages - 1; onClicked: sg.pageNo = Math.min(sg.pages - 1, sg.pageNo + 1) }
         }
     }

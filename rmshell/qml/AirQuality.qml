@@ -52,7 +52,7 @@ Item {
         anchors.top: mrow.bottom; anchors.topMargin: 22; anchors.left: parent.left; anchors.leftMargin: 40
         spacing: 26
         Text {
-            text: AQ.fmt(aq.nowVal); font.family: "EB Garamond"; font.pixelSize: 124; font.weight: Font.DemiBold
+            text: AQ.fmt(aq.nowVal); font.family: root.serif; font.pixelSize: 124; font.weight: Font.DemiBold
             color: aq.nowBand ? aq.nowBand.color : "black"
             height: 124; verticalAlignment: Text.AlignVCenter
         }
@@ -100,7 +100,7 @@ Item {
                 }
             }
             // grid and y labels
-            c.font = "bold 18px 'Noto Sans'"; c.textAlign = "right"; c.textBaseline = "middle"
+            c.font = "bold 18px '" + root.sans + "'"; c.textAlign = "right"; c.textBaseline = "middle"
             var ticks = [0, vmax / 2, vmax]
             for (i = 0; i < ticks.length; i++) {
                 c.strokeStyle = i === 0 ? "#777" : "#ccc"; c.lineWidth = i === 0 ? 2 : 1

@@ -63,14 +63,14 @@ Item {
                 readonly property var cl: ng.clues(ng.sol, false, index)
                 readonly property bool ok: ng.clues(ng.cells, false, index).join() === cl.join()
                 Repeater { model: parent.cl
-                    Text { width: ng.cell; horizontalAlignment: Text.AlignHCenter; text: modelData; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: ng.n > 10 ? 20 : 24
+                    Text { width: ng.cell; horizontalAlignment: Text.AlignHCenter; text: modelData; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: ng.n > 10 ? 20 : 24
                            color: parent.ok ? root.green : "black" } } } }
         Repeater { model: ng.n     // row clues
             Row { y: ng.clueW + index * ng.cell; height: ng.cell; spacing: 8; layoutDirection: Qt.RightToLeft; width: ng.clueW - 10
                 readonly property var cl: ng.clues(ng.sol, true, index)
                 readonly property bool ok: ng.clues(ng.cells, true, index).join() === cl.join()
                 Repeater { model: parent.cl.slice().reverse()
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: modelData; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: ng.n > 10 ? 20 : 24
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: modelData; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: ng.n > 10 ? 20 : 24
                            color: parent.ok ? root.green : "black" } } } }
         Rectangle { x: ng.clueW - 2; y: ng.clueW - 2; width: ng.n * ng.cell + 4; height: width; color: "black" }
         Repeater { model: ng.n * ng.n

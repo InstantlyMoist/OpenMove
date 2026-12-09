@@ -98,7 +98,7 @@ Item {
                 Rectangle { anchors.fill: parent; radius: 8; color: "transparent"; border.color: index === 1 && ft.sel && ft.sel.kind === "waste" ? root.accent : "#bbb"; border.width: 2 }
                 Card { visible: index === 0 && ft.stock.length > 0; up: false; s: 0.66 }
                 Text { visible: index === 0; anchors.bottom: parent.top; anchors.bottomMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
-                       text: ft.stock.length; font.family: "Noto Sans"; font.pixelSize: 18; color: "#777" }
+                       text: ft.stock.length; font.family: root.sans; font.pixelSize: 18; color: "#777" }
                 Card { visible: index === 1 && ft.waste.length > 0
                        rank: visible ? ft.waste[ft.waste.length - 1].r : 1; suit: visible ? ft.waste[ft.waste.length - 1].s : 0; s: 0.66
                        picked: ft.sel !== null && ft.sel.kind === "waste" }

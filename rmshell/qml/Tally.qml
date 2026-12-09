@@ -24,7 +24,7 @@ Item {
                 Caps { anchors.right: parent.right; anchors.rightMargin: 28; y: 24; text: "HOLD TO RESET"; color: "#555"; font.pixelSize: 22
                        MouseArea { anchors.fill: parent; anchors.margins: -16; pressAndHoldInterval: 700; onPressAndHold: tl.setCount(index, 0) } }
                 Text { anchors.centerIn: parent; anchors.verticalCenterOffset: -20; text: cnt
-                       font.family: "EB Garamond"; font.pixelSize: 230; font.weight: Font.DemiBold }
+                       font.family: root.serif; font.pixelSize: 230; font.weight: Font.DemiBold }
                 Row {
                     anchors.bottom: parent.bottom; anchors.bottomMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; spacing: 20
                     Btn { width: 250; label: "−1"; size: 40; onClicked: tl.setCount(index, Math.max(0, cnt - 1)) }

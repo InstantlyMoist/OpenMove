@@ -56,7 +56,7 @@ Item {
             Rectangle { width: 270; height: 270; color: "white"; border.width: 4; radius: 10
                 Rectangle { visible: ox.hintCell === index; anchors.fill: parent; anchors.margins: 8; radius: 8; color: "transparent"; border.width: 8; border.color: root.accent }
                 Text { anchors.centerIn: parent; text: ox.b[index] === "X" ? "×" : ""
-                       font.family: "Noto Sans"; font.pixelSize: 220; color: root.blue }
+                       font.family: root.sans; font.pixelSize: 220; color: root.blue }
                 Rectangle { visible: ox.b[index] === "O"; anchors.centerIn: parent; width: 150; height: 150; radius: 75; color: "transparent"; border.width: 18; border.color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: ox.play(index) } } }
     }

@@ -96,7 +96,7 @@ Item {
         Text {
             x: tw.bx + index * tw.cs; y: tw.by - 80; width: tw.cs; height: 70
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-            font.family: "Noto Sans"; font.pixelSize: 40; font.weight: Font.Bold
+            font.family: root.sans; font.pixelSize: 40; font.weight: Font.Bold
             color: !tw.showErr ? "black" : (tw.res.colCnt && tw.res.colCnt[index] > tw.cols[index] ? root.accent : (tw.res.colCnt && tw.res.colCnt[index] === tw.cols[index] ? "#999" : "black"))
             text: tw.cols[index] !== undefined ? tw.cols[index] : ""
         }
@@ -107,7 +107,7 @@ Item {
         Text {
             x: 0; y: tw.by + index * tw.cs; width: tw.bx - 14; height: tw.cs
             horizontalAlignment: Text.AlignRight; verticalAlignment: Text.AlignVCenter
-            font.family: "Noto Sans"; font.pixelSize: 40; font.weight: Font.Bold
+            font.family: root.sans; font.pixelSize: 40; font.weight: Font.Bold
             color: !tw.showErr ? "black" : (tw.res.rowCnt && tw.res.rowCnt[index] > tw.rows[index] ? root.accent : (tw.res.rowCnt && tw.res.rowCnt[index] === tw.rows[index] ? "#999" : "black"))
             text: tw.rows[index] !== undefined ? tw.rows[index] : ""
         }

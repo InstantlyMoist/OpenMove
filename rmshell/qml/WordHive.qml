@@ -101,7 +101,7 @@ Item {
         Caps { anchors.horizontalCenter: parent.horizontalCenter; anchors.verticalCenter: parent.verticalCenter; anchors.horizontalCenterOffset: -50; text: wh.score + " PTS"; color: "#777" }
     }
     Rectangle { id: entry; anchors.top: rankBox.bottom; width: 858; height: 96; color: "transparent"
-        Text { anchors.centerIn: parent; font.family: "EB Garamond"; font.weight: Font.DemiBold; font.letterSpacing: 4
+        Text { anchors.centerIn: parent; font.family: root.serif; font.weight: Font.DemiBold; font.letterSpacing: 4
                color: wh.msg !== "" && wh.cur === "" ? (wh.msg.charAt(0) === "+" || wh.msg.charAt(0) === "P" ? root.green : root.accent) : "black"
                text: wh.cur !== "" ? wh.cur.toUpperCase() : (wh.msg !== "" ? wh.msg : "Tap letters") ; font.pixelSize: wh.cur === "" ? 40 : 64 }
         Rectangle { anchors.bottom: parent.bottom; width: parent.width - 120; x: 60; height: 3; color: "#bbb" } }
@@ -126,7 +126,7 @@ Item {
                     onPaint: { var g = getContext("2d"); g.reset(); g.beginPath()
                         for (var k = 0; k < 6; k++) { var a = k * Math.PI / 3; var px = 100 + 96 * Math.cos(a), py = 87 + 96 * Math.sin(a); if (k === 0) g.moveTo(px, py); else g.lineTo(px, py) }
                         g.closePath(); g.fillStyle = pr ? "#ddd" : (c ? "#e09a00" : "#ffffff"); g.fill(); g.lineWidth = hl ? 11 : 5; g.strokeStyle = hl ? root.accent : "black"; g.lineJoin = "round"; g.stroke() } }
-                Text { anchors.centerIn: parent; text: parent.ch.toUpperCase(); font.family: "Noto Sans"; font.pixelSize: 72; font.weight: Font.Bold }
+                Text { anchors.centerIn: parent; text: parent.ch.toUpperCase(); font.family: root.sans; font.pixelSize: 72; font.weight: Font.Bold }
                 MouseArea { id: ma; anchors.fill: parent; onClicked: wh.type(parent.ch) }
             } }
     }
@@ -139,7 +139,7 @@ Item {
         Flow { x: 8; width: 842; spacing: 22
             Repeater { model: wh.shown.slice(wh.pageNo * wh.pageSize, (wh.pageNo + 1) * wh.pageSize)
                 Text { readonly property bool got: wh.found.indexOf(modelData) >= 0
-                       text: modelData; font.family: "EB Garamond"; font.pixelSize: 34; font.weight: H.mask(modelData) === wh.set ? Font.Bold : Font.Normal
+                       text: modelData; font.family: root.serif; font.pixelSize: 34; font.weight: H.mask(modelData) === wh.set ? Font.Bold : Font.Normal
                        color: !got ? "#666" : H.mask(modelData) === wh.set ? root.green : "black"
                        font.underline: H.mask(modelData) === wh.set } } }
     }

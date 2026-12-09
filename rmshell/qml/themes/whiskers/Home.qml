@@ -138,7 +138,7 @@ Item {
                     width: 874; height: 62
                     Image { x: 2; anchors.verticalCenter: parent.verticalCenter; width: 28; height: 28; source: "pawo.svg"; sourceSize.width: 56 }
                     Text { x: 46; width: parent.width - 46; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
-                           text: modelData.title; font.family: "Noto Sans"; font.pixelSize: 28; font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.ink }
+                           text: modelData.title; font.family: root.sans; font.pixelSize: 28; font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.ink }
                     MouseArea { anchors.fill: parent; onClicked: root.openReader(modelData.title, modelData.feed, modelData.summary || "", modelData.link || "") }
                 }
             }

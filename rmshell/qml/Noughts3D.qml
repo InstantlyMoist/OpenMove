@@ -99,7 +99,7 @@ Item {
                 border.width: 2; border.color: "#444"
                 Rectangle { visible: cell.mark === "O"; anchors.centerIn: parent; width: 66; height: 66; radius: 33
                             color: "transparent"; border.width: 9; border.color: "black" }
-                Text { visible: cell.mark === "X"; anchors.centerIn: parent; text: "×"; font.family: "Noto Sans"; font.pixelSize: 96
+                Text { visible: cell.mark === "X"; anchors.centerIn: parent; text: "×"; font.family: root.sans; font.pixelSize: 96
                        font.weight: Font.Bold; color: root.accent }
                 Rectangle { visible: n3.hintCell === index; anchors.fill: parent; anchors.margins: 4; color: "transparent"; border.width: 8; border.color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: n3.tap(index) }

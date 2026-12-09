@@ -23,7 +23,7 @@ Item {
             Rectangle { width: (858 - 24) / 3; height: 92; radius: 12; border.width: 3
                 readonly property bool on: sh.need[modelData] === true
                 color: on ? "black" : "white"
-                Text { anchors.centerIn: parent; text: modelData; font.family: "EB Garamond"; font.pixelSize: 36; font.weight: parent.on ? Font.DemiBold : Font.Normal
+                Text { anchors.centerIn: parent; text: modelData; font.family: root.serif; font.pixelSize: 36; font.weight: parent.on ? Font.DemiBold : Font.Normal
                        color: parent.on ? "white" : "black" }
                 MouseArea { anchors.fill: parent; onClicked: sh.toggle(modelData) } } }
     }

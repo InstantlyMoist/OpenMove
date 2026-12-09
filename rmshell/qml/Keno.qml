@@ -48,7 +48,7 @@ Item {
     AppHeader { id: hd; title: "Keno"; note: bank.chips + " CHIPS" }
 
     Text { x: 30; y: 132; width: 798; height: 70; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap
-           text: kn.msg; font.family: "EB Garamond"; font.pixelSize: 38; font.weight: Font.DemiBold
+           text: kn.msg; font.family: root.serif; font.pixelSize: 38; font.weight: Font.DemiBold
            color: kn.lastWin > 0 ? root.green : (kn.drawn.length && kn.lastWin <= 0 ? root.accent : "black") }
 
     // The 80 numbers
@@ -62,7 +62,7 @@ Item {
             x: 4 + (index % 10) * 85; y: 212 + Math.floor(index / 10) * 80; width: 81; height: 76; radius: 8
             border.width: picked ? 4 : 2; border.color: hit ? root.accent : "black"
             color: hit ? "#f7d0d2" : (drew ? "black" : (picked ? "#cfe0f7" : "white"))
-            Text { anchors.centerIn: parent; text: parent.n; font.family: "Noto Sans"; font.pixelSize: 28; font.weight: parent.picked ? Font.Bold : Font.Normal
+            Text { anchors.centerIn: parent; text: parent.n; font.family: root.sans; font.pixelSize: 28; font.weight: parent.picked ? Font.Bold : Font.Normal
                    color: parent.hit ? root.accent : (parent.drew ? "white" : "black") }
             MouseArea { anchors.fill: parent; onClicked: kn.toggle(parent.n) }
         }
@@ -81,9 +81,9 @@ Item {
                 Item { width: 380; height: 40
                        readonly property bool mine: kn.drawn.length > 0 && modelData.k === kn.lastHits
                        Rectangle { anchors.fill: parent; color: mine ? "#fbe8bf" : "transparent" }
-                       Text { x: 12; anchors.verticalCenter: parent.verticalCenter; font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.DemiBold
+                       Text { x: 12; anchors.verticalCenter: parent.verticalCenter; font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold
                               text: modelData.k + " hit" + (modelData.k === 1 ? "" : "s") }
-                       Text { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.Bold
+                       Text { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; font.family: root.sans; font.pixelSize: 26; font.weight: Font.Bold
                               text: "×" + modelData.m } } }
         }
         Column {
@@ -93,9 +93,9 @@ Item {
                 Item { width: 380; height: 40
                        readonly property bool mine: kn.drawn.length > 0 && modelData.k === kn.lastHits
                        Rectangle { anchors.fill: parent; color: mine ? "#fbe8bf" : "transparent" }
-                       Text { x: 12; anchors.verticalCenter: parent.verticalCenter; font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.DemiBold
+                       Text { x: 12; anchors.verticalCenter: parent.verticalCenter; font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold
                               text: modelData.k + " hits" }
-                       Text { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.Bold
+                       Text { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; font.family: root.sans; font.pixelSize: 26; font.weight: Font.Bold
                               text: "×" + modelData.m } } }
         }
         Caps { x: 24; y: 206; width: 800; color: "#777"; font.pixelSize: 18; font.letterSpacing: 1.5; wrapMode: Text.WordWrap

@@ -98,7 +98,7 @@ Item {
                 border.width: isHint ? 6 : 2
                 border.color: isHint ? "black" : "#777"
                 Text { anchors.centerIn: parent; visible: sq.ord > 0
-                       text: sq.ord; font.family: "EB Garamond"; font.pixelSize: Math.max(20, kt.cs * 0.42); font.weight: Font.DemiBold
+                       text: sq.ord; font.family: root.serif; font.pixelSize: Math.max(20, kt.cs * 0.42); font.weight: Font.DemiBold
                        color: sq.isCur ? "white" : "black" }
                 Rectangle { visible: sq.isLegal && !sq.isHint; anchors.centerIn: parent; width: kt.cs * 0.26; height: width
                             radius: width / 2; color: root.blue }

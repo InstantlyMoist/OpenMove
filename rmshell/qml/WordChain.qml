@@ -100,13 +100,13 @@ Item {
         Text {
             width: 858; horizontalAlignment: Text.AlignHCenter
             visible: !wc.over
-            font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.DemiBold; font.letterSpacing: 3; color: "#777"
+            font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold; font.letterSpacing: 3; color: "#777"
             text: wc.count === 0 ? "YOUR WORD CAN START WITH ANY LETTER" : "NEXT WORD STARTS WITH"
         }
         Text {
             width: 858; horizontalAlignment: Text.AlignHCenter
             visible: !wc.over
-            font.family: "EB Garamond"; font.pixelSize: 150; font.weight: Font.DemiBold
+            font.family: root.serif; font.pixelSize: 150; font.weight: Font.DemiBold
             color: wc.count === 0 ? "#999" : root.accent
             text: wc.count === 0 ? "?" : wc.required.toUpperCase()
         }
@@ -120,12 +120,12 @@ Item {
             Row {
                 spacing: 24
                 Text {
-                    width: 150; font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.DemiBold; font.letterSpacing: 2
+                    width: 150; font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold; font.letterSpacing: 2
                     color: modelData.who === "you" ? "black" : "#777"; text: modelData.who === "you" ? "YOU" : "TABLET"
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Text {
-                    font.family: "EB Garamond"; font.pixelSize: 46; font.weight: Font.DemiBold
+                    font.family: root.serif; font.pixelSize: 46; font.weight: Font.DemiBold
                     color: modelData.who === "you" ? "black" : "#777"; text: modelData.w
                 }
             }
@@ -137,7 +137,7 @@ Item {
     Text {
         id: typing
         y: 934; width: 858; horizontalAlignment: Text.AlignHCenter
-        font.family: "EB Garamond"; font.pixelSize: 56; font.weight: Font.DemiBold
+        font.family: root.serif; font.pixelSize: 56; font.weight: Font.DemiBold
         color: kb.text.length ? "black" : wc.hintWord !== "" ? root.accent : "#777"
         text: kb.text.length ? kb.text.toUpperCase() : wc.hintWord !== "" ? wc.hintWord.toUpperCase() : "type a word"
     }

@@ -42,7 +42,7 @@ Item {
                 Flow { width: 858; spacing: 12
                     Repeater { model: ch.starters
                         Rectangle { width: st.implicitWidth + 40; height: 72; radius: 36; border.width: 3; color: "white"
-                            Text { id: st; anchors.centerIn: parent; text: modelData; font.family: "Noto Sans"; font.pixelSize: 26 }
+                            Text { id: st; anchors.centerIn: parent; text: modelData; font.family: root.sans; font.pixelSize: 26 }
                             MouseArea { anchors.fill: parent; onClicked: ch.send(modelData) } } } } }
             Repeater { model: ch.msgs
                 Item { width: 858; height: bubble.height
@@ -51,7 +51,7 @@ Item {
                         width: Math.min(760, txt.implicitWidth + 44); height: txt.height + 32; radius: 22
                         color: parent.mine ? "black" : "#f0f0f0"
                         Text { id: txt; x: 22; y: 16; width: Math.min(716, implicitWidth); text: modelData.content; wrapMode: Text.Wrap
-                               font.family: parent.parent.mine ? "Noto Sans" : root.serif; font.pixelSize: parent.parent.mine ? 30 : 34; lineHeight: 1.1
+                               font.family: parent.parent.mine ? root.sans : root.serif; font.pixelSize: parent.parent.mine ? 30 : 34; lineHeight: 1.1
                                color: parent.parent.mine ? "white" : "black" } } } }
             Item { id: liveItem
                 visible: ch.live !== "" || llm.status === "thinking" || (llm.status === "loading" && ch.msgs.length > 0 && ch.msgs[ch.msgs.length - 1].role === "user")
@@ -66,7 +66,7 @@ Item {
     Column {
         id: bottomBox; anchors.bottom: parent.bottom; spacing: 12; width: 858
         Rectangle { width: 858; height: Math.max(90, inp.height + 30); radius: 16; border.width: 3; border.color: ch.typing ? "black" : "#bbb"
-            Text { id: inp; x: 20; y: 15; width: 818; wrapMode: Text.Wrap; font.family: "Noto Sans"; font.pixelSize: 32; maximumLineCount: 4
+            Text { id: inp; x: 20; y: 15; width: 818; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 32; maximumLineCount: 4
                    text: kb.text.length ? (kb.text.length > 150 ? "…" + kb.text.slice(-150) : kb.text) + (ch.typing ? "▏" : "") : (ch.typing ? "Type a message…" : "Tap here to type"); color: kb.text.length ? "black" : "#666" }
             MouseArea { anchors.fill: parent; onClicked: ch.typing = true } }
         Keyboard { id: kb; visible: ch.typing; onEnter: ch.send(kb.text); onHide: ch.typing = false }

@@ -20,6 +20,7 @@ and restart the launcher (`systemctl restart rmshell`).
 | `location` | name + latitude/longitude (2 decimals is plenty) | weather, rain radar, Night Sky, Air Quality, Earth Live, World Clock |
 | `timezone` | IANA name, e.g. `Europe/Berlin` | the clock. Takes effect after a launcher restart. |
 | `theme` | `newspaper`, `desktop95`, `millennium`, `pocket`, `sakura`, `whiskers`, `terminal`, `onebit`, `bauhaus`, `fieldnotes`, `tiles` | look of the home screen and Apps page (docs/themes.md) |
+| `fonts.serif`, `fonts.sans` | a font family name, or `""` for the built-in EB Garamond / Noto Sans | the launcher's text font and its label/button font (Settings › Fonts, see below) |
 | `home.top` | `headlines`, `forecast`, `models`, `notebooks` | upper home panel |
 | `home.bottom` | `today`, `notebooks`, `nearby112` | lower (black) home panel |
 | `holidays` | `none`, `uk`, `us`, `nl`, `de`, `fr`, `be`, `ca`, `au`, `ie`, `es`, `it`, `at`, `ch` | Calendar, the Today panel |
@@ -141,13 +142,36 @@ address on a phone on the same Wi-Fi and enter the PIN. A new PIN is made each t
   pictures to just cover the 954 × 1696 screen and saves them as JPEG (quality 90) in
   `/home/root/rmshell/pictures`, under a cleaned-up file name (never overwriting: `photo-1.jpg`, `photo-2.jpg`).
   Pick one in Settings › Home screen › Sleep.
+- Upload fonts (`.ttf`, `.otf` or `.ttc`, up to 30 MB each), see which family each file adds and delete
+  them. See [Fonts](#fonts).
 - It listens on the Wi-Fi address only (not the USB network), is off by default, and switches
   itself off after 15 minutes without a request or when Wi-Fi goes away. Five wrong PINs lock logins
   for a while. There is no encryption (plain HTTP), so anyone on your network who has the PIN can use it.
-  It can only touch the shopping list, Journal, Books library, the pictures folder and `feeds.conf`; nothing else on the
+  It can only touch the shopping list, Journal, Books library, the pictures folder, your fonts folder and `feeds.conf`; nothing else on the
   tablet can be read or written through it.
 - `RMSHELL_WEB_PORT` changes the port (default 8080). For testing, `RMSHELL_HOME` and `RMNEWS_HOME`
   point the launcher at other data folders than `/home/root/rmshell` and `/home/root/rmnews`.
+
+## Fonts
+
+The launcher uses two fonts: one for text (headings, articles, books; EB Garamond by default) and one for
+labels and buttons (Noto Sans). **Fonts** (in the Apps list, or Settings › Home screen › Fonts) swaps either
+one for another font, with a preview of the two together. Reset goes back to the built-in pair.
+
+Ten free fonts come with OpenMove (SIL Open Font License, in `rmshell/qml/fonts`): the serifs Literata (made
+for reading on screens), Lora, Source Serif 4, Libre Baskerville and Playfair Display; the sans Inter, Atkinson
+Hyperlegible (made for low vision), IBM Plex Sans and Lexend; and JetBrains Mono. You can add any others.
+
+- Add fonts on the phone page, or copy `.ttf`/`.otf`/`.ttc` files over USB into
+  `/home/root/rmshell/fonts/user`. They show up in the list within a second. WOFF web fonts don't work:
+  download the TTF or OTF version (every Google Fonts family has one).
+- A variable font (one file with all weights, like Inter or Lora) gets its proper bold after the next launcher
+  restart; until then bold text is drawn in the regular weight. Fonts that come as separate files per weight
+  need each file uploaded.
+- Layouts are made for the two built-in fonts. A much wider font (a monospace one, say) can cut off the odd
+  label or tab; narrow and normal fonts fit fine. A few places keep their own font on purpose (card suits,
+  chess pieces, Japanese text in the Sakura theme).
+- Removing a font that's in use switches that role back to the built-in font.
 
 ## Other files
 

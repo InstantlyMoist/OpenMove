@@ -18,8 +18,11 @@ Rectangle {
     property double lastTick: Date.now()
     property double lastInput: Date.now()
     property double wokeAt: 0
-    readonly property string serif: "EB Garamond"
-    readonly property string sans: "Noto Sans"
+    // Settings › Fonts: fonts.serif (text, headings) and fonts.sans (labels, buttons). A font that was
+    // removed falls back to the built-in one.
+    readonly property string serif: fontOr(setting("fonts.serif", ""), "EB Garamond")
+    readonly property string sans: fontOr(setting("fonts.sans", ""), "Noto Sans")
+    function fontOr(f, dflt) { return f && typeof fonts !== "undefined" && fonts.families.indexOf(f) >= 0 ? f : dflt }
 
     function touch() { lastInput = Date.now() }
     // Settings › Apps & games: hidden apps (page ids) and the page shown at start
@@ -217,7 +220,7 @@ Rectangle {
         ["Apps", [
             ["Everyday", [["Notes", "notes"], ["Notebooks", "app:Notebooks"], ["Chat (AI)", "app:Chat"], ["Music", "app:Music"], ["Radio", "app:Radio"], ["Shopping", "app:Shopping"], ["Habits", "app:Habits"], ["Tally", "app:Tally"], ["Calculator", "calc"], ["Sensors", "app:Sensors"], ["Converter", "app:Converter"], ["Tip & Split", "app:TipSplit"], ["Currency", "app:Currency"], ["Graph", "app:Graph"], ["Flashcards", "app:Flashcards"], ["Typing", "app:TypingTrainer"], ["Recipes", "app:Recipes"], ["Maps", "app:Maps"], ["Tablet Link", "app:TabletLink"], ["Handwriting", "app:HandwritingPractice"]]],
             ["Time", [["Calendar", "calendar"], ["Timer", "timer"], ["Stopwatch", "app:Stopwatch"], ["Pomodoro", "app:Pomodoro"], ["World Clock", "app:WorldClock"], ["Countdowns", "app:Countdowns"], ["Desk Clock", "app:DeskClock"], ["Chess Clock", "app:ChessClock"]]],
-            ["Calm", [["Journal", "app:Journal"], ["Breathe", "app:Breathe"], ["Quotes", "app:Quotes"], ["Dice & Coin", "app:Dice"], ["Oracle Ball", "app:OracleBall"], ["Settings", "app:Settings"], ["Themes", "app:Themes"], ["System", "system"], ["Sleep", "sleep"]]] ]],
+            ["Calm", [["Journal", "app:Journal"], ["Breathe", "app:Breathe"], ["Quotes", "app:Quotes"], ["Dice & Coin", "app:Dice"], ["Oracle Ball", "app:OracleBall"], ["Settings", "app:Settings"], ["Themes", "app:Themes"], ["Fonts", "app:Fonts"], ["System", "system"], ["Sleep", "sleep"]]] ]],
         ["Know", [
             ["Live", [["News", "news"], ["Weather", "weather"], ["Air Quality", "app:AirQuality"]].concat(sys.config.nl112 ? [["112 Nearby", "p2000"]] : []).concat([["Markets", "app:Markets"], ["Earth Live", "app:EarthLive"], ["Launches", "app:SpaceLaunches"], ["Hacker News", "app:HackerNews"]])],
             ["Read & learn", [["Books", "app:Books"], ["Comics", "app:Comics"], ["Sheet Music", "app:SheetMusic"], ["Browser", "app:Browser"], ["Offline Wikipedia", "app:OfflineWiki"], ["Ask Wiki", "app:AskWiki"], ["Random Article", "app:RandomArticle"], ["On This Day", "app:OnThisDay"], ["Countries", "app:Countries"], ["History", "app:HistoryTimeline"], ["Inventions", "app:Inventions"], ["Dinosaurs", "app:Dinosaurs"], ["Solar System", "app:SolarSystem"], ["Night Sky", "app:NightSky"], ["Sun & Moon", "app:SunMoon"], ["Periodic Table", "app:PeriodicTable"], ["Math", "app:MathCheatSheet"]]],

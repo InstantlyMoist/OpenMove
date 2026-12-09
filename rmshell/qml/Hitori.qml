@@ -132,7 +132,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: hw.nums[index] !== undefined ? hw.nums[index] : ""
-                    font.family: "Noto Sans"; font.pixelSize: Math.floor(hw.cs * 0.46); font.weight: Font.Bold
+                    font.family: root.sans; font.pixelSize: Math.floor(hw.cs * 0.46); font.weight: Font.Bold
                     color: parent.sv === 1 ? "white" : (parent.err ? root.accent : "black")
                 }
                 Rectangle {

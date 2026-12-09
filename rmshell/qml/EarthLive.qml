@@ -98,14 +98,14 @@ Item {
             // you
             var mx = EL.px(el.myLon, W), my = EL.py(el.myLat, W)
             c.fillStyle = "black"; c.beginPath(); c.moveTo(mx, my - 11); c.lineTo(mx + 9, my); c.lineTo(mx, my + 11); c.lineTo(mx - 9, my); c.closePath(); c.fill()
-            c.font = "bold 18px 'Noto Sans'"; c.fillText("YOU", mx - 52, my - 4)
+            c.font = "bold 18px '" + root.sans + "'"; c.fillText("YOU", mx - 52, my - 4)
             // iss
             if (el.iss) {
                 var ix = EL.px(el.iss.lon, W), iy = EL.py(el.iss.lat, W)
                 c.strokeStyle = "#1f5fbf"; c.lineWidth = 4; c.fillStyle = "white"
                 c.beginPath(); c.arc(ix, iy, 13, 0, 2 * Math.PI); c.fill(); c.stroke()
                 c.beginPath(); c.moveTo(ix - 22, iy); c.lineTo(ix - 13, iy); c.moveTo(ix + 13, iy); c.lineTo(ix + 22, iy); c.stroke()
-                c.fillStyle = "#1f5fbf"; c.font = "bold 20px 'Noto Sans'"; c.fillText("ISS", ix - 14, iy - 22)
+                c.fillStyle = "#1f5fbf"; c.font = "bold 20px '" + root.sans + "'"; c.fillText("ISS", ix - 14, iy - 22)
             }
         }
     }
@@ -149,7 +149,7 @@ Item {
                 Rectangle { x: 0; y: 14; width: 110; height: 72; radius: 10
                     color: e.mag >= 5 ? "#f7d0d2" : (e.mag >= 4 ? "#fbe8bf" : "#cfe0f7")
                     border.color: e.mag >= 5 ? root.accent : (e.mag >= 4 ? root.amber : root.blue); border.width: 2
-                    Text { anchors.centerIn: parent; text: e.mag.toFixed(1); font.family: "EB Garamond"; font.pixelSize: 44; font.weight: Font.Bold } }
+                    Text { anchors.centerIn: parent; text: e.mag.toFixed(1); font.family: root.serif; font.pixelSize: 44; font.weight: Font.Bold } }
                 Column { x: 126; y: 6; width: 732; spacing: 0
                     Serif { width: parent.width; elide: Text.ElideRight; font.pixelSize: 30; text: e.place }
                     Caps { font.pixelSize: 18; color: "#555"; text: EL.fmtDist(e.km, root.imperial) + " " + e.dir + " OF YOU  ·  DEPTH " + Math.round(root.imperial ? e.depth * 0.621371 : e.depth) + (root.imperial ? " MI" : " KM") }
@@ -165,7 +165,7 @@ Item {
         id: nav
         anchors.top: list.bottom; anchors.topMargin: 8; spacing: 14
         Btn { width: 200; label: "‹ Prev"; dim: el.pageNo === 0; onClicked: el.pageNo = Math.max(0, el.pageNo - 1) }
-        Text { width: 100; height: 96; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: (el.pageNo + 1) + "/" + el.pages; font.family: "Noto Sans"; font.pixelSize: 28 }
+        Text { width: 100; height: 96; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: (el.pageNo + 1) + "/" + el.pages; font.family: root.sans; font.pixelSize: 28 }
         Btn { width: 200; label: "Next ›"; dim: el.pageNo >= el.pages - 1; onClicked: el.pageNo = Math.min(el.pages - 1, el.pageNo + 1) }
         Btn { width: 280; label: "Refresh"; filled: true; onClicked: el.refresh() }
     }

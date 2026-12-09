@@ -155,7 +155,7 @@ Item {
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter; y: xq.half + 4 * xq.gap + 30
-            text: "RIVER"; font.family: "Noto Sans"; font.pixelSize: 26; font.letterSpacing: 8; color: "#888"
+            text: "RIVER"; font.family: root.sans; font.pixelSize: 26; font.letterSpacing: 8; color: "#888"
         }
         Repeater {
             model: 90
@@ -180,7 +180,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: pt.pc ? (xq.hanzi ? X.hanzi(pt.pc) : X.label(pt.pc)) : ""
-                        font.family: "Noto Sans"; font.pixelSize: xq.hanzi ? 46 : 42; font.weight: Font.Bold
+                        font.family: root.sans; font.pixelSize: xq.hanzi ? 46 : 42; font.weight: Font.Bold
                         color: pt.ink
                     }
                 }

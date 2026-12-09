@@ -360,7 +360,7 @@ Item {
         id: note
         anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
         width: 800; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-        font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.DemiBold; color: pn.notice.indexOf("Solved") === 0 ? root.green : "black"
+        font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold; color: pn.notice.indexOf("Solved") === 0 ? root.green : "black"
         text: pn.notice
         visible: pn.notice !== ""
     }
@@ -369,9 +369,9 @@ Item {
     Column {
         visible: pn.stage === "name"
         anchors.top: hd.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; spacing: 26
-        Text { width: 800; wrapMode: Text.WordWrap; font.family: "EB Garamond"; font.pixelSize: 40
+        Text { width: 800; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 40
                text: "What should the other tablets call you?" }
-        Text { width: 800; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 26; color: "#555"
+        Text { width: 800; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; color: "#555"
                text: "Type a name, then press Enter. Each tablet is one player. Everyone must be on the same Wi-Fi." }
     }
     Rectangle {
@@ -379,7 +379,7 @@ Item {
         anchors.top: hd.bottom; anchors.topMargin: 400; anchors.horizontalCenter: parent.horizontalCenter
         width: 800; height: 100; color: "white"; border.width: 2; border.color: "black"
         Text { anchors.fill: parent; anchors.margins: 16; verticalAlignment: Text.AlignVCenter; elide: Text.ElideLeft
-               font.family: "EB Garamond"; font.pixelSize: 48; text: nameKb.text + "|" }
+               font.family: root.serif; font.pixelSize: 48; text: nameKb.text + "|" }
     }
     Keyboard {
         id: nameKb
@@ -400,9 +400,9 @@ Item {
     Column {
         visible: pn.stage === "hub"
         anchors.top: hd.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; spacing: 30
-        Text { width: 800; wrapMode: Text.WordWrap; font.family: "EB Garamond"; font.pixelSize: 44; font.weight: Font.DemiBold
+        Text { width: 800; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 44; font.weight: Font.DemiBold
                text: "Play together on several tablets" }
-        Text { width: 800; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 28
+        Text { width: 800; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 28
                text: "Tablets on the same Wi-Fi find each other. One tablet hosts a table; the others join it." }
         Btn { width: 800; height: 110; label: "Host a table"; filled: true; size: 36
               onClicked: { if (!pn.meName) { pn.nextStage = "hub"; pn.stage = "name"; return }
@@ -411,7 +411,7 @@ Item {
         Btn { width: 800; height: 110; label: "Join a table"; size: 36
               onClicked: { if (!pn.meName) { pn.nextStage = "browse"; pn.stage = "name"; return }
                            pn.peerPage = 0; pn.stage = "browse"; lan.browse() } }
-        Text { width: 800; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 24; color: "#555"
+        Text { width: 800; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 24; color: "#555"
                text: "Your name: " + (pn.meName || "not set") + "   (tap to change it below)" }
         Btn { width: 400; height: 80; label: "Change name"; dim: true; size: 28
               onClicked: { pn.nextStage = "hub"; pn.stage = "name" } }
@@ -421,7 +421,7 @@ Item {
     Column {
         visible: pn.stage === "browse"
         anchors.top: hd.bottom; anchors.topMargin: 36; anchors.horizontalCenter: parent.horizontalCenter; spacing: 20
-        Text { width: 800; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 28
+        Text { width: 800; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 28
                text: pn.peers.length ? "Tap a table to join it." : "No tables found yet. Ask the host to press “Host a table”, then search again." }
         Repeater {
             model: pn.peers.slice(pn.peerPage * 5, pn.peerPage * 5 + 5)
@@ -450,24 +450,24 @@ Item {
         Column {
             id: lobbyCol
             width: 820; spacing: 22
-            Text { width: 820; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 26; color: "#555"
+            Text { width: 820; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; color: "#555"
                    text: pn.isHost ? "Players at your table. Pick a game to start it." : (lan.connected ? "You have joined. Waiting for the host to pick a game." : "Joining the table…") }
-            Text { font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"; text: "PLAYERS" }
+            Text { font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"; text: "PLAYERS" }
             Repeater {
                 model: pn.roster
-                Text { width: 820; font.family: "EB Garamond"; font.pixelSize: 40; text: "• " + modelData.name + (modelData.id === pn.meId ? "  (you)" : "") }
+                Text { width: 820; font.family: root.serif; font.pixelSize: 40; text: "• " + modelData.name + (modelData.id === pn.meId ? "  (you)" : "") }
             }
             Item { width: 1; height: 14 }
             Column {
                 visible: pn.isHost; width: 820; spacing: 18
                 Btn { width: 820; height: 120; label: "Moonfall · hidden roles (4+ players)"; size: 30; onClicked: pn.startGame("ww") }
-                Text { width: 820; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 22; color: "#555"
+                Text { width: 820; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 22; color: "#555"
                        text: "Villagers find the wolves by voting each day. The Seer looks at one player each night, the Healer protects one." }
                 Btn { width: 820; height: 120; label: "Tessera · word tiles (2+ players)"; size: 30; onClicked: pn.startGame("words") }
-                Text { width: 820; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 22; color: "#555"
+                Text { width: 820; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 22; color: "#555"
                        text: "A shared board and a private rack of letters for each tablet. Words are checked against a word list." }
                 Btn { width: 820; height: 120; label: "Co-op sudoku (any number)"; size: 30; onClicked: pn.startGame("sudoku") }
-                Text { width: 820; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 22; color: "#555"
+                Text { width: 820; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 22; color: "#555"
                        text: "Everyone fills in one puzzle together. Every correct square counts for the tablet that placed it." }
                 Btn { width: 820; height: 120; label: "Quiz night (any number)"; size: 30; onClicked: pn.startGame("quiz") }
                 Btn { width: 820; height: 90; dim: true; size: 28
@@ -491,10 +491,10 @@ Item {
         Column {
             id: wwCol
             width: 820; spacing: 20
-            Text { width: 820; wrapMode: Text.WordWrap; font.family: "EB Garamond"; font.pixelSize: 40; font.weight: Font.DemiBold
+            Text { width: 820; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold
                    text: pn.ww ? (pn.ww.phase === "night" ? "Night " + pn.ww.day : "Day " + pn.ww.day) : "" }
-            Text { width: 820; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 28; text: pn.wwAnnounce() }
-            Text { visible: pn.ww && !pn.ww.winner; width: 820; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 26; color: "#444"
+            Text { width: 820; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 28; text: pn.wwAnnounce() }
+            Text { visible: pn.ww && !pn.ww.winner; width: 820; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; color: "#444"
                    text: !pn.ww ? "" : pn.ww.phase === "night" ? (pn.ww.waiting ? "Waiting for " + pn.ww.waiting + " secret choice" + (pn.ww.waiting === 1 ? "" : "s") + " in the dark…" : "Everyone has chosen.") : (pn.ww.waiting ? "Vote for who should leave: " + pn.ww.waiting + " still to vote." : "Votes are in.") }
             // my card
             Rectangle {
@@ -503,29 +503,29 @@ Item {
                 Column {
                     id: cardCol; x: 18; y: 18; width: 784; spacing: 14
                     Caps { text: "YOUR CARD" }
-                    Text { visible: !pn.showRole; font.family: "Noto Sans"; font.pixelSize: 28; text: "Only you should look at this." }
+                    Text { visible: !pn.showRole; font.family: root.sans; font.pixelSize: 28; text: "Only you should look at this." }
                     Btn { visible: !pn.showRole; width: 360; height: 90; size: 30; label: "Show my card"; onClicked: pn.showRole = true }
-                    Text { visible: pn.showRole; width: 784; wrapMode: Text.WordWrap; font.family: "EB Garamond"; font.pixelSize: 44; font.weight: Font.DemiBold
+                    Text { visible: pn.showRole; width: 784; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 44; font.weight: Font.DemiBold
                            text: pn.myRole ? "You are a " + W.ROLES[pn.myRole] + "." : "" }
-                    Text { visible: pn.showRole; width: 784; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 26; text: pn.roleText(pn.myRole) }
-                    Text { visible: pn.showRole && pn.myMates.length > 0; width: 784; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 26; color: root.accent
+                    Text { visible: pn.showRole; width: 784; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; text: pn.roleText(pn.myRole) }
+                    Text { visible: pn.showRole && pn.myMates.length > 0; width: 784; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; color: root.accent
                            text: "The other wolves: " + pn.wwNames(pn.myMates) }
-                    Text { visible: pn.showRole && pn.myPeek !== ""; width: 784; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 26; color: root.blue
+                    Text { visible: pn.showRole && pn.myPeek !== ""; width: 784; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; color: root.blue
                            text: "You looked: " + pn.myPeek }
                     Btn { visible: pn.showRole; width: 360; height: 90; size: 30; dim: true; label: "Hide my card"; onClicked: pn.showRole = false }
                 }
             }
             // choices
-            Text { visible: pn.wwTargets().length > 0; width: 820; font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.Bold
+            Text { visible: pn.wwTargets().length > 0; width: 820; font.family: root.sans; font.pixelSize: 26; font.weight: Font.Bold
                    text: pn.ww && pn.ww.phase === "night" ? "Choose someone:" : "Vote for someone to leave:" }
             Repeater {
                 model: pn.ww ? pn.wwTargets() : []
                 Btn { width: 820; height: 96; size: 32; label: P.nameOf(pn.roster, modelData); onClicked: pn.wwChoose(modelData) }
             }
-            Text { font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"; text: "AT THE TABLE" }
+            Text { font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"; text: "AT THE TABLE" }
             Repeater {
                 model: pn.ww ? pn.ww.players : []
-                Text { width: 820; font.family: "Noto Sans"; font.pixelSize: 30; color: modelData.alive ? "black" : "#888"
+                Text { width: 820; font.family: root.sans; font.pixelSize: 30; color: modelData.alive ? "black" : "#888"
                        text: P.nameOf(pn.roster, modelData.id) + (modelData.alive ? "" : "  — out, was a " + W.ROLES[modelData.role].toLowerCase()) }
             }
             Btn { visible: pn.isHost && pn.ww && !pn.ww.winner; width: 820; height: 96; size: 30; dim: true
@@ -542,10 +542,10 @@ Item {
         visible: pn.stage === "words" && pn.wv !== null
         anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; height: 1500
-        Text { id: wScore; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.DemiBold
+        Text { id: wScore; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold
                text: pn.wv ? pn.wv.order.map(function (id) { return P.nameOf(pn.roster, id) + " " + pn.wv.scores[id] }).join("   ·   ") + "   ·   bag " + pn.wv.bagLeft : "" }
         Text { id: wNote; anchors.top: wScore.bottom; anchors.topMargin: 8; width: 800; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-               font.family: "Noto Sans"; font.pixelSize: 26; color: pn.wv && pn.wv.turn === pn.meId ? root.blue : "black"; text: pn.wordsNote() }
+               font.family: root.sans; font.pixelSize: 26; color: pn.wv && pn.wv.turn === pn.meId ? root.blue : "black"; text: pn.wordsNote() }
         Item {
             id: wBoard
             anchors.top: wNote.bottom; anchors.topMargin: 12; x: 24; width: 810; height: 810
@@ -566,7 +566,7 @@ Item {
                         anchors.centerIn: parent; font.weight: Font.Bold
                         text: placed ? placed.toUpperCase() : mine ? mine.toUpperCase() : (cell.r === 7 && cell.c === 7 ? "★" : (cell.pm.w === 3 ? "3×" : cell.pm.w === 2 ? "2×" : cell.pm.l === 2 ? "L2" : ""))
                         font.pixelSize: placed || mine ? 34 : 18; color: placed || mine ? "black" : "#777"
-                        font.family: placed || mine ? "Noto Sans" : "DejaVu Sans"
+                        font.family: placed || mine ? root.sans : "DejaVu Sans"
                     }
                     MouseArea { anchors.fill: parent; onClicked: pn.boardTap(cell.r, cell.c) }
                 }
@@ -581,7 +581,7 @@ Item {
                     readonly property bool used: pn.usedRack[index] === true
                     width: 100; height: 100; radius: 12
                     color: used ? "#eee" : "white"; border.width: pn.selRack === index ? 6 : 3; border.color: used ? "#aaa" : "black"
-                    Text { anchors.centerIn: parent; font.family: "Noto Sans"; font.pixelSize: 52; font.weight: Font.Bold
+                    Text { anchors.centerIn: parent; font.family: root.sans; font.pixelSize: 52; font.weight: Font.Bold
                            color: parent.used ? "#aaa" : "black"; text: pn.myRack[index].toUpperCase() }
                     MouseArea { anchors.fill: parent; onClicked: pn.rackTap(index) }
                 }
@@ -594,7 +594,7 @@ Item {
             Btn { width: 220; height: 96; label: "Pass"; dim: true; size: 30; onClicked: pn.submit({ k: "pass" }) }
         }
         Text { anchors.top: rackRow.bottom; anchors.topMargin: 150; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-               font.family: "Noto Sans"; font.pixelSize: 24; color: "#555"
+               font.family: root.sans; font.pixelSize: 24; color: "#555"
                text: pn.wv && pn.wv.lastPlay && pn.wv.lastPlay.words ? (pn.wv.lastPlay.passed ? "The last player passed." : "Last play: " + pn.wv.lastPlay.words.join(", ").toUpperCase() + " for " + pn.wv.lastPlay.score) : "" }
         Btn { visible: pn.isHost && pn.wv && pn.wv.over; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; width: 820; height: 96; label: "Back to the lobby"; onClicked: pn.backToLobby() }
     }
@@ -605,10 +605,10 @@ Item {
         visible: pn.stage === "sudoku" && pn.sv !== null
         anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; height: 1500
-        Text { id: sScore; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.DemiBold
+        Text { id: sScore; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold
                text: pn.sv ? (pn.sv.done ? "Solved! " : "") + pn.sv.order.map(function (id) { return P.nameOf(pn.roster, id) + " " + pn.sv.scores[id] }).join("   ·   ") : "" }
         Text { id: sNote; anchors.top: sScore.bottom; anchors.topMargin: 6; width: 800; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-               font.family: "Noto Sans"; font.pixelSize: 24; color: "#555"
+               font.family: root.sans; font.pixelSize: 24; color: "#555"
                text: pn.sudokuSel >= 0 ? "Square " + (Math.floor(pn.sudokuSel / 9) + 1) + ", " + (pn.sudokuSel % 9 + 1) + ": tap a number below." : "Tap an empty square, then a number. Blue numbers are yours." }
         Grid {
             id: sGrid
@@ -622,7 +622,7 @@ Item {
                     width: 90; height: 90
                     color: index === pn.sudokuSel ? "#fbe8bf" : "white"
                     border.width: 1; border.color: "#888"
-                    Text { anchors.centerIn: parent; font.family: "Noto Sans"; font.pixelSize: 52; font.weight: parent.given ? Font.Bold : Font.Normal
+                    Text { anchors.centerIn: parent; font.family: root.sans; font.pixelSize: 52; font.weight: parent.given ? Font.Bold : Font.Normal
                            color: parent.given ? "black" : (parent.mineCell ? root.blue : "#222"); text: parent.val ? parent.val : "" }
                     MouseArea { anchors.fill: parent; onClicked: pn.sudokuPick(index) }
                 }
@@ -654,11 +654,11 @@ Item {
         Column {
             id: quizCol
             width: 820; spacing: 22
-            Text { width: 820; font.family: "Noto Sans"; font.pixelSize: 22; font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"
+            Text { width: 820; font.family: root.sans; font.pixelSize: 22; font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"
                    text: pn.qv ? (pn.qv.over ? "QUIZ OVER" : "QUESTION " + (pn.qv.n + 1) + " OF " + pn.qv.total + (pn.qv.mode === "buzz" ? " · BUZZ IN" : "")) : "" }
-            Text { width: 820; wrapMode: Text.WordWrap; font.family: "EB Garamond"; font.pixelSize: 44; font.weight: Font.DemiBold
+            Text { width: 820; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 44; font.weight: Font.DemiBold
                    text: pn.qv && pn.qv.question ? pn.qv.question.q : (pn.qv && pn.qv.over ? "Thanks for playing!" : "") }
-            Text { width: 820; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 26; color: "#444"
+            Text { width: 820; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; color: "#444"
                    text: !pn.qv ? "" : pn.qv.phase === "revealed" && pn.qv.last ? "Right answer: " + pn.qv.question.opts[pn.qv.last.answer] + ". " + pn.qvGainText()
                          : pn.qv.mode === "buzz" && pn.qv.buzzed ? P.nameOf(pn.roster, pn.qv.buzzed) + " buzzed in first." : "" }
             Repeater {
@@ -677,12 +677,12 @@ Item {
             }
             Btn { visible: pn.qv && !pn.qv.over && pn.qv.mode === "buzz" && pn.qv.phase === "asking" && !pn.qv.buzzed
                   width: 820; height: 130; filled: true; size: 42; label: "BUZZ IN"; onClicked: pn.submit({ k: "buzz" }) }
-            Text { visible: pn.qv && pn.qv.phase === "asking"; width: 820; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 24; color: "#555"
+            Text { visible: pn.qv && pn.qv.phase === "asking"; width: 820; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 24; color: "#555"
                    text: pn.qv ? "Answered so far: " + pn.qv.answered.length + " of " + pn.roster.length : "" }
-            Text { font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"; text: "SCOREBOARD" }
+            Text { font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"; text: "SCOREBOARD" }
             Repeater {
                 model: pn.qv ? Object.keys(pn.qv.scores).map(function (id) { return { id: id, score: pn.qv.scores[id] } }).sort(function (a, b) { return b.score - a.score }) : []
-                Text { width: 820; font.family: "Noto Sans"; font.pixelSize: 30; text: P.nameOf(pn.roster, modelData.id) + "   " + modelData.score }
+                Text { width: 820; font.family: root.sans; font.pixelSize: 30; text: P.nameOf(pn.roster, modelData.id) + "   " + modelData.score }
             }
             Btn { visible: pn.isHost && pn.qv && pn.qv.phase === "asking" && !pn.qv.over; width: 820; height: 100; dim: true; size: 30; label: "Reveal the answer now"; onClicked: pn.submit({ k: "reveal" }) }
             Btn { visible: pn.isHost && pn.qv && pn.qv.phase === "revealed" && !pn.qv.over; width: 820; height: 100; label: "Next question"; filled: true; size: 32; onClicked: pn.submit({ k: "next" }) }

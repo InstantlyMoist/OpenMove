@@ -9,7 +9,7 @@ Item {
     readonly property var wx: live.weather
     readonly property bool haveTemp: wx !== undefined && wx !== null && wx.temp !== undefined
     readonly property var headline: root.newsData && root.newsData.length > 0 ? root.newsData[0] : null
-    readonly property string thin: "Noto Sans"
+    readonly property string thin: root.sans
     function cx(c) { return m + c * (u + g) }
     function icon(page) {
         if (page === "sleep") return "icons/sleep.svg"

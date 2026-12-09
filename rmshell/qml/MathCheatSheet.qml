@@ -111,7 +111,7 @@ Item {
             }
             function drawFig(c, k, ox, oy) {
                 c.strokeStyle = "black"; c.fillStyle = "black"; c.lineWidth = 3
-                c.font = "26px Noto Sans"; c.textAlign = "center"
+                c.font = "26px '" + root.sans + "'"; c.textAlign = "center"
                 if (k === "tri") {
                     var A = [ox + 30, oy + 170], B = [ox + 250, oy + 170], C = [ox + 30, oy + 30]
                     c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.lineTo(C[0], C[1]); c.closePath(); c.stroke()
@@ -145,7 +145,7 @@ Item {
                 c.strokeStyle = "black"; c.lineWidth = 3
                 c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke()
                 var degs = [0, 30, 45, 60, 90]
-                c.font = "22px Noto Sans"; c.fillStyle = root.blue
+                c.font = "22px '" + root.sans + "'"; c.fillStyle = root.blue
                 for (var i = 0; i < degs.length; i++) {
                     var t = degs[i] * Math.PI / 180
                     var x = cx + r * Math.cos(t), y = cy - r * Math.sin(t)

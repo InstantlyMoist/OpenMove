@@ -3,7 +3,7 @@ import "Icons.js" as IC
 Item {
     id: page
     anchors.fill: parent
-    readonly property string thin: "Noto Sans"
+    readonly property string thin: root.sans
     property int pg: 0
     readonly property int rows: 16
     readonly property int rowH: 76

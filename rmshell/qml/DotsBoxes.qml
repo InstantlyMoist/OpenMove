@@ -74,7 +74,7 @@ Item {
         Repeater { model: db.k * db.k
             Rectangle { x: (index % db.k) * db.step + 6; y: Math.floor(index / db.k) * db.step + 6; width: db.step - 12; height: db.step - 12
                         color: db.box[index] === 1 ? "#cfe0f7" : db.box[index] === 2 ? "#f7d0d2" : "transparent"
-                Text { anchors.centerIn: parent; visible: db.box[index] > 0; text: db.box[index] === 1 ? "Y" : "T"; font.family: "EB Garamond"; font.pixelSize: 80; font.weight: Font.DemiBold
+                Text { anchors.centerIn: parent; visible: db.box[index] > 0; text: db.box[index] === 1 ? "Y" : "T"; font.family: root.serif; font.pixelSize: 80; font.weight: Font.DemiBold
                        color: db.box[index] === 1 ? root.blue : root.accent } } }
         Repeater { model: (db.k + 1) * db.k
             Item { x: (index % db.k) * db.step + 14; y: Math.floor(index / db.k) * db.step - 30; width: db.step - 28; height: 60

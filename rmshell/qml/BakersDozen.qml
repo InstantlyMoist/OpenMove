@@ -87,7 +87,7 @@ Item {
                 Rectangle { visible: bd.hm !== null && bd.hm.to !== null && bd.hm.to.k === "found" && bd.hm.to.f === index; anchors.fill: parent; anchors.margins: -4; radius: 10; color: "transparent"; border.width: 5; border.color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: bd.tapFound(index) } } } }
     Text { x: 340; anchors.verticalCenter: fRow.verticalCenter; width: 500
-           text: "Foundations: Ace up to King" + (bd.best ? " · best " + bd.best : ""); font.family: "EB Garamond"; font.pixelSize: 26; color: "#666" }
+           text: "Foundations: Ace up to King" + (bd.best ? " · best " + bd.best : ""); font.family: root.serif; font.pixelSize: 26; color: "#666" }
     // thirteen piles of four
     Item { id: tabl; anchors.top: fRow.bottom; anchors.topMargin: 30; width: 858; height: 1000
         Repeater { model: 13

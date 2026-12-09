@@ -85,9 +85,9 @@ Item {
                     Rectangle { visible: parent.eL; x: 0; y: 0; width: 3; height: parent.height; color: "#333" }
                     Rectangle { visible: parent.eR; x: parent.width - 3; y: 0; width: 3; height: parent.height; color: "#333" }
                     Text { visible: !!parent.cg && Math.min.apply(null, parent.cg.cells) === index
-                           x: 5; y: 2; text: parent.cg ? parent.cg.sum : ""; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 18; color: "#444" }
+                           x: 5; y: 2; text: parent.cg ? parent.cg.sum : ""; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 18; color: "#444" }
                     Text { anchors.centerIn: parent; anchors.verticalCenterOffset: 4; visible: ks.vals[index] > 0; text: ks.vals[index] || ""
-                           font.family: ks.given[index] ? "Noto Sans" : "EB Garamond"; font.weight: ks.given[index] ? Font.Bold : Font.DemiBold; font.pixelSize: ks.given[index] ? 44 : 54
+                           font.family: ks.given[index] ? root.sans : root.serif; font.weight: ks.given[index] ? Font.Bold : Font.DemiBold; font.pixelSize: ks.given[index] ? 44 : 54
                            color: ks.bad.indexOf(index) >= 0 ? root.accent : ks.given[index] ? "black" : root.blue }
                     MouseArea { anchors.fill: parent; onClicked: ks.sel = index }
     Rectangle { visible: ks.hintCells.indexOf(index) >= 0; anchors.fill: parent; color: "transparent"; border.width: 6; border.color: root.accent } } } }

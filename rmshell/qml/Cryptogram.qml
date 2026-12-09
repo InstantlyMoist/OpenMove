@@ -105,12 +105,12 @@ Item {
                                     color: "transparent"; border.width: 5; border.color: root.accent }
                         Text {
                             visible: cell.isLetter; anchors.horizontalCenter: parent.horizontalCenter; y: 2
-                            text: cell.c.ch; font.family: "Noto Sans"; font.pixelSize: 28; font.weight: Font.DemiBold; color: "#666"
+                            text: cell.c.ch; font.family: root.sans; font.pixelSize: 28; font.weight: Font.DemiBold; color: "#666"
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter; y: cell.isLetter ? 34 : 44
                             text: cell.isLetter ? cell.g : cell.c.ch
-                            font.family: "EB Garamond"; font.pixelSize: cell.isLetter ? 56 : 40; font.weight: Font.DemiBold
+                            font.family: root.serif; font.pixelSize: cell.isLetter ? 56 : 40; font.weight: Font.DemiBold
                             color: cg.won && cell.isLetter ? "#178a3c" : cell.wrong ? root.accent : "black"
                         }
                         Rectangle { visible: cell.isLetter; x: 3; width: parent.width - 6; y: 104; height: 4; color: "black" }

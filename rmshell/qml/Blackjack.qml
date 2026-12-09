@@ -63,10 +63,10 @@ Item {
         Caps { x: 30; y: 26; text: "DEALER" + (bj.phase === 2 ? " · " + bj.total(bj.dealer) : bj.dealer.length ? " · " + (bj.dealer[0].r === 1 ? 11 : Math.min(10, bj.dealer[0].r)) + " SHOWING" : ""); color: "#666" }
         Row { x: 30; y: 66; spacing: -40
             Repeater { model: bj.dealer; Card { rank: modelData.r; suit: modelData.s; up: bj.phase === 2 || index === 0; s: 1.35 } } }
-        Text { anchors.centerIn: parent; text: bj.msg; font.family: "EB Garamond"; font.pixelSize: 64; font.weight: Font.DemiBold
+        Text { anchors.centerIn: parent; text: bj.msg; font.family: root.serif; font.pixelSize: 64; font.weight: Font.DemiBold
                color: bj.msg.indexOf("+") >= 0 ? "#178a3c" : (bj.msg === "Bust" || bj.msg.indexOf("Dealer") === 0 && bj.msg.indexOf("busts") < 0) ? root.accent : "black" }
         Text { visible: bj.hintText !== ""; anchors.horizontalCenter: parent.horizontalCenter; y: 400; width: 780; height: 200; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap
-               text: bj.hintText; font.family: "EB Garamond"; font.pixelSize: 44; font.weight: Font.DemiBold; color: root.accent }
+               text: bj.hintText; font.family: root.serif; font.pixelSize: 44; font.weight: Font.DemiBold; color: root.accent }
         Caps { x: 30; y: 650; text: "YOU" + (bj.player.length ? " · " + bj.total(bj.player) + (bj.soft(bj.player) && bj.total(bj.player) < 21 ? " SOFT" : "") : "") + (bj.stake && bj.phase ? "   ·   BET " + bj.stake : ""); color: "#666" }
         Row { x: 30; y: 690; spacing: -40
             Repeater { model: bj.player; Card { rank: modelData.r; suit: modelData.s; s: 1.35 } } }

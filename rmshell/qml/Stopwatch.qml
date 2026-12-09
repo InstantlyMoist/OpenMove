@@ -19,7 +19,7 @@ Item {
         id: face
         anchors.top: hd.bottom; anchors.topMargin: 60; anchors.horizontalCenter: parent.horizontalCenter
         text: sw.fmt(sw.shown, !sw.running)
-        font.family: "EB Garamond"; font.pixelSize: 210; font.weight: Font.DemiBold
+        font.family: root.serif; font.pixelSize: 210; font.weight: Font.DemiBold
     }
     Row {
         id: ctl

@@ -51,7 +51,7 @@ Item {
                 width: 198; height: 248; radius: 16; border.width: me.hintCards.indexOf(index) >= 0 ? 8 : 4; border.color: me.hintCards.indexOf(index) >= 0 ? root.accent : "black"
                 readonly property bool up: me.shown[index] || me.found[index]
                 color: up ? (me.found[index] ? "#d3e9d8" : "white") : "#1f4f99"
-                Text { anchors.centerIn: parent; visible: parent.up; text: modelData; font.family: "EB Garamond"; font.pixelSize: 150; font.weight: Font.DemiBold
+                Text { anchors.centerIn: parent; visible: parent.up; text: modelData; font.family: root.serif; font.pixelSize: 150; font.weight: Font.DemiBold
                        color: me.found[index] ? root.green : "black" }
                 MouseArea { anchors.fill: parent; onClicked: me.flip(index) }
             }

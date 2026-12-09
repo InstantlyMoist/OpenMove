@@ -71,7 +71,7 @@ Item {
     Item { visible: aw.view === "search"; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.bottom: parent.bottom; width: 858
         Row { id: top; spacing: 12; width: 858
             Rectangle { width: 628; height: 90; radius: 16; border.width: 3; border.color: aw.typing ? "black" : "#bbb"
-                Text { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 588; elide: Text.ElideLeft; font.family: "Noto Sans"; font.pixelSize: 32
+                Text { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 588; elide: Text.ElideLeft; font.family: root.sans; font.pixelSize: 32
                        text: kb.text.length ? kb.text + (aw.typing ? "▏" : "") : "Search Wikipedia…"; color: kb.text.length ? "black" : "#999" }
                 MouseArea { anchors.fill: parent; onClicked: aw.typing = true } }
             Repeater { model: ["en", "nl"]
@@ -85,7 +85,7 @@ Item {
             Repeater { model: aw.typing ? [] : aw.results
                 Rectangle { width: 858; height: 128; radius: 14; border.width: 3
                     Serif { x: 22; y: 8; width: 814; elide: Text.ElideRight; font.pixelSize: 38; font.weight: Font.DemiBold; text: modelData.title }
-                    Text { x: 22; y: 58; width: 814; height: 60; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: "Noto Sans"; font.pixelSize: 23; color: "#555"; text: modelData.snip }
+                    Text { x: 22; y: 58; width: 814; height: 60; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 23; color: "#555"; text: modelData.snip }
                     MouseArea { anchors.fill: parent; onClicked: aw.open(modelData.title) } } } }
         Column { anchors.bottom: parent.bottom; spacing: 10; width: 858
             Keyboard { id: kb; visible: aw.typing; onEnter: aw.search(); onHide: aw.typing = false }

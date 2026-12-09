@@ -66,7 +66,7 @@ Item {
                 Rectangle { visible: ac.hm !== null && (ac.hm.from === index || ac.hm.to === index); anchors.fill: parent; anchors.margins: -5; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
                 Card { visible: pl.length > 0; rank: visible ? pl[pl.length - 1].r : 1; suit: visible ? pl[pl.length - 1].s : 0; s: 0.8; picked: ac.sel === index }
                 Text { visible: pl.length > 1; anchors.right: parent.right; anchors.bottom: parent.bottom
-                       text: "×" + pl.length; font.family: "Noto Sans"; font.pixelSize: 22; font.weight: Font.Bold; color: root.blue }
+                       text: "×" + pl.length; font.family: root.sans; font.pixelSize: 22; font.weight: Font.Bold; color: root.blue }
                 MouseArea { anchors.fill: parent; onClicked: ac.tapPile(index) } } } }
     Serif { visible: ac.dealt === 0; anchors.horizontalCenter: parent.horizontalCenter; y: 400; width: 700; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: 40; color: "#777"; text: "Tap Deal next card to turn over the first card. Cards pile onto a neighbour of the same suit or rank." }

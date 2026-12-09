@@ -66,7 +66,7 @@ Item {
             Caps { id: dsc; anchors.top: ttl.bottom; anchors.topMargin: 8; width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: 20
                    text: ra.a && ra.a.description ? ra.a.description.toUpperCase() : "" }
             Text { id: body; anchors.top: dsc.bottom; anchors.topMargin: 22; width: parent.width; height: parent.height - dsc.y - dsc.height - 30
-                   clip: true; wrapMode: Text.WordWrap; color: "black"; font.family: "EB Garamond"; font.pixelSize: 32
+                   clip: true; wrapMode: Text.WordWrap; color: "black"; font.family: root.serif; font.pixelSize: 32
                    lineHeightMode: Text.FixedHeight; lineHeight: 43
                    text: ra.pages.length ? ra.pages[ra.pg] : "" }
         }

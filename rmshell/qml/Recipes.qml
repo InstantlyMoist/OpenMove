@@ -203,7 +203,7 @@ Item {
                     readonly property bool on: fc.cat === modelData
                     width: chipT.implicitWidth + 40; height: 76; radius: 38; border.width: 3
                     color: on ? "black" : "white"
-                    Text { id: chipT; anchors.centerIn: parent; text: modelData; font.family: "Noto Sans"; font.pixelSize: 26
+                    Text { id: chipT; anchors.centerIn: parent; text: modelData; font.family: root.sans; font.pixelSize: 26
                            font.weight: Font.DemiBold; color: parent.on ? "white" : "black" }
                     MouseArea { anchors.fill: parent; onClicked: { fc.cat = modelData; fc.lpage = 0 } }
                 }
@@ -224,18 +224,18 @@ Item {
             }
         }
         Text { visible: fc.found.length === 0; x: 0; y: 380; width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
-               font.family: "Noto Sans"; font.pixelSize: 30; color: "#555"
+               font.family: root.sans; font.pixelSize: 30; color: "#555"
                text: "No recipes match that search.\nTry another word, or tap ‹ Show all." }
 
         Row {
             x: 0; y: 1300; spacing: 16
             Btn { width: 260; height: 96; label: "‹ Prev"; dim: fc.lpage === 0; onClicked: fc.lpage = Math.max(0, fc.lpage - 1) }
             Text { width: 300; height: 96; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   font.family: "Noto Sans"; font.pixelSize: 30; text: (fc.lpage + 1) + " / " + fc.lpages }
+                   font.family: root.sans; font.pixelSize: 30; text: (fc.lpage + 1) + " / " + fc.lpages }
             Btn { width: 260; height: 96; label: "Next ›"; dim: fc.lpage >= fc.lpages - 1; onClicked: fc.lpage = Math.min(fc.lpages - 1, fc.lpage + 1) }
         }
         Text { x: 0; y: 1420; width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
-               font.family: "Noto Sans"; font.pixelSize: 24; color: "#666"
+               font.family: root.sans; font.pixelSize: 24; color: "#666"
                text: "Tap a recipe to open it. Tap + Add to write your own, or From web to copy one from a recipe page." }
     }
 
@@ -290,7 +290,7 @@ Item {
             Btn { width: 260; height: 84; label: "‹ Prev"; dim: fc.tab === "ing" ? fc.ipage === 0 : fc.mpage === 0
                   onClicked: { if (fc.tab === "ing") fc.ipage = Math.max(0, fc.ipage - 1); else fc.mpage = Math.max(0, fc.mpage - 1) } }
             Text { width: 300; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   font.family: "Noto Sans"; font.pixelSize: 28
+                   font.family: root.sans; font.pixelSize: 28
                    text: fc.cur ? (fc.tab === "ing" ? "Ingredients " + (fc.ipage + 1) + " / " + Math.max(1, Math.ceil(fc.cur.ingredients.length / 9))
                                                     : "Steps " + (fc.mpage * 3 + 1) + " to " + Math.min(fc.steps.length, fc.mpage * 3 + 3) + " of " + fc.steps.length) : "" }
             Btn { width: 260; height: 84; label: "Next ›"
@@ -310,7 +310,7 @@ Item {
         Text {
             visible: fc.stepIx < fc.steps.length
             x: 0; y: 0; width: 858; height: 880; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter
-            text: fc.stepText; font.family: "EB Garamond"; font.pixelSize: 66; lineHeight: 1.15; lineHeightMode: Text.ProportionalHeight
+            text: fc.stepText; font.family: root.serif; font.pixelSize: 66; lineHeight: 1.15; lineHeightMode: Text.ProportionalHeight
             fontSizeMode: Text.Fit; minimumPixelSize: 34
         }
         Item {
@@ -332,7 +332,7 @@ Item {
             }
             Column {
                 visible: fc.timerEnd > 0; width: 858; anchors.verticalCenter: parent.verticalCenter; spacing: 10
-                Text { width: 858; horizontalAlignment: Text.AlignHCenter; font.family: "Noto Sans"; font.weight: Font.DemiBold
+                Text { width: 858; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.weight: Font.DemiBold
                        font.pixelSize: fc.timeUp ? 84 : 120; color: fc.timeUp ? root.accent : "black"
                        text: fc.timeUp ? "Time's up!" : RL.clockText(fc.remain) }
                 Btn { width: 400; height: 90; anchors.horizontalCenter: parent.horizontalCenter; size: 30
@@ -430,7 +430,7 @@ Item {
               label: "Save recipe"
               onClicked: { if (fc.nName.trim() !== "" && fc.nIngs.length > 0 && fc.nSteps.length > 0) fc.saveNew() } }
         Btn { x: 438; y: 1376; width: 420; height: 96; size: 32; label: "Cancel"; onClicked: fc.goList() }
-        Text { x: 0; y: 1300; width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 22; color: "#666"
+        Text { x: 0; y: 1300; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 22; color: "#666"
                text: fc.nName.trim() === "" ? "Give it a name, then at least one ingredient and one step." : "Ready when there is at least one ingredient and one step." }
     }
 
@@ -442,19 +442,19 @@ Item {
         Caps { x: 4; y: 170; text: "Address"; color: "#555" }
         Rectangle { x: 0; y: 200; width: 858; height: 90; border.width: 3; border.color: "black"; radius: 12
                     Text { anchors.fill: parent; anchors.leftMargin: 20; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
-                           text: fc.impUrl; font.family: "Noto Sans"; font.pixelSize: 30 }
+                           text: fc.impUrl; font.family: root.sans; font.pixelSize: 30 }
                     MouseArea { anchors.fill: parent; onClicked: fc.pick("url") } }
         Btn { x: 0; y: 312; width: 858; height: 96; size: 34; filled: true; dim: fc.impState === "loading"
               label: fc.impState === "loading" ? "Fetching…" : "Fetch recipe"
               onClicked: { if (fc.impState !== "loading") fc.fetchUrl() } }
 
-        Text { visible: fc.impState === "badurl"; x: 0; y: 440; width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 30; color: root.accent
+        Text { visible: fc.impState === "badurl"; x: 0; y: 440; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 30; color: root.accent
                text: "That does not look like a web address. It should start with https:// and name a site." }
-        Text { visible: fc.impState === "neterr"; x: 0; y: 440; width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 30; color: root.accent
+        Text { visible: fc.impState === "neterr"; x: 0; y: 440; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 30; color: root.accent
                text: "Could not reach that page. Check the Wi-Fi and try again." }
-        Text { visible: fc.impState === "nore"; x: 0; y: 440; width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 30
+        Text { visible: fc.impState === "nore"; x: 0; y: 440; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 30
                text: "No recipe was found on that page. Try another recipe page, or add the recipe by hand with + Add." }
-        Text { visible: fc.impState === "loading"; x: 0; y: 440; width: 858; font.family: "Noto Sans"; font.pixelSize: 30; color: "#555"
+        Text { visible: fc.impState === "loading"; x: 0; y: 440; width: 858; font.family: root.sans; font.pixelSize: 30; color: "#555"
                text: "Fetching the page. This can take a little while." }
 
         Rectangle {

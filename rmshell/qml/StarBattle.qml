@@ -116,7 +116,7 @@ Item {
                 Text {
                     visible: parent.sv === 2
                     anchors.centerIn: parent; text: "×"
-                    font.family: "Noto Sans"; font.pixelSize: Math.floor(sw.cs * 0.5)
+                    font.family: root.sans; font.pixelSize: Math.floor(sw.cs * 0.5)
                     color: "#777"
                 }
                 Rectangle { visible: parent.err; anchors.fill: parent; color: "transparent"; border.width: 6; border.color: root.accent }

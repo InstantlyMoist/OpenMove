@@ -186,7 +186,7 @@ Item {
         Caps { id: statLine; y: hd.y + hd.height + 24; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"
                text: "Solved " + app.stats.solved + " of " + app.stats.tried + "   ·   Streak " + app.stats.streak + "   ·   Best " + app.stats.best }
         Text { id: ratingBig; anchors.top: statLine.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter
-               text: app.stats.rating; font.family: "EB Garamond"; font.pixelSize: 110; font.weight: Font.DemiBold }
+               text: app.stats.rating; font.family: root.serif; font.pixelSize: 110; font.weight: Font.DemiBold }
         Caps { anchors.top: ratingBig.bottom; anchors.horizontalCenter: parent.horizontalCenter; text: "Your puzzle rating"; color: "#555" }
         Btn { id: bDaily; anchors.top: parent.top; anchors.topMargin: 480; anchors.horizontalCenter: parent.horizontalCenter; width: 780; height: 110
               filled: true; label: "Daily puzzle"; size: 40; onClicked: app.startDaily() }
@@ -261,10 +261,10 @@ Item {
                            color: (p === "K" || p === "k") && app.inCheck && (Ch.white(p) === app.board.w) ? root.accent : "black" }
                     Rectangle { visible: parent.isTarget; anchors.centerIn: parent; width: parent.p ? 96 : 30; height: width; radius: width / 2
                                 color: parent.p ? "transparent" : root.accent; border.width: parent.p ? 6 : 0; border.color: root.accent }
-                    Text { visible: index % 8 === 0; x: 4; y: 2; text: 8 - r; font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold
+                    Text { visible: index % 8 === 0; x: 4; y: 2; text: 8 - r; font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold
                            color: dark ? "white" : "#888" }
                     Text { visible: index >= 56; anchors.right: parent.right; anchors.rightMargin: 5; anchors.bottom: parent.bottom; text: "abcdefgh"[f]
-                           font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; color: dark ? "white" : "#888" }
+                           font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; color: dark ? "white" : "#888" }
                     MouseArea { anchors.fill: parent; onClicked: app.tap(bi) }
                 }
             }

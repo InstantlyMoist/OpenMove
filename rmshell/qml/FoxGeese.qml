@@ -132,9 +132,9 @@ Item {
                 Rectangle { visible: fg.last[0] === index || fg.last[1] === index && !pt.goose && !pt.fox; anchors.centerIn: parent; width: 40; height: 40; radius: 20; color: "transparent"; border.width: 3; border.color: root.amber }
                 Rectangle { visible: pt.goose; anchors.centerIn: parent; width: 84; height: 84; radius: 42; color: "#111"
                             border.width: fg.sel === index ? 8 : 3; border.color: fg.sel === index ? root.amber : "black"
-                            Text { anchors.centerIn: parent; text: "G"; color: "white"; font.family: "Noto Sans"; font.pixelSize: 38; font.weight: Font.Bold } }
+                            Text { anchors.centerIn: parent; text: "G"; color: "white"; font.family: root.sans; font.pixelSize: 38; font.weight: Font.Bold } }
                 Rectangle { visible: pt.fox; anchors.centerIn: parent; width: 92; height: 92; radius: 46; color: root.accent; border.width: 4; border.color: fg.result === 1 ? "#111" : "white"
-                            Text { anchors.centerIn: parent; text: "F"; color: "white"; font.family: "Noto Sans"; font.pixelSize: 44; font.weight: Font.Bold } }
+                            Text { anchors.centerIn: parent; text: "F"; color: "white"; font.family: root.sans; font.pixelSize: 44; font.weight: Font.Bold } }
                 Rectangle { visible: fg.hintMv !== null && (fg.hintMv.from === index || fg.hintMv.to === index); anchors.centerIn: parent; width: 100; height: 100; radius: 50; color: "transparent"; border.width: 8
                             border.color: fg.hintMv !== null && fg.hintMv.from === index ? "black" : root.accent }
                 MouseArea { anchors.fill: parent; onClicked: fg.tap(index) }

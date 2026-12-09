@@ -26,6 +26,7 @@
 #include "llm.h"
 #include "engine.h"
 #include "web.h"
+#include "fonts.h"
 #include "epfb.h"
 #include "fastrefresh.h"
 #include <QtQml>
@@ -794,6 +795,28 @@ int main(int argc, char **argv) {
         const QString tz = Sys::loadConfig().value("timezone").toString();
         if (qEnvironmentVariableIsEmpty("TZ") && !tz.isEmpty()) { qputenv("TZ", tz.toUtf8()); tzset(); }
     }
+    const QString qml = qEnvironmentVariableIsEmpty("RMSHELL_QML") ? QString(HOME) + "/qml/Main.qml"
+                                                                  : QString::fromLocal8Bit(qgetenv("RMSHELL_QML"));
+    const QString includedFonts = QFileInfo(qml).absolutePath() + "/fonts";   // fonts that ship with OpenMove
+    {   // the included fonts and your own (fonts/user): also hand both folders to fontconfig, which knows the weights inside a
+        // variable font (Lora Bold, Inter SemiBold). Fonts (fonts.cpp) loads them too, so a font uploaded while
+        // running works at once; its bold weights come with the next start.
+        const QString fdir = QString(HOME) + "/fonts";
+        QDir().mkpath(fdir + "/user");
+        if (qEnvironmentVariableIsEmpty("FONTCONFIG_FILE") && QFile::exists("/etc/fonts/fonts.conf")) {
+            QFile conf(fdir + "/fonts.conf");
+            const QByteArray xml = "<?xml version=\"1.0\"?>\n<!DOCTYPE fontconfig SYSTEM \"fonts.dtd\">\n<fontconfig>\n"
+                                   "  <include ignore_missing=\"yes\">/etc/fonts/fonts.conf</include>\n"
+                                   "  <dir>" + includedFonts.toHtmlEscaped().toUtf8() + "</dir>\n"
+                                   "  <dir>" + (fdir + "/user").toHtmlEscaped().toUtf8() + "</dir>\n"
+                                   "  <cachedir>" + (fdir + "/.cache").toHtmlEscaped().toUtf8() + "</cachedir>\n</fontconfig>\n";
+            bool ok = conf.open(QIODevice::ReadOnly) && conf.readAll() == xml;
+            conf.close();
+            if (!ok) ok = conf.open(QIODevice::WriteOnly | QIODevice::Truncate) && conf.write(xml) == xml.size();
+            conf.close();
+            if (ok) qputenv("FONTCONFIG_FILE", QFile::encodeName(fdir + "/fonts.conf"));
+        }
+    }
     QGuiApplication app(argc, argv);
     // screenshot mode (RMSHELL_SHOT): the model-list fetches (Hugging Face, OpenRouter) (rate limited, slow) goes to a dead local proxy and
     // fails at once; Llm::startServer also stays off. Other fetches (weather, news) still run so the shots show real data.
@@ -830,6 +853,8 @@ int main(int argc, char **argv) {
     Llm llm;
     Engine engine;
     WebServer web(&sys);
+    Fonts fonts(HOME, includedFonts);                                // your own fonts (Settings › Fonts), after the built-in ones above
+    web.setFonts(&fonts);
     Browser browser(&sys);
     auto *cdpFrames = new CdpFrames;                  // owned by the QML engine below
     Cdp cdp(HOME, cdpFrames);
@@ -845,6 +870,7 @@ int main(int argc, char **argv) {
     view.rootContext()->setContextProperty("llm", &llm);
     view.rootContext()->setContextProperty("engine", &engine);
     view.rootContext()->setContextProperty("web", &web);
+    view.rootContext()->setContextProperty("fonts", &fonts);
     view.rootContext()->setContextProperty("browser", &browser);
     view.rootContext()->setContextProperty("cdp", &cdp);
     {
@@ -874,8 +900,6 @@ int main(int argc, char **argv) {
     view.rootContext()->setContextProperty("envTheme", QString::fromLocal8Bit(qgetenv("RMSHELL_THEME")));
     view.setResizeMode(QQuickView::SizeRootObjectToView);
     QObject::connect(view.engine(), &QQmlEngine::quit, &app, &QGuiApplication::quit);
-    const QString qml = qEnvironmentVariableIsEmpty("RMSHELL_QML") ? QString(HOME) + "/qml/Main.qml"
-                                                                  : QString::fromLocal8Bit(qgetenv("RMSHELL_QML"));
     view.setSource(QUrl::fromLocalFile(qml));
     if (view.status() == QQuickView::Error) {
         for (const auto &e : view.errors()) fprintf(stderr, "[rmshell] %s\n", qPrintable(e.toString()));

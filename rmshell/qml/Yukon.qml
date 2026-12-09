@@ -94,7 +94,7 @@ Item {
                 Rectangle { visible: yk.hm !== null && yk.hm.to !== null && yk.hm.to.k === "found" && yk.hm.to.f === index; anchors.fill: parent; anchors.margins: -5; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: yk.tapFound(index) } } } }
     Text { anchors.left: fRow.right; anchors.leftMargin: 14; anchors.verticalCenter: fRow.verticalCenter; width: 858 - fRow.width - 30
-           text: "Build each suit up from Ace to King"; wrapMode: Text.WordWrap; font.family: "EB Garamond"; font.pixelSize: 26; color: "#666" }
+           text: "Build each suit up from Ace to King"; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 26; color: "#666" }
     // seven tableau columns
     Item { id: tabl; anchors.top: fRow.bottom; anchors.topMargin: 26; width: 858; height: 640
         Repeater { model: 7

@@ -58,7 +58,7 @@ Item {
                 x: 6 + (index % sp.n) * (sz + 8); y: 6 + Math.floor(index / sp.n) * (sz + 8); width: sz; height: sz; radius: 14
                 color: modelData === index + 1 ? "white" : "#e2e2e2"
                 border.width: sp.hintPos === index ? 8 : 0; border.color: root.accent
-                Text { anchors.centerIn: parent; text: modelData; font.family: "EB Garamond"; font.pixelSize: parent.sz * 0.5; font.weight: Font.DemiBold
+                Text { anchors.centerIn: parent; text: modelData; font.family: root.serif; font.pixelSize: parent.sz * 0.5; font.weight: Font.DemiBold
                        color: modelData === index + 1 ? root.green : "#333" }
                 MouseArea { anchors.fill: parent; onClicked: sp.tap(index) } } }
         Rectangle { visible: sp.hintBlank >= 0; readonly property real sz: (858 - 12 - (sp.n - 1) * 8) / sp.n

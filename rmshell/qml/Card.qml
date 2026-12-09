@@ -18,10 +18,10 @@ Rectangle {
         Repeater { model: 20; Rectangle { width: 12 * c.s; height: 12 * c.s; radius: 6 * c.s; color: "#8fb0e6" } } }
     Column {
         visible: c.up; x: 9 * c.s; y: 6 * c.s; spacing: -8 * c.s
-        Text { text: c.rankText; color: c.ink; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 34 * c.s; anchors.horizontalCenter: parent.horizontalCenter }
+        Text { text: c.rankText; color: c.ink; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 34 * c.s; anchors.horizontalCenter: parent.horizontalCenter }
         Text { text: c.suitText; color: c.ink; font.family: "DejaVu Sans"; font.pixelSize: 28 * c.s; anchors.horizontalCenter: parent.horizontalCenter }
     }
     Text { visible: c.up; anchors.centerIn: parent; anchors.verticalCenterOffset: 18 * c.s; anchors.horizontalCenterOffset: 12 * c.s
            text: c.rank > 10 ? c.rankText : c.suitText; color: c.ink
-           font.family: c.rank > 10 ? "EB Garamond" : "DejaVu Sans"; font.weight: Font.DemiBold; font.pixelSize: (c.rank > 10 ? 84 : 72) * c.s }
+           font.family: c.rank > 10 ? root.serif : "DejaVu Sans"; font.weight: Font.DemiBold; font.pixelSize: (c.rank > 10 ? 84 : 72) * c.s }
 }

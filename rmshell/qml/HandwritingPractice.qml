@@ -123,7 +123,7 @@ Item {
             arrowhead(c, ox + a[0] * S, oy + a[1] * S, ox + b[0] * S, oy + b[1] * S, 18)
             var sx = ox + st[0][0] * S, sy = oy + st[0][1] * S
             c.fillStyle = "#000"; c.beginPath(); c.arc(sx, sy, 21, 0, 2 * Math.PI); c.fill()
-            c.fillStyle = "#fff"; c.font = "bold 26px 'Noto Sans'"; c.textAlign = "center"; c.textBaseline = "middle"
+            c.fillStyle = "#fff"; c.font = "bold 26px '" + root.sans + "'"; c.textAlign = "center"; c.textBaseline = "middle"
             c.fillText(String(k + 1), sx, sy + 1)
             c.fillStyle = color
         }

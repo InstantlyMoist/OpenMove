@@ -50,7 +50,7 @@ Item {
                 readonly property real sz: (858 - 12 - 3 * 10) / 4
                 x: 6 + (index % 4) * (sz + 10); y: 6 + Math.floor(index / 4) * (sz + 10); width: sz; height: sz; radius: 14
                 color: g.tileColor(modelData)
-                Text { anchors.centerIn: parent; visible: modelData > 0; text: modelData; font.family: "EB Garamond"; font.weight: Font.DemiBold
+                Text { anchors.centerIn: parent; visible: modelData > 0; text: modelData; font.family: root.serif; font.weight: Font.DemiBold
                        font.pixelSize: modelData < 100 ? 120 : modelData < 1000 ? 96 : modelData < 10000 ? 76 : 60; color: modelData >= 64 && modelData < 128 ? "#7a0d12" : "black" }
             } }
         MouseArea {

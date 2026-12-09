@@ -69,7 +69,7 @@ Item {
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
                     text: qt.q ? "“" + qt.q[0] + "”" : qt.mode === "saved" ? "No saved quotes yet.\nTap Save on any quote to keep it here." : ""
-                    font.family: "EB Garamond"; color: "black"
+                    font.family: root.serif; color: "black"
                     font.pixelSize: !qt.q ? 40 : qt.q[0].length > 240 ? 36 : qt.q[0].length > 130 ? 44 : 56
                     lineHeightMode: Text.ProportionalHeight; lineHeight: 1.15
                 }

@@ -22,20 +22,20 @@ Item {
             x: 40; anchors.verticalCenter: parent.verticalCenter
             visible: !browser.portal
             text: (sys.battery >= 0 ? "BATTERY " + sys.battery + "%" + (sys.charging ? " CHG" : "") : "BATTERY --") + (sys.marker >= 0 ? "   MARKER " + sys.marker + "%" : "")
-            font.family: "Noto Sans"; font.pixelSize: 22; font.weight: Font.Bold; font.letterSpacing: 3
+            font.family: root.sans; font.pixelSize: 22; font.weight: Font.Bold; font.letterSpacing: 3
             color: sys.battery >= 0 && sys.battery <= 20 ? "#ff6b5e" : "white"
         }
         Text {
             anchors.right: parent.right; anchors.rightMargin: 40; anchors.verticalCenter: parent.verticalCenter
             visible: !browser.portal
             text: sys.network.indexOf("Wi-Fi 1") === 0 ? "ONLINE" : "OFFLINE"
-            font.family: "Noto Sans"; font.pixelSize: 22; font.weight: Font.Bold; font.letterSpacing: 3
+            font.family: root.sans; font.pixelSize: 22; font.weight: Font.Bold; font.letterSpacing: 3
             color: sys.network.indexOf("Wi-Fi 1") === 0 ? page.yellow : "#aaa"
         }
         Text {
             anchors.centerIn: parent; visible: browser.portal
             text: "WI-FI NEEDS LOGIN  >  TAP TO OPEN"
-            font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.Black; font.letterSpacing: 3; color: "white"
+            font.family: root.sans; font.pixelSize: 26; font.weight: Font.Black; font.letterSpacing: 3; color: "white"
         }
         MouseArea { anchors.fill: parent; enabled: browser.portal; onClicked: root.openBrowser("portal") }
     }
@@ -54,7 +54,7 @@ Item {
     Column {
         x: 40; y: 484; spacing: 4
         Text { text: root.caps(Qt.formatDate(root.now, "dddd")); font.family: page.hf; font.pixelSize: 62; color: page.ink }
-        Text { text: root.caps(root.fullDate(root.now)); font.family: "Noto Sans"; font.pixelSize: 30; font.weight: Font.Black; font.letterSpacing: 2; color: page.ink }
+        Text { text: root.caps(root.fullDate(root.now)); font.family: root.sans; font.pixelSize: 30; font.weight: Font.Black; font.letterSpacing: 2; color: page.ink }
     }
     Rectangle { x: 470; y: 380; width: 12; height: 280; color: page.ink; visible: false }
     Rectangle {                                    // weather in a circle
@@ -65,10 +65,10 @@ Item {
                    font.family: page.hf; font.pixelSize: 96; color: "white" }
             Text { anchors.horizontalCenter: parent.horizontalCenter; width: 220; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                    text: live.weather.temp !== undefined ? root.caps(live.weather.text || "") : "NO WEATHER"
-                   font.family: "Noto Sans"; font.pixelSize: 22; font.weight: Font.Black; font.letterSpacing: 2; color: page.yellow }
+                   font.family: root.sans; font.pixelSize: 22; font.weight: Font.Black; font.letterSpacing: 2; color: page.yellow }
             Text { anchors.horizontalCenter: parent.horizontalCenter; visible: live.weather.temp !== undefined
                    text: "H " + root.temp(live.weather.high) + "  L " + root.temp(live.weather.low)
-                   font.family: "Noto Sans"; font.pixelSize: 21; font.weight: Font.Bold; font.letterSpacing: 1; color: "white" }
+                   font.family: root.sans; font.pixelSize: 21; font.weight: Font.Bold; font.letterSpacing: 1; color: "white" }
         }
     }
     Rectangle { x: 0; y: 660; width: parent.width; height: 12; color: page.ink }
@@ -123,7 +123,7 @@ Item {
     Rectangle { x: 0; y: 1224; width: parent.width; height: 8; color: page.ink }
     Text { x: 40; y: 1244; text: "NEWS"; font.family: page.hf; font.pixelSize: 30; color: page.ink }
     Text { anchors.right: parent.right; anchors.rightMargin: 40; y: 1252; text: sys.newsUpdated ? "UPDATED " + sys.newsUpdated : ""
-           font.family: "Noto Sans"; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2; color: "#555" }
+           font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2; color: "#555" }
     Column {
         x: 40; y: 1296; spacing: 0
         Repeater {
@@ -134,12 +134,12 @@ Item {
                     Text { anchors.centerIn: parent; text: index + 1; font.family: page.hf; font.pixelSize: 40; color: page.colText[index % 4] } }
                 Text { x: 84; width: parent.width - 84; height: parent.height; verticalAlignment: Text.AlignVCenter
                        wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95
-                       text: modelData.title; font.family: "Noto Sans"; font.pixelSize: 24; font.weight: Font.Black; color: page.ink }
+                       text: modelData.title; font.family: root.sans; font.pixelSize: 24; font.weight: Font.Black; color: page.ink }
                 MouseArea { anchors.fill: parent; onClicked: root.openReader(modelData.title, modelData.feed, modelData.summary || "", modelData.link || "") }
             }
         }
     }
-    Text { x: 40; y: 1300; visible: root.newsData.length === 0; text: "NO HEADLINES YET"; font.family: "Noto Sans"; font.pixelSize: 24; font.weight: Font.Bold; color: "#555" }
+    Text { x: 40; y: 1300; visible: root.newsData.length === 0; text: "NO HEADLINES YET"; font.family: root.sans; font.pixelSize: 24; font.weight: Font.Bold; color: "#555" }
 
     // ── bottom: all apps ──
     Rectangle { x: 0; y: 1584; width: parent.width; height: 112; color: page.ink }

@@ -87,7 +87,7 @@ Item {
                     Rectangle { x: 3; width: 60; height: 60; radius: 30; y: parent.upper ? 8 + index * 62 : 500 - 68 - index * 62
                                 color: parent.white ? "white" : "#1a1a1a"; border.width: bg.sel === parent.idx && index === Math.min(5, parent.n) - 1 ? 6 : 3
                                 border.color: bg.sel === parent.idx ? root.accent : parent.white ? "black" : "#888"
-                        Text { anchors.centerIn: parent; visible: index === 4 && parent.parent.n > 5; text: parent.parent.n; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 26
+                        Text { anchors.centerIn: parent; visible: index === 4 && parent.parent.n > 5; text: parent.parent.n; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 26
                                color: parent.parent.white ? "black" : "white" } } }
                 MouseArea { anchors.fill: parent; onClicked: bg.tapPoint(parent.idx) }
             } }

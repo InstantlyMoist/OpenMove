@@ -115,7 +115,7 @@ Item {
             x: kw.x0 + k * kw.cs; width: kw.cs
             y: isTop ? kw.y0 - 84 : kw.y0 + kw.cs * kw.n + 8; height: 76
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-            font.family: "Noto Sans"; font.pixelSize: 52; font.weight: Font.Bold; color: "black"
+            font.family: root.sans; font.pixelSize: 52; font.weight: Font.Bold; color: "black"
             text: (kw.clues[isTop ? k : kw.n + k] || "") + ""
         }
     }
@@ -128,7 +128,7 @@ Item {
             x: isLeft ? kw.x0 - 84 : kw.x0 + kw.cs * kw.n + 8; width: 76
             y: kw.y0 + k * kw.cs; height: kw.cs
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-            font.family: "Noto Sans"; font.pixelSize: 52; font.weight: Font.Bold; color: "black"
+            font.family: root.sans; font.pixelSize: 52; font.weight: Font.Bold; color: "black"
             text: (kw.clues[isLeft ? 2 * kw.n + k : 3 * kw.n + k] || "") + ""
         }
     }
@@ -147,7 +147,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: (kw.vals[index] || 0) > 0 ? kw.vals[index] : ""
-                    font.family: "Noto Sans"; font.pixelSize: Math.floor(kw.cs * 0.6); font.weight: Font.Bold
+                    font.family: root.sans; font.pixelSize: Math.floor(kw.cs * 0.6); font.weight: Font.Bold
                     color: parent.err ? root.accent : root.blue
                 }
                 MouseArea { anchors.fill: parent; onClicked: kw.tap(index) }
@@ -172,7 +172,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: parent.digit > 0 ? parent.digit : "clear"
-                    font.family: "Noto Sans"; font.pixelSize: parent.digit > 0 ? 56 : 30; font.weight: Font.DemiBold
+                    font.family: root.sans; font.pixelSize: parent.digit > 0 ? 56 : 30; font.weight: Font.DemiBold
                     color: kw.sel >= 0 ? "black" : "#aaa"
                 }
                 MouseArea { anchors.fill: parent; onClicked: kw.enter(parent.digit) }

@@ -38,7 +38,7 @@ Item {
                 Card { visible: pl.pd.up.length > 0; x: 82; y: 8; s: 0.55
                        rank: visible ? pl.pd.up[pl.pd.up.length - 1].r : 1; suit: visible ? pl.pd.up[pl.pd.up.length - 1].s : 0 }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 2
-                       text: ck.rankNames[pl.rk - 1] + "  ·  " + pl.pd.down.length + " hidden"; font.family: "Noto Sans"; font.pixelSize: 18
+                       text: ck.rankNames[pl.rk - 1] + "  ·  " + pl.pd.down.length + " hidden"; font.family: root.sans; font.pixelSize: 18
                        font.weight: Font.DemiBold; color: pl.pd.down.length ? "black" : "#666" } } } }
     Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter
            text: ck.status === "won" ? "All 52 cards turned: you win" : ck.status === "lost" ? "No moves left: the 4th king is out. Start again." : "Turn the next card  ·  BEST " + ck.best

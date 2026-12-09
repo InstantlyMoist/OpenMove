@@ -68,7 +68,7 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter; anchors.top: parent.top; anchors.topMargin: 132
                 width: 180; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                font.family: "Noto Sans"; font.pixelSize: 26; font.weight: Font.DemiBold; color: "black"; lineHeight: 0.95
+                font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold; color: "black"; lineHeight: 0.95
                 text: ob.shown === -2 ? "..." : ob.shown < 0 ? "" : ob.answers[ob.shown]
             }
         }

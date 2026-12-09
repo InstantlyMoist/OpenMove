@@ -65,7 +65,7 @@ Item {
                 width: 90; height: 90; radius: 6
                 color: isOpen ? (mn.mine[index] ? (mn.game === 2 ? root.accent : "black") : "white") : "#cfcfcf"
                 border.color: isOpen ? "#ddd" : "#999"; border.width: 2
-                Text { anchors.centerIn: parent; font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 44
+                Text { anchors.centerIn: parent; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 44
                        text: parent.isOpen ? (mn.mine[index] ? "" : (parent.n || "")) : (mn.flag[index] ? "F" : "")
                        color: parent.isOpen ? (mn.mine[index] ? "white" : ["black", root.blue, root.green, root.accent, "#1a237e", "#8b1a1a", "#00838f", "black", "#777"][parent.n]) : root.accent }
                 Rectangle { visible: parent.isOpen && mn.mine[index] === true; anchors.centerIn: parent; width: 40; height: 40; radius: 20; color: "white" }

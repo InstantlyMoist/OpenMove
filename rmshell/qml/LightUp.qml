@@ -112,7 +112,7 @@ Item {
                 Text {
                     visible: parent.wall && parent.nv >= 0
                     anchors.centerIn: parent; text: parent.nv
-                    font.family: "Noto Sans"; font.pixelSize: Math.floor(lw.cs * 0.55); font.weight: Font.Bold
+                    font.family: root.sans; font.pixelSize: Math.floor(lw.cs * 0.55); font.weight: Font.Bold
                     color: "white"
                 }
                 Rectangle {

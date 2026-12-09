@@ -99,7 +99,7 @@ Item {
                         Rectangle { width: parent.width; height: 1; color: "#ccc" }
                         Caps { x: 30; y: 22; width: 56; text: String(parent.rank); color: root.blue; font.pixelSize: 22; font.weight: Font.Bold }
                         Text { x: 96; y: 14; width: 640; textFormat: Text.PlainText; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                               text: parent.s.title; font.family: "EB Garamond"; font.pixelSize: 34; font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 38; height: 80 }
+                               text: parent.s.title; font.family: root.serif; font.pixelSize: 34; font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 38; height: 80 }
                         Caps { x: 96; y: 96; width: 740; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18
                                text: "↑ " + parent.s.score + "  ·  " + parent.s.descendants + " COMMENTS" + (parent.s.domain ? "  ·  " + parent.s.domain.toUpperCase() : "") + "  ·  " + H.age(parent.s.time, hn.nowMs).toUpperCase() }
                         MouseArea { anchors.fill: parent; onClicked: hn.openStory(parent.s) }
@@ -127,7 +127,7 @@ Item {
                    text: hn.cur ? "↑ " + hn.cur.score + "  ·  " + hn.cur.descendants + " COMMENTS  ·  " + (hn.cur.domain ? hn.cur.domain.toUpperCase() + "  ·  " : "") + "BY " + hn.cur.by.toUpperCase() : "" }
             Text { id: stext; anchors.top: smeta.bottom; anchors.topMargin: 14; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40
                    visible: text.length > 0; textFormat: Text.PlainText; wrapMode: Text.WordWrap; maximumLineCount: 5; elide: Text.ElideRight
-                   font.family: "EB Garamond"; font.pixelSize: 28; lineHeightMode: Text.FixedHeight; lineHeight: 36
+                   font.family: root.serif; font.pixelSize: 28; lineHeightMode: Text.FixedHeight; lineHeight: 36
                    text: hn.cur && hn.cur.text ? H.clip(hn.cur.text, 360) : "" }
             Rectangle { id: sep; anchors.top: stext.visible ? stext.bottom : smeta.bottom; anchors.topMargin: 18; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40; height: 2; color: "black" }
             Caps { id: chead; anchors.top: sep.bottom; anchors.topMargin: 14; anchors.left: parent.left; anchors.leftMargin: 40; color: root.blue; font.pixelSize: 18
@@ -140,7 +140,7 @@ Item {
                     Column {
                         width: parent.width; spacing: 8
                         Caps { width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18; text: modelData.by.toUpperCase() + "  ·  " + modelData.age.toUpperCase() }
-                        Text { width: parent.width; textFormat: Text.PlainText; wrapMode: Text.WordWrap; color: "black"; font.family: "EB Garamond"; font.pixelSize: 29
+                        Text { width: parent.width; textFormat: Text.PlainText; wrapMode: Text.WordWrap; color: "black"; font.family: root.serif; font.pixelSize: 29
                                lineHeightMode: Text.FixedHeight; lineHeight: 37; text: modelData.text }
                     }
                 }

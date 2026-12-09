@@ -10,7 +10,7 @@ Everything on the All apps screen, by tab. Every game has a ? button with the fu
 
 **Time**: Calendar · Timer · Stopwatch · Pomodoro · World Clock · Countdowns · Desk Clock · Chess Clock
 
-**Calm**: Journal · Breathe · Quotes · Dice & Coin · Oracle Ball · Settings · System · Sleep
+**Calm**: Journal · Breathe · Quotes · Dice & Coin · Oracle Ball · Settings · Themes · Fonts · System · Sleep
 
 ## Know
 

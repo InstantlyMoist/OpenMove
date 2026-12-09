@@ -61,7 +61,7 @@ Item {
                 Serif { x: 28; y: 16; text: modelData.name; font.pixelSize: 50; font.weight: Font.DemiBold }
                 Caps { x: 28; y: 90; text: modelData.sub; color: "#555"; font.pixelSize: 18; font.letterSpacing: 1.5 }
                 Text { anchors.right: parent.right; anchors.rightMargin: 28; anchors.verticalCenter: parent.verticalCenter
-                       text: "›"; font.family: "Noto Sans"; font.pixelSize: 64 }
+                       text: "›"; font.family: root.sans; font.pixelSize: 64 }
                 MouseArea { anchors.fill: parent; onClicked: fn.openTopic(index) }
             }
         }
@@ -82,7 +82,7 @@ Item {
                 width: 858; y: -fn.pageNo * fn.pageH
                 wrapMode: Text.WordWrap; textFormat: Text.StyledText
                 text: fn.topic ? fn.topic.text.replace(/\n/g, "<br>") : ""
-                font.family: "EB Garamond"; font.pixelSize: 31
+                font.family: root.serif; font.pixelSize: 31
                 lineHeightMode: Text.FixedHeight; lineHeight: fn.lineH
             }
         }
@@ -91,7 +91,7 @@ Item {
             Btn { width: 200; height: 96; size: 28; label: "‹ Topics"; onClicked: fn.sel = -1 }
             Btn { width: 170; height: 96; size: 30; label: "‹ Prev"; dim: fn.pageNo === 0; onClicked: fn.pageNo = Math.max(0, fn.pageNo - 1) }
             Text { width: 140; height: 96; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   text: (fn.pageNo + 1) + " / " + fn.pages; font.family: "Noto Sans"; font.pixelSize: 28 }
+                   text: (fn.pageNo + 1) + " / " + fn.pages; font.family: root.sans; font.pixelSize: 28 }
             Btn { width: 170; height: 96; size: 30; label: "Next ›"; dim: fn.pageNo >= fn.pages - 1; onClicked: fn.pageNo = Math.min(fn.pages - 1, fn.pageNo + 1) }
         }
     }
@@ -113,10 +113,10 @@ Item {
             y: 124; width: 858; height: 1150
             Caps { x: 0; y: 0; width: 858; horizontalAlignment: Text.AlignHCenter; text: "PACES COUNTED"; color: "#777" }
             Text { x: 0; y: 30; width: 858; horizontalAlignment: Text.AlignHCenter; text: fn.paces
-                   font.family: "EB Garamond"; font.pixelSize: 170; font.weight: Font.DemiBold }
+                   font.family: root.serif; font.pixelSize: 170; font.weight: Font.DemiBold }
             Text { x: 0; y: 270; width: 858; horizontalAlignment: Text.AlignHCenter
                    text: "about " + Math.round(NL.paceDistance(fn.paces, fn.paceLen)) + " m walked"
-                   font.family: "Noto Sans"; font.pixelSize: 34; color: "#333" }
+                   font.family: root.sans; font.pixelSize: 34; color: "#333" }
             Btn { x: 0; y: 350; width: 858; height: 170; size: 48; filled: true; label: "+1 pace"; onClicked: fn.paces = fn.paces + 1 }
             Row { x: 0; y: 550; spacing: 16
                 Btn { width: 421; height: 96; size: 30; label: "Undo"; dim: fn.paces === 0; onClicked: fn.paces = Math.max(0, fn.paces - 1) }
@@ -125,7 +125,7 @@ Item {
             Row { x: 0; y: 720; spacing: 16
                 Btn { width: 200; height: 96; size: 30; label: "−1 cm"; onClicked: fn.setPaceLen(fn.paceLen - 0.01) }
                 Text { width: 250; height: 96; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                       text: fn.paceLen.toFixed(2) + " m"; font.family: "EB Garamond"; font.pixelSize: 48; font.weight: Font.DemiBold }
+                       text: fn.paceLen.toFixed(2) + " m"; font.family: root.serif; font.pixelSize: 48; font.weight: Font.DemiBold }
                 Btn { width: 200; height: 96; size: 30; label: "+1 cm"; onClicked: fn.setPaceLen(fn.paceLen + 0.01) } }
             Btn { x: 0; y: 860; width: 858; height: 110; size: 30; dim: fn.paces === 0
                   label: "Calibrate: this walk was 100 m"
@@ -140,22 +140,22 @@ Item {
             y: 124; width: 858; height: 1150
             Caps { x: 0; y: 0; width: 858; horizontalAlignment: Text.AlignHCenter; text: "MAGNETIC BEARING"; color: "#777" }
             Text { x: 0; y: 30; width: 858; horizontalAlignment: Text.AlignHCenter; text: fn.brg + "°"
-                   font.family: "EB Garamond"; font.pixelSize: 150; font.weight: Font.DemiBold }
+                   font.family: root.serif; font.pixelSize: 150; font.weight: Font.DemiBold }
             Text { x: 0; y: 240; width: 858; horizontalAlignment: Text.AlignHCenter; text: NL.compassPoint(fn.brg)
-                   font.family: "Noto Sans"; font.pixelSize: 36; color: "#333" }
+                   font.family: root.sans; font.pixelSize: 36; color: "#333" }
             Row { x: 0; y: 330; spacing: 12
                 Btn { width: 200; height: 96; size: 32; label: "−10°"; onClicked: fn.step(-10) }
                 Btn { width: 200; height: 96; size: 32; label: "−1°"; onClicked: fn.step(-1) }
                 Btn { width: 200; height: 96; size: 32; label: "+1°"; onClicked: fn.step(1) }
                 Btn { width: 200; height: 96; size: 32; label: "+10°"; onClicked: fn.step(10) } }
-            Text { x: 0; y: 470; width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 34
+            Text { x: 0; y: 470; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 34
                    text: "Back bearing: " + NL.backBearing(fn.brg) + "° (" + NL.compassPoint(NL.backBearing(fn.brg)) + ")" }
             Caps { x: 0; y: 560; width: 858; text: "DECLINATION " + fn.declText(); color: "#777" }
             Row { x: 0; y: 596; spacing: 16
                 Btn { width: 200; height: 96; size: 30; label: "−1°"; onClicked: fn.shiftDecl(-1) }
                 Btn { width: 200; height: 96; size: 30; label: "+1°"; onClicked: fn.shiftDecl(1) }
                 Btn { width: 200; height: 96; size: 30; label: "Zero"; dim: fn.decl === 0; onClicked: { fn.decl = 0; fn.save() } } }
-            Text { x: 0; y: 730; width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 34
+            Text { x: 0; y: 730; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 34
                    text: "True bearing (for the map): " + NL.magToTrue(fn.brg, fn.decl) + "°" }
             Caps { x: 4; y: 830; width: 850; wrapMode: Text.WordWrap; color: "#777"
                    text: "Declination is east (E, positive) or west (W, negative). The value printed on the map margin is the one to use." }
@@ -175,7 +175,7 @@ Item {
             }
             Caps { x: 0; y: 170; width: 858; text: "DISTANCE ON THE MAP"; color: "#777" }
             Text { x: 0; y: 200; width: 858; horizontalAlignment: Text.AlignHCenter; text: fn.mapCm.toFixed(1) + " cm"
-                   font.family: "EB Garamond"; font.pixelSize: 130; font.weight: Font.DemiBold }
+                   font.family: root.serif; font.pixelSize: 130; font.weight: Font.DemiBold }
             Row { x: 0; y: 380; spacing: 16
                 Btn { width: 274; height: 110; size: 32; label: "−0.5 cm"; dim: fn.mapCm <= 0; onClicked: fn.mapCm = Math.max(0, fn.mapCm - 0.5) }
                 Btn { width: 274; height: 110; size: 32; label: "+0.5 cm"; onClicked: fn.mapCm = fn.mapCm + 0.5 }
@@ -183,7 +183,7 @@ Item {
             Caps { x: 0; y: 560; width: 858; text: "GROUND DISTANCE"; color: "#777" }
             Text { x: 0; y: 590; width: 858; horizontalAlignment: Text.AlignHCenter
                    text: Math.round(fn.groundM) + " m" + (fn.groundM >= 1000 ? "  (" + (fn.groundM / 1000).toFixed(2) + " km)" : "")
-                   font.family: "EB Garamond"; font.pixelSize: 84; font.weight: Font.DemiBold; color: root.blue }
+                   font.family: root.serif; font.pixelSize: 84; font.weight: Font.DemiBold; color: root.blue }
             Caps { x: 4; y: 720; width: 850; wrapMode: Text.WordWrap; color: "#777"
                    text: "Measure with a ruler or the edge of a card along the route, in cm, then read the ground distance. Use the scale printed on your map." }
         }

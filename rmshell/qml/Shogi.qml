@@ -189,7 +189,7 @@ Item {
                     onPaint: sg.paintPiece(getContext("2d"), width, height, piece, look)
                 }
                 Text { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.rightMargin: 4
-                       text: "×" + parent.n; font.family: "Noto Sans"; font.pixelSize: 24; font.weight: Font.Bold }
+                       text: "×" + parent.n; font.family: root.sans; font.pixelSize: 24; font.weight: Font.Bold }
                 Rectangle { anchors.fill: parent; color: "transparent"; border.width: 5; border.color: root.accent
                             visible: sg.dropSel === parent.letter && parent.side === sg.st.turn }
                 MouseArea { anchors.fill: parent; onClicked: sg.tapHand(parent.side, parent.letter) }
@@ -254,7 +254,7 @@ Item {
                         onPaint: sg.paintPiece(getContext("2d"), width, height, piece, look)
                     }
                     Text { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.rightMargin: 4
-                           text: "×" + parent.n; font.family: "Noto Sans"; font.pixelSize: 24; font.weight: Font.Bold }
+                           text: "×" + parent.n; font.family: root.sans; font.pixelSize: 24; font.weight: Font.Bold }
                     Rectangle { anchors.fill: parent; color: "transparent"; border.width: 5; border.color: root.accent
                                 visible: sg.dropSel === parent.letter && parent.side === sg.st.turn }
                     MouseArea { anchors.fill: parent; onClicked: sg.tapHand(parent.side, parent.letter) }

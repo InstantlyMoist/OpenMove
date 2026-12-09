@@ -120,7 +120,7 @@ Item {
             readonly property real off: ((v % 90) + 90) % 90 > 45 ? ((v % 90) + 90) % 90 - 90 : ((v % 90) + 90) % 90
             readonly property bool plumb: Math.abs(off) < 0.5
             Caps { width: 858; horizontalAlignment: Text.AlignHCenter; text: "STAND THE TABLET ON AN EDGE, OR HOLD IT AGAINST A SURFACE"; color: "#777"; font.pixelSize: 18 }
-            Text { y: 50; width: 858; horizontalAlignment: Text.AlignHCenter; font.family: "EB Garamond"; font.pixelSize: 220; font.weight: Font.DemiBold
+            Text { y: 50; width: 858; horizontalAlignment: Text.AlignHCenter; font.family: root.serif; font.pixelSize: 220; font.weight: Font.DemiBold
                 color: parent.plumb ? root.green : "black"; text: sn.fmt(Math.abs(parent.v), 1) + "°" }
             Serif { y: 330; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 36; color: parent.plumb ? root.green : "#555"
                 text: parent.plumb ? "Plumb / level" : "Off by " + sn.fmt(Math.abs(parent.off), 1) + "° from the nearest right angle" }
@@ -149,13 +149,13 @@ Item {
             Rectangle { y: index * sn.pxPerMm; x: 0; height: 2
                 width: index % 10 === 0 ? 120 : index % 5 === 0 ? 80 : 45; color: "black"
                 Text { visible: index % 10 === 0; x: parent.width + 10; anchors.verticalCenter: parent.verticalCenter
-                       text: index / 10; font.family: "Noto Sans"; font.pixelSize: 32; font.weight: Font.DemiBold } } }
+                       text: index / 10; font.family: root.sans; font.pixelSize: 32; font.weight: Font.DemiBold } } }
         // inch scale down the right edge (1/8 in ticks)
         Repeater { model: Math.floor(ruler.height / (sn.pxPerMm * 25.4 / 8)) + 1
             Rectangle { y: index * sn.pxPerMm * 25.4 / 8; x: 858 - width; height: 2
                 width: index % 8 === 0 ? 120 : index % 4 === 0 ? 85 : index % 2 === 0 ? 60 : 40; color: "black"
                 Text { visible: index % 8 === 0; x: -implicitWidth - 10; anchors.verticalCenter: parent.verticalCenter
-                       text: index / 8; font.family: "Noto Sans"; font.pixelSize: 32; font.weight: Font.DemiBold; color: root.blue } } }
+                       text: index / 8; font.family: root.sans; font.pixelSize: 32; font.weight: Font.DemiBold; color: root.blue } } }
         Column { anchors.centerIn: parent; spacing: 14; width: 520
             Caps { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "CM LEFT · INCHES RIGHT"; color: "#777" }
             Serif { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 26; color: "#666"

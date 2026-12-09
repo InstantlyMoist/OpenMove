@@ -152,7 +152,7 @@ Item {
     AppHeader { id: hd; title: "Chess"; note: cg.ftf ? "FACE TO FACE" : cg.levels[cg.level][0].toUpperCase() + (cg.hints > 0 && cg.status === "mate" && cg.st.w !== cg.meWhite ? " · " + cg.hints + (cg.hints === 1 ? " HINT" : " HINTS") : "") }
     // Face to face: the message for the player at the top, turned round so they can read it.
     Text { id: topMsg; visible: cg.ftf; anchors.top: hd.bottom; anchors.topMargin: 8; width: 858; height: cg.ftf ? 50 : 0; rotation: 180
-           horizontalAlignment: Text.AlignHCenter; font.family: "Noto Sans"; font.pixelSize: 34; font.weight: Font.DemiBold; color: root.accent
+           horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: 34; font.weight: Font.DemiBold; color: root.accent
            text: cg.status === "mate" ? "Checkmate · " + (cg.st.w ? "black" : "white") + " wins!" : cg.status === "stalemate" ? "Stalemate"
                  : !cg.st.w ? (cg.status === "check" ? "Check! Black, your move" : "Black, your move") : "" }
     Row { id: capTop; anchors.top: cg.ftf ? topMsg.bottom : hd.bottom; anchors.topMargin: 4; height: 54; spacing: 0; rotation: cg.ftf ? 180 : 0
@@ -180,9 +180,9 @@ Item {
                             border.color: cg.hintMv !== null && cg.hintMv.f === bi ? "black" : root.accent }
                 Rectangle { visible: parent.isTarget; anchors.centerIn: parent; width: parent.p ? 96 : 30; height: width; radius: width / 2
                             color: parent.p ? "transparent" : root.accent; border.width: parent.p ? 6 : 0; border.color: root.accent }
-                Text { visible: index % 8 === 0; x: 4; y: 2; text: 8 - r; font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; color: dark ? "white" : "#666" }
+                Text { visible: index % 8 === 0; x: 4; y: 2; text: 8 - r; font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; color: dark ? "white" : "#666" }
                 Text { visible: index >= 56; anchors.right: parent.right; anchors.rightMargin: 5; anchors.bottom: parent.bottom; text: "abcdefgh"[f]
-                       font.family: "Noto Sans"; font.pixelSize: 18; font.weight: Font.Bold; color: dark ? "white" : "#666" }
+                       font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; color: dark ? "white" : "#666" }
                 MouseArea { anchors.fill: parent; onClicked: cg.tap(bi) }
             }
         }

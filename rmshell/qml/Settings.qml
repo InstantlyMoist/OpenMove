@@ -5,7 +5,7 @@ import QtQuick
 Item {
     id: sg
     readonly property var cats: [
-        ["Home", "Home screen", "Theme, panels, favourite apps, clock"],
+        ["Home", "Home screen", "Theme, fonts, panels, favourite apps, clock"],
         ["Power", "Power & sleep", "Auto-sleep, cover, CPU speed, Wi-Fi"],
         ["Region", "Location & region", "City, time zone, units, holidays, currency"],
         ["Apps", "Apps & games", "Start page, hidden apps, game options"],

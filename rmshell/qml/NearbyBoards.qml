@@ -53,7 +53,7 @@ Item {
     }
     Text {
         id: sub; anchors.top: head.bottom; anchors.topMargin: 8; width: 858; horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 28; color: "#444"
+        wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 28; color: "#444"
         text: bd.v ? (bd.v.notice ? bd.v.notice : "You play " + bd.myColour + ".") : ""
     }
 
@@ -83,7 +83,7 @@ Item {
                     anchors.centerIn: parent; width: 70; height: 70; radius: 35
                     color: sqr.piece.toLowerCase() === "w" ? "white" : "black"; border.width: 4; border.color: "black"
                     Text { anchors.centerIn: parent; visible: sqr.piece === "W" || sqr.piece === "B"; text: "K"
-                           font.family: "Noto Sans"; font.pixelSize: 40; font.weight: Font.Bold; color: sqr.piece === "W" ? "black" : "white" }
+                           font.family: root.sans; font.pixelSize: 40; font.weight: Font.Bold; color: sqr.piece === "W" ? "black" : "white" }
                 }
                 Text {
                     visible: bd.chess && sqr.piece !== ""

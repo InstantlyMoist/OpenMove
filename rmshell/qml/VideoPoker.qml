@@ -61,14 +61,14 @@ Item {
                    Serif { x: 14; anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; font.pixelSize: 30; color: parent.hit ? "white" : "black" }
                    Row { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
                          Repeater { model: 5
-                            Text { width: 100; horizontalAlignment: Text.AlignRight; font.family: "Noto Sans"; font.pixelSize: 24
+                            Text { width: 100; horizontalAlignment: Text.AlignRight; font.family: root.sans; font.pixelSize: 24
                                    font.weight: index + 1 === vp.bet ? Font.Bold : Font.Normal
                                    color: payRow.hit ? "white" : index + 1 === vp.bet ? root.accent : "#777"
                                    text: payRow.row[1] === 9 && index === 4 ? 4000 : payRow.row[2] * (index + 1) } } } }
         }
     }
     Text { id: result; anchors.top: table.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter
-           font.family: "EB Garamond"; font.pixelSize: 60; font.weight: Font.DemiBold; color: vp.lastWin ? "#178a3c" : "black"
+           font.family: root.serif; font.pixelSize: 60; font.weight: Font.DemiBold; color: vp.lastWin ? "#178a3c" : "black"
            text: vp.phase === 0 ? "Jacks or Better" : vp.phase === 1 ? "Tap the cards to hold" : vp.lastWin ? "Win " + vp.lastWin : "No win" }
     Row {
         id: cards; anchors.top: result.bottom; anchors.topMargin: 30; spacing: 14

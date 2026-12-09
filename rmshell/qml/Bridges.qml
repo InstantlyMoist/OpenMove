@@ -133,7 +133,7 @@ Item {
                     border.width: bg.sel === index ? 7 : 3
                     border.color: bg.sel === index ? root.blue : have > s.d ? root.accent : have === s.d ? root.green : "black"
                     color: have > s.d ? "#f7d0d2" : have === s.d ? "#d6eedc" : "white"
-                    Text { anchors.centerIn: parent; text: s.d; font.family: "EB Garamond"; font.pixelSize: bg.dia * 0.62; font.weight: Font.DemiBold } }
+                    Text { anchors.centerIn: parent; text: s.d; font.family: root.serif; font.pixelSize: bg.dia * 0.62; font.weight: Font.DemiBold } }
                 MouseArea { anchors.fill: parent; onClicked: bg.tap(index) }
                 Rectangle { visible: bg.hintCells.indexOf(index) >= 0; anchors.centerIn: parent; width: bg.dia + 22; height: width; radius: width / 2
                             color: "transparent"; border.width: 6; border.color: root.accent }

@@ -95,7 +95,7 @@ Item {
                 border.width: 6; border.color: ap.ink
                 Tag { jp: modelData.cont ? "つづき" : "章" + (modelData.sec + 1); en: modelData.name.toUpperCase(); x: 0; y: 0; height: ap.headH - 8 }
                 Text { anchors.right: parent.right; anchors.rightMargin: 18; y: 8; text: modelData.items.length + (modelData.items.length === 1 ? " app" : " apps")
-                       font.family: "Noto Sans"; font.weight: Font.Bold; font.pixelSize: 20; color: "#777" }
+                       font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 20; color: "#777" }
                 Grid {
                     x: 14; y: ap.headH; columns: 3; columnSpacing: 10; rowSpacing: 10
                     Repeater {

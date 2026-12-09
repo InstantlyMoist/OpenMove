@@ -51,8 +51,8 @@ Item {
                         color: ["#f7d0d2", "#fbe8bf", "#d6eedc", "#cfe0f7", "#f7d0d2", "#fbe8bf", "#d6eedc", "#cfe0f7"][modelData - 1]
                         border.color: hn.sel === col.pi && lvl === hn.pegs[col.pi].length - 1 ? root.blue : "black"
                         border.width: hn.sel === col.pi && lvl === hn.pegs[col.pi].length - 1 ? 7 : hn.hintFrom === col.pi && lvl === hn.pegs[col.pi].length - 1 ? 8 : 3
-                        Text { anchors.centerIn: parent; text: modelData; font.family: "Noto Sans"; font.pixelSize: 28; font.weight: Font.DemiBold } } }
-                Text { y: 704; width: 278; horizontalAlignment: Text.AlignHCenter; text: ["A", "B", "C"][index]; font.family: "Noto Sans"; font.pixelSize: 34; font.weight: Font.DemiBold
+                        Text { anchors.centerIn: parent; text: modelData; font.family: root.sans; font.pixelSize: 28; font.weight: Font.DemiBold } } }
+                Text { y: 704; width: 278; horizontalAlignment: Text.AlignHCenter; text: ["A", "B", "C"][index]; font.family: root.sans; font.pixelSize: 34; font.weight: Font.DemiBold
                        color: index === 2 ? root.green : "black" }
                 MouseArea { anchors.fill: parent; onClicked: hn.tap(col.pi) } } }
     }

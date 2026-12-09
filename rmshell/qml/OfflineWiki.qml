@@ -171,8 +171,8 @@ Item {
                 Rectangle { width: 858; height: 150; radius: 14; border.width: 3
                     border.color: W.fits(modelData, ow.freeB) ? "black" : "#bbb"
                     Serif { x: 22; y: 10; width: 814; elide: Text.ElideRight; font.pixelSize: 36; font.weight: Font.DemiBold; text: modelData.label }
-                    Text { x: 22; y: 58; width: 814; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: "Noto Sans"; font.pixelSize: 24; color: "#444"; text: modelData.note }
-                    Text { x: 22; y: 116; width: 814; font.family: "Noto Sans"; font.pixelSize: 24; font.weight: Font.DemiBold
+                    Text { x: 22; y: 58; width: 814; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 24; color: "#444"; text: modelData.note }
+                    Text { x: 22; y: 116; width: 814; font.family: root.sans; font.pixelSize: 24; font.weight: Font.DemiBold
                            color: W.fits(modelData, ow.freeB) ? "black" : root.accent
                            text: W.fmtItem(modelData) + (W.fits(modelData, ow.freeB) ? "  ·  tap to download" : "  ·  not enough free space") }
                     MouseArea { anchors.fill: parent; onClicked: ow.beginInstall(modelData) } } } }
@@ -199,7 +199,7 @@ Item {
     // ── search ──
     Item { visible: ow.view === "search"; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.bottom: parent.bottom; width: 858
         Rectangle { id: sbox; width: 858; height: 90; radius: 16; border.width: 3; border.color: kb.visible ? "black" : "#bbb"
-            Text { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 818; elide: Text.ElideLeft; font.family: "Noto Sans"; font.pixelSize: 32
+            Text { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 818; elide: Text.ElideLeft; font.family: root.sans; font.pixelSize: 32
                    text: kb.text.length ? kb.text + (kb.visible ? "▏" : "") : "Search Wikipedia…"; color: kb.text.length ? "black" : "#999" }
             MouseArea { anchors.fill: parent; onClicked: ow.typing = true } }
         Serif { id: st; anchors.top: sbox.bottom; anchors.topMargin: 16; visible: !ow.typing; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 32; color: "#777"
@@ -213,7 +213,7 @@ Item {
             Repeater { model: ow.sstate === "ok" ? ow.results : []
                 Rectangle { width: 858; height: 120; radius: 14; border.width: 3
                     Serif { x: 22; y: 8; width: 814; elide: Text.ElideRight; font.pixelSize: 36; font.weight: Font.DemiBold; text: modelData.title }
-                    Text { x: 22; y: 54; width: 814; height: 60; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: "Noto Sans"; font.pixelSize: 23; color: "#555"; text: modelData.snip }
+                    Text { x: 22; y: 54; width: 814; height: 60; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 23; color: "#555"; text: modelData.snip }
                     MouseArea { anchors.fill: parent; onClicked: root.openBrowser(W.SERVE_BASE + modelData.url) } } } }
         Row { id: pager; anchors.top: rs.bottom; anchors.topMargin: 14; spacing: 14; visible: !ow.typing && ow.sstate === "ok" && ow.total > W.PAGE_LEN
             Btn { width: 260; height: 80; size: 28; label: "‹ Prev"; dim: ow.offset === 0; onClicked: if (ow.offset > 0) ow.search(Math.max(0, ow.offset - W.PAGE_LEN)) }
@@ -241,10 +241,10 @@ Item {
             Repeater { model: ow.zims
                 Rectangle { width: 858; height: 120; radius: 14; border.width: 3
                     Serif { x: 22; y: 10; width: 560; elide: Text.ElideRight; font.pixelSize: 32; font.weight: Font.DemiBold; text: W.labelFor(modelData) }
-                    Text { x: 22; y: 62; width: 560; elide: Text.ElideRight; font.family: "Noto Sans"; font.pixelSize: 22; color: "#555"; text: modelData }
+                    Text { x: 22; y: 62; width: 560; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 22; color: "#555"; text: modelData }
                     Btn { x: 614; y: 14; width: 224; height: 88; size: 28; label: ow.armed === modelData ? "Tap again to delete" : "Remove"; filled: ow.armed === modelData
                           onClicked: { if (ow.armed === modelData) { ow.armed = ""; ow.removeZim(modelData) } else { ow.armed = modelData; armT.restart() } } } } } }
-        Text { id: nz; anchors.top: zl.bottom; anchors.topMargin: 14; width: 858; wrapMode: Text.WordWrap; font.family: "Noto Sans"; font.pixelSize: 26; color: "#555"
+        Text { id: nz; anchors.top: zl.bottom; anchors.topMargin: 14; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; color: "#555"
                text: ow.zims.length ? "Removing an article set frees its space. The offline reader stays until you remove everything." : "Nothing is installed yet." }
         Column { anchors.bottom: parent.bottom; anchors.bottomMargin: 110; spacing: 14; width: 858
             Btn { width: 858; height: 90; size: 28; label: "Add another download"; onClicked: { ow.msg = ""; ow.view = "install" } }

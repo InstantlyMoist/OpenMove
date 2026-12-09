@@ -1,4 +1,5 @@
 #include "web.h"
+#include "fonts.h"
 #include "sys.h"
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -23,6 +24,7 @@
 static const qint64 MAX_UPLOAD = 50LL * 1024 * 1024;
 static const qint64 MAX_FORM = 64 * 1024;
 static const qint64 MAX_PICTURE = 25LL * 1024 * 1024;
+static const qint64 MAX_FONT = 30LL * 1024 * 1024;
 static const int IDLE_MINUTES = 15;
 static const int MAX_CONNS = 4;
 
@@ -344,7 +346,7 @@ void WebServer::onReadyRead(QTcpSocket *s) {
         if (c.headers.contains("transfer-encoding")) { reply(s, 411, "text/plain", "Length required"); m_conns.remove(s); return; }
         c.length = c.headers.value("content-length").toLongLong();
         const QString path = c.path.section('?', 0, 0);
-        const qint64 limit = path == "/upload" ? MAX_UPLOAD + 64 * 1024 : path == "/pictures" ? MAX_PICTURE + 64 * 1024 : MAX_FORM;
+        const qint64 limit = path == "/upload" ? MAX_UPLOAD + 64 * 1024 : path == "/pictures" ? MAX_PICTURE + 64 * 1024 : path == "/fonts" ? MAX_FONT + 64 * 1024 : MAX_FORM;
         if (c.length < 0 || c.length > limit) { reply(s, 413, "text/plain", "Too large"); m_conns.remove(s); return; }
         if (c.method == "POST" && !c.headers.contains("content-length")) { reply(s, 411, "text/plain", "Length required"); m_conns.remove(s); return; }
         // unauthenticated posts are refused before any body is read
@@ -591,11 +593,48 @@ void WebServer::servePicture(QTcpSocket *s, const QString &query) {
     reply(s, 200, QFileInfo(name).suffix().toLower() == "png" ? "image/png" : "image/jpeg", f.readAll());
 }
 
+// ── fonts (Settings › Fonts) ─────────────────────────────────────────────────
+// Saved in <RMSHELL_HOME>/fonts/user under a safe name; Fonts loads it and the reply says which family it adds.
+void WebServer::uploadFont(QTcpSocket *s, const Conn &c) {
+    if (!m_fonts) { json(s, 503, QJsonObject{{"error", "Fonts are not available."}}); return; }
+    QByteArray data; QString filename;
+    if (!multipartFile(c.headers.value("content-type"), QByteArray::fromRawData(c.buf.constData() + c.bodyStart, int(c.length)), &data, &filename)) { json(s, 400, QJsonObject{{"error", "No file received."}}); return; }
+    if (data.size() > MAX_FONT) { json(s, 413, QJsonObject{{"error", "That font is over 30 MB."}}); return; }
+    const QString ext = Fonts::sniffExtension(data.left(4));
+    if (ext.isEmpty()) {
+        const bool woff = data.startsWith("wOFF") || data.startsWith("wOF2");
+        json(s, 400, QJsonObject{{"error", woff ? "That's a WOFF web font: the tablet needs the .ttf or .otf version." : "Not a TrueType or OpenType font (.ttf or .otf)."}});
+        return;
+    }
+    QString stem = filename.section('/', -1).section('\\', -1);
+    if (stem.lastIndexOf('.') > 0) stem = stem.left(stem.lastIndexOf('.'));
+    QString safe;
+    for (QChar ch : stem) safe += (ch.isLetterOrNumber() && ch.unicode() < 128) || ch == '-' || ch == '_' ? ch : QChar('_');
+    safe = safe.left(60);
+    while (safe.startsWith('.') || safe.startsWith('-')) safe.remove(0, 1);
+    if (safe.isEmpty()) safe = "font";
+    const QDir dir(m_fonts->dir());
+    QDir().mkpath(m_fonts->dir());
+    QString name = safe + "." + ext;
+    for (int i = 1; dir.exists(name); ++i) name = safe + "-" + QString::number(i) + "." + ext;
+    QSaveFile f(dir.filePath(name));
+    if (!f.open(QIODevice::WriteOnly) || f.write(data) != data.size() || !f.commit()) { json(s, 500, QJsonObject{{"error", "Could not save (is the tablet full?)."}}); return; }
+    m_fonts->rescan();
+    const QStringList fam = m_fonts->familiesOf(name);
+    if (fam.isEmpty()) { m_fonts->remove(name); json(s, 400, QJsonObject{{"error", "The tablet could not read that font."}}); return; }
+    json(s, 200, QJsonObject{{"ok", true}, {"name", name}, {"note", "Added " + fam.join(", ") + ". Pick it in Settings, Fonts on the tablet (bold weights show after the next restart)."}});
+}
+QByteArray WebServer::fontsJson() const {
+    QJsonArray a;
+    if (m_fonts) for (const QVariant &v : m_fonts->uploaded()) a << QJsonObject::fromVariantMap(v.toMap());
+    return QJsonDocument(QJsonObject{{"items", a}}).toJson(QJsonDocument::Compact);
+}
+
 void WebServer::handle(QTcpSocket *s, Conn &c) {
     m_lastRequest = QDateTime::currentMSecsSinceEpoch();
     const QString path = c.path.section('?', 0, 0);
     // the upload routes read the raw buffer themselves: no copy of a 50 MB body here
-    const QByteArray body = (path == "/upload" || path == "/pictures") ? QByteArray() : c.buf.mid(c.bodyStart, int(c.length));
+    const QByteArray body = (path == "/upload" || path == "/pictures" || path == "/fonts") ? QByteArray() : c.buf.mid(c.bodyStart, int(c.length));
     // a browser sends Origin on cross-site posts: it has to be this page
     const QString origin = c.headers.value("origin");
     if (c.method == "POST" && !origin.isEmpty() && origin.section("//", 1) != c.headers.value("host")) { reply(s, 403, "text/plain", "Forbidden"); return; }
@@ -626,11 +665,17 @@ void WebServer::handle(QTcpSocket *s, Conn &c) {
     }
     if (path == "/pictures" && c.method == "GET") { reply(s, 200, "application/json; charset=utf-8", picturesJson()); return; }
     if (path == "/picture" && c.method == "GET") { servePicture(s, c.path.section('?', 1)); return; }
+    if (path == "/fonts" && c.method == "GET") { reply(s, 200, "application/json; charset=utf-8", fontsJson()); return; }
     if (c.method != "POST") { reply(s, path == "/feeds" || path == "/note" || path == "/upload" || path == "/pictures/delete" ? 405 : 404, "text/plain", "Not found"); return; }
     if (path == "/feeds") feeds(s, parseForm(body));
     else if (path == "/note") note(s, parseForm(body));
     else if (path == "/upload") upload(s, c);
     else if (path == "/pictures") uploadPicture(s, c);
+    else if (path == "/fonts") uploadFont(s, c);
+    else if (path == "/fonts/delete") {
+        if (m_fonts && m_fonts->remove(parseForm(body).value("name"))) reply(s, 200, "application/json; charset=utf-8", fontsJson());
+        else json(s, 404, QJsonObject{{"error", "No such font."}});
+    }
     else if (path == "/pictures/delete") {
         if (removePicture(parseForm(body).value("name"))) reply(s, 200, "application/json; charset=utf-8", picturesJson());
         else json(s, 404, QJsonObject{{"error", "No such picture."}});
@@ -670,6 +715,9 @@ li button{width:auto;margin:0;padding:6px 12px;background:#eee;color:#111}.m{col
 <section><h2>Pictures</h2><p class="m">For the sleep screen (Settings, Home screen, Sleep on the tablet).</p>
 <input id="pf" type="file" accept="image/*" multiple><button id="pb">Upload pictures (max 25 MB each)</button><p class="m" id="pm"></p>
 <ul id="pl"></ul></section>
+<section><h2>Fonts</h2><p class="m">Your own .ttf or .otf fonts. Pick them on the tablet in Settings, Fonts.</p>
+<input id="ff" type="file" accept=".ttf,.otf,.ttc" multiple><button id="fob">Upload fonts (max 30 MB each)</button><p class="m" id="fom"></p>
+<ul id="fol"></ul></section>
 <script>
 function $(i){return document.getElementById(i)}
 function enc(o){return Object.keys(o).map(function(k){return encodeURIComponent(k)+"="+encodeURIComponent(o[k])}).join("&")}
@@ -706,5 +754,17 @@ var x=new XMLHttpRequest();x.open("POST","/pictures");x.upload.onprogress=functi
 x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status==200){pup(fs,i+1,done+1)}else{$("pm").textContent=pre+f.name+": "+(j.error||"failed");setTimeout(function(){pup(fs,i+1,done)},1500)}};
 x.onerror=function(){$("pm").textContent="Upload failed.";pload()};x.send(d)})}
 $("pb").onclick=function(){var fs=$("pf").files;if(!fs.length){$("pm").textContent="Pick pictures first.";return}pup(fs,0,0)};
-load();pload();
+function flist(j){var u=$("fol");u.textContent="";(j.items||[]).forEach(function(p){var l=document.createElement("li"),s=document.createElement("span"),b=document.createElement("button");
+s.textContent=(p.family||"(unreadable)")+" \u00b7 "+p.file;b.textContent="Delete";
+b.onclick=function(){if(confirm("Delete "+p.file+"?"))post("/fonts/delete",{name:p.file},function(c,r){if(c==200)flist(r);else say("fom",c,r)})};
+l.appendChild(s);l.appendChild(b);u.appendChild(l)});if(!(j.items||[]).length)u.innerHTML="<li><span>No fonts yet.</span></li>"}
+function fload(){var x=new XMLHttpRequest();x.open("GET","/fonts");x.onload=function(){if(x.status==200)flist(JSON.parse(x.responseText))};x.send()}
+function fup(fs,i,msgs){if(i>=fs.length){$("fom").textContent=msgs.join(" ");fload();$("ff").value="";return}
+var f=fs[i];if(f.size>30*1024*1024){fup(fs,i+1,msgs.concat([f.name+" is over 30 MB."]));return}
+var d=new FormData();d.append("file",f,f.name);var x=new XMLHttpRequest();x.open("POST","/fonts");
+x.upload.onprogress=function(e){if(e.lengthComputable)$("fom").textContent=f.name+": "+Math.round(e.loaded/e.total*100)+"%"};
+x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}fup(fs,i+1,msgs.concat([x.status==200?j.note:f.name+": "+(j.error||"failed")]))};
+x.onerror=function(){$("fom").textContent="Upload failed.";fload()};x.send(d)}
+$("fob").onclick=function(){var fs=$("ff").files;if(!fs.length){$("fom").textContent="Pick fonts first.";return}fup(fs,0,[])};
+load();pload();fload();
 </script></body></html>)HTML";

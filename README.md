@@ -174,6 +174,11 @@ other app looks the same as before.
 A theme is a folder with two QML files and a preview picture, so you can make your own:
 see [docs/themes.md](docs/themes.md).
 
+**Fonts** changes the launcher's text font and its label and button font. Ten free fonts come with it
+(Literata, Lora, Source Serif 4, Libre Baskerville, Playfair Display, Inter, Atkinson Hyperlegible, IBM Plex
+Sans, Lexend, JetBrains Mono), and you can add your own `.ttf` or `.otf` on the phone page or over USB. See
+[docs/configuration.md](docs/configuration.md#fonts).
+
 ## Games and puzzles for e-ink
 
 <table>
