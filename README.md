@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero.png" alt="OpenMove launcher on a reMarkable Paper Pro Move e-ink tablet: home screen with weather and news, the games tab, and chess against Stockfish" width="100%">
+  <img src="docs/images/hero.png" alt="OpenMove on a reMarkable Paper Pro Move e-ink tablet: the offline AI chat writing code, the home screen with weather and news, the games tab, and chess against Stockfish" width="100%">
 </p>
 
 OpenMove is an open-source launcher for the reMarkable Paper Pro Move. It adds a home screen, about
