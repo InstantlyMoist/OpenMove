@@ -3,7 +3,7 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
-## Unreleased
+## 0.9.0
 
 ### New
 - Fonts. **Fonts** (Apps list, or Settings › Home screen) picks the launcher's text font and its label/button font,
