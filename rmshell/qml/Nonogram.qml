@@ -63,21 +63,21 @@ Item {
                 readonly property var cl: ng.clues(ng.sol, false, index)
                 readonly property bool ok: ng.clues(ng.cells, false, index).join() === cl.join()
                 Repeater { model: parent.cl
-                    Text { width: ng.cell; horizontalAlignment: Text.AlignHCenter; text: modelData; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: ng.n > 10 ? 20 : 24
+                    Text { width: ng.cell; horizontalAlignment: Text.AlignHCenter; text: modelData; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(ng.n > 10 ? 20 : 24)
                            color: parent.ok ? root.green : "black" } } } }
         Repeater { model: ng.n     // row clues
             Row { y: ng.clueW + index * ng.cell; height: ng.cell; spacing: 8; layoutDirection: Qt.RightToLeft; width: ng.clueW - 10
                 readonly property var cl: ng.clues(ng.sol, true, index)
                 readonly property bool ok: ng.clues(ng.cells, true, index).join() === cl.join()
                 Repeater { model: parent.cl.slice().reverse()
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: modelData; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: ng.n > 10 ? 20 : 24
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: modelData; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(ng.n > 10 ? 20 : 24)
                            color: parent.ok ? root.green : "black" } } } }
         Rectangle { x: ng.clueW - 2; y: ng.clueW - 2; width: ng.n * ng.cell + 4; height: width; color: "black" }
         Repeater { model: ng.n * ng.n
             Rectangle { x: ng.clueW + (index % ng.n) * ng.cell + 1; y: ng.clueW + Math.floor(index / ng.n) * ng.cell + 1; width: ng.cell - 2; height: ng.cell - 2
                 readonly property int v: ng.cells[index] || 0
                 color: v === 1 ? (ng.solved ? root.blue : "#222") : "white"
-                Text { anchors.centerIn: parent; visible: parent.v === 2; text: "×"; font.pixelSize: ng.cell * 0.7; color: "#aaa" } } }
+                Text { anchors.centerIn: parent; visible: parent.v === 2; text: "×"; font.pixelSize: root.fs(ng.cell * 0.7); color: "#aaa" } } }
         Repeater { model: ng.hintCells     // the hinted squares
             Rectangle { x: ng.clueW + (modelData % ng.n) * ng.cell; y: ng.clueW + Math.floor(modelData / ng.n) * ng.cell; width: ng.cell; height: ng.cell
                         color: "transparent"; border.width: 5; border.color: root.accent } }
@@ -100,7 +100,7 @@ Item {
                        if (ng.solved) return
                        var want = kind === "cross" ? 2 : 1, a = ng.cells.slice(); a[c] = a[c] === want ? 0 : want; ng.cells = a; ng.check() } }
     }
-    Serif { anchors.top: board.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: ng.hintText ? 32 : 44; font.weight: Font.DemiBold
+    Serif { anchors.top: board.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(ng.hintText ? 32 : 44); font.weight: Font.DemiBold
             color: ng.solved ? root.green : ng.hintText ? "black" : "#777"; text: ng.solved ? (ng.puzzle >= 0 ? "It's a " + ng.title.toLowerCase() + "!" : "Solved!") : ng.hintText ? ng.hintText : "Fill cells so every row and column matches its numbers" ; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap }
     Row { anchors.bottom: parent.bottom; spacing: 10
         Btn { width: 164; label: ng.crossMode ? "Mode: ×" : "Mode: fill"; filled: ng.crossMode; size: 24; onClicked: ng.crossMode = !ng.crossMode }

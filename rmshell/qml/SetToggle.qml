@@ -11,8 +11,8 @@ Item {
     width: 858; height: Math.max(80, info.height + 30)
     Column {
         id: info; width: 640; anchors.verticalCenter: parent.verticalCenter; spacing: 4
-        Caps { text: st.label; font.pixelSize: 19 }
-        Serif { visible: st.note !== ""; width: 640; wrapMode: Text.WordWrap; font.pixelSize: 22; color: "#666"; text: st.note }
+        Caps { text: st.label; font.pixelSize: root.fs(19) }
+        Serif { visible: st.note !== ""; width: 640; wrapMode: Text.WordWrap; font.pixelSize: root.fs(22); color: "#666"; text: st.note }
     }
     Btn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 190; height: 76; size: 26
           label: st.on ? "On" : "Off"; filled: st.on

@@ -19,7 +19,7 @@ Item {
         id: face
         anchors.top: hd.bottom; anchors.topMargin: 60; anchors.horizontalCenter: parent.horizontalCenter
         text: sw.fmt(sw.shown, !sw.running)
-        font.family: root.serif; font.pixelSize: 210; font.weight: Font.DemiBold
+        font.family: root.serif; font.pixelSize: root.fs(210); font.weight: Font.DemiBold
     }
     Row {
         id: ctl
@@ -39,8 +39,8 @@ Item {
                 width: 858; height: 64
                 Rectangle { width: parent.width; height: 1; color: "#ccc" }
                 Caps { anchors.verticalCenter: parent.verticalCenter; text: "LAP " + (sw.lapCount - index); color: "#777" }
-                Serif { x: 260; anchors.verticalCenter: parent.verticalCenter; text: sw.fmt(lapAt - (index + 1 < sw.laps.length ? sw.laps[index + 1] : 0), true); font.pixelSize: 38 }
-                Serif { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: sw.fmt(lapAt, true); font.pixelSize: 38; color: "#666" }
+                Serif { x: 260; anchors.verticalCenter: parent.verticalCenter; text: sw.fmt(lapAt - (index + 1 < sw.laps.length ? sw.laps[index + 1] : 0), true); font.pixelSize: root.fs(38) }
+                Serif { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: sw.fmt(lapAt, true); font.pixelSize: root.fs(38); color: "#666" }
             }
         }
     }

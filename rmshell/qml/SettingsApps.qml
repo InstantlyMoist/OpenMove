@@ -50,7 +50,7 @@ Item {
     Item {
         visible: sa.tab === "hidden"
         y: tabs.height + 20; width: 858; height: sa.height - y
-        Serif { id: hnote; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 24; color: "#555"
+        Serif { id: hnote; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(24); color: "#555"
                 text: "Tap an app to hide it from the All apps screen. This only changes the All apps screen." }
         Row {
             id: cats; y: hnote.height + 14; spacing: 6
@@ -69,10 +69,10 @@ Item {
                     width: 423; height: 80; radius: 14; border.width: 3; border.color: off ? "#bbb" : "black"
                     color: off ? "#eee" : "white"
                     Text { x: 18; width: parent.width - 150; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
-                           text: modelData[0]; font.family: root.serif; font.pixelSize: 34; color: parent.off ? "#999" : "black"
+                           text: modelData[0]; font.family: root.serif; font.pixelSize: root.fs(34); color: parent.off ? "#999" : "black"
                            font.strikeout: parent.off }
                     Caps { anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
-                           text: parent.off ? "Hidden" : "Shown"; font.pixelSize: 18; color: parent.off ? root.accent : root.green }
+                           text: parent.off ? "Hidden" : "Shown"; font.pixelSize: root.fs(18); color: parent.off ? root.accent : root.green }
                     MouseArea { anchors.fill: parent; onClicked: sa.toggle(modelData[1]) }
                 }
             }
@@ -131,8 +131,8 @@ Item {
         Item {
             width: 858; height: 80
             Column { width: 640; anchors.verticalCenter: parent.verticalCenter; spacing: 4
-                Caps { text: "CASINO CHIPS"; font.pixelSize: 19 }
-                Serif { font.pixelSize: 22; color: "#666"; text: "Balance " + sa.chips + ". Reset gives 1000 chips again." } }
+                Caps { text: "CASINO CHIPS"; font.pixelSize: root.fs(19) }
+                Serif { font.pixelSize: root.fs(22); color: "#666"; text: "Balance " + sa.chips + ". Reset gives 1000 chips again." } }
             Btn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 190; height: 76; size: 26
                   label: sa.armChips ? "Sure?" : "Reset"; filled: sa.armChips
                   onClicked: {

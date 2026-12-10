@@ -87,12 +87,12 @@ Item {
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
-        font.pixelSize: 34; color: sw.solved ? root.green : sw.hintText ? "black" : (sw.msg.indexOf("Stars placed") === 0 ? "#555" : root.accent)
+        font.pixelSize: root.fs(34); color: sw.solved ? root.green : sw.hintText ? "black" : (sw.msg.indexOf("Stars placed") === 0 ? "#555" : root.accent)
         text: sw.hintText ? sw.hintText : sw.msg
     }
     Serif {
         anchors.top: sub.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
-        font.pixelSize: 26; color: "#777"
+        font.pixelSize: root.fs(26); color: "#777"
         text: "One ★ per row, column and colour. Tap: star → cross → empty."
     }
     Item {
@@ -116,7 +116,7 @@ Item {
                 Text {
                     visible: parent.sv === 2
                     anchors.centerIn: parent; text: "×"
-                    font.family: root.sans; font.pixelSize: Math.floor(sw.cs * 0.5)
+                    font.family: root.sans; font.pixelSize: root.fs(Math.floor(sw.cs * 0.5))
                     color: "#777"
                 }
                 Rectangle { visible: parent.err; anchors.fill: parent; color: "transparent"; border.width: 6; border.color: root.accent }

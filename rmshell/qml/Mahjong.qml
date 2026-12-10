@@ -75,7 +75,7 @@ Item {
                        font.family: modelData.f < 12 ? root.serif : "DejaVu Sans"; font.weight: Font.DemiBold; font.pixelSize: modelData.f < 12 ? 90 : 70 }
                 MouseArea { anchors.fill: parent; onClicked: mj.tap(index) } } }
     }
-    Serif { anchors.bottom: ctl.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.pixelSize: 32; font.weight: Font.DemiBold
+    Serif { anchors.bottom: ctl.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.pixelSize: root.fs(32); font.weight: Font.DemiBold
             color: mj.remaining === 0 ? root.green : mj.stuck ? root.accent : mj.hintText !== "" ? "black" : "#777"
             text: mj.remaining === 0 ? "Cleared!" : mj.hintText !== "" ? mj.hintText : mj.stuck ? "No pairs left. Shuffle or start again." : "Match free tiles (nothing on top, a free side)" }
     Row { id: ctl; anchors.bottom: parent.bottom; spacing: 18

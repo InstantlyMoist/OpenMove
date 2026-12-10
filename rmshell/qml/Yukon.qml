@@ -94,7 +94,7 @@ Item {
                 Rectangle { visible: yk.hm !== null && yk.hm.to !== null && yk.hm.to.k === "found" && yk.hm.to.f === index; anchors.fill: parent; anchors.margins: -5; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: yk.tapFound(index) } } } }
     Text { anchors.left: fRow.right; anchors.leftMargin: 14; anchors.verticalCenter: fRow.verticalCenter; width: 858 - fRow.width - 30
-           text: "Build each suit up from Ace to King"; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 26; color: "#666" }
+           text: "Build each suit up from Ace to King"; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(26); color: "#666" }
     // seven tableau columns
     Item { id: tabl; anchors.top: fRow.bottom; anchors.topMargin: 26; width: 858; height: 640
         Repeater { model: 7
@@ -106,7 +106,7 @@ Item {
                            picked: yk.sel !== null && yk.sel.col === colBox.c && index >= yk.sel.idx
                            Rectangle { visible: yk.hmCard(colBox.c, index); anchors.fill: parent; anchors.margins: -5; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
                            MouseArea { anchors.fill: parent; onClicked: yk.tapCol(colBox.c, index) } } } } } }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (yk.hmText || yk.hint || (yk.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 18 }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (yk.hmText || yk.hint || (yk.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: root.fs(18) }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
         NewBtn { width: 274; caption: "New deal"; filledWhen: yk.isWon() || yk.stuck; busy: yk.moves > 0 && !yk.isWon(); onConfirmed: yk.newGame() }
         Btn { width: 274; label: "Undo"; dim: !yk.undoStack.length; onClicked: yk.undo() }

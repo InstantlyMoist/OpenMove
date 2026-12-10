@@ -23,14 +23,14 @@ Item {
                 Rectangle { width: parent.width; height: index === 0 ? 3 : 1; color: index === 0 ? "black" : "#ccc"; visible: !parent.night }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter; spacing: 4; x: night ? 14 : 0
-                    Serif { text: modelData[0]; font.pixelSize: 46; font.weight: Font.DemiBold; color: parent.parent.night ? "white" : "black" }
-                    Caps { color: parent.parent.night ? "#bbb" : "#777"; font.pixelSize: 18; font.letterSpacing: 2
+                    Serif { text: modelData[0]; font.pixelSize: root.fs(46); font.weight: Font.DemiBold; color: parent.parent.night ? "white" : "black" }
+                    Caps { color: parent.parent.night ? "#bbb" : "#777"; font.pixelSize: root.fs(18); font.letterSpacing: 2
                            text: (shift > 0 ? "TOMORROW" : shift < 0 ? "YESTERDAY" : "TODAY") + "  ·  "
                                  + (off === 0 ? "SAME TIME" : (off > 0 ? "+" : "−") + Math.floor(Math.abs(off) / 60) + (Math.abs(off) % 60 ? ":" + Math.abs(off) % 60 : "") + " H")
                                  + "  ·  " + (night ? "NIGHT" : "DAY") + "  ·  UTC" + wc.utc(off - root.now.getTimezoneOffset()) }
                 }
                 Serif { anchors.right: parent.right; anchors.rightMargin: night ? 14 : 0; anchors.verticalCenter: parent.verticalCenter
-                        text: sys.timeIn(modelData[1], root.clock24 ? "HH:mm" : "h:mm AP") + (t * 0 ? "" : ""); font.pixelSize: root.clock24 ? 92 : 66; font.weight: Font.DemiBold; color: parent.night ? "white" : "black" }
+                        text: sys.timeIn(modelData[1], root.clock24 ? "HH:mm" : "h:mm AP") + (t * 0 ? "" : ""); font.pixelSize: root.fs(root.clock24 ? 92 : 66); font.weight: Font.DemiBold; color: parent.night ? "white" : "black" }
             }
         }
     }

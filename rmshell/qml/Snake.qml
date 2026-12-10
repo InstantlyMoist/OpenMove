@@ -37,7 +37,7 @@ Item {
                         radius: index === 0 ? 14 : 6; color: index === 0 ? "#0d5c27" : root.green } }
         Rectangle { visible: sn.food >= 0; x: 4 + (sn.food % sn.cols) * sn.cell + 8; y: 4 + Math.floor(sn.food / sn.cols) * sn.cell + 8; width: sn.cell - 16; height: width; radius: width / 2; color: root.accent }
         Column { anchors.centerIn: parent; visible: !sn.alive; spacing: 10
-            Serif { anchors.horizontalCenter: parent.horizontalCenter; text: sn.body.length ? "Game over · " + sn.score : "Snake"; font.pixelSize: 70; font.weight: Font.DemiBold }
+            Serif { anchors.horizontalCenter: parent.horizontalCenter; text: sn.body.length ? "Game over · " + sn.score : "Snake"; font.pixelSize: root.fs(70); font.weight: Font.DemiBold }
             Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "SWIPE ON THE FIELD OR USE THE ARROWS"; color: "#777" } }
         MouseArea {                              // swipe to steer
             anchors.fill: parent; property real sx; property real sy

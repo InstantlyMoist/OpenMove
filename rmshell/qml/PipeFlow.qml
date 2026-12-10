@@ -81,10 +81,10 @@ Item {
 
     AppHeader { id: hd; title: "Pipes"; note: pf.n + "×" + pf.n + " · " + (pf.solved && pf.hints > 0 ? pf.hints + (pf.hints === 1 ? " HINT" : " HINTS") : pf.wins[pf.sizeIdx] + " CONNECTED") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
-            width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
+            width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
             color: pf.solved ? root.green : "black"; text: pf.msg }
     Serif { id: info; anchors.top: st.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 28; color: "#444"
+            font.pixelSize: root.fs(28); color: "#444"
             text: "Connected " + pf.connected + " of " + (pf.n * pf.n) + "   ·   Turns " + pf.moves + "   ·   Best " + (pf.best[pf.sizeIdx] < 0 ? "none" : pf.best[pf.sizeIdx]) }
 
     Item {

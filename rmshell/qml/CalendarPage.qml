@@ -11,8 +11,8 @@ Item {
     Item {
         id: monthBar
         anchors.top: chh.bottom; anchors.topMargin: 10; width: 858; height: 100
-        Text { anchors.verticalCenter: parent.verticalCenter; text: Qt.formatDate(cal.first, "MMMM"); font.family: root.serif; font.pixelSize: 76; font.weight: Font.DemiBold }
-        Caps { anchors.right: navRow.left; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; text: cal.first.getFullYear(); color: "#777"; font.pixelSize: 22 }
+        Text { anchors.verticalCenter: parent.verticalCenter; text: Qt.formatDate(cal.first, "MMMM"); font.family: root.serif; font.pixelSize: root.fs(76); font.weight: Font.DemiBold }
+        Caps { anchors.right: navRow.left; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; text: cal.first.getFullYear(); color: "#777"; font.pixelSize: root.fs(22) }
         Row {
             id: navRow; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 12
             Button { width: 90; label: "‹"; size: 44; onClicked: cal.offset-- }
@@ -27,7 +27,7 @@ Item {
         Repeater {
             model: { var n = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"], r = ["WK"]; for (var i = 0; i < 7; i++) r.push(n[(root.weekStart + i) % 7]); return r }
             Item { width: index === 0 ? 74 : 112; height: 44
-                   Caps { anchors.centerIn: parent; text: modelData; font.pixelSize: 18; color: index === 0 ? "#777" : (modelData === "SAT" || modelData === "SUN" ? "#777" : "black") } }
+                   Caps { anchors.centerIn: parent; text: modelData; font.pixelSize: root.fs(18); color: index === 0 ? "#777" : (modelData === "SAT" || modelData === "SUN" ? "#777" : "black") } }
         }
         Repeater {
             model: 6 * 8
@@ -40,7 +40,7 @@ Item {
                 readonly property string hname: col > 0 ? cal.holidayOf(d) : ""
                 width: col === 0 ? 74 : 112; height: 118
                 Rectangle { visible: col > 0; width: parent.width; height: 1; color: "#ccc" }
-                Caps { visible: col === 0; anchors.centerIn: parent; text: root.isoWeek(new Date(d.getFullYear(), d.getMonth(), d.getDate() + (8 - root.weekStart) % 7)); color: "#777"; font.pixelSize: 18 }
+                Caps { visible: col === 0; anchors.centerIn: parent; text: root.isoWeek(new Date(d.getFullYear(), d.getMonth(), d.getDate() + (8 - root.weekStart) % 7)); color: "#777"; font.pixelSize: root.fs(18) }
                 Rectangle {
                     visible: col > 0 && today
                     anchors.centerIn: parent; width: 84; height: 84; radius: 42; color: "black"
@@ -49,7 +49,7 @@ Item {
                     visible: col > 0
                     anchors.centerIn: parent
                     text: d.getDate()
-                    font.family: root.serif; font.pixelSize: 44; font.weight: today || hname ? Font.DemiBold : Font.Normal
+                    font.family: root.serif; font.pixelSize: root.fs(44); font.weight: today || hname ? Font.DemiBold : Font.Normal
                     color: today ? "white" : !inMonth ? "#777" : hname ? root.accent : (d.getDay() === 0 || d.getDay() === 6 ? "#666" : "black")
                 }
                 Rectangle { visible: hname !== "" && inMonth && !today; width: 8; height: 8; radius: 4; color: root.accent
@@ -65,8 +65,8 @@ Item {
             model: cal.hol.filter(function(h) { return h[0].getMonth() === cal.first.getMonth() })
             Row {
                 spacing: 20
-                Text { width: 140; text: Qt.formatDate(modelData[0], "ddd d"); font.family: root.serif; font.pixelSize: 32; color: root.accent; font.weight: Font.DemiBold }
-                Text { text: modelData[1]; font.family: root.serif; font.pixelSize: 32 }
+                Text { width: 140; text: Qt.formatDate(modelData[0], "ddd d"); font.family: root.serif; font.pixelSize: root.fs(32); color: root.accent; font.weight: Font.DemiBold }
+                Text { text: modelData[1]; font.family: root.serif; font.pixelSize: root.fs(32) }
             }
         }
     }

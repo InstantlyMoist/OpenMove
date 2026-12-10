@@ -25,18 +25,18 @@ Item {
                             sourceSize.width: 420; sourceSize.height: 330; asynchronous: true; cache: false
                             source: modelData.thumb ? "file://" + modelData.thumb : "" }
                     Text { visible: !modelData.thumb; anchors.centerIn: parent; text: root.caps(modelData.type || "notes"); font.family: root.sans
-                           font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 3; color: "#888" }
+                           font.pixelSize: root.fs(20); font.weight: Font.Bold; font.letterSpacing: 3; color: "#888" }
                 }
                 Text { y: 336; width: 420; elide: Text.ElideRight; text: modelData.name
-                       font.family: root.serif; font.pixelSize: 30; font.weight: Font.DemiBold }
-                Text { y: 380; width: 420; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 1; color: "#777"
+                       font.family: root.serif; font.pixelSize: root.fs(30); font.weight: Font.DemiBold }
+                Text { y: 380; width: 420; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 1; color: "#777"
                        text: modelData.pages + (modelData.pages === 1 ? " PAGE" : " PAGES") + "  ·  " + nb.ago(modelData.lastOpened) }
                 MouseArea { anchors.fill: parent; onClicked: sys.openDocument(modelData.id) }
             }
         }
     }
     Text { visible: nb.docs.length === 0; anchors.top: hd.bottom; anchors.topMargin: 40; width: 858; wrapMode: Text.WordWrap
-           font.family: root.serif; font.pixelSize: 34; color: "#777"; text: "No notebooks found." }
+           font.family: root.serif; font.pixelSize: root.fs(34); color: "#777"; text: "No notebooks found." }
 
     Row {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; spacing: 24

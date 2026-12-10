@@ -27,10 +27,10 @@ Item {
         anchors.top: ch.bottom; anchors.topMargin: 30
         width: parent.width; height: 260; radius: 18; border.color: "black"; border.width: 4
         Text { anchors.right: parent.right; anchors.rightMargin: 30; anchors.top: parent.top; anchors.topMargin: 24
-               text: cp.expr === "" && cp.result !== "" ? "=" : cp.expr; font.family: root.sans; font.pixelSize: 44; color: "#444"
+               text: cp.expr === "" && cp.result !== "" ? "=" : cp.expr; font.family: root.sans; font.pixelSize: root.fs(44); color: "#444"
                width: parent.width - 60; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft }
         Text { anchors.right: parent.right; anchors.rightMargin: 30; anchors.bottom: parent.bottom; anchors.bottomMargin: 18
-               text: cp.result === "" ? "0" : cp.result; font.family: root.serif; font.pixelSize: 110; font.weight: Font.DemiBold
+               text: cp.result === "" ? "0" : cp.result; font.family: root.serif; font.pixelSize: root.fs(110); font.weight: Font.DemiBold
                width: parent.width - 60; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft }
     }
     Grid {

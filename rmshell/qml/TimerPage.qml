@@ -26,7 +26,7 @@ Item {
         Text {
             anchors.centerIn: parent
             text: tp.done ? "Time's up" : tp.fmt(root.tmRem)
-            font.family: root.serif; font.pixelSize: tp.done ? 150 : 230; font.weight: Font.DemiBold
+            font.family: root.serif; font.pixelSize: root.fs(tp.done ? 150 : 230); font.weight: Font.DemiBold
             color: tp.done ? "white" : "black"
         }
     }

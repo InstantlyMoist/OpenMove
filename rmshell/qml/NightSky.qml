@@ -151,7 +151,7 @@ Item {
     Item {
         id: tm
         anchors.top: cv.bottom; anchors.topMargin: 4; width: 858; height: 52
-        Serif { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 38; font.weight: Font.DemiBold; text: ns.fmtTime(ns.shownMs) }
+        Serif { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(38); font.weight: Font.DemiBold; text: ns.fmtTime(ns.shownMs) }
         Caps { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; color: ns.offsetMin === 0 ? root.green : root.accent; text: ns.offsetMin === 0 ? "NOW" : (ns.offsetMin > 0 ? "+" : "−") + Math.round(Math.abs(ns.offsetMin) / 6) / 10 + " H" }
     }
     Row {
@@ -170,15 +170,15 @@ Item {
         Column {
             anchors.centerIn: parent; width: parent.width - 40; spacing: 4
             Serif {
-                width: parent.width; font.pixelSize: 38; font.weight: Font.DemiBold; elide: Text.ElideRight
+                width: parent.width; font.pixelSize: root.fs(38); font.weight: Font.DemiBold; elide: Text.ElideRight
                 text: ns.selObj ? ns.selObj.name + (ns.selObj.con ? "  ·  " + ns.selObj.con : "") : "Tap a star or planet for its name"
             }
             Caps {
-                visible: ns.selObj !== null; color: "#555"; font.pixelSize: 20
+                visible: ns.selObj !== null; color: "#555"; font.pixelSize: root.fs(20)
                 text: ns.selObj ? (ns.selObj.kind ? "" : "MAG " + ns.selObj.mag.toFixed(1) + "  ·  ") + "ALT " + ns.f0(ns.selObj.alt) + "°  ·  AZ " + ns.f0(ns.selObj.az) + "° " + NS.compass(ns.selObj.az) : ""
             }
             Caps {
-                visible: ns.selObj === null; color: "#777"; font.pixelSize: 18
+                visible: ns.selObj === null; color: "#777"; font.pixelSize: root.fs(18)
                 text: ns.visibleCount() + " STARS SHOWN  ·  EAST IS ON THE LEFT"
             }
         }
@@ -193,9 +193,9 @@ Item {
                 readonly property var o: modelData
                 Rectangle { width: parent.width; height: 1; color: "#ddd" }
                 Rectangle { x: 0; y: 13; width: 16; height: 16; radius: 8; color: o.col ? o.col : "#e09a00" }
-                Serif { x: 28; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 30; text: o.name === "Moon" ? "Moon  ·  " + NS.moonPhaseName(o.elong) + " " + Math.round(o.illum * 100) + "%" : o.name }
+                Serif { x: 28; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(30); text: o.name === "Moon" ? "Moon  ·  " + NS.moonPhaseName(o.elong) + " " + Math.round(o.illum * 100) + "%" : o.name }
                 Caps {
-                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 18
+                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(18)
                     color: o.alt > 0 ? "black" : "#666"
                     text: o.alt > 0 ? "ALT " + ns.f0(o.alt) + "°  AZ " + ns.f0(o.az) + "° " + NS.compass(o.az) : "BELOW HORIZON"
                 }

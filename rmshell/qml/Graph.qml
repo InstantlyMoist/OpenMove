@@ -136,12 +136,12 @@ Item {
                 readonly property bool sel: gr.active === fi
                 width: 858; height: 62; radius: 12
                 color: sel ? "#f2f2f2" : "white"; border.width: sel ? 4 : 2; border.color: gr.hidden[fi] ? "#bbb" : gr.colors[fi]
-                Text { x: 18; anchors.verticalCenter: parent.verticalCenter; text: "y" + (fi + 1) + " ="; font.family: root.sans; font.pixelSize: 28; font.weight: Font.Bold; color: gr.colors[fi] }
+                Text { x: 18; anchors.verticalCenter: parent.verticalCenter; text: "y" + (fi + 1) + " ="; font.family: root.sans; font.pixelSize: root.fs(28); font.weight: Font.Bold; color: gr.colors[fi] }
                 Text { x: 106; width: 600; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideLeft
                        text: gr.fns[fi] === "" ? (sel ? "type with the keypad" : "") : gr.fns[fi].replace(/\*/g, "×")
-                       font.family: root.serif; font.pixelSize: 40; color: gr.fns[fi] === "" ? "#aaa" : (gr.hidden[fi] ? "#aaa" : "black") }
+                       font.family: root.serif; font.pixelSize: root.fs(40); color: gr.fns[fi] === "" ? "#aaa" : (gr.hidden[fi] ? "#aaa" : "black") }
                 Text { visible: gr.parsed[fi].err !== ""; anchors.right: parent.right; anchors.rightMargin: 120; anchors.verticalCenter: parent.verticalCenter
-                       text: "!"; font.family: root.sans; font.pixelSize: 34; font.weight: Font.Bold; color: root.accent }
+                       text: "!"; font.family: root.sans; font.pixelSize: root.fs(34); font.weight: Font.Bold; color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: { gr.active = fi; gr.save() } }
                 Btn { anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; width: 100; height: 50; size: 22
                       label: gr.hidden[fi] ? "show" : "hide"; dim: gr.hidden[fi]
@@ -150,7 +150,7 @@ Item {
         }
     }
     Text { id: ro; anchors.top: rows.bottom; anchors.topMargin: 6; width: 858; height: 40; verticalAlignment: Text.AlignVCenter
-           text: gr.readout; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold
+           text: gr.readout; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.DemiBold
            color: gr.parsed[gr.active].err ? root.accent : "black" }
 
     Row {

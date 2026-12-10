@@ -66,10 +66,10 @@ Item {
 
     // ---- menu ----
     Item { visible: tv.screen === "menu" || tv.screen === "end" || tv.screen === "loading"; anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: 1300
-        Serif { id: big; visible: tv.screen === "end"; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 72; font.weight: Font.DemiBold
+        Serif { id: big; visible: tv.screen === "end"; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(72); font.weight: Font.DemiBold
                 color: tv.score >= 7 ? root.green : tv.score >= 4 ? "black" : root.accent
                 text: tv.score + " / " + tv.qs.length
-                Serif { anchors.top: parent.bottom; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 36; color: "#555"
+                Serif { anchors.top: parent.bottom; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(36); color: "#555"
                         text: (tv.score === tv.qs.length ? "Perfect round!" : tv.score >= 7 ? "Great knowledge" : tv.score >= 4 ? "Not bad" : "Keep learning") + " · best streak " + tv.roundBest + (tv.hints > 0 ? " · " + tv.hints + " 50/50" + (tv.hints === 1 ? "" : "s") : "") } }
         Column { y: tv.screen === "end" ? 170 : 20; spacing: 14; x: 0
             Caps { text: "CATEGORY"; color: "#777" }
@@ -83,9 +83,9 @@ Item {
             Btn { width: 858; height: 110; size: 38; label: tv.screen === "loading" ? "Fetching questions…" : tv.screen === "end" ? "Play another round" : "Start round"; filled: true; onClicked: if (tv.screen !== "loading") tv.start() }
             Item { width: 1; height: 20 }
             Caps { text: "YOUR RECORD"; color: "#777" }
-            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 38; lineHeight: 1.2
+            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(38); lineHeight: 1.2
                     text: "Rounds played: " + tv.st.rounds + "\nBest round: " + tv.st.bestRound + " / 10\nBest streak: " + tv.st.bestStreak + "\nAnswered correctly: " + tv.st.correct + " of " + tv.st.asked }
-            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#777"; text: "Online rounds use the Open Trivia Database; if the tablet is offline the built-in bank is used automatically." }
+            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: "#777"; text: "Online rounds use the Open Trivia Database; if the tablet is offline the built-in bank is used automatically." }
         }
     }
 
@@ -94,7 +94,7 @@ Item {
         Row { id: info; spacing: 24; x: 0
             Caps { text: tv.q ? tv.q.cat.toUpperCase() : ""; color: root.blue }
             Caps { text: "STREAK " + tv.streak; color: tv.streak >= 3 ? root.amber : "#777" } }
-        Serif { id: qt; anchors.top: info.bottom; anchors.topMargin: 14; x: 0; width: 858; height: 250; wrapMode: Text.WordWrap; font.pixelSize: 46; font.weight: Font.DemiBold; lineHeight: 1.1
+        Serif { id: qt; anchors.top: info.bottom; anchors.topMargin: 14; x: 0; width: 858; height: 250; wrapMode: Text.WordWrap; font.pixelSize: root.fs(46); font.weight: Font.DemiBold; lineHeight: 1.1
                 verticalAlignment: Text.AlignVCenter; fontSizeMode: Text.Fit; minimumPixelSize: 30; text: tv.q ? tv.q.q : "" }
         Column { anchors.top: qt.bottom; anchors.topMargin: 14; spacing: 14
             Repeater { model: tv.q ? tv.q.opts : []
@@ -105,9 +105,9 @@ Item {
                     width: 858; x: 0; height: 128; radius: 14
                     color: isAns ? "#d6eedc" : isBad ? "#f7d0d2" : gone ? "#eee" : "white"
                     border.width: isAns || isBad ? 5 : 3; border.color: isAns ? root.green : isBad ? root.accent : gone ? "#bbb" : "black"
-                    Text { x: 24; anchors.verticalCenter: parent.verticalCenter; text: String.fromCharCode(65 + index); font.family: root.sans; font.pixelSize: 40; font.weight: Font.Bold; color: "#777" }
+                    Text { x: 24; anchors.verticalCenter: parent.verticalCenter; text: String.fromCharCode(65 + index); font.family: root.sans; font.pixelSize: root.fs(40); font.weight: Font.Bold; color: "#777" }
                     Text { x: 100; width: parent.width - 140; anchors.verticalCenter: parent.verticalCenter; text: modelData; wrapMode: Text.WordWrap; maximumLineCount: 2; color: parent.gone ? "#aaa" : "black"; font.strikeout: parent.gone
-                           font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold; elide: Text.ElideRight; fontSizeMode: Text.Fit; minimumPixelSize: 26; height: 110; verticalAlignment: Text.AlignVCenter }
+                           font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold; elide: Text.ElideRight; fontSizeMode: Text.Fit; minimumPixelSize: 26; height: 110; verticalAlignment: Text.AlignVCenter }
                     Text { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; font.family: "DejaVu Sans"; font.pixelSize: 44; font.weight: Font.Bold
                            text: parent.isAns ? "✓" : parent.isBad ? "✗" : ""; color: parent.isAns ? root.green : root.accent }
                     MouseArea { anchors.fill: parent; onClicked: tv.pick(index) } } } }
@@ -116,6 +116,6 @@ Item {
         Btn { width: tv.hintsOn ? 200 : 264; height: 100; size: 28; label: "Quit round"; onClicked: tv.screen = "menu" }
         Btn { width: 200; height: 100; size: 28; label: "50/50"; visible: tv.hintsOn; dim: tv.answered || tv.struck.length > 0; onClicked: tv.fifty() }
         Btn { width: tv.hintsOn ? 430 : 580; height: 100; size: 36; label: tv.qi >= tv.qs.length - 1 ? "Finish ›" : "Next question ›"; filled: tv.answered; dim: !tv.answered; onClicked: if (tv.answered) tv.next() } }
-    Serif { visible: tv.screen === "play"; anchors.bottom: parent.bottom; anchors.bottomMargin: 112; x: 0; font.pixelSize: 26; color: tv.struck.length && !tv.answered ? root.accent : "#666"
+    Serif { visible: tv.screen === "play"; anchors.bottom: parent.bottom; anchors.bottomMargin: 112; x: 0; font.pixelSize: root.fs(26); color: tv.struck.length && !tv.answered ? root.accent : "#666"
           text: tv.struck.length && !tv.answered ? "50/50: two wrong answers are struck out" : tv.source }
 }

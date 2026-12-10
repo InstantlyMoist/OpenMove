@@ -102,7 +102,7 @@ Item {
     Text {
         id: goal
         y: hd.y + hd.height + 26; width: 858; horizontalAlignment: Text.AlignHCenter
-        font.family: root.serif; font.pixelSize: 52; font.weight: Font.DemiBold
+        font.family: root.serif; font.pixelSize: root.fs(52); font.weight: Font.DemiBold
         textFormat: Text.StyledText
         text: wl.puz ? wl.puz.start.toUpperCase() + "  <font color=\"#d4141c\">→  " + wl.puz.target.toUpperCase() + "</font>" : ""
     }
@@ -127,7 +127,7 @@ Item {
                     border.width: 3; border.color: rowItem.last ? "black" : "#999"
                     Text {
                         anchors.centerIn: parent; text: modelData.toUpperCase()
-                        font.family: root.serif; font.pixelSize: 54; font.weight: Font.DemiBold
+                        font.family: root.serif; font.pixelSize: root.fs(54); font.weight: Font.DemiBold
                         color: changed ? root.accent : "black"
                     }
                 }
@@ -147,7 +147,7 @@ Item {
                 border.width: hl ? 6 : 3; border.color: hl ? root.accent : kb.text.length > index ? "black" : "#bbb"
                 Text {
                     anchors.centerIn: parent; text: kb.text.length > index ? kb.text[index].toUpperCase() : ghost ? wl.hintNext[index].toUpperCase() : ""
-                    font.family: root.serif; font.pixelSize: 54; font.weight: Font.DemiBold
+                    font.family: root.serif; font.pixelSize: root.fs(54); font.weight: Font.DemiBold
                     color: parent.ghost ? (wl.hintNext[index] !== wl.cur()[index] ? root.accent : "#999") : "black"
                 }
             }
@@ -163,7 +163,7 @@ Item {
     Serif {
         id: info
         anchors.bottom: btns.top; anchors.bottomMargin: 8; width: 820; x: 19; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-        font.pixelSize: 30; color: wl.solved ? "#178a3c" : "#555"; text: wl.msg
+        font.pixelSize: root.fs(30); color: wl.solved ? "#178a3c" : "#555"; text: wl.msg
     }
 
     Row {

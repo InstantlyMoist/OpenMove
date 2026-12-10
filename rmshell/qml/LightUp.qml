@@ -84,12 +84,12 @@ Item {
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
-        font.pixelSize: 34; color: lw.solved ? root.green : lw.hintText ? "black" : (lw.msgProgress || lw.shownMsg === "Keep going" ? "#777" : root.accent)
+        font.pixelSize: root.fs(34); color: lw.solved ? root.green : lw.hintText ? "black" : (lw.msgProgress || lw.shownMsg === "Keep going" ? "#777" : root.accent)
         text: lw.hintText ? lw.hintText : lw.shownMsg
     }
     Serif {
         anchors.top: sub.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
-        font.pixelSize: 26; color: "#777"
+        font.pixelSize: root.fs(26); color: "#777"
         text: "Bulbs light their row and column until a wall. Tap: bulb → dot → empty."
     }
     Item {
@@ -112,7 +112,7 @@ Item {
                 Text {
                     visible: parent.wall && parent.nv >= 0
                     anchors.centerIn: parent; text: parent.nv
-                    font.family: root.sans; font.pixelSize: Math.floor(lw.cs * 0.55); font.weight: Font.Bold
+                    font.family: root.sans; font.pixelSize: root.fs(Math.floor(lw.cs * 0.55)); font.weight: Font.Bold
                     color: "white"
                 }
                 Rectangle {

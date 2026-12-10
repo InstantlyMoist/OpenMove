@@ -100,7 +100,7 @@ Item {
                            Rectangle { visible: fc.hmCard(parent.parent.c, index); anchors.fill: parent; anchors.margins: -5; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
                            MouseArea { anchors.fill: parent; onClicked: fc.tapTab(parent.parent.c, index) } } } } }
     }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: (fc.hmText || fc.hint || (fc.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 19 }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: (fc.hmText || fc.hint || (fc.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: root.fs(19) }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
         NewBtn { width: fc.hintOn ? 201 : 274; caption: "New deal"; filledWhen: fc.won || fc.stuck; busy: fc.moves > 0 && !fc.won; onConfirmed: fc.newGame() }
         Btn { width: fc.hintOn ? 201 : 274; label: "Undo"; dim: !fc.undoStack.length; onClicked: if (fc.undoStack.length) { var u = fc.undoStack.slice(), o = JSON.parse(u.pop()); fc.tab = o.tab; fc.cells = o.cells; fc.found = o.found; fc.moves = o.moves; fc.undoStack = u; fc.sel = null; fc.save() } }

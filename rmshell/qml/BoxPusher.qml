@@ -123,7 +123,7 @@ Item {
             Repeater { model: bp.count
                 Btn { width: 150; height: 120; size: 38; label: (index + 1) + (bp.best[index] ? " ✓" : ""); filled: index === bp.lv; onClicked: bp.start(index) } } }
     }
-    Serif { id: st; anchors.top: area.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 34
+    Serif { id: st; anchors.top: area.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(34)
             color: bp.won ? root.green : bp.stuck ? root.accent : "#555"; font.weight: bp.won ? Font.DemiBold : Font.Normal
             width: 858; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
             text: bp.hintText !== "" ? bp.hintText : bp.stuck ? "A box is stuck. Undo or restart." : bp.won ? "Solved in " + bp.moves + " moves" + (bp.best[bp.lv] && bp.best[bp.lv].m === bp.moves ? " (best)" : "") + (bp.hints > 0 ? " · " + bp.hints + (bp.hints === 1 ? " hint" : " hints") : "") :

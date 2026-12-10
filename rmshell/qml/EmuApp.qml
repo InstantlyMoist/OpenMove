@@ -64,7 +64,7 @@ Item {
                 visible: modelData[1] !== "sound" || (app.isGG && typeof bt !== "undefined" && bt.audio)
                 width: 164; height: 80; radius: 14; border.width: 3
                 color: modelData[1] === "sound" && emu.soundOn ? "black" : "white"
-                Text { anchors.centerIn: parent; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: 26
+                Text { anchors.centerIn: parent; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: root.fs(26)
                        color: modelData[1] === "sound" && emu.soundOn ? "white" : "black"
                        text: modelData[1] === "mode" ? Emulator.modeName(emu.mode)
                            : modelData[1] === "sound" ? (emu.soundOn ? "♪ On" : "♪ Off") : modelData[0] }
@@ -82,7 +82,7 @@ Item {
             }
         }
     }
-    Text { visible: app.playing; x: 40; y: 876; width: 874; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 2; color: "#555"
+    Text { visible: app.playing; x: 40; y: 876; width: 874; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(20); font.weight: Font.Bold; font.letterSpacing: 2; color: "#555"
            text: emu.message !== "" ? emu.message.toUpperCase() : Emulator.romTitle(emu.rom).toUpperCase() }
     MultiPointTouchArea {
         visible: app.playing; enabled: app.playing
@@ -102,7 +102,7 @@ Item {
                 radius: modelData.round ? width / 2 : modelData.small ? 40 : 16
                 color: modelData.round ? "black" : "white"; border.width: 4
                 Text { anchors.centerIn: parent; text: modelData.label || ""; font.family: modelData.round ? root.serif : root.sans
-                       font.weight: Font.Bold; font.pixelSize: modelData.round ? 76 : modelData.small ? 24 : 54
+                       font.weight: Font.Bold; font.pixelSize: root.fs(modelData.round ? 76 : modelData.small ? 24 : 54)
                        font.letterSpacing: modelData.small ? 3 : 0; color: modelData.round ? "white" : "black" }
             }
         }
@@ -114,7 +114,7 @@ Item {
         AppHeader { id: hd; title: app.isGG ? "Game Gear" : "NES"; note: emu.games.length ? emu.games.length + (emu.games.length === 1 ? " GAME" : " GAMES") : "" }
         Column {
             y: hd.height + 20; width: 858; spacing: 0
-            Text { visible: !emu.installed; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 28; color: "#444"
+            Text { visible: !emu.installed; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(28); color: "#444"
                    text: "The emulator isn't installed. Update OpenMove (Settings › About) to get it." }
             Repeater {
                 model: app.shown
@@ -123,27 +123,27 @@ Item {
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#ccc" }
                     Rectangle { x: 0; anchors.verticalCenter: parent.verticalCenter; width: 70; height: 62; radius: 8; border.width: 3
                                 color: "white"
-                                Text { anchors.centerIn: parent; text: app.isGG ? "GG" : "NES"; font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; color: "black" } }
+                                Text { anchors.centerIn: parent; text: app.isGG ? "GG" : "NES"; font.family: root.sans; font.pixelSize: root.fs(20); font.weight: Font.Bold; color: "black" } }
                     Column {
                         x: 92; anchors.verticalCenter: parent.verticalCenter; width: 640
-                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.name; font.family: root.serif; font.pixelSize: 38; font.weight: Font.DemiBold }
-                        Text { text: app.sysName + (modelData.saved ? "  ·  saved game" : ""); font.family: root.sans; font.pixelSize: 20; color: "#666" }
+                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.name; font.family: root.serif; font.pixelSize: root.fs(38); font.weight: Font.DemiBold }
+                        Text { text: app.sysName + (modelData.saved ? "  ·  saved game" : ""); font.family: root.sans; font.pixelSize: root.fs(20); color: "#666" }
                     }
                     Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: "PLAY ›"
-                           font.family: root.sans; font.pixelSize: 22; font.weight: Font.Bold; font.letterSpacing: 2 }
+                           font.family: root.sans; font.pixelSize: root.fs(22); font.weight: Font.Bold; font.letterSpacing: 2 }
                     MouseArea { anchors.fill: parent; onClicked: { root.touch(); emu.start(modelData.file) } }
                 }
             }
             Row {
                 visible: emu.installed && emu.games.length > 8; spacing: 18; topPadding: 20
                 Btn { width: 200; height: 72; size: 24; label: "‹ Prev"; dim: app.pg.page === 0; onClicked: if (app.pg.page > 0) app.page = app.pg.page - 1 }
-                Text { width: 160; height: 72; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: 24
+                Text { width: 160; height: 72; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: root.fs(24)
                        text: (app.pg.page + 1) + " / " + app.pg.pages }
                 Btn { width: 200; height: 72; size: 24; label: "Next ›"; dim: app.pg.page >= app.pg.pages - 1
                       onClicked: if (app.pg.page < app.pg.pages - 1) app.page = app.pg.page + 1 }
             }
             Item { width: 1; height: 36 }
-            Text { visible: emu.installed && emu.games.length === 0; width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 40; color: "#777"
+            Text { visible: emu.installed && emu.games.length === 0; width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); color: "#777"
                    text: "No games yet." }
             Item { visible: emu.installed && emu.games.length === 0; width: 1; height: 20 }
             Row {
@@ -157,7 +157,7 @@ Item {
                 Btn { width: 220; height: 88; size: 26; label: "Rescan"; onClicked: emu.rescan() }
             }
             Item { width: 1; height: 18 }
-            Text { visible: emu.installed; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 22; color: "#444"; lineHeight: 1.15
+            Text { visible: emu.installed; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(22); color: "#444"; lineHeight: 1.15
                    text: (emu.message !== "" ? emu.message + "\n\n" : "")
                        + (app.freeList.length > 0
                           ? "Free games: " + app.freeList.map(function (g) { return g.title + " (" + g.by + ", " + g.licence + ")" }).join(", ") + ". Homebrew their authors share freely.\n\n"

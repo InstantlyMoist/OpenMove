@@ -68,13 +68,13 @@ Item {
         Repeater { model: [["YOU", 0, root.blue], ["TABLET", 1, root.accent]]
             Column { width: 429
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0] + (db.turn === modelData[1] + 1 && !db.over ? " ●" : ""); color: modelData[2] }
-                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: db.score[modelData[1]]; font.pixelSize: 72; font.weight: Font.DemiBold; color: modelData[2] } } } }
+                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: db.score[modelData[1]]; font.pixelSize: root.fs(72); font.weight: Font.DemiBold; color: modelData[2] } } } }
     Item {
         id: board; anchors.top: sc.bottom; anchors.topMargin: 40; x: 19; width: 820; height: 820
         Repeater { model: db.k * db.k
             Rectangle { x: (index % db.k) * db.step + 6; y: Math.floor(index / db.k) * db.step + 6; width: db.step - 12; height: db.step - 12
                         color: db.box[index] === 1 ? "#cfe0f7" : db.box[index] === 2 ? "#f7d0d2" : "transparent"
-                Text { anchors.centerIn: parent; visible: db.box[index] > 0; text: db.box[index] === 1 ? "Y" : "T"; font.family: root.serif; font.pixelSize: 80; font.weight: Font.DemiBold
+                Text { anchors.centerIn: parent; visible: db.box[index] > 0; text: db.box[index] === 1 ? "Y" : "T"; font.family: root.serif; font.pixelSize: root.fs(80); font.weight: Font.DemiBold
                        color: db.box[index] === 1 ? root.blue : root.accent } } }
         Repeater { model: (db.k + 1) * db.k
             Item { x: (index % db.k) * db.step + 14; y: Math.floor(index / db.k) * db.step - 30; width: db.step - 28; height: 60
@@ -90,7 +90,7 @@ Item {
             Rectangle { x: (index % (db.k + 1)) * db.step - 9; y: Math.floor(index / (db.k + 1)) * db.step - 9; width: 18; height: 18; radius: 9; color: "black" } }
     }
     Serif { anchors.top: board.bottom; anchors.topMargin: 50; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            font.pixelSize: db.hintText && !db.over && db.turn === 1 ? 36 : 50; font.weight: Font.DemiBold
+            font.pixelSize: root.fs(db.hintText && !db.over && db.turn === 1 ? 36 : 50); font.weight: Font.DemiBold
             text: db.over ? (db.score[0] > db.score[1] ? "You win!" : db.score[0] < db.score[1] ? "Tablet wins" : "Draw") : db.turn === 1 ? (db.hintText || "Draw a line · finish a box to go again") : "Tablet's turn…" }
     Row { anchors.bottom: parent.bottom; spacing: 18
         Btn { width: db.hintOn ? 420 : 858; label: "New game"; filled: db.over; onClicked: db.reset() }

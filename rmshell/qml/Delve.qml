@@ -56,7 +56,7 @@ Item {
         visible: dv.scr === "title"
         anchors.top: hd.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter
         width: 760; spacing: 28
-        Serif { width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 40; lineHeight: 1.2
+        Serif { width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: root.fs(40); lineHeight: 1.2
                 text: "Go down ten depths and take the Heartstone from the bottom of the Delve.\n\nEach move is a turn. Monsters act between your turns. Death is permanent: when your run ends, it is gone." }
         Btn { visible: dv.st !== null; width: 760; filled: true; size: 36; label: "Continue run"; onClicked: dv.scr = "play" }
         Btn { width: 760; size: 36; label: "New run"; onClicked: dv.newRun(false) }
@@ -73,7 +73,7 @@ Item {
         anchors.top: hd.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
 
         Text { id: stat; anchors.top: parent.top; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-               font.family: root.sans; font.pixelSize: 28; font.weight: Font.DemiBold
+               font.family: root.sans; font.pixelSize: root.fs(28); font.weight: Font.DemiBold
                text: dv.st ? D.status(dv.st) : "" }
 
         Item {
@@ -105,7 +105,7 @@ Item {
                 anchors.fill: parent; anchors.margins: 14; spacing: 6
                 Repeater {
                     model: dv.st ? D.recent(dv.st, 3) : []
-                    Text { width: logBox.width - 28; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 28; text: modelData }
+                    Text { width: logBox.width - 28; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(28); text: modelData }
                 }
             }
         }
@@ -134,7 +134,7 @@ Item {
 
         Caps { id: worn; x: 14; y: 8; width: 830; wrapMode: Text.WordWrap
                text: dv.st ? "WIELDING: " + D.itemName(dv.st, dv.st.weapon).toUpperCase() + "\nWEARING: " + (dv.st.armour ? D.itemName(dv.st, dv.st.armour).toUpperCase() : "NOTHING") : "" }
-        Text { id: packHead; anchors.top: worn.bottom; anchors.topMargin: 14; x: 14; font.family: root.sans; font.pixelSize: 28; font.weight: Font.DemiBold
+        Text { id: packHead; anchors.top: worn.bottom; anchors.topMargin: 14; x: 14; font.family: root.sans; font.pixelSize: root.fs(28); font.weight: Font.DemiBold
                text: dv.st ? "Pack: " + dv.st.pack.length + " of " + D.PACK_MAX + ". Tap an item to see it." : "" }
         Column {
             id: packList
@@ -145,12 +145,12 @@ Item {
             }
         }
         Text { id: none; visible: dv.st !== null && dv.st.pack.length === 0; anchors.top: packHead.bottom; anchors.topMargin: 30; x: 14
-               font.family: root.serif; font.pixelSize: 40; text: "Your pack is empty." }
+               font.family: root.serif; font.pixelSize: root.fs(40); text: "Your pack is empty." }
 
         Rectangle {
             visible: dv.invSel >= 0 && dv.st !== null && dv.invSel < (dv.st ? dv.st.pack.length : 0)
             x: 0; y: 1096; width: 858; height: 260; color: "white"; border.width: 3; border.color: "black"
-            Text { x: 20; y: 20; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 38
+            Text { x: 20; y: 20; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(38)
                    text: dv.st && dv.invSel >= 0 && dv.invSel < dv.st.pack.length ? D.describe(dv.st, dv.st.pack[dv.invSel]) : "" }
             Btn { x: 20; y: 150; width: 400; size: 34; filled: true
                   label: dv.st && dv.invSel >= 0 && dv.invSel < dv.st.pack.length ? D.useWord(dv.st.pack[dv.invSel]) : ""
@@ -164,10 +164,10 @@ Item {
     Item {
         visible: dv.scr === "over" && dv.st !== null
         anchors.top: hd.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-        Serif { id: overHead; x: 40; y: 40; width: 778; wrapMode: Text.WordWrap; font.pixelSize: 56; font.weight: Font.DemiBold
+        Serif { id: overHead; x: 40; y: 40; width: 778; wrapMode: Text.WordWrap; font.pixelSize: root.fs(56); font.weight: Font.DemiBold
                 text: dv.st && dv.st.won ? "You climbed out with the Heartstone" : "The Delve has claimed you" }
         Text { anchors.top: overHead.bottom; anchors.topMargin: 36; x: 40; width: 778; wrapMode: Text.WordWrap
-               font.family: root.sans; font.pixelSize: 34; lineHeight: 1.35
+               font.family: root.sans; font.pixelSize: root.fs(34); lineHeight: 1.35
                text: dv.st ? D.summary(dv.st).join("\n") : "" }
         Btn { x: 14; y: 1100; width: 830; size: 36; filled: true; label: "New run"; onClicked: dv.newRun(false) }
         Btn { x: 14; y: 1220; width: 830; size: 36; label: "Daily dungeon"; onClicked: dv.newRun(true) }

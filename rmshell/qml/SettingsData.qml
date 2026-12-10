@@ -57,7 +57,7 @@ Item {
             Btn { width: 425; height: 80; size: 26; label: modelData[1]; filled: sd.tab === modelData[0]; onClicked: { sd.tab = modelData[0]; sd.armed = "" } } } }
 
     Item { visible: sd.tab === "data"; y: 96; width: 858; height: sd.height - 96
-        Serif { id: stor; width: 858; font.pixelSize: 28; color: "#444"; wrapMode: Text.WordWrap
+        Serif { id: stor; width: 858; font.pixelSize: root.fs(28); color: "#444"; wrapMode: Text.WordWrap
                 text: "Storage: " + (sd.info.storage || "n/a") + "\nSaved app data: " + sd.human(sd.total()) + " in " + sd.files.length + " files" }
         Column { y: stor.height + 12; width: 858
             Repeater { model: sd.files.slice(sd.page * sd.perPage, sd.page * sd.perPage + sd.perPage)
@@ -65,8 +65,8 @@ Item {
                     readonly property bool isArmed: sd.armed === modelData.name
                     Rectangle { width: 858; height: 2; color: "#ccc" }
                     Column { y: 18; width: 440; spacing: 2
-                        Serif { width: 440; elide: Text.ElideRight; text: sd.label(modelData.name); font.pixelSize: 36; font.weight: Font.DemiBold }
-                        Serif { font.pixelSize: 22; color: "#666"; text: sd.human(modelData.size) } }
+                        Serif { width: 440; elide: Text.ElideRight; text: sd.label(modelData.name); font.pixelSize: root.fs(36); font.weight: Font.DemiBold }
+                        Serif { font.pixelSize: root.fs(22); color: "#666"; text: sd.human(modelData.size) } }
                     Btn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 390; height: 80; size: 26
                           label: isArmed ? "Tap again to delete" : "Reset"; filled: isArmed
                           onClicked: {
@@ -76,32 +76,32 @@ Item {
                 }
             }
         }
-        Serif { visible: sd.files.length === 0; y: stor.height + 20; width: 858; font.pixelSize: 28; color: "#666"; text: "No saved app data." }
+        Serif { visible: sd.files.length === 0; y: stor.height + 20; width: 858; font.pixelSize: root.fs(28); color: "#666"; text: "No saved app data." }
         Row { anchors.bottom: parent.bottom; anchors.bottomMargin: 20; spacing: 12; visible: sd.files.length > sd.perPage
             Btn { width: 274; height: 80; size: 28; label: "‹ Prev"; dim: sd.page === 0; onClicked: { sd.armed = ""; if (sd.page > 0) sd.page-- } }
-            Serif { width: 274; height: 80; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.pixelSize: 34
+            Serif { width: 274; height: 80; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.pixelSize: root.fs(34)
                     text: (sd.page + 1) + " / " + Math.max(1, Math.ceil(sd.files.length / sd.perPage)) }
             Btn { width: 274; height: 80; size: 28; label: "Next ›"; dim: (sd.page + 1) * sd.perPage >= sd.files.length; onClicked: { sd.armed = ""; if ((sd.page + 1) * sd.perPage < sd.files.length) sd.page++ } } }
     }
 
     Column { visible: sd.tab === "about" && !sd.report && !sd.testTyping; y: 110; width: 858; spacing: 18
-        Serif { text: "OpenMove"; font.pixelSize: 64; font.weight: Font.DemiBold }
-        Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#444"; text: "A calm launcher with apps, games, news and an offline AI for the reMarkable Paper Pro Move." }
-        Serif { text: "github.com/InstantlyMoist/OpenMove"; font.pixelSize: 32; color: root.blue }
+        Serif { text: "OpenMove"; font.pixelSize: root.fs(64); font.weight: Font.DemiBold }
+        Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: "#444"; text: "A calm launcher with apps, games, news and an offline AI for the reMarkable Paper Pro Move." }
+        Serif { text: "github.com/InstantlyMoist/OpenMove"; font.pixelSize: root.fs(32); color: root.blue }
         Rectangle { width: 858; height: 2; color: "black" }
-        Serif { text: "Version " + (sd.info.openmove || "dev"); font.pixelSize: 36; font.weight: Font.DemiBold }
+        Serif { text: "Version " + (sd.info.openmove || "dev"); font.pixelSize: root.fs(36); font.weight: Font.DemiBold }
         Btn { width: 858; height: 80; size: 28; label: sd.updBusy ? "Working..." : "Check for updates"; dim: sd.updBusy
               onClicked: { if (sd.updBusy) return; sd.updBusy = true; sd.upd = ({}); sd.updText = "Asking GitHub..."; sys.checkUpdate() } }
-        Serif { visible: !!sd.upd.latest; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 30
+        Serif { visible: !!sd.upd.latest; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30)
                 text: (sd.upd.test ? "Test build: " : "Latest: ") + (sd.upd.latest || "") + (sd.upd.newer ? "" : " (nothing newer)") }
         Serif { visible: !!sd.upd.latest && sd.upd.newer && !!sd.upd.notes; width: 858; wrapMode: Text.WordWrap; maximumLineCount: 9; elide: Text.ElideRight
-                font.pixelSize: 24; color: "#444"; text: (sd.upd.notes || "").split("\n").slice(0, 9).join("\n") }
+                font.pixelSize: root.fs(24); color: "#444"; text: (sd.upd.notes || "").split("\n").slice(0, 9).join("\n") }
         Btn { visible: !!sd.upd.latest && sd.upd.newer && sd.upd.installable && !sd.updBusy; width: 858; height: 80; size: 28; filled: true
               label: (sd.upd.onTest && !sd.upd.test ? "Back to " : "Install ") + (sd.upd.latest || "")
               onClicked: { sd.updBusy = true; sd.updText = "Starting..."; sys.installUpdate() } }
-        Serif { visible: !!sd.upd.latest && sd.upd.newer && !sd.upd.installable; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 24; color: "#444"
+        Serif { visible: !!sd.upd.latest && sd.upd.newer && !sd.upd.installable; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(24); color: "#444"
                 text: "This release has no bundle for the tablet yet. See " + (sd.upd.url || "GitHub") }
-        Serif { visible: sd.updText !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 26; text: sd.updText }
+        Serif { visible: sd.updText !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(26); text: sd.updText }
         SetToggle { label: "CHECK FOR UPDATES WEEKLY"; path: "updates.check"; dflt: false
                     note: "Looks when you open Settings and shows a notice there. Never installs by itself." }
         Btn { width: 858; height: 80; size: 28; label: "Report a problem..."; onClicked: sd.report = sys.problemReport() }
@@ -114,18 +114,18 @@ Item {
         Repeater { model: [["OPENMOVE", sd.info.openmove || "dev"], ["OS VERSION", (sd.info.os || "n/a").trim()], ["KERNEL", sd.info.kernel || "n/a"], ["STORAGE", sd.info.storage || "n/a"],
                            ["UPTIME", sd.info.uptime || "n/a"], ["TEMPERATURE", sd.info.temperature || "n/a"], ["BATTERY", sys.battery >= 0 ? sys.battery + " %" + (sys.charging ? " (charging)" : "") : "n/a"]]
             Column { width: 858; spacing: 2
-                Caps { text: modelData[0]; color: "#777"; font.pixelSize: 18 }
-                Serif { width: 858; elide: Text.ElideRight; text: modelData[1]; font.pixelSize: 32 } } }
+                Caps { text: modelData[0]; color: "#777"; font.pixelSize: root.fs(18) }
+                Serif { width: 858; elide: Text.ElideRight; text: modelData[1]; font.pixelSize: root.fs(32) } } }
     }
     // test builds: a name someone was given (a pre-release tagged test-<name>, made by scripts/test-build.sh)
     Rectangle { visible: sd.testTyping; anchors.fill: parent; color: "white"; z: 50
         MouseArea { anchors.fill: parent }
         Column { y: 20; width: 858; spacing: 16
-            Serif { text: "Try a test build"; font.pixelSize: 48; font.weight: Font.DemiBold }
-            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 26; color: "#444"
+            Serif { text: "Try a test build"; font.pixelSize: root.fs(48); font.weight: Font.DemiBold }
+            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(26); color: "#444"
                     text: "Type the name of the test build (the branch) you were asked to try. It replaces the installed version; Check for updates takes you back to the normal one." }
             Rectangle { width: 858; height: 90; border.width: 3; radius: 6
-                Serif { x: 20; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 34
+                Serif { x: 20; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(34)
                         text: tkb.text.length ? tkb.text : "e.g. fix/pen-older-versions"; color: tkb.text.length ? "black" : "#777" } }
             Row { spacing: 18
                 Btn { width: 420; height: 84; size: 28; label: "Cancel"; onClicked: sd.testTyping = false }
@@ -142,11 +142,11 @@ Item {
     Rectangle { visible: !!sd.report; anchors.fill: parent; color: "white"; z: 50
         MouseArea { anchors.fill: parent }
         Column { y: 0; width: 858; spacing: 14
-            Serif { text: "Report a problem"; font.pixelSize: 48; font.weight: Font.DemiBold }
-            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 26; color: "#444"
+            Serif { text: "Report a problem"; font.pixelSize: root.fs(48); font.weight: Font.DemiBold }
+            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(26); color: "#444"
                     text: "Scan this with your phone. It opens a new GitHub issue with the report below filled in; add what you did just before, then send it. Nothing is sent from the tablet." }
             QrView { width: 858; height: 760; text: sd.report ? sd.report.url : "" }
-            Caps { text: "WHAT THE REPORT CONTAINS"; color: "#777"; font.pixelSize: 18 }
+            Caps { text: "WHAT THE REPORT CONTAINS"; color: "#777"; font.pixelSize: root.fs(18) }
             Text { width: 858; height: 220; clip: true; wrapMode: Text.WrapAnywhere; font.family: "DejaVu Sans Mono"; font.pixelSize: 15; color: "#333"; maximumLineCount: 12
                    text: sd.report ? sd.report.text : "" }
             Btn { width: 858; height: 84; size: 28; label: "Done"; onClicked: sd.report = null }

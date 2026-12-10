@@ -103,7 +103,7 @@ Item {
     }
 
     AppHeader { id: hd; title: "Fox & Geese"; note: "G " + fg.rec.gw + "–" + fg.rec.gl + " · F " + fg.rec.fw + "–" + fg.rec.fl + (fg.hints > 0 && fg.result !== 0 && (fg.result === 2) === fg.meFox ? " · " + fg.hints + (fg.hints === 1 ? " HINT" : " HINTS") : "") }
-    Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 30; color: "#777"
+    Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(30); color: "#777"
             text: "You play the " + (fg.meFox ? "fox" : "geese") + " · " + (fg.level === 2 ? "hard" : "easy") }
     Rectangle {
         id: board; anchors.top: sub.bottom; anchors.topMargin: 12; width: 858; height: 858; color: "white"
@@ -132,19 +132,19 @@ Item {
                 Rectangle { visible: fg.last[0] === index || fg.last[1] === index && !pt.goose && !pt.fox; anchors.centerIn: parent; width: 40; height: 40; radius: 20; color: "transparent"; border.width: 3; border.color: root.amber }
                 Rectangle { visible: pt.goose; anchors.centerIn: parent; width: 84; height: 84; radius: 42; color: "#111"
                             border.width: fg.sel === index ? 8 : 3; border.color: fg.sel === index ? root.amber : "black"
-                            Text { anchors.centerIn: parent; text: "G"; color: "white"; font.family: root.sans; font.pixelSize: 38; font.weight: Font.Bold } }
+                            Text { anchors.centerIn: parent; text: "G"; color: "white"; font.family: root.sans; font.pixelSize: root.fs(38); font.weight: Font.Bold } }
                 Rectangle { visible: pt.fox; anchors.centerIn: parent; width: 92; height: 92; radius: 46; color: root.accent; border.width: 4; border.color: fg.result === 1 ? "#111" : "white"
-                            Text { anchors.centerIn: parent; text: "F"; color: "white"; font.family: root.sans; font.pixelSize: 44; font.weight: Font.Bold } }
+                            Text { anchors.centerIn: parent; text: "F"; color: "white"; font.family: root.sans; font.pixelSize: root.fs(44); font.weight: Font.Bold } }
                 Rectangle { visible: fg.hintMv !== null && (fg.hintMv.from === index || fg.hintMv.to === index); anchors.centerIn: parent; width: 100; height: 100; radius: 50; color: "transparent"; border.width: 8
                             border.color: fg.hintMv !== null && fg.hintMv.from === index ? "black" : root.accent }
                 MouseArea { anchors.fill: parent; onClicked: fg.tap(index) }
             } }
     }
-    Serif { id: st; anchors.top: board.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 46; font.weight: Font.DemiBold
+    Serif { id: st; anchors.top: board.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(46); font.weight: Font.DemiBold
             color: fg.result ? ((fg.result === 2) === fg.meFox ? root.green : root.accent) : "black"
             text: fg.result === 1 ? (fg.meFox ? "The fox is trapped. Geese win." : "Fox trapped. You win!") : fg.result === 2 ? (fg.meFox ? "The geese are broken. You win!" : "The fox wins.")
                   : fg.myTurn ? (fg.meFox ? "Your move, fox" : (fg.sel >= 0 ? "Tap where to move" : "Tap a goose, then a point")) : "Tablet is thinking…" }
-    Serif { anchors.top: st.bottom; anchors.topMargin: 2; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 30; color: fg.msg ? root.accent : "#555"; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+    Serif { anchors.top: st.bottom; anchors.topMargin: 2; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(30); color: fg.msg ? root.accent : "#555"; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             text: fg.hintText ? fg.hintText : fg.msg ? fg.msg : "Geese left " + fg.s.n + " · fox needs " + Math.max(0, fg.s.n - F.MINGEESE + 1) + " more captures" }
     Column {
         anchors.bottom: parent.bottom; spacing: 14

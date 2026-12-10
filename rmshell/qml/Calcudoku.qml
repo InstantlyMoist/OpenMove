@@ -113,16 +113,16 @@ Item {
                 Rectangle { visible: ce.diff(0, -1); x: 0; y: 0; width: 6; height: parent.height; color: "black" }
                 Rectangle { visible: ce.diff(0, 1); x: parent.width - 6; y: 0; width: 6; height: parent.height; color: "black" }
                 Text { visible: !!ce.cg && Math.min.apply(null, ce.cg.cells) === ce.idx
-                       x: 10; y: 8; font.family: root.sans; font.pixelSize: 28; font.weight: Font.DemiBold; color: root.blue
+                       x: 10; y: 8; font.family: root.sans; font.pixelSize: root.fs(28); font.weight: Font.DemiBold; color: root.blue
                        text: ce.cg ? ce.cg.t + cd.sym(ce.cg.op) : "" }
                 Text { anchors.centerIn: parent; anchors.verticalCenterOffset: 12; visible: cd.vals[ce.idx] > 0
-                       text: cd.vals[ce.idx] || ""; font.family: root.serif; font.pixelSize: cd.cell * 0.55; font.weight: Font.DemiBold
+                       text: cd.vals[ce.idx] || ""; font.family: root.serif; font.pixelSize: root.fs(cd.cell * 0.55); font.weight: Font.DemiBold
                        color: ce.isBad ? root.accent : "black" }
                 Grid { visible: !cd.vals[ce.idx]; columns: 3; anchors.right: parent.right; anchors.rightMargin: 10; anchors.bottom: parent.bottom; anchors.bottomMargin: 8
                        width: parent.width * 0.62; height: parent.height * 0.5
                     Repeater { model: 9
                         Item { width: parent.width / 3; height: parent.height / 3
-                            Text { anchors.centerIn: parent; font.family: root.sans; font.pixelSize: 22; color: "#555"
+                            Text { anchors.centerIn: parent; font.family: root.sans; font.pixelSize: root.fs(22); color: "#555"
                                    text: (cd.notes[ce.idx] & (1 << (index + 1))) ? (index + 1) : "" } } } }
                 MouseArea { anchors.fill: parent; onClicked: cd.sel = cd.sel === ce.idx ? -1 : ce.idx }
                     Rectangle { visible: cd.hintCells.indexOf(index) >= 0; anchors.fill: parent; color: "transparent"; border.width: 6; border.color: root.accent }
@@ -135,7 +135,7 @@ Item {
                    onCleared: (c) => { cd.sel = c; cd.put(0) } }
     }
     Serif { id: msg; anchors.top: board.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            font.pixelSize: cd.hintText ? 30 : 36
+            font.pixelSize: root.fs(cd.hintText ? 30 : 36)
             color: cd.solved ? root.green : cd.hintText ? "black" : cd.bad.length ? root.accent : "#777"; font.weight: cd.solved ? Font.DemiBold : Font.Normal
             text: cd.solved ? "Solved!" + (cd.hints ? "  (" + cd.hints + " hint" + (cd.hints > 1 ? "s" : "") + ")" : "") :
                   cd.hintText ? cd.hintText : cd.bad.length ? "Red cells break a rule" : "Tap a cell, then a digit" }

@@ -76,7 +76,7 @@ Item {
 
     AppHeader { id: hd; title: "Breakthrough"; note: "W " + bt.rec[0] + " · L " + bt.rec[1] + (bt.hints > 0 && bt.result === "You win!" ? " · " + bt.hints + (bt.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 28; color: "#777"; text: "Reach the far row, or leave the enemy with no move" }
+            font.pixelSize: root.fs(28); color: "#777"; text: "Reach the far row, or leave the enemy with no move" }
     Item {
         id: board
         y: hd.y + hd.height + 70; width: 858; height: 858
@@ -107,11 +107,11 @@ Item {
         }
     }
     Serif { id: st; anchors.top: board.bottom; anchors.topMargin: 16; width: 858; horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: 46; font.weight: Font.DemiBold
+            font.pixelSize: root.fs(46); font.weight: Font.DemiBold
             color: bt.result === "You win!" ? root.green : bt.result !== "" ? root.accent : "black"
             text: bt.result !== "" ? bt.result : bt.thinking ? "Tablet is thinking…" : bt.sel >= 0 ? "Tap a green dot to move, a red ring to capture" : "Your move: tap a pawn" }
     Serif { anchors.top: st.bottom; anchors.topMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            font.pixelSize: bt.hintText ? 32 : 26; color: bt.hintText ? "black" : "#777"
+            font.pixelSize: root.fs(bt.hintText ? 32 : 26); color: bt.hintText ? "black" : "#777"
             text: bt.hintText ? bt.hintText : "You: " + B.count(bt.b, "w") + " pawns · Tablet: " + B.count(bt.b, "b") + " pawns · top row (shaded) is your goal" }
     Row {
         anchors.bottom: parent.bottom; width: 858; spacing: bt.hintOn ? 9 : 12

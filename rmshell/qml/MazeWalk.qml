@@ -142,10 +142,10 @@ Item {
     AppHeader { id: hd; title: "Maze"; note: mz.sizes[mz.level].n.toUpperCase() + " · " + (mz.done && mz.hints > 0 ? mz.hints + (mz.hints === 1 ? " HINT" : " HINTS") : mz.wins[mz.level] + " ESCAPED") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; height: 84; verticalAlignment: Text.AlignVCenter; maximumLineCount: 2; elide: Text.ElideRight
-            horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
+            horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
             color: mz.done ? root.green : "black"; text: mz.msg }
     Serif { id: info; anchors.top: st.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 30; color: "#444"
+            font.pixelSize: root.fs(30); color: "#444"
             text: (mz.done || root.setting("games.liveTimer", true) !== false ? "Time " + mz.fmt(mz.elapsed) + "   ·   " : "") + "Steps " + mz.steps + "   ·   Best " + (mz.bests[mz.level] ? mz.fmt(mz.bests[mz.level]) : "none") }
 
     Item {

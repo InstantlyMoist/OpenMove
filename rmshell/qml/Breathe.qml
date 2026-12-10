@@ -35,11 +35,11 @@ Item {
             anchors.centerIn: parent; spacing: 4
             visible: br.running
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: br.steps[br.step][1] - br.sec
-                   font.family: root.serif; font.pixelSize: 120; font.weight: Font.DemiBold; color: br.fill > 0.35 ? "white" : "black" }
+                   font.family: root.serif; font.pixelSize: root.fs(120); font.weight: Font.DemiBold; color: br.fill > 0.35 ? "white" : "black" }
         }
     }
     Serif { id: phaseText; anchors.top: stage.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
-            text: br.running ? br.steps[br.step][0] : "Press start and follow the square"; font.pixelSize: br.running ? 64 : 40 }
+            text: br.running ? br.steps[br.step][0] : "Press start and follow the square"; font.pixelSize: root.fs(br.running ? 64 : 40) }
     Row {
         anchors.bottom: parent.bottom; spacing: 18
         Repeater {

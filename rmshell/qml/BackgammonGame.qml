@@ -87,7 +87,7 @@ Item {
                     Rectangle { x: 3; width: 60; height: 60; radius: 30; y: parent.upper ? 8 + index * 62 : 500 - 68 - index * 62
                                 color: parent.white ? "white" : "#1a1a1a"; border.width: bg.sel === parent.idx && index === Math.min(5, parent.n) - 1 ? 6 : 3
                                 border.color: bg.sel === parent.idx ? root.accent : parent.white ? "black" : "#888"
-                        Text { anchors.centerIn: parent; visible: index === 4 && parent.parent.n > 5; text: parent.parent.n; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 26
+                        Text { anchors.centerIn: parent; visible: index === 4 && parent.parent.n > 5; text: parent.parent.n; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(26)
                                color: parent.parent.white ? "black" : "white" } } }
                 MouseArea { anchors.fill: parent; onClicked: bg.tapPoint(parent.idx) }
             } }
@@ -110,7 +110,7 @@ Item {
         Rectangle { width: bg.hintOn ? 300 : 400; height: 110; radius: 14
             readonly property bool can: bg.targets.some(function(m) { return m.t === -1 })
             border.color: bg.hintMv !== null && bg.hintMv.t === -1 ? "black" : can ? root.amber : "black"; border.width: bg.hintMv !== null && bg.hintMv.t === -1 ? 9 : 4; color: can ? "#fff3d6" : "white"
-            Serif { anchors.centerIn: parent; text: "Bear off · " + bg.st.off[0] + "/15"; font.pixelSize: 38; font.weight: Font.DemiBold }
+            Serif { anchors.centerIn: parent; text: "Bear off · " + bg.st.off[0] + "/15"; font.pixelSize: root.fs(38); font.weight: Font.DemiBold }
             MouseArea { anchors.fill: parent; onClicked: { var t = bg.targets.filter(function(m) { return m.t === -1 }); if (t.length) bg.move(t[0]) } } }
         Btn { width: bg.hintOn ? 150 : 200; height: 110; label: "Undo"; dim: bg.phase !== 1 || bg.turnStart === bg.st || endMine.running
               onClicked: if (bg.phase === 1 && bg.turnStart && !endMine.running) { bg.st = bg.turnStart; bg.diceLeft = bg.dice[0] === bg.dice[1] ? [bg.dice[0], bg.dice[0], bg.dice[0], bg.dice[0]] : bg.dice.slice(); bg.sel = -100 } }
@@ -118,7 +118,7 @@ Item {
         Btn { width: bg.hintOn ? 190 : 220; height: 110; filled: bg.phase === 0 || bg.phase === 3; dim: bg.phase === 1 || bg.phase === 2; size: 32
               label: bg.phase === 3 ? "New game" : "Roll"
               onClicked: { if (bg.phase === 3) { bg.hints = 0; bg.clearHint(); bg.st = B.start(); bg.dice = []; bg.phase = 0; bg.msg = "Roll to start" } else if (bg.phase === 0) bg.myRoll() } } }
-    Serif { anchors.top: offRow.bottom; anchors.topMargin: 16; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: bg.hintText && bg.phase === 1 ? 30 : 36; font.weight: Font.DemiBold
+    Serif { anchors.top: offRow.bottom; anchors.topMargin: 16; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(bg.hintText && bg.phase === 1 ? 30 : 36); font.weight: Font.DemiBold
             color: bg.msg === "You win!" ? root.green : "black"
             text: (bg.hintText && bg.phase === 1 ? bg.hintText : "") || bg.msg || (bg.phase === 1 ? (bg.sel === -100 ? "Tap a checker to move" : "Tap an amber point") : "") }
 }

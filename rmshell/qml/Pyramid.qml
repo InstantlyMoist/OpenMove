@@ -52,7 +52,7 @@ Item {
         else if (passes < 2 && waste.length) { stock = waste.slice().reverse(); waste = []; passes++ } }
     Component.onCompleted: { newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     AppHeader { id: hd; title: "Pyramid"; note: py.remaining === 0 ? "CLEARED · " + py.score + py.hintNote : py.stuck ? "NO MOVES LEFT" : py.score + " PTS · " + py.remaining + " LEFT" }
-    Serif { id: hint; anchors.top: hd.bottom; anchors.topMargin: 4; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 28; color: py.stuck || py.hmText ? root.accent : "#777"
+    Serif { id: hint; anchors.top: hd.bottom; anchors.topMargin: 4; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(28); color: py.stuck || py.hmText ? root.accent : "#777"
             text: py.hmText ? py.hmText : py.stuck ? "No moves left. Start again." : "Pair uncovered cards that add up to 13 · J 11, Q 12, K alone" }
     Item {
         id: pyrBox; anchors.top: hint.bottom; anchors.topMargin: 20; width: 858; height: 760
@@ -72,7 +72,7 @@ Item {
                 Text { anchors.centerIn: parent; text: py.passes < 2 ? "↻" : "×"; font.family: "DejaVu Sans"; font.pixelSize: 70; color: "#bbb" } }
             Card { visible: py.stock.length > 0; up: false; s: 1.33 }
             Rectangle { visible: py.hm !== null && py.hm.draw === true; anchors.fill: parent; anchors.margins: -6; radius: 18; color: "transparent"; border.width: 5; border.color: root.accent }
-            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: py.stock.length + " · " + (2 - py.passes) + " REDEALS"; color: "#777"; font.pixelSize: 18 }
+            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: py.stock.length + " · " + (2 - py.passes) + " REDEALS"; color: "#777"; font.pixelSize: root.fs(18) }
             MouseArea { anchors.fill: parent; onClicked: py.drawCard() } }
         Item { width: 160; height: 224
             Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border.color: "#ddd"; border.width: 3 }

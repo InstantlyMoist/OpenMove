@@ -105,12 +105,12 @@ Item {
                 x: 429 - 60 + dx; y: 20 + parent.r - 60 + dy
                 color: parent.level ? root.green : "#1c1c1c"
             }
-            Serif { y: 20 + parent.r * 2 + 30; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 64; font.weight: Font.DemiBold
+            Serif { y: 20 + parent.r * 2 + 30; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(64); font.weight: Font.DemiBold
                 color: parent.level ? root.green : "black"
                 text: parent.level ? "Level" : sn.fmt(Math.sqrt(sn.roll*sn.roll + sn.pitch*sn.pitch), 1) + "°" }
             Row { y: 20 + parent.r * 2 + 130; anchors.horizontalCenter: parent.horizontalCenter; spacing: 60
-                Caps { text: "LEFT–RIGHT  " + sn.fmt(sn.roll, 1) + "°"; font.pixelSize: 22 }
-                Caps { text: "FRONT–BACK  " + sn.fmt(sn.pitch, 1) + "°"; font.pixelSize: 22 } }
+                Caps { text: "LEFT–RIGHT  " + sn.fmt(sn.roll, 1) + "°"; font.pixelSize: root.fs(22) }
+                Caps { text: "FRONT–BACK  " + sn.fmt(sn.pitch, 1) + "°"; font.pixelSize: root.fs(22) } }
         }
 
         // on an edge: angle finder
@@ -119,10 +119,10 @@ Item {
             readonly property real v: sn.held ? sn.heldValue : sn.edge
             readonly property real off: ((v % 90) + 90) % 90 > 45 ? ((v % 90) + 90) % 90 - 90 : ((v % 90) + 90) % 90
             readonly property bool plumb: Math.abs(off) < 0.5
-            Caps { width: 858; horizontalAlignment: Text.AlignHCenter; text: "STAND THE TABLET ON AN EDGE, OR HOLD IT AGAINST A SURFACE"; color: "#777"; font.pixelSize: 18 }
-            Text { y: 50; width: 858; horizontalAlignment: Text.AlignHCenter; font.family: root.serif; font.pixelSize: 220; font.weight: Font.DemiBold
+            Caps { width: 858; horizontalAlignment: Text.AlignHCenter; text: "STAND THE TABLET ON AN EDGE, OR HOLD IT AGAINST A SURFACE"; color: "#777"; font.pixelSize: root.fs(18) }
+            Text { y: 50; width: 858; horizontalAlignment: Text.AlignHCenter; font.family: root.serif; font.pixelSize: root.fs(220); font.weight: Font.DemiBold
                 color: parent.plumb ? root.green : "black"; text: sn.fmt(Math.abs(parent.v), 1) + "°" }
-            Serif { y: 330; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 36; color: parent.plumb ? root.green : "#555"
+            Serif { y: 330; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(36); color: parent.plumb ? root.green : "#555"
                 text: parent.plumb ? "Plumb / level" : "Off by " + sn.fmt(Math.abs(parent.off), 1) + "° from the nearest right angle" }
             // a line that stays vertical in the world
             Rectangle { x: 429 - 3; y: 420; width: 6; height: 300; color: root.accent; transformOrigin: Item.Center; rotation: -parent.v
@@ -130,7 +130,7 @@ Item {
             Rectangle { x: 429 - 1; y: 420; width: 2; height: 300; color: "#bbb" }
         }
 
-        Serif { y: 900; x: 30; width: 798; wrapMode: Text.WordWrap; font.pixelSize: 27; color: "#666"
+        Serif { y: 900; x: 30; width: 798; wrapMode: Text.WordWrap; font.pixelSize: root.fs(27); color: "#666"
             text: sn.flat ? "Lay the tablet on its back on the surface. The bubble drifts to the high side. Total tilt from flat: " + sn.fmt(sn.tilt, 1) + "°."
                           : "Hold an edge of the tablet against a wall, shelf or picture frame to read its angle. Hold freezes the reading so you can look at it." }
         Row { y: 1040; spacing: 18
@@ -149,16 +149,16 @@ Item {
             Rectangle { y: index * sn.pxPerMm; x: 0; height: 2
                 width: index % 10 === 0 ? 120 : index % 5 === 0 ? 80 : 45; color: "black"
                 Text { visible: index % 10 === 0; x: parent.width + 10; anchors.verticalCenter: parent.verticalCenter
-                       text: index / 10; font.family: root.sans; font.pixelSize: 32; font.weight: Font.DemiBold } } }
+                       text: index / 10; font.family: root.sans; font.pixelSize: root.fs(32); font.weight: Font.DemiBold } } }
         // inch scale down the right edge (1/8 in ticks)
         Repeater { model: Math.floor(ruler.height / (sn.pxPerMm * 25.4 / 8)) + 1
             Rectangle { y: index * sn.pxPerMm * 25.4 / 8; x: 858 - width; height: 2
                 width: index % 8 === 0 ? 120 : index % 4 === 0 ? 85 : index % 2 === 0 ? 60 : 40; color: "black"
                 Text { visible: index % 8 === 0; x: -implicitWidth - 10; anchors.verticalCenter: parent.verticalCenter
-                       text: index / 8; font.family: root.sans; font.pixelSize: 32; font.weight: Font.DemiBold; color: root.blue } } }
+                       text: index / 8; font.family: root.sans; font.pixelSize: root.fs(32); font.weight: Font.DemiBold; color: root.blue } } }
         Column { anchors.centerIn: parent; spacing: 14; width: 520
             Caps { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "CM LEFT · INCHES RIGHT"; color: "#777" }
-            Serif { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 26; color: "#666"
+            Serif { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(26); color: "#666"
                 text: "Zero is at the top tick. " + (ruler.mm / 10).toFixed(1) + " cm of scale. If a real ruler disagrees, nudge the calibration." }
             Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 14
                 Btn { width: 120; label: "−"; onClicked: { sn.pxPerMm = Math.max(9, sn.pxPerMm - 0.02); sn.save() } }
@@ -187,11 +187,11 @@ Item {
             ]
             Item { width: 858; height: 186
                 Rectangle { width: 858; height: 1; color: "#ccc" }
-                Caps { x: 10; y: 24; text: modelData[0]; color: "#777"; font.pixelSize: 18 }
-                Serif { x: 10; y: 52; text: modelData[1]; font.pixelSize: 56; font.weight: Font.DemiBold }
-                Serif { x: 10; y: 130; width: 838; elide: Text.ElideRight; text: modelData[2]; font.pixelSize: 24; color: "#666" } }
+                Caps { x: 10; y: 24; text: modelData[0]; color: "#777"; font.pixelSize: root.fs(18) }
+                Serif { x: 10; y: 52; text: modelData[1]; font.pixelSize: root.fs(56); font.weight: Font.DemiBold }
+                Serif { x: 10; y: 130; width: 838; elide: Text.ElideRight; text: modelData[2]; font.pixelSize: root.fs(24); color: "#666" } }
         }
-        Caps { topPadding: 20; width: 858; horizontalAlignment: Text.AlignHCenter; color: "#666"; font.pixelSize: 18
+        Caps { topPadding: 20; width: 858; horizontalAlignment: Text.AlignHCenter; color: "#666"; font.pixelSize: root.fs(18)
                text: "UPDATES EVERY 2 SECONDS WHILE OPEN" }
     }
 }

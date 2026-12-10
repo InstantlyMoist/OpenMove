@@ -90,7 +90,7 @@ Item {
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)
     }
     AppHeader { id: hd; title: "TriPeaks"; note: (tp.stuck ? "NO MOVES LEFT" : tp.score + " PTS · BEST " + tp.best) + (tp.done ? tp.hintNote : "") }
-    Caps { id: cap; anchors.top: hd.bottom; anchors.topMargin: 16; x: 24; font.pixelSize: 18; color: "#777"; text: "CLEAR THE THREE PEAKS · ±1 · A AND K TOUCH" }
+    Caps { id: cap; anchors.top: hd.bottom; anchors.topMargin: 16; x: 24; font.pixelSize: root.fs(18); color: "#777"; text: "CLEAR THE THREE PEAKS · ±1 · A AND K TOUCH" }
     Item { id: board; x: 0; anchors.top: cap.bottom; anchors.topMargin: 26; width: 858; height: 360
         Repeater { model: 28
             Item { readonly property bool vis: tp.tab[index] !== null && tp.tab[index] !== undefined
@@ -108,18 +108,18 @@ Item {
                 Text { anchors.centerIn: parent; text: "×"; font.family: "DejaVu Sans"; font.pixelSize: 70; color: "#bbb" } }
             Card { visible: tp.stock.length > 0; up: false; s: 1.33 }
             Rectangle { visible: tp.hm !== null && tp.hm.draw === true; anchors.fill: parent; anchors.margins: -6; radius: 18; color: "transparent"; border.width: 5; border.color: root.accent }
-            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: "STOCK " + tp.stock.length; color: "#777"; font.pixelSize: 18 }
+            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: "STOCK " + tp.stock.length; color: "#777"; font.pixelSize: root.fs(18) }
             MouseArea { anchors.fill: parent; onClicked: tp.draw() } }
         Item { width: 160; height: 224
             Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border.color: "#ddd"; border.width: 3 }
             Card { visible: tp.wtop !== null; rank: tp.wtop ? tp.wtop.r : 1; suit: tp.wtop ? tp.wtop.s : 0; s: 1.33 }
-            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: "WASTE"; color: "#777"; font.pixelSize: 18 } }
+            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: "WASTE"; color: "#777"; font.pixelSize: root.fs(18) } }
     }
-    Serif { id: info; anchors.top: piles.bottom; anchors.topMargin: 56; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 32
+    Serif { id: info; anchors.top: piles.bottom; anchors.topMargin: 56; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(32)
             color: tp.done ? (tp.rem === 0 ? root.green : root.accent) : "#333"; text: tp.msg }
-    Serif { anchors.top: info.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 27; color: "#666"
+    Serif { anchors.top: info.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(27); color: "#666"
             text: "Streak " + tp.streak + " · peaks " + tp.peaks + "/3 · cards left " + tp.rem + "\nGames " + tp.games + " · boards cleared " + tp.clears }
-    Caps { anchors.bottom: btnRow.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; visible: tp.stuck || tp.hmText !== ""; text: tp.hmText !== "" ? tp.hmText.toUpperCase() : "NO MOVES LEFT. DEAL AGAIN."; color: root.accent; font.pixelSize: 18 }
+    Caps { anchors.bottom: btnRow.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; visible: tp.stuck || tp.hmText !== ""; text: tp.hmText !== "" ? tp.hmText.toUpperCase() : "NO MOVES LEFT. DEAL AGAIN."; color: root.accent; font.pixelSize: root.fs(18) }
     Row { id: btnRow; anchors.bottom: parent.bottom; spacing: 12
         Btn { width: tp.hintOn ? 200 : 274; label: "Undo"; dim: tp.done || tp.hist.length === 0; onClicked: tp.undo() }
         Btn { visible: tp.hintOn; width: 200; label: "Hint"; dim: tp.done; onClicked: tp.showHint() }

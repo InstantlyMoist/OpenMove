@@ -108,7 +108,7 @@ Item {
         visible: pg.scr === "menu"
         anchors.top: hd.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter
         spacing: 22; width: 858
-        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 36
+        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(36)
                text: "Games for a group on one tablet. Pass it round: each person taps their name to see their own secret." }
         Repeater {
             model: [
@@ -122,8 +122,8 @@ Item {
                 Column {
                     anchors.left: parent.left; anchors.leftMargin: 28; anchors.right: parent.right; anchors.rightMargin: 28
                     anchors.verticalCenter: parent.verticalCenter; spacing: 8
-                    Text { text: modelData[0]; font.family: root.serif; font.pixelSize: 52; font.weight: Font.DemiBold }
-                    Text { width: 800; wrapMode: Text.WordWrap; text: modelData[1]; font.family: root.sans; font.pixelSize: 26; color: "#333" }
+                    Text { text: modelData[0]; font.family: root.serif; font.pixelSize: root.fs(52); font.weight: Font.DemiBold }
+                    Text { width: 800; wrapMode: Text.WordWrap; text: modelData[1]; font.family: root.sans; font.pixelSize: root.fs(26); color: "#333" }
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -146,11 +146,11 @@ Item {
             id: countRow; spacing: 18
             Btn { width: 200; height: 84; size: 30; label: "‹ Fewer"; dim: pg.nPlayers <= 3; onClicked: pg.setCount(-1) }
             Text { width: 300; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter
-                   text: pg.nPlayers + " players"; font.family: root.sans; font.pixelSize: 36; font.weight: Font.DemiBold }
+                   text: pg.nPlayers + " players"; font.family: root.sans; font.pixelSize: root.fs(36); font.weight: Font.DemiBold }
             Btn { width: 200; height: 84; size: 30; label: "More ›"; dim: pg.nPlayers >= 10; onClicked: pg.setCount(1) }
         }
         Text { id: setupHelp; anchors.top: countRow.bottom; anchors.topMargin: 14; width: 858; wrapMode: Text.WordWrap
-               font.family: root.sans; font.pixelSize: 26; color: "#333"
+               font.family: root.sans; font.pixelSize: root.fs(26); color: "#333"
                text: "Tap a name to change it. Everyone's card is kept secret, so keep the tablet with the person whose turn it is." }
         Column {
             id: setupCol
@@ -166,7 +166,7 @@ Item {
                     color: on ? "white" : "#eee"
                     Text { anchors.verticalCenter: parent.verticalCenter; x: 26; width: parent.width - 52; elide: Text.ElideRight
                            text: (index + 1) + "   " + (pg.editing === index ? kb.text + "\u258F" : pg.nameOf(index))
-                           font.family: root.sans; font.pixelSize: 34; font.weight: Font.DemiBold }
+                           font.family: root.sans; font.pixelSize: root.fs(34); font.weight: Font.DemiBold }
                     MouseArea { anchors.fill: parent; onClicked: pg.editName(index) }
                 }
             }
@@ -193,7 +193,7 @@ Item {
         visible: pg.scr === "seat"
         anchors.top: hd.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; spacing: 14
-        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold
+        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
                text: "Pass the tablet. Each player taps their own name, looks at the screen alone, then taps Done." }
         Repeater {
             model: pg.nPlayers
@@ -203,7 +203,7 @@ Item {
                 color: done ? "#f2f2f2" : "white"
                 Text { anchors.centerIn: parent; width: parent.width - 52; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                        text: done ? pg.nameOf(index) + " has looked" : "I'm " + pg.nameOf(index) + ", show me"
-                       font.family: root.sans; font.pixelSize: 36; font.weight: Font.DemiBold; color: done ? "#666" : "black" }
+                       font.family: root.sans; font.pixelSize: root.fs(36); font.weight: Font.DemiBold; color: done ? "#666" : "black" }
                 MouseArea { anchors.fill: parent; enabled: !done; onClicked: pg.showCard(index) }
             }
         }
@@ -217,14 +217,14 @@ Item {
         anchors.top: hd.bottom; anchors.topMargin: 16; width: 858; height: 1260; radius: 18; border.width: 4; border.color: "black"
         color: "white"
         Text { id: forWho; anchors.top: parent.top; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter
-               font.family: root.sans; font.pixelSize: 34; font.weight: Font.DemiBold
+               font.family: root.sans; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
                text: pg.cur >= 0 ? pg.nameOf(pg.cur) + ", only you should see this" : "" }
         Text { id: cardTitleText; anchors.top: forWho.bottom; anchors.topMargin: 60; width: 800; horizontalAlignment: Text.AlignHCenter
-               wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 120; font.weight: Font.DemiBold
+               wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(120); font.weight: Font.DemiBold
                color: pg.cur >= 0 ? pg.cardColour() : "black"; text: pg.cur >= 0 ? pg.cardTitle() : "" }
         Text { anchors.top: cardTitleText.bottom; anchors.topMargin: 60; anchors.horizontalCenter: parent.horizontalCenter
                width: 760; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-               font.family: root.serif; font.pixelSize: 42; lineHeight: 1.2; lineHeightMode: Text.ProportionalHeight
+               font.family: root.serif; font.pixelSize: root.fs(42); lineHeight: 1.2; lineHeightMode: Text.ProportionalHeight
                text: pg.cur >= 0 ? pg.cardText() : "" }
         Btn { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter
               width: 620; height: 110; filled: true; label: "Done, pass it on"; onClicked: pg.cardDone() }
@@ -236,9 +236,9 @@ Item {
         visible: pg.scr === "seat-done"
         anchors.top: hd.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; spacing: 30
-        Text { width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.family: root.serif; font.pixelSize: 60; font.weight: Font.DemiBold
+        Text { width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.family: root.serif; font.pixelSize: root.fs(60); font.weight: Font.DemiBold
                text: pg.game === "roles" ? "Everyone has seen a card." : "Everyone has seen their card." }
-        Text { width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: 34
+        Text { width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: root.fs(34)
                text: pg.game === "roles" ? "Talk it over and decide who the Shadows are. The Seer can peek at one player's card now."
                                          : "Now talk round the table. Ask about the place, but not too directly, so the spy can't work it out. When you're ready, vote on who the spy is." }
         Btn { width: 620; height: 100; label: "Seer: peek at a card"; visible: pg.game === "roles" && pg.deal.indexOf("seer") >= 0
@@ -255,18 +255,18 @@ Item {
         visible: pg.scr === "peek"
         anchors.top: hd.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; spacing: 12
-        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold
+        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
                text: pg.peekSeer < 0 ? "Seer: tap your own name." : pg.peekOf < 0 ? "Seer: tap the player whose card you want to see." : "" }
         Repeater {
             model: pg.nPlayers
             Rectangle {
                 width: 858; height: 84; radius: 12; border.width: 3; border.color: "black"
                 visible: pg.peekSeer < 0 || (pg.peekOf < 0 && index !== pg.peekSeer)
-                Text { anchors.centerIn: parent; width: parent.width - 52; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: pg.nameOf(index); font.family: root.sans; font.pixelSize: 34; font.weight: Font.DemiBold }
+                Text { anchors.centerIn: parent; width: parent.width - 52; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: pg.nameOf(index); font.family: root.sans; font.pixelSize: root.fs(34); font.weight: Font.DemiBold }
                 MouseArea { anchors.fill: parent; onClicked: pg.peekSeer < 0 ? pg.pickSeer(index) : pg.peekAt(index) }
             }
         }
-        Text { width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.family: root.serif; font.pixelSize: 56
+        Text { width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.family: root.serif; font.pixelSize: root.fs(56)
                font.weight: Font.DemiBold; color: root.accent; visible: pg.peekMsg !== ""; text: pg.peekMsg }
         Btn { width: 420; height: 90; label: "Done"; filled: true; anchors.horizontalCenter: parent.horizontalCenter
               onClicked: { pg.peekSeer = -1; pg.peekOf = -1; pg.peekMsg = ""; pg.scr = "seat-done" } }
@@ -277,8 +277,8 @@ Item {
         visible: pg.scr === "reveal"
         anchors.top: hd.bottom; anchors.topMargin: 200; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; spacing: 40
-        Text { width: 858; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: 34; text: "The place was" }
-        Text { width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 110; font.weight: Font.DemiBold
+        Text { width: 858; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: root.fs(34); text: "The place was" }
+        Text { width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(110); font.weight: Font.DemiBold
                color: root.accent; text: pg.deal.place || "" }
         Btn { width: 420; height: 90; label: "Back"; anchors.horizontalCenter: parent.horizontalCenter; onClicked: pg.scr = "seat-done" }
     }
@@ -292,16 +292,16 @@ Item {
             spacing: 0; anchors.horizontalCenter: parent.horizontalCenter
             Repeater { model: [1, 2]
                 Column { width: 429
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; font.family: root.sans; font.pixelSize: 24; font.weight: Font.Bold; font.letterSpacing: 3
+                    Text { anchors.horizontalCenter: parent.horizontalCenter; font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.Bold; font.letterSpacing: 3
                            color: pg.teamColour(modelData); text: PG.teamName(modelData).toUpperCase() + " · " + (pg.gs ? PG.wordsLeft(pg.gs, modelData) : 0) + " LEFT" }
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold
+                    Text { anchors.horizontalCenter: parent.horizontalCenter; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
                            color: pg.gs && pg.gs.turn === modelData && !pg.gs.over ? pg.teamColour(modelData) : "#777"
                            text: pg.gs && pg.gs.turn === modelData && !pg.gs.over ? "Guessing" : "Waiting" }
                 }
             }
         }
         Text { width: 858; height: 96; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-               font.family: root.sans; font.pixelSize: 30; font.weight: Font.DemiBold
+               font.family: root.sans; font.pixelSize: root.fs(30); font.weight: Font.DemiBold
                text: pg.gs ? (pg.gs.over ? pg.gs.msg : (pg.gs.msg || (PG.teamName(pg.gs.turn) + " team: tap a word that you think is theirs."))) : "" }
         Grid {
             columns: 5; spacing: 6; anchors.horizontalCenter: parent.horizontalCenter
@@ -313,14 +313,14 @@ Item {
                     width: 164; height: 128; radius: 10; border.width: 3; border.color: "black"
                     color: open ? pg.teamColour(c.team) : "white"
                     Text { anchors.centerIn: parent; width: 156; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                           font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold
+                           font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.DemiBold
                            color: open && (c.team === 1 || c.team === 2 || c.team === 3) ? "white" : "black"
                            text: c ? c.word : "" }
                     MouseArea { anchors.fill: parent; onClicked: pg.tapWord(index) }
                 }
             }
         }
-        Text { width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: 24; color: "#444"
+        Text { width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: root.fs(24); color: "#444"
                text: "Tap a word to guess it. Everyone sees the colour once it is tapped." }
     }
     Row {
@@ -336,7 +336,7 @@ Item {
     Column {
         visible: pg.scr === "gridkey" && pg.gs !== null
         anchors.top: hd.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; width: 858; spacing: 12
-        Text { width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold
+        Text { width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
                text: "Clue givers only. Hide this before guessing." }
         Grid {
             columns: 5; spacing: 6; anchors.horizontalCenter: parent.horizontalCenter
@@ -347,13 +347,13 @@ Item {
                     width: 164; height: 128; radius: 10; border.width: 3; border.color: "black"
                     color: c ? pg.teamColour(c.team) : "white"
                     Text { anchors.centerIn: parent; width: 156; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                           font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold
+                           font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.DemiBold
                            color: c && (c.team === 1 || c.team === 2 || c.team === 3) ? "white" : "black"
                            text: c ? c.word : "" }
                 }
             }
         }
-        Text { width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: 26; color: "#444"
+        Text { width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: root.fs(26); color: "#444"
                text: "Red and Blue each have their own colour. Black is the shadow word: touching it loses. Grey words are neutral." }
         Btn { width: 620; height: 100; label: "Hide key, back to the board"; filled: true; anchors.horizontalCenter: parent.horizontalCenter
               onClicked: pg.scr = "grid" }
@@ -363,20 +363,20 @@ Item {
     Column {
         visible: pg.scr === "tod"
         anchors.top: hd.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 858; spacing: 40
-        Text { width: 858; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: 30; font.weight: Font.Bold; font.letterSpacing: 3
+        Text { width: 858; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: root.fs(30); font.weight: Font.Bold; font.letterSpacing: 3
                color: pg.todKind === "dare" ? root.accent : root.blue
                text: pg.todKind === "dare" ? "DARE" : pg.todKind === "truth" ? "TRUTH" : "" }
         Rectangle {
             width: 858; height: 620; radius: 18; border.width: 4; border.color: "black"; color: "white"
             Text { anchors.centerIn: parent; width: 780; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                   font.family: root.serif; font.pixelSize: 58; lineHeight: 1.15; lineHeightMode: Text.ProportionalHeight
+                   font.family: root.serif; font.pixelSize: root.fs(58); lineHeight: 1.15; lineHeightMode: Text.ProportionalHeight
                    text: pg.todText || "Pick truth or dare." }
         }
         Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 24
             Btn { width: 400; height: 110; label: "Truth"; onClicked: pg.draw("truth") }
             Btn { width: 400; height: 110; label: "Dare"; filled: true; onClicked: pg.draw("dare") }
         }
-        Text { width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; color: "#444"
+        Text { width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#444"
                text: "The player on the left answers first. Pass the tablet after each turn." }
     }
     Btn { visible: pg.scr === "tod"; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter

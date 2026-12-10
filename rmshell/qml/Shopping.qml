@@ -12,7 +12,7 @@ Item {
     Component.onCompleted: reload()
     Connections { target: web; function onDataChanged(n) { if (n === "shopping") sh.reload() } }
     AppHeader { id: hd; title: "Shopping"; note: sh.count ? sh.count + " TO GET" : "LIST EMPTY" }
-    Serif { id: hint; anchors.top: hd.bottom; anchors.topMargin: 6; width: 858; wrapMode: Text.WordWrap; color: "#777"; font.pixelSize: 28
+    Serif { id: hint; anchors.top: hd.bottom; anchors.topMargin: 6; width: 858; wrapMode: Text.WordWrap; color: "#777"; font.pixelSize: root.fs(28)
             text: "Tap what you need. Tap again in the shop when it's in the basket." }
     Flickable {
         anchors.top: hint.bottom; anchors.topMargin: 20; width: 858; height: clr.y - y - 12
@@ -23,7 +23,7 @@ Item {
             Rectangle { width: (858 - 24) / 3; height: 92; radius: 12; border.width: 3
                 readonly property bool on: sh.need[modelData] === true
                 color: on ? "black" : "white"
-                Text { anchors.centerIn: parent; text: modelData; font.family: root.serif; font.pixelSize: 36; font.weight: parent.on ? Font.DemiBold : Font.Normal
+                Text { anchors.centerIn: parent; text: modelData; font.family: root.serif; font.pixelSize: root.fs(36); font.weight: parent.on ? Font.DemiBold : Font.Normal
                        color: parent.on ? "white" : "black" }
                 MouseArea { anchors.fill: parent; onClicked: sh.toggle(modelData) } } }
     }

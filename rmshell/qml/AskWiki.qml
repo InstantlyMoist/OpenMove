@@ -71,21 +71,21 @@ Item {
     Item { visible: aw.view === "search"; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.bottom: parent.bottom; width: 858
         Row { id: top; spacing: 12; width: 858
             Rectangle { width: 628; height: 90; radius: 16; border.width: 3; border.color: aw.typing ? "black" : "#bbb"
-                Text { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 588; elide: Text.ElideLeft; font.family: root.sans; font.pixelSize: 32
+                Text { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 588; elide: Text.ElideLeft; font.family: root.sans; font.pixelSize: root.fs(32)
                        text: kb.text.length ? kb.text + (aw.typing ? "▏" : "") : "Search Wikipedia…"; color: kb.text.length ? "black" : "#999" }
                 MouseArea { anchors.fill: parent; onClicked: aw.typing = true } }
             Repeater { model: ["en", "nl"]
                 Btn { width: 100; height: 90; size: 28; label: modelData.toUpperCase(); filled: aw.lang === modelData
                       onClicked: { aw.lang = modelData; if (kb.text.trim()) aw.search() } } } }
         Column { anchors.top: top.bottom; anchors.topMargin: 14; width: 858; spacing: 10
-            Serif { visible: aw.sstatus === "loading"; font.pixelSize: 34; color: "#777"; text: "Searching…" }
-            Serif { visible: aw.sstatus === "empty"; font.pixelSize: 34; color: "#777"; text: "Nothing found. Try other words." }
-            Serif { visible: aw.sstatus === "error"; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 32; color: root.accent; text: "No connection to Wikipedia." }
-            Serif { visible: aw.sstatus === "" && aw.results.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 32; color: "#999"; text: "Type a topic, then tap Search. Read the summary page by page, or ask the offline AI to explain it simply." }
+            Serif { visible: aw.sstatus === "loading"; font.pixelSize: root.fs(34); color: "#777"; text: "Searching…" }
+            Serif { visible: aw.sstatus === "empty"; font.pixelSize: root.fs(34); color: "#777"; text: "Nothing found. Try other words." }
+            Serif { visible: aw.sstatus === "error"; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(32); color: root.accent; text: "No connection to Wikipedia." }
+            Serif { visible: aw.sstatus === "" && aw.results.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(32); color: "#999"; text: "Type a topic, then tap Search. Read the summary page by page, or ask the offline AI to explain it simply." }
             Repeater { model: aw.typing ? [] : aw.results
                 Rectangle { width: 858; height: 128; radius: 14; border.width: 3
-                    Serif { x: 22; y: 8; width: 814; elide: Text.ElideRight; font.pixelSize: 38; font.weight: Font.DemiBold; text: modelData.title }
-                    Text { x: 22; y: 58; width: 814; height: 60; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 23; color: "#555"; text: modelData.snip }
+                    Serif { x: 22; y: 8; width: 814; elide: Text.ElideRight; font.pixelSize: root.fs(38); font.weight: Font.DemiBold; text: modelData.title }
+                    Text { x: 22; y: 58; width: 814; height: 60; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(23); color: "#555"; text: modelData.snip }
                     MouseArea { anchors.fill: parent; onClicked: aw.open(modelData.title) } } } }
         Column { anchors.bottom: parent.bottom; spacing: 10; width: 858
             Keyboard { id: kb; visible: aw.typing; onEnter: aw.search(); onHide: aw.typing = false }
@@ -94,10 +94,10 @@ Item {
 
     // ── article ──
     Item { visible: aw.view === "article" || aw.view === "simple"; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.bottom: parent.bottom; width: 858
-        Serif { id: ttl; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 54; font.weight: Font.DemiBold; text: aw.title }
-        Caps { id: ds; visible: aw.descr !== "" && aw.view === "article"; anchors.top: ttl.bottom; anchors.topMargin: 4; width: 858; elide: Text.ElideRight; font.pixelSize: 18; color: "#777"; text: aw.descr.toUpperCase() }
+        Serif { id: ttl; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(54); font.weight: Font.DemiBold; text: aw.title }
+        Caps { id: ds; visible: aw.descr !== "" && aw.view === "article"; anchors.top: ttl.bottom; anchors.topMargin: 4; width: 858; elide: Text.ElideRight; font.pixelSize: root.fs(18); color: "#777"; text: aw.descr.toUpperCase() }
         Rectangle { id: rl; anchors.top: ds.visible ? ds.bottom : ttl.bottom; anchors.topMargin: 10; width: 858; height: 3 }
-        Serif { anchors.top: rl.bottom; anchors.topMargin: 24; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 40; lineHeight: 1.18
+        Serif { anchors.top: rl.bottom; anchors.topMargin: 24; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(40); lineHeight: 1.18
                 color: aw.view === "article" && aw.astatus !== "ok" || aw.view === "simple" && aw.explaining ? "#777" : "black"
                 text: aw.view === "article" ? (aw.astatus === "ok" ? aw.pages[aw.pg] : aw.astatus === "error" ? "No summary available for this page." : "Loading…")
                                             : (aw.err ? aw.err : aw.simple || (llm.status === "loading" ? "Waking the AI…" : "Thinking…")) }

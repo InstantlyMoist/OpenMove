@@ -63,7 +63,7 @@ Item {
                 visible: modelData[1] !== "sound" || (typeof bt !== "undefined" && bt.audio)
                 width: 164; height: 80; radius: 14; border.width: 3
                 color: modelData[1] === "sound" && game.soundOn ? "black" : "white"
-                Text { anchors.centerIn: parent; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: 26
+                Text { anchors.centerIn: parent; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: root.fs(26)
                        color: modelData[1] === "sound" && game.soundOn ? "white" : "black"
                        text: modelData[1] === "mode" ? ["B/W", "Grey", "Colour"][game.mode]
                            : modelData[1] === "sound" ? (game.soundOn ? "♪ On" : "♪ Off") : modelData[0] }
@@ -81,7 +81,7 @@ Item {
             }
         }
     }
-    Text { visible: gbp.playing; x: 40; y: 876; font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 2; color: "#555"
+    Text { visible: gbp.playing; x: 40; y: 876; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2; color: "#555"
            text: (game.message !== "" ? game.message.toUpperCase() : game.rom.replace(/\.(gbc?|GBC?)$/, "").toUpperCase()) + "  ·  " + game.fps + " FPS" }
     MultiPointTouchArea {
         visible: gbp.playing; enabled: gbp.playing
@@ -101,7 +101,7 @@ Item {
                 radius: modelData.round ? width / 2 : modelData.small ? 40 : 16
                 color: modelData.round ? "black" : "white"; border.width: 4
                 Text { anchors.centerIn: parent; text: modelData.label || ""; font.family: modelData.round ? root.serif : root.sans
-                       font.weight: Font.Bold; font.pixelSize: modelData.round ? 76 : modelData.small ? 24 : 54
+                       font.weight: Font.Bold; font.pixelSize: root.fs(modelData.round ? 76 : modelData.small ? 24 : 54)
                        font.letterSpacing: modelData.small ? 3 : 0; color: modelData.round ? "white" : "black" }
             }
         }
@@ -113,7 +113,7 @@ Item {
         AppHeader { id: hd; title: "Game Boy"; note: game.games.length ? game.games.length + (game.games.length === 1 ? " GAME" : " GAMES") : "" }
         Column {
             y: hd.height + 20; width: 858; spacing: 0
-            Text { visible: !game.installed; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 28; color: "#444"
+            Text { visible: !game.installed; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(28); color: "#444"
                    text: "The emulator isn't installed. Update OpenMove (Settings › Data & about) to get it." }
             Repeater {
                 model: game.installed ? game.games.slice(gbp.page * 8, gbp.page * 8 + 8) : []
@@ -122,28 +122,28 @@ Item {
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#ccc" }
                     Rectangle { x: 0; anchors.verticalCenter: parent.verticalCenter; width: 70; height: 62; radius: 8; border.width: 3
                                 color: modelData.color ? "black" : "white"
-                                Text { anchors.centerIn: parent; text: modelData.color ? "GBC" : "GB"; font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold
+                                Text { anchors.centerIn: parent; text: modelData.color ? "GBC" : "GB"; font.family: root.sans; font.pixelSize: root.fs(20); font.weight: Font.Bold
                                        color: modelData.color ? "white" : "black" } }
                     Column {
                         x: 92; anchors.verticalCenter: parent.verticalCenter; width: 640
-                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.name; font.family: root.serif; font.pixelSize: 38; font.weight: Font.DemiBold }
-                        Text { text: (modelData.color ? "Game Boy Color" : "Game Boy") + (modelData.saved ? "  ·  saved game" : ""); font.family: root.sans; font.pixelSize: 20; color: "#666" }
+                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.name; font.family: root.serif; font.pixelSize: root.fs(38); font.weight: Font.DemiBold }
+                        Text { text: (modelData.color ? "Game Boy Color" : "Game Boy") + (modelData.saved ? "  ·  saved game" : ""); font.family: root.sans; font.pixelSize: root.fs(20); color: "#666" }
                     }
                     Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: "PLAY ›"
-                           font.family: root.sans; font.pixelSize: 22; font.weight: Font.Bold; font.letterSpacing: 2 }
+                           font.family: root.sans; font.pixelSize: root.fs(22); font.weight: Font.Bold; font.letterSpacing: 2 }
                     MouseArea { anchors.fill: parent; onClicked: { root.touch(); game.start(modelData.file) } }
                 }
             }
             Row {
                 visible: game.games.length > 8; spacing: 18; topPadding: 20
                 Btn { width: 200; height: 72; size: 24; label: "‹ Prev"; dim: gbp.page === 0; onClicked: if (gbp.page > 0) gbp.page-- }
-                Text { width: 160; height: 72; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: 24
+                Text { width: 160; height: 72; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: root.fs(24)
                        text: (gbp.page + 1) + " / " + Math.ceil(game.games.length / 8) }
                 Btn { width: 200; height: 72; size: 24; label: "Next ›"; dim: (gbp.page + 1) * 8 >= game.games.length
                       onClicked: if ((gbp.page + 1) * 8 < game.games.length) gbp.page++ }
             }
             Item { width: 1; height: 36 }
-            Text { visible: game.installed && game.games.length === 0; width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 40; color: "#777"
+            Text { visible: game.installed && game.games.length === 0; width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); color: "#777"
                    text: "No games yet." }
             Item { visible: game.installed && game.games.length === 0; width: 1; height: 20 }
             Row {
@@ -153,7 +153,7 @@ Item {
                 Btn { width: 220; height: 88; size: 26; label: "Rescan"; onClicked: game.rescan() }
             }
             Item { width: 1; height: 18 }
-            Text { visible: game.installed; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 22; color: "#444"; lineHeight: 1.15
+            Text { visible: game.installed; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(22); color: "#444"; lineHeight: 1.15
                    text: (game.message !== "" ? game.message + "\n\n" : "")
                        + "Free games: Libbet and the Magic Floor (puzzle) and µCity (city builder), homebrew their authors share freely.\n\n"
                        + "Your own games: copy .gb or .gbc files to " + game.romFolder + " (over USB or SSH), then tap Rescan. "

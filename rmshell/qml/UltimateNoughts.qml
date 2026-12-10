@@ -43,7 +43,7 @@ Item {
 
     AppHeader { id: hd; title: "Ultimate"; note: "W" + un.rec[0] + " L" + un.rec[1] + " D" + un.rec[2] + (un.hints > 0 && un.s.w === 1 ? " · " + un.hints + (un.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 12; anchors.horizontalCenter: parent.horizontalCenter
-            width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
+            width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
             color: un.s.w === 1 ? root.green : un.s.w === 2 ? root.accent : "black"; text: un.hintText && !un.s.w ? un.hintText : un.msg }
     Item {
         id: board; anchors.top: st.bottom; anchors.topMargin: 22; width: 858; height: 858
@@ -64,13 +64,13 @@ Item {
                         readonly property int m: bi * 9 + index
                         readonly property int v: un.s.c[m]
                         Text { anchors.centerIn: parent; text: parent.v === 1 ? "X" : parent.v === 2 ? "O" : ""
-                               font.family: root.sans; font.pixelSize: 62; font.weight: Font.Bold; color: parent.v === 1 ? root.blue : root.accent
+                               font.family: root.sans; font.pixelSize: root.fs(62); font.weight: Font.Bold; color: parent.v === 1 ? root.blue : root.accent
                                opacity: bw ? 0.35 : 1 }
                         Rectangle { visible: un.s.last === parent.m; anchors.horizontalCenter: parent.horizontalCenter; y: 76; width: 14; height: 6; color: "black" }
                         Rectangle { visible: parent.v === 0 && un.legalMoves.indexOf(parent.m) >= 0 && un.s.t === 1; anchors.centerIn: parent; width: 14; height: 14; radius: 7; color: "#999" }
                         Rectangle { visible: un.hintMove === parent.m; anchors.centerIn: parent; width: 76; height: 76; radius: 8; color: "transparent"; border.width: 8; border.color: root.accent }
                         MouseArea { anchors.fill: parent; onClicked: un.tap(parent.m) } } }
-                Text { visible: bw === 1 || bw === 2; anchors.centerIn: parent; text: bw === 1 ? "X" : "O"; font.family: root.sans; font.pixelSize: 220; font.weight: Font.Bold
+                Text { visible: bw === 1 || bw === 2; anchors.centerIn: parent; text: bw === 1 ? "X" : "O"; font.family: root.sans; font.pixelSize: root.fs(220); font.weight: Font.Bold
                        color: bw === 1 ? root.blue : root.accent; opacity: 0.85 }
             } }
         // winning line across the big board

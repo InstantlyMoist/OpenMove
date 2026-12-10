@@ -21,7 +21,7 @@ Item {
         }
         MouseArea { visible: w.showClose; x: 0; y: 0; width: 64; height: 64; onClicked: w.closed() }
         Rectangle { anchors.centerIn: parent; width: ttl.width + 36; height: 34; color: "white"
-            Text { id: ttl; anchors.centerIn: parent; text: w.title; font.family: ft.name; font.pixelSize: 22; color: "black" } }
+            Text { id: ttl; anchors.centerIn: parent; text: w.title; font.family: ft.name; font.pixelSize: root.fs(22); color: "black" } }
     }
     Item { id: body; x: 2; y: 2 + w.titleH; width: w.width - 4; height: w.height - w.titleH - 4; clip: true }
 }

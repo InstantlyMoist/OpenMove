@@ -52,7 +52,7 @@ Item {
                 Rectangle { y: 30; width: parent.width; height: 82; radius: 24; color: tc; border.width: 4; border.color: page.ink }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; y: 30; height: 82; verticalAlignment: Text.AlignVCenter
                        width: parent.width - 10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                       text: modelData[0]; font.family: page.fam; font.pixelSize: 28; font.variableAxes: ({"wght": sel ? 700 : 500}); color: sel ? page.cream : page.ink }
+                       text: modelData[0]; font.family: page.fam; font.pixelSize: root.fs(28); font.variableAxes: ({"wght": sel ? 700 : 500}); color: sel ? page.cream : page.ink }
                 MouseArea { anchors.fill: parent; onClicked: root.appsTab = index }
             }
         }
@@ -72,7 +72,7 @@ Item {
                 Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 5; width: 150; height: 40; radius: 6; color: page.kraft; border.width: 3; border.color: page.ink; opacity: 0.0 }
                 Image { x: 24; y: 14; width: 54; height: 54; source: "face.svg"; sourceSize.width: 108 }
                 Text { x: 94; y: 5; height: 74; verticalAlignment: Text.AlignVCenter; text: modelData.title
-                       font.family: page.fam; font.pixelSize: 38; font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.ink }
+                       font.family: page.fam; font.pixelSize: root.fs(38); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.ink }
                 Image { anchors.right: parent.right; anchors.rightMargin: 24; y: 24; width: 34; height: 34; source: "paw.svg"; sourceSize.width: 68 }
                 Grid {
                     x: 20; y: 84 + 13; columns: 3; columnSpacing: 12; rowSpacing: 12
@@ -81,7 +81,7 @@ Item {
                         Rectangle {
                             width: (874 - 40 - 24) / 3; height: 64; radius: 18; color: page.cream; border.width: 3; border.color: page.ink
                             Text { anchors.centerIn: parent; width: parent.width - 18; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                                   text: modelData[0]; font.family: page.fam; font.pixelSize: 28; font.weight: Font.Medium; font.variableAxes: ({"wght": 500}); color: page.ink }
+                                   text: modelData[0]; font.family: page.fam; font.pixelSize: root.fs(28); font.weight: Font.Medium; font.variableAxes: ({"wght": 500}); color: page.ink }
                             MouseArea { anchors.fill: parent; onClicked: modelData[1] === "sleep" ? root.goSleep() : root.go(modelData[1]) }
                         }
                     }
@@ -97,21 +97,21 @@ Item {
             width: 250; height: 80; radius: 40; color: page.ink
             Row { anchors.centerIn: parent; spacing: 12
                 Image { source: "face.svg"; width: 44; height: 44; sourceSize.width: 88; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: "Home"; font.family: page.fam; font.pixelSize: 34; font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.cream; anchors.verticalCenter: parent.verticalCenter } }
+                Text { text: "Home"; font.family: page.fam; font.pixelSize: root.fs(34); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.cream; anchors.verticalCenter: parent.verticalCenter } }
             MouseArea { anchors.fill: parent; onClicked: root.go("home") }
         }
         Rectangle {
             width: 150; height: 80; radius: 40; color: page.pg > 0 ? page.amber : "#fff8ea"; border.width: 4; border.color: page.ink; opacity: page.pg > 0 ? 1 : 0.5
             visible: page.pageCount > 1
-            Text { anchors.centerIn: parent; text: "‹ Prev"; font.family: page.fam; font.pixelSize: 30; font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.ink }
+            Text { anchors.centerIn: parent; text: "‹ Prev"; font.family: page.fam; font.pixelSize: root.fs(30); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.ink }
             MouseArea { anchors.fill: parent; enabled: page.pg > 0; onClicked: page.pg-- }
         }
         Text { visible: page.pageCount > 1; width: 90; height: 80; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter
-               text: (page.pg + 1) + " / " + page.pageCount; font.family: page.fam; font.pixelSize: 28; color: page.ink }
+               text: (page.pg + 1) + " / " + page.pageCount; font.family: page.fam; font.pixelSize: root.fs(28); color: page.ink }
         Rectangle {
             width: 150; height: 80; radius: 40; color: page.pg < page.pageCount - 1 ? page.amber : "#fff8ea"; border.width: 4; border.color: page.ink; opacity: page.pg < page.pageCount - 1 ? 1 : 0.5
             visible: page.pageCount > 1
-            Text { anchors.centerIn: parent; text: "Next ›"; font.family: page.fam; font.pixelSize: 30; font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.ink }
+            Text { anchors.centerIn: parent; text: "Next ›"; font.family: page.fam; font.pixelSize: root.fs(30); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.ink }
             MouseArea { anchors.fill: parent; enabled: page.pg < page.pageCount - 1; onClicked: page.pg++ }
         }
     }

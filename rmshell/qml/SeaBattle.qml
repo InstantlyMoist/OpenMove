@@ -71,10 +71,10 @@ Item {
                 readonly property bool reveal: sb.over && sb.theirs[index] > 0 && s !== 2
                 color: s === 2 ? root.accent : s === 1 ? "#d6e4f5" : reveal ? "#999" : "#5b8fd6"
                 Rectangle { visible: parent.s === 1; anchors.centerIn: parent; width: 14; height: 14; radius: 7; color: "white" }
-                Text { visible: parent.s === 2; anchors.centerIn: parent; text: "×"; color: "white"; font.pixelSize: 56; font.family: root.sans; font.weight: Font.Bold }
+                Text { visible: parent.s === 2; anchors.centerIn: parent; text: "×"; color: "white"; font.pixelSize: root.fs(56); font.family: root.sans; font.weight: Font.Bold }
                 Rectangle { visible: sb.hintCell === index; anchors.centerIn: parent; width: 44; height: 44; radius: 22; color: "white"; border.width: 8; border.color: "black" }
                 MouseArea { anchors.fill: parent; onClicked: sb.fire(index) } } } }
-    Serif { id: m; anchors.top: enemy.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 44; font.weight: Font.DemiBold
+    Serif { id: m; anchors.top: enemy.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(44); font.weight: Font.DemiBold
             width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.Fit; minimumPixelSize: 24
             text: sb.hintText && !sb.over ? sb.hintText : sb.msg; color: sb.over === 1 ? root.green : sb.over === 2 ? root.accent : "black" }
     Row { anchors.top: m.bottom; anchors.topMargin: 14; spacing: 30

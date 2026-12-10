@@ -70,12 +70,12 @@ Item {
                     width: parent.width; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
                     text: qt.q ? "“" + qt.q[0] + "”" : qt.mode === "saved" ? "No saved quotes yet.\nTap Save on any quote to keep it here." : ""
                     font.family: root.serif; color: "black"
-                    font.pixelSize: !qt.q ? 40 : qt.q[0].length > 240 ? 36 : qt.q[0].length > 130 ? 44 : 56
+                    font.pixelSize: root.fs(!qt.q ? 40 : qt.q[0].length > 240 ? 36 : qt.q[0].length > 130 ? 44 : 56)
                     lineHeightMode: Text.ProportionalHeight; lineHeight: 1.15
                 }
                 Caps {
                     visible: qt.q !== null; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                    text: qt.q ? qt.q[1].toUpperCase() + "  ·  " + qt.q[2] : ""; color: "#555"; font.pixelSize: 22
+                    text: qt.q ? qt.q[1].toUpperCase() + "  ·  " + qt.q[2] : ""; color: "#555"; font.pixelSize: root.fs(22)
                 }
             }
         }
@@ -92,9 +92,9 @@ Item {
                     width: 858; height: 116
                     readonly property var a: modelData
                     Rectangle { width: parent.width; height: 1; color: "#ccc" }
-                    Serif { x: 40; anchors.verticalCenter: parent.verticalCenter; text: parent.a.name; font.pixelSize: 40; font.weight: Font.DemiBold; width: 600; elide: Text.ElideRight }
+                    Serif { x: 40; anchors.verticalCenter: parent.verticalCenter; text: parent.a.name; font.pixelSize: root.fs(40); font.weight: Font.DemiBold; width: 600; elide: Text.ElideRight }
                     Caps { anchors.right: parent.right; anchors.rightMargin: 40; anchors.verticalCenter: parent.verticalCenter
-                           text: parent.a.count + (parent.a.count === 1 ? " QUOTE" : " QUOTES"); color: root.blue; font.pixelSize: 18 }
+                           text: parent.a.count + (parent.a.count === 1 ? " QUOTE" : " QUOTES"); color: root.blue; font.pixelSize: root.fs(18) }
                     MouseArea { anchors.fill: parent; onClicked: qt.openAuthor(parent.a.name) }
                 }
             }
@@ -104,7 +104,7 @@ Item {
         Caps {
             id: counter
             anchors.bottom: nav.top; anchors.bottomMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
-            color: "#777"; font.pixelSize: 18
+            color: "#777"; font.pixelSize: root.fs(18)
             text: qt.quoteMode
                   ? (qt.list.length ? (qt.pos + 1) + " / " + qt.list.length : "0 / 0") + (qt.mode === "author" ? "  ·  " + qt.who.toUpperCase() : "")
                   : "PAGE " + (qt.apage + 1) + " / " + qt.apages

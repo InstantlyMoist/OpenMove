@@ -42,7 +42,7 @@ Item {
     Component.onCompleted: { newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     readonly property real cell: 858 / n
     AppHeader { id: hd; title: "Kakuro"; note: kk.n + "×" + kk.n + (kk.solved && kk.hints ? " · " + kk.hints + " HINT" + (kk.hints > 1 ? "S" : "") : "") }
-    Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 2; width: 858; font.pixelSize: 27; color: "#777"; wrapMode: Text.WordWrap
+    Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 2; width: 858; font.pixelSize: root.fs(27); color: "#777"; wrapMode: Text.WordWrap
             text: "Each run adds up to its clue (▸ across, ▾ down) · no repeats in a run" }
     Grid { id: grid; anchors.top: sub.bottom; anchors.topMargin: 14; columns: kk.n
         Repeater { model: kk.puz ? kk.puz.cells : []
@@ -51,11 +51,11 @@ Item {
                 Rectangle { visible: !modelData.w && (modelData.a || modelData.d); anchors.centerIn: parent
                             width: parent.width * 1.414; height: 2; rotation: 45; color: "#999" }
                 Text { visible: !modelData.w && modelData.a > 0; anchors.right: parent.right; anchors.rightMargin: 6; y: 4; text: modelData.a || ""
-                       color: "white"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: kk.cell * 0.3 }
+                       color: "white"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(kk.cell * 0.3) }
                 Text { visible: !modelData.w && modelData.d > 0; x: 6; anchors.bottom: parent.bottom; anchors.bottomMargin: 2; text: modelData.d || ""
-                       color: "#f2c200"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: kk.cell * 0.3 }
+                       color: "#f2c200"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(kk.cell * 0.3) }
                 Text { visible: modelData.w && kk.vals[index] !== undefined; anchors.centerIn: parent; text: kk.vals[index] || ""
-                       font.family: root.serif; font.weight: Font.DemiBold; font.pixelSize: kk.cell * 0.6; color: kk.bad.indexOf(index) >= 0 ? root.accent : kk.solved ? root.green : root.blue }
+                       font.family: root.serif; font.weight: Font.DemiBold; font.pixelSize: root.fs(kk.cell * 0.6); color: kk.bad.indexOf(index) >= 0 ? root.accent : kk.solved ? root.green : root.blue }
                 MouseArea { anchors.fill: parent; enabled: modelData.w; onClicked: kk.sel = index }
     Rectangle { visible: kk.hintCells.indexOf(index) >= 0; anchors.fill: parent; color: "transparent"; border.width: 6; border.color: root.accent } } } }
     PenCells { x: grid.x; y: grid.y; cellsX: kk.n; cellsY: kk.n; cellW: kk.cell; cellH: kk.cell
@@ -64,7 +64,7 @@ Item {
                onWritten: (c, v) => { if (kk.puz && kk.puz.cells[c] && kk.puz.cells[c].w) { kk.sel = c; kk.setVal(v) } }
                onCleared: (c) => { if (kk.puz && kk.puz.cells[c] && kk.puz.cells[c].w) { kk.sel = c; kk.setVal(0) } } }
     Serif { id: st; anchors.top: grid.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            font.pixelSize: kk.hintText ? 32 : 44; font.weight: Font.DemiBold
+            font.pixelSize: root.fs(kk.hintText ? 32 : 44); font.weight: Font.DemiBold
             color: kk.solved ? root.green : kk.hintText ? "black" : "#777"; text: kk.solved ? "Solved!" : kk.hintText ? kk.hintText : kk.bad.length ? "Something doesn't add up" : "Tap a white square, then a digit" }
     Row { id: pad; anchors.bottom: ctl.top; anchors.bottomMargin: 14; spacing: 8
         Repeater { model: 9; Btn { width: 78; height: 92; size: 38; label: index + 1; onClicked: kk.setVal(index + 1) } }

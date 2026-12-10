@@ -104,7 +104,7 @@ Item {
 
     AppHeader { id: hd; title: "Konane"; note: "W " + kn.rec[0] + " · L " + kn.rec[1] + (kn.hints > 0 && kn.result === "You win!" ? " · " + kn.hints + (kn.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 28; color: "#777"; text: "Hawaiian checkers · you are black and move first" }
+            font.pixelSize: root.fs(28); color: "#777"; text: "Hawaiian checkers · you are black and move first" }
     Item {
         id: board
         y: hd.y + hd.height + 64; width: 858; height: 858
@@ -139,14 +139,14 @@ Item {
         }
     }
     Serif { id: st; anchors.top: board.bottom; anchors.topMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            font.pixelSize: 40; font.weight: Font.DemiBold
+            font.pixelSize: root.fs(40); font.weight: Font.DemiBold
             color: kn.result === "You win!" ? root.green : kn.result !== "" ? root.accent : "black"
             text: kn.result !== "" ? kn.result
                   : kn.phase === "open" ? "Opening: tap a blue-ringed black stone to remove it"
                   : kn.thinking ? "Tablet is thinking…"
                   : kn.sel >= 0 ? "Tap a green dot to jump there" : "Your jump: tap one of your black stones" }
     Serif { anchors.top: st.bottom; anchors.topMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: kn.hintText ? 32 : 26; color: kn.hintText ? "black" : "#777"; wrapMode: Text.WordWrap
+            font.pixelSize: root.fs(kn.hintText ? 32 : 26); color: kn.hintText ? "black" : "#777"; wrapMode: Text.WordWrap
             text: kn.hintText ? kn.hintText : "Black " + K.moves(kn.b, "b").length + " jumps · White " + K.moves(kn.b, "w").length + " jumps · red ring = stone taken" }
     Row {
         anchors.bottom: parent.bottom; width: 858; spacing: kn.hintOn ? 9 : 12

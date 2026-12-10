@@ -113,8 +113,8 @@ Item {
         Repeater { model: 4
             Column { width: 214.5
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: hz.names[index].toUpperCase() + (hz.turn === index ? " ●" : ""); color: hz.turn === index ? root.accent : "#777" }
-                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: hz.scores[index]; font.pixelSize: 54; font.weight: Font.DemiBold }
-                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "+" + hz.taken[index] + " · " + hz.hands[index].length + " CARDS"; color: hz.taken[index] ? root.accent : "#666"; font.pixelSize: 18 } } } }
+                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: hz.scores[index]; font.pixelSize: root.fs(54); font.weight: Font.DemiBold }
+                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "+" + hz.taken[index] + " · " + hz.hands[index].length + " CARDS"; color: hz.taken[index] ? root.accent : "#666"; font.pixelSize: root.fs(18) } } } }
     Rectangle {
         id: felt; anchors.top: board.bottom; anchors.topMargin: 16; width: 858; height: 760; radius: 30; color: "#d3e9d8"; border.color: "#0f5c2a"; border.width: 3
         Repeater { model: hz.trick
@@ -122,9 +122,9 @@ Item {
                    x: [429 - 78, 70, 429 - 78, 858 - 226][modelData.p]; y: [430, 250, 50, 250][modelData.p] } }
         Caps { anchors.horizontalCenter: parent.horizontalCenter; y: 380 - 100; visible: false; text: "" }
         Serif { x: 29; y: 654; width: 800; height: 102; visible: hz.hintText !== ""; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                text: hz.hintText; font.pixelSize: 26; color: root.accent }
+                text: hz.hintText; font.pixelSize: root.fs(26); color: root.accent }
         Serif { anchors.centerIn: parent; visible: hz.msg !== "" && !hz.trick.length; width: 760; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                text: hz.msg; font.pixelSize: 48; font.weight: Font.DemiBold }
+                text: hz.msg; font.pixelSize: root.fs(48); font.weight: Font.DemiBold }
     }
     Item {
         id: handBox; anchors.top: felt.bottom; anchors.topMargin: 20; width: 858; height: 200

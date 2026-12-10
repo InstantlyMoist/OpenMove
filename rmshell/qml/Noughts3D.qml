@@ -71,7 +71,7 @@ Item {
 
     AppHeader { id: hd; title: "Noughts 3D"; note: "W " + n3.rec[0] + " · L " + n3.rec[1] + " · D " + n3.rec[2] + (n3.hints > 0 && n3.result === "You win!" ? " · " + n3.hints + (n3.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 28; color: "#777"; text: "Four layers · four in a row in any direction, even through layers" }
+            font.pixelSize: root.fs(28); color: "#777"; text: "Four layers · four in a row in any direction, even through layers" }
     Item {
         id: board
         y: hd.y + hd.height + 60; width: 858; height: 944
@@ -99,7 +99,7 @@ Item {
                 border.width: 2; border.color: "#444"
                 Rectangle { visible: cell.mark === "O"; anchors.centerIn: parent; width: 66; height: 66; radius: 33
                             color: "transparent"; border.width: 9; border.color: "black" }
-                Text { visible: cell.mark === "X"; anchors.centerIn: parent; text: "×"; font.family: root.sans; font.pixelSize: 96
+                Text { visible: cell.mark === "X"; anchors.centerIn: parent; text: "×"; font.family: root.sans; font.pixelSize: root.fs(96)
                        font.weight: Font.Bold; color: root.accent }
                 Rectangle { visible: n3.hintCell === index; anchors.fill: parent; anchors.margins: 4; color: "transparent"; border.width: 8; border.color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: n3.tap(index) }
@@ -107,7 +107,7 @@ Item {
         }
     }
     Serif { id: st; anchors.top: board.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: n3.hintText && n3.result === "" ? 36 : 46; font.weight: Font.DemiBold; wrapMode: Text.WordWrap
+            font.pixelSize: root.fs(n3.hintText && n3.result === "" ? 36 : 46); font.weight: Font.DemiBold; wrapMode: Text.WordWrap
             color: n3.result === "You win!" ? root.green : n3.result !== "" && n3.result !== "Draw" ? root.accent : "black"
             text: n3.result !== "" ? n3.result : n3.thinking ? "Tablet is thinking…" : n3.hintText ? n3.hintText : "Your move: tap an empty cell (O)" }
     Row {

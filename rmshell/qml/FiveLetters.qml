@@ -108,7 +108,7 @@ Item {
                 width: 128; height: 128; radius: 10
                 color: fl.tileColor(r, c)
                 border.width: hl ? 6 : 4; border.color: hl ? root.accent : r < fl.guesses.length ? color : (ch !== "" ? "black" : "#bbb")
-                Text { anchors.centerIn: parent; text: (parent.ch !== "" ? parent.ch : parent.ghost).toUpperCase(); font.family: root.sans; font.pixelSize: 64; font.weight: Font.Bold
+                Text { anchors.centerIn: parent; text: (parent.ch !== "" ? parent.ch : parent.ghost).toUpperCase(); font.family: root.sans; font.pixelSize: root.fs(64); font.weight: Font.Bold
                        color: parent.r < fl.guesses.length ? "white" : parent.ch === "" && parent.ghost !== "" ? "#999" : "black" }
             } } }
     PenCells {                                 // write a letter on the board to type it; scribble or swipe left = backspace
@@ -117,7 +117,7 @@ Item {
         onCleared: (c) => fl.back()
     }
     Text { id: status; anchors.top: grid.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; height: 50
-           font.family: root.serif; font.pixelSize: 38; font.weight: Font.DemiBold
+           font.family: root.serif; font.pixelSize: root.fs(38); font.weight: Font.DemiBold
            color: fl.won ? root.green : fl.lost ? root.accent : "#555"
            text: fl.won ? "Solved in " + fl.guesses.length + (fl.hints > 0 ? ", " + fl.hints + (fl.hints === 1 ? " hint" : " hints") : "") + "!" : fl.lost ? "The word was " + fl.answer.toUpperCase()
                : fl.msg !== "" ? fl.msg : (fl.mode === "daily" ? "Today's word" : "Endless") + " · guess " + (fl.guesses.length + 1) + " of 6" }
@@ -132,7 +132,7 @@ Item {
                         width: 76; height: 100; radius: 12
                         color: ks === 2 ? root.green : ks === 1 ? root.amber : ks === 0 ? "#777" : "white"
                         border.width: 3; border.color: ks === 0 ? "#777" : ks < 0 ? "black" : color
-                        Text { anchors.centerIn: parent; text: modelData.toUpperCase(); font.family: root.sans; font.pixelSize: 38; font.weight: Font.DemiBold
+                        Text { anchors.centerIn: parent; text: modelData.toUpperCase(); font.family: root.sans; font.pixelSize: root.fs(38); font.weight: Font.DemiBold
                                color: parent.ks >= 0 ? "white" : "black" }
                         MouseArea { anchors.fill: parent; onClicked: fl.press(modelData) } } }
                 Btn { visible: parent.ri === 2; width: 124; height: 100; size: 40; label: "←"; onClicked: fl.back() }

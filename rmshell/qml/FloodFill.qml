@@ -51,11 +51,11 @@ Item {
 
     AppHeader { id: hd; title: "Flood Fill"; note: "WINS " + ff.wins + (ff.best ? " · BEST " + ff.best : "") + (ff.state === "won" && ff.hints > 0 ? " · " + ff.hints + (ff.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: mv; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 52; font.weight: Font.DemiBold
+            font.pixelSize: root.fs(52); font.weight: Font.DemiBold
             color: ff.state === "won" ? root.green : ff.state === "lost" ? root.accent : "black"
             text: ff.state === "won" ? "Solved in " + ff.moves + (ff.hints > 0 ? " · " + ff.hints + (ff.hints === 1 ? " hint" : " hints") : "") + "!" : ff.state === "lost" ? "Out of moves" : "Moves " + ff.moves + " / " + ff.limit }
     Serif { id: sub; anchors.top: mv.bottom; anchors.topMargin: 2; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 28; color: "#555"
+            font.pixelSize: root.fs(28); color: "#555"
             text: ff.state === "playing" ? "Fill the whole board with one colour" : ff.state === "won" ? "Tap New puzzle to keep going" : "Tap New puzzle to try again" }
     Item {
         id: board; anchors.top: sub.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter
@@ -82,13 +82,13 @@ Item {
                 border.width: ff.hint === index ? 6 : (current ? 4 : 0); border.color: ff.hint === index ? "black" : "white"
                 Rectangle { visible: ff.hint === index; anchors.fill: parent; anchors.margins: 6; color: "transparent"; border.width: 4; border.color: "white" }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
-                       text: ff.names[index]; font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold; color: (index === 3 || index === 5) ? "black" : "white" }
+                       text: ff.names[index]; font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.DemiBold; color: (index === 3 || index === 5) ? "black" : "white" }
                 MouseArea { anchors.fill: parent; onClicked: ff.pick(index) }
             }
         }
     }
     Text { anchors.top: sw.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
-           font.family: root.sans; font.pixelSize: 24; color: "#555"
+           font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"
            text: ff.hint >= 0 ? "Pick the ringed colour: " + ff.names[ff.hint] + " grows your region most" : "Start cell has the black outline" }
     Row {
         anchors.bottom: parent.bottom; spacing: 12

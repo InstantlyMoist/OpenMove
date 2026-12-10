@@ -345,7 +345,7 @@ Item {
     Text {
         id: statusLine
         anchors.top: hd.bottom; anchors.topMargin: 6; x: 20; width: 818; wrapMode: Text.WordWrap
-        font.family: root.sans; font.pixelSize: 26; color: "#333"
+        font.family: root.sans; font.pixelSize: root.fs(26); color: "#333"
         text: dt.status
     }
 
@@ -355,14 +355,14 @@ Item {
         anchors.top: statusLine.bottom; anchors.topMargin: 16; anchors.left: parent.left; width: parent.width
         visible: dt.screen === "menu"
         Text {
-            x: 20; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 34
+            x: 20; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(34)
             text: "Draw on one page with friends on other tablets on the same Wi-Fi. One tablet hosts, the others join."
         }
         Btn { x: 20; y: 180; width: 818; height: 96; size: 34; label: "Host a game"; filled: true; onClicked: { dt.status = ""; dt.screen = "pick" } }
         Btn { x: 20; y: 300; width: 818; height: 96; size: 34; label: "Join a game"; onClicked: { dt.status = ""; lan.browse(); dt.screen = "browse" } }
         Btn { x: 20; y: 420; width: 818; height: 96; size: 34; label: "My notes (" + dt.inbox.length + ")"; onClicked: { dt.inboxPage = 0; dt.screen = "inbox" } }
         Text {
-            x: 20; y: 560; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 24; color: "#555"
+            x: 20; y: 560; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"
             text: "You are shown as “" + dt.myName + "” to the others. Every tablet needs the same version of this app."
         }
     }
@@ -372,7 +372,7 @@ Item {
         id: pickView
         anchors.top: statusLine.bottom; anchors.topMargin: 16; anchors.left: parent.left; width: parent.width
         visible: dt.screen === "pick"
-        Text { x: 20; width: 818; font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold; text: "Pick a game" }
+        Text { x: 20; width: 818; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold; text: "Pick a game" }
         Repeater {
             model: [["board", "Shared whiteboard", "Everyone draws on one page at the same time. Strokes show on every tablet. Undo your own."],
                     ["guess", "Guess the doodle", "One player draws a secret word, the others guess it. Quick guesses score more. Needs 2 or more tablets."],
@@ -380,8 +380,8 @@ Item {
                     ["notes", "Handwritten notes", "Write a short note by hand and send it to everyone, or to one tablet. Notes arrive in your inbox."]]
             Rectangle {
                 x: 20; y: 80 + index * 250; width: 818; height: 226; radius: 14; color: "white"; border.width: 3; border.color: "black"
-                Text { x: 28; y: 20; width: 802; font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold; text: modelData[1] }
-                Text { x: 28; y: 84; width: 802; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; color: "#333"; text: modelData[2] }
+                Text { x: 28; y: 20; width: 802; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold; text: modelData[1] }
+                Text { x: 28; y: 84; width: 802; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#333"; text: modelData[2] }
                 MouseArea { anchors.fill: parent; onClicked: dt.hostGame(modelData[0]) }
             }
         }
@@ -397,9 +397,9 @@ Item {
         readonly property var found: lan.peers
         readonly property int pages: DT.pageCount(found.length, 5)
         onPagesChanged: if (pg > pages - 1) pg = Math.max(0, pages - 1)
-        Text { x: 20; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 36; font.weight: Font.DemiBold
+        Text { x: 20; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(36); font.weight: Font.DemiBold
                text: browseView.found.length ? "Tables nearby" : "Looking for tables nearby..." }
-        Text { x: 20; y: 56; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 24; color: "#555"
+        Text { x: 20; y: 56; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"
                text: browseView.found.length ? "Tap a table to join it." : "Ask the host to start a game on the same Wi-Fi. This list refreshes by itself." }
         Repeater {
             model: browseView.found.slice(browseView.pg * 5, browseView.pg * 5 + 5)
@@ -420,22 +420,22 @@ Item {
         id: lobbyView
         anchors.top: statusLine.bottom; anchors.topMargin: 16; anchors.left: parent.left; width: parent.width
         visible: dt.screen === "lobby"
-        Text { x: 20; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold
+        Text { x: 20; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
                text: dt.modeLabelOf(dt.pickMode) }
-        Text { x: 20; y: 60; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; color: "#555"
+        Text { x: 20; y: 60; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#555"
                text: "Waiting for the others to join. Tablets on this Wi-Fi can see your table in Join a game." }
         Column {
             x: 20; y: 180; width: 818; spacing: 12
             Repeater {
                 model: dt.players
-                Text { font.family: root.sans; font.pixelSize: 32; color: "black"
+                Text { font.family: root.sans; font.pixelSize: root.fs(32); color: "black"
                        text: (index + 1) + ".  " + modelData.name + (modelData.id === "host" ? "  (host)" : "") }
             }
         }
         Btn { visible: dt.pickMode === "guess"; x: 20; y: 760; width: 818; height: 96; size: 30
               label: "Words: " + (dt.level === "hard" ? "Hard (long words)" : "Easy"); onClicked: dt.level = dt.level === "hard" ? "easy" : "hard" }
         Btn { x: 20; y: 880; width: 818; height: 120; size: 38; filled: true; label: "Start"; onClicked: dt.startGame() }
-        Text { x: 20; y: 1020; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; color: dt.status ? "#d4141c" : "#555"
+        Text { x: 20; y: 1020; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: dt.status ? "#d4141c" : "#555"
                text: dt.status || ("Needs " + dt.needs() + " or more tablets to start.") }
         Btn { x: 20; y: 1140; width: 818; height: 96; size: 30; label: "Close the table"; onClicked: dt.stopGame() }
     }
@@ -445,13 +445,13 @@ Item {
         id: joinView
         anchors.top: statusLine.bottom; anchors.topMargin: 16; anchors.left: parent.left; width: parent.width
         visible: dt.screen === "joining"
-        Text { x: 20; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold
+        Text { x: 20; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
                text: "Joining " + (lan.connected ? "the table" : "...") }
-        Text { x: 20; y: 80; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 28; color: "#555"
+        Text { x: 20; y: 80; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(28); color: "#555"
                text: "When the host starts a game, it opens here. Nothing to do until then." }
         Column {
             x: 20; y: 220; width: 818; spacing: 12
-            Repeater { model: dt.players; Text { font.family: root.sans; font.pixelSize: 30; text: "•  " + modelData.name } }
+            Repeater { model: dt.players; Text { font.family: root.sans; font.pixelSize: root.fs(30); text: "•  " + modelData.name } }
         }
         Btn { x: 20; y: 1140; width: 818; height: 96; size: 30; label: "Leave"; onClicked: dt.stopGame() }
     }
@@ -476,18 +476,18 @@ Item {
         Text {
             id: guessInfo
             visible: dt.mode === "guess"
-            x: 20; y: 16; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; color: "#333"
+            x: 20; y: 16; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#333"
             text: "Round " + dt.roundN + " of " + dt.roundOf + "  ·  " + (dt.gDrawer === dt.myId ? "you are drawing" : dt.drawerName + " is drawing")
                   + (dt.roundOpen ? "  ·  " + dt.clock(dt.secsLeft()) + " left" : "")
         }
         Text {
             visible: dt.mode === "guess" && dt.gDrawer === dt.myId && dt.roundOpen
-            x: 20; y: 80; width: 818; font.family: root.serif; font.pixelSize: 44; font.weight: Font.DemiBold
+            x: 20; y: 80; width: 818; font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.DemiBold
             text: "Draw: " + dt.secret
         }
         Text {
             visible: dt.mode === "guess" && dt.gDrawer !== dt.myId && dt.roundOpen
-            x: 20; y: 80; width: 818; font.family: root.serif; font.pixelSize: 44; font.weight: Font.DemiBold; wrapMode: Text.WordWrap
+            x: 20; y: 80; width: 818; font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.DemiBold; wrapMode: Text.WordWrap
             text: "Guess the word: " + Array(dt.roundLen + 1).join("_ ")
         }
         DrawTogetherPad {
@@ -501,20 +501,20 @@ Item {
         }
         Text {
             visible: dt.mode === "guess" && dt.endPhase !== ""
-            x: 20; y: 880; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 36
+            x: 20; y: 880; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(36)
             text: dt.endPhase === "round" ? "The word was " + dt.endWord + ".  Scores:" : "Game over. Final scores:"
         }
         Column {
             visible: dt.mode === "guess" && dt.endPhase !== ""
             x: 20; y: 940; width: 818; spacing: 8
-            Repeater { model: dt.endScores; Text { font.family: root.sans; font.pixelSize: 28; text: modelData.name + "  " + modelData.pts + " points" } }
+            Repeater { model: dt.endScores; Text { font.family: root.sans; font.pixelSize: root.fs(28); text: modelData.name + "  " + modelData.pts + " points" } }
         }
         Column {
             visible: dt.mode === "guess" && dt.endPhase === "" && dt.roundOpen && dt.gDrawer !== dt.myId
             x: 20; y: 880; width: 818; spacing: 6
             Repeater {
                 model: dt.guessLog
-                Text { font.family: root.sans; font.pixelSize: 26; color: modelData.indexOf("got it") >= 0 ? "#178a3c" : "#333"; text: modelData }
+                Text { font.family: root.sans; font.pixelSize: root.fs(26); color: modelData.indexOf("got it") >= 0 ? "#178a3c" : "#333"; text: modelData }
             }
         }
         Btn {
@@ -530,7 +530,7 @@ Item {
         }
         Text {
             visible: dt.mode === "guess" && dt.isHost && dt.endPhase === "round"
-            x: 20; y: 1220; width: 818; font.family: root.sans; font.pixelSize: 24; color: "#555"; wrapMode: Text.WordWrap
+            x: 20; y: 1220; width: 818; font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"; wrapMode: Text.WordWrap
             text: "Tap Next round when everyone is ready."
         }
 
@@ -538,14 +538,14 @@ Item {
         Text {
             id: phPrompt
             visible: dt.mode === "phone" && !dt.phSent
-            x: 20; y: 16; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold
+            x: 20; y: 16; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
             text: dt.ph.kind === "draw" ? "Draw this:  “" + ((dt.ph.prev && dt.ph.prev.text) || "") + "”"
                   : dt.ph.step === 0 ? "Write a sentence. Anything you like." : "Write what this picture shows."
         }
         Text {
             visible: dt.mode === "phone" && !dt.phSent
             anchors.top: phPrompt.bottom; anchors.topMargin: 4; anchors.left: phPrompt.left; width: 818
-            font.family: root.sans; font.pixelSize: 22; color: "#777"
+            font.family: root.sans; font.pixelSize: root.fs(22); color: "#777"
             text: "Step " + ((dt.ph.step || 0) + 1) + " of " + (dt.ph.total || 0)
         }
         DrawTogetherPad {
@@ -567,7 +567,7 @@ Item {
             visible: dt.mode === "phone" && !dt.phSent && dt.ph.kind !== "draw"
             x: 20; y: dt.ph.step > 0 ? 960 : 170; width: 818; height: 120; radius: 14; border.width: 3
             border.color: kb.visible ? "black" : "#bbb"
-            Text { x: 20; y: 30; width: 778; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 32
+            Text { x: 20; y: 30; width: 778; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: root.fs(32)
                    text: dt.phText.length ? dt.phText + (kb.visible ? "▏" : "") : "Tap here to type"; color: dt.phText.length ? "black" : "#999" }
             MouseArea { anchors.fill: parent; onClicked: kb.visible = true }
         }
@@ -585,11 +585,11 @@ Item {
         }
         Text {
             visible: dt.mode === "phone" && dt.phSent
-            x: 20; y: 300; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 44; text: "Sent!"
+            x: 20; y: 300; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(44); text: "Sent!"
         }
         Text {
             visible: dt.mode === "phone" && dt.phSent
-            x: 20; y: 380; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 28; color: "#555"
+            x: 20; y: 380; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(28); color: "#555"
             text: "Waiting for the others to finish this step. The host can move on without them."
         }
         Btn {
@@ -601,7 +601,7 @@ Item {
         Item {
             visible: dt.mode === "notes"
             anchors.fill: parent
-            Text { x: 20; y: 16; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; color: "#333"
+            Text { x: 20; y: 16; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#333"
                    text: "Write a note. Send it to everyone, or to one tablet." }
             DrawTogetherPad {
                 id: notePad
@@ -656,13 +656,13 @@ Item {
         anchors.top: statusLine.bottom; anchors.topMargin: 0; anchors.left: parent.left; width: parent.width; height: 1480
         visible: dt.screen === "reveal"
         readonly property var page: dt.revealList.length ? dt.revealList[dt.inboxPage % dt.revealList.length] : null
-        Text { x: 20; y: 16; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold
+        Text { x: 20; y: 16; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
                text: revealView.page ? "Chain by " + revealView.page.owner : "" }
-        Text { x: 20; y: 70; width: 818; font.family: root.sans; font.pixelSize: 26; color: "#555"
+        Text { x: 20; y: 70; width: 818; font.family: root.sans; font.pixelSize: root.fs(26); color: "#555"
                text: revealView.page ? "Step " + (revealView.page.step + 1) + " of " + revealView.page.of + (revealView.page.entry ? "  ·  by " + revealView.page.entry.by : "") : "Nothing to show." }
         Text {
             visible: revealView.page && revealView.page.entry && revealView.page.entry.kind !== "draw"
-            x: 20; y: 200; width: 818; height: 800; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 56
+            x: 20; y: 200; width: 818; height: 800; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(56)
             verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter
             text: revealView.page && revealView.page.entry ? "“" + (revealView.page.entry.text || "") + "”" : ""
         }
@@ -674,7 +674,7 @@ Item {
         Btn { x: 20; y: 1060; width: 260; height: 90; size: 28; label: "‹ Prev"; dim: dt.inboxPage === 0; onClicked: if (dt.inboxPage > 0) dt.inboxPage-- }
         Btn { x: 299; y: 1060; width: 260; height: 90; size: 28; label: "Next ›"; dim: dt.inboxPage >= dt.revealList.length - 1
               onClicked: if (dt.inboxPage < dt.revealList.length - 1) dt.inboxPage++ }
-        Text { x: 20; y: 1170; width: 818; font.family: root.sans; font.pixelSize: 24; color: "#555"; wrapMode: Text.WordWrap
+        Text { x: 20; y: 1170; width: 818; font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"; wrapMode: Text.WordWrap
                text: (dt.inboxPage + 1) + " of " + dt.revealList.length + "  ·  Each chain starts with a sentence, then a picture, then a guess at the picture." }
         Btn { x: 20; y: 1300; width: 818; height: 96; size: 30; filled: true; label: "Back to the table"
               onClicked: dt.screen = dt.isHost || lan.connected ? "play" : "menu" }
@@ -687,9 +687,9 @@ Item {
         anchors.top: statusLine.bottom; anchors.topMargin: 0; anchors.left: parent.left; width: parent.width; height: 1480
         visible: dt.screen === "inbox"
         readonly property var note: dt.inbox.length ? dt.inbox[dt.inboxPage % dt.inbox.length] : null
-        Text { x: 20; y: 16; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold
+        Text { x: 20; y: 16; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
                text: inboxView.note ? "From " + inboxView.note.from : "Your inbox is empty" }
-        Text { x: 20; y: 70; width: 818; font.family: root.sans; font.pixelSize: 26; color: "#555"
+        Text { x: 20; y: 70; width: 818; font.family: root.sans; font.pixelSize: root.fs(26); color: "#555"
                text: inboxView.note ? (dt.inboxPage + 1) + " of " + dt.inbox.length : "Notes sent to you appear here." }
         DrawTogetherPad {
             visible: !!inboxView.note

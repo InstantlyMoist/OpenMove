@@ -34,10 +34,10 @@ Item {
         Row { x: 96; height: 56; spacing: 8
             Repeater { model: ["Desk", "Files", "View", "Extras"]
                 Item { width: lbl.width + 22; height: 56
-                    Text { id: lbl; anchors.centerIn: parent; text: modelData; font.family: ft.name; font.pixelSize: 21; font.underline: index === 0 }
+                    Text { id: lbl; anchors.centerIn: parent; text: modelData; font.family: ft.name; font.pixelSize: root.fs(21); font.underline: index === 0 }
                     MouseArea { enabled: index === 0; anchors.fill: parent; onClicked: root.go("home") } } } }
         Text { anchors.right: parent.right; anchors.rightMargin: 30; anchors.verticalCenter: parent.verticalCenter
-               text: root.clock(root.now); font.family: ft.name; font.pixelSize: 26 }
+               text: root.clock(root.now); font.family: ft.name; font.pixelSize: root.fs(26) }
     }
 
     Win { id: win; x: 40; y: 94; width: 874; height: 1520
@@ -51,7 +51,7 @@ Item {
                     Rectangle { y: parent.height - 2; width: parent.width; height: 2; color: "black" }
                     Rectangle { visible: index > 0; width: 2; height: parent.height; color: "black" }
                     Text { anchors.centerIn: parent; width: parent.width - 8; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                           text: modelData[0]; font.family: ft.name; font.pixelSize: 20; color: root.appsTab === index ? "white" : "black" }
+                           text: modelData[0]; font.family: ft.name; font.pixelSize: root.fs(20); color: root.appsTab === index ? "white" : "black" }
                     MouseArea { anchors.fill: parent; onClicked: root.appsTab = index }
                 }
             }
@@ -70,14 +70,14 @@ Item {
             Repeater { model: [{ t: "< PREV", e: pg > 0 }, { t: "NEXT >", e: pg < pageCount - 1 }]
                 Rectangle { x: index === 0 ? 20 : parent.width - 20 - width; y: 14; width: 200; height: 64
                     color: modelData.e ? "black" : "white"; border.width: 3; border.color: "black"
-                    Text { anchors.centerIn: parent; text: modelData.t; font.family: ft.name; font.pixelSize: 24; color: modelData.e ? "white" : "black"; opacity: 1 }
+                    Text { anchors.centerIn: parent; text: modelData.t; font.family: ft.name; font.pixelSize: root.fs(24); color: modelData.e ? "white" : "black"; opacity: 1 }
                     Rectangle { visible: !modelData.e; anchors.fill: parent; anchors.margins: 3; color: "white"
-                        Text { anchors.centerIn: parent; text: modelData.t; font.family: ft.name; font.pixelSize: 24; color: "black" } }
+                        Text { anchors.centerIn: parent; text: modelData.t; font.family: ft.name; font.pixelSize: root.fs(24); color: "black" } }
                     MouseArea { anchors.fill: parent; enabled: modelData.e; onClicked: pg += index === 0 ? -1 : 1 }
                 }
             }
             Rectangle { anchors.centerIn: parent; width: 200; height: 64; color: "white"; border.width: 3
-                Text { anchors.centerIn: parent; text: "HOME"; font.family: ft.name; font.pixelSize: 24 }
+                Text { anchors.centerIn: parent; text: "HOME"; font.family: ft.name; font.pixelSize: root.fs(24) }
                 MouseArea { anchors.fill: parent; onClicked: root.go("home") } }
         }
     }
@@ -85,7 +85,7 @@ Item {
     Component { id: headC
         Item { height: 70; width: 834
             PixIcon { kind: "folder"; px: 3; y: 10 }
-            Text { x: 62; anchors.verticalCenter: parent.verticalCenter; text: d.head.toUpperCase(); font.family: ft.name; font.pixelSize: 24 }
+            Text { x: 62; anchors.verticalCenter: parent.verticalCenter; text: d.head.toUpperCase(); font.family: ft.name; font.pixelSize: root.fs(24) }
             Rectangle { x: 62 + 0; y: parent.height - 6; width: parent.width - 62; height: 2; color: "black" }
         }
     }
@@ -96,7 +96,7 @@ Item {
                     PixIcon { anchors.horizontalCenter: parent.horizontalCenter; y: 6; kind: modelData[1] === "sleep" ? "trash" : kindFor(modelData[0]); px: 4 }
                     Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 80; width: parent.width - 10; height: 38; color: "white"; border.width: 2
                         Text { id: lb; anchors.centerIn: parent; width: parent.width - 14; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 18
-                               text: modelData[0]; font.family: px.name; font.pixelSize: 22 } }
+                               text: modelData[0]; font.family: px.name; font.pixelSize: root.fs(22) } }
                     MouseArea { anchors.fill: parent; onClicked: modelData[1] === "sleep" ? root.goSleep() : root.go(modelData[1]) }
                 }
             }

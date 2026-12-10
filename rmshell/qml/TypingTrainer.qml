@@ -71,7 +71,7 @@ Item {
 
     Caps {
         y: modes.y + 120; width: 858; horizontalAlignment: Text.AlignHCenter
-        font.pixelSize: 20; font.letterSpacing: 2
+        font.pixelSize: root.fs(20); font.letterSpacing: 2
         text: tt.typed.length + " OF " + tt.target.length + " · " + T.wrongCount(tt.target, tt.typed) + " WRONG NOW · " + tt.errs + " MISTAKES"
         color: "#777"
     }
@@ -80,7 +80,7 @@ Item {
         id: body
         x: 39; y: modes.y + 170; width: 780
         textFormat: Text.StyledText; wrapMode: Text.WordWrap
-        font.family: root.serif; font.pixelSize: 46
+        font.family: root.serif; font.pixelSize: root.fs(46)
         lineHeightMode: Text.ProportionalHeight; lineHeight: 1.25
         text: tt.marked
     }
@@ -89,16 +89,16 @@ Item {
         id: hint
         visible: !tt.finished
         y: 1030; width: 820; x: 19; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-        font.pixelSize: 30; color: "#666"
+        font.pixelSize: root.fs(30); color: "#666"
         text: "Type it exactly as shown. Capitals do not matter. Use ← to fix red letters."
     }
 
     Item {
         visible: tt.finished
         x: 0; y: 640; width: 858; height: 400
-        Serif { y: 0; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 96; font.weight: Font.DemiBold
+        Serif { y: 0; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(96); font.weight: Font.DemiBold
                 color: tt.newBest ? "#178a3c" : "black"; text: tt.lastWpm + " WPM" }
-        Serif { y: 110; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 44
+        Serif { y: 110; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(44)
                 text: tt.lastAcc + "% accurate · " + tt.errs + " wrong keystrokes" }
         Caps { y: 190; width: 858; horizontalAlignment: Text.AlignHCenter; color: tt.newBest ? "#178a3c" : "#777"
                text: tt.newBest ? "New personal best" : "Personal best " + tt.bestNow + " WPM" }

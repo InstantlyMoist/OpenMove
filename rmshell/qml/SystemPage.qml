@@ -29,8 +29,8 @@ Item {
         Repeater {
             model: sp.rows
             Row {
-                Text { text: modelData[0]; width: 290; font.family: root.sans; font.pixelSize: 32; color: "#555" }
-                Text { text: modelData[1]; width: 568; font.family: root.sans; font.pixelSize: 32; elide: Text.ElideRight }
+                Text { text: modelData[0]; width: 290; font.family: root.sans; font.pixelSize: root.fs(32); color: "#555" }
+                Text { text: modelData[1]; width: 568; font.family: root.sans; font.pixelSize: root.fs(32); elide: Text.ElideRight }
             }
         }
     }

@@ -86,14 +86,14 @@ Item {
         id: topBand; visible: fr.ftf; anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: 96
         rotation: 180; transformOrigin: Item.Center
         Serif { anchors.centerIn: parent; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                font.pixelSize: 38; font.weight: Font.DemiBold; color: root.accent
+                font.pixelSize: root.fs(38); font.weight: Font.DemiBold; color: root.accent
                 text: "Red " + fr.score[2] + (fr.winner === 2 ? " · you win!" : fr.winner === 1 ? " · yellow wins" : fr.winner === 3 ? " · draw" : fr.toMove === 2 ? " · your move, tap a column" : " · waiting for yellow") }
     }
     Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 10; visible: !fr.ftf
         Repeater { model: [["YOU", 0, "#c99a00"], ["DRAWS", 1, "#777"], ["TABLET", 2, root.accent]]
             Column { width: 286
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; color: modelData[2] }
-                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: fr.score[modelData[1]]; font.pixelSize: 64; font.weight: Font.DemiBold } } } }
+                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: fr.score[modelData[1]]; font.pixelSize: root.fs(64); font.weight: Font.DemiBold } } } }
     Rectangle {
         id: boardBox; anchors.top: sc.bottom; anchors.topMargin: 20; width: 858; height: 736; radius: 24; color: "#1f4f99"
         Grid { anchors.centerIn: parent; columns: 7; spacing: 10
@@ -107,7 +107,7 @@ Item {
         MouseArea { anchors.fill: parent; onClicked: fr.play(Math.min(6, Math.max(0, Math.floor((mouse.x - 15) / 118)))) }
     }
     Serif { anchors.top: boardBox.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            font.pixelSize: fr.hintText && !fr.winner && !fr.thinking ? 38 : 54; font.weight: Font.DemiBold
+            font.pixelSize: root.fs(fr.hintText && !fr.winner && !fr.thinking ? 38 : 54); font.weight: Font.DemiBold
             text: fr.ftf ? "Yellow " + fr.score[0] + (fr.winner === 1 ? " · yellow wins!" : fr.winner === 2 ? " · red wins!" : fr.winner === 3 ? " · draw"
                              : fr.toMove === 1 ? " · your move, tap a column" : " · waiting for red")
                           : fr.winner === 1 ? "You win!" : fr.winner === 2 ? "Tablet wins" : fr.winner === 3 ? "Draw" : fr.thinking ? "Thinking…" : fr.hintText || "Tap a column — you're yellow" }

@@ -73,10 +73,10 @@ Item {
             Item { width: wcol.width; height: wcol.height
               Rectangle { anchors.fill: parent; anchors.margins: -4; radius: 8; color: "transparent"; visible: hm.hintLetter === modelData; border.width: 6; border.color: root.accent }
               Column { id: wcol; spacing: 4
-                Text { width: Math.min(70, 820 / hm.word.length - 10); horizontalAlignment: Text.AlignHCenter; font.family: root.serif; font.pixelSize: 64; font.weight: Font.DemiBold
+                Text { width: Math.min(70, 820 / hm.word.length - 10); horizontalAlignment: Text.AlignHCenter; font.family: root.serif; font.pixelSize: root.fs(64); font.weight: Font.DemiBold
                        text: hm.guessed.indexOf(modelData) >= 0 || hm.lost ? modelData : " "; color: hm.guessed.indexOf(modelData) >= 0 ? "black" : root.accent }
                 Rectangle { width: Math.min(70, 820 / hm.word.length - 10); height: 5; color: "black" } } } } }
-    Serif { id: res; anchors.top: wordRow.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 44; font.weight: Font.DemiBold
+    Serif { id: res; anchors.top: wordRow.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(44); font.weight: Font.DemiBold
             color: hm.won ? "#178a3c" : hm.lost ? root.accent : "#777"; text: hm.hintMsg !== "" ? hm.hintMsg : hm.won ? "Saved!" + (hm.hints > 0 ? " With " + hm.hints + (hm.hints === 1 ? " hint" : " hints") : "") : hm.lost ? "Hanged" : (7 - hm.wrong) + " guesses left" }
     Grid {
         anchors.bottom: newBtn.top; anchors.bottomMargin: 18; columns: 7; spacing: 10

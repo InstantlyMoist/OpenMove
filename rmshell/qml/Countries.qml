@@ -82,7 +82,7 @@ Item {
               onClicked: { cn.items = [cn.allC[Math.floor(Math.random() * cn.allC.length)]]; cn.idx = 0; cn.listTitle = "Random"; cn.screen = "detail" } }
         Item { width: 1; height: 30 }
         Caps { width: 800; horizontalAlignment: Text.AlignHCenter; text: "YOUR QUIZ RECORD"; color: "#777" }
-        Serif { width: 800; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 38
+        Serif { width: 800; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(38)
                 text: "Best score: " + cn.rec.best + " / 10\nQuizzes played: " + cn.rec.played }
     }
 
@@ -113,9 +113,9 @@ Item {
             model: cn.pageItems
             Item {
                 x: 0; y: lt.height + 20 + index * 96; width: 858; height: 96
-                Serif { x: 29; anchors.verticalCenter: parent.verticalCenter; width: 520; elide: Text.ElideRight; font.pixelSize: 38; text: modelData.name }
+                Serif { x: 29; anchors.verticalCenter: parent.verticalCenter; width: 520; elide: Text.ElideRight; font.pixelSize: root.fs(38); text: modelData.name }
                 Serif { anchors.right: parent.right; anchors.rightMargin: 29; anchors.verticalCenter: parent.verticalCenter
-                        width: 260; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; font.pixelSize: 28; color: "#555"; text: modelData.cap }
+                        width: 260; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; font.pixelSize: root.fs(28); color: "#555"; text: modelData.cap }
                 Rectangle { x: 29; y: parent.height - 2; width: 800; height: 2; color: "#ddd" }
                 MouseArea { anchors.fill: parent; onClicked: cn.openRow(index) }
             }
@@ -127,21 +127,21 @@ Item {
             Btn { width: 250; label: "Next ›"; dim: cn.pageNo >= cn.pages - 1; onClicked: cn.pageNo = Math.min(cn.pages - 1, cn.pageNo + 1) }
         }
         Serif { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 170
-                font.pixelSize: 28; color: "#555"; text: "Page " + (cn.pageNo + 1) + " of " + cn.pages }
+                font.pixelSize: root.fs(28); color: "#555"; text: "Page " + (cn.pageNo + 1) + " of " + cn.pages }
     }
 
     // ---- country detail ----
     Item {
         visible: cn.screen === "detail" && cn.cur !== null; anchors.top: hd.bottom; anchors.topMargin: 20; width: 858; height: 1300
-        Serif { id: nm; x: 29; width: 800; wrapMode: Text.WordWrap; font.pixelSize: 64; font.weight: Font.DemiBold; text: cn.cur ? cn.cur.name : "" }
+        Serif { id: nm; x: 29; width: 800; wrapMode: Text.WordWrap; font.pixelSize: root.fs(64); font.weight: Font.DemiBold; text: cn.cur ? cn.cur.name : "" }
         Column {
             anchors.top: nm.bottom; anchors.topMargin: 30; x: 0; width: 858
             Repeater {
                 model: cn.facts
                 Item {
                     width: 858; height: 104
-                    Caps { x: 29; width: 250; anchors.verticalCenter: parent.verticalCenter; text: modelData[0].toUpperCase(); color: "#777"; font.pixelSize: 16 }
-                    Serif { x: 300; width: 530; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap; font.pixelSize: 36; text: modelData[1] }
+                    Caps { x: 29; width: 250; anchors.verticalCenter: parent.verticalCenter; text: modelData[0].toUpperCase(); color: "#777"; font.pixelSize: root.fs(16) }
+                    Serif { x: 300; width: 530; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(36); text: modelData[1] }
                     Rectangle { x: 29; y: parent.height - 2; width: 800; height: 2; color: "#ddd" }
                 }
             }
@@ -157,7 +157,7 @@ Item {
     // ---- quiz ----
     Item {
         visible: cn.screen === "quiz" && cn.q !== null; anchors.top: hd.bottom; anchors.topMargin: 30; width: 858; height: 1300
-        Serif { id: qtx; x: 29; width: 800; wrapMode: Text.WordWrap; font.pixelSize: 50; font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 60
+        Serif { id: qtx; x: 29; width: 800; wrapMode: Text.WordWrap; font.pixelSize: root.fs(50); font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 60
                 height: 150; text: cn.q ? cn.q.q : "" }
         Repeater {
             model: cn.q ? cn.q.opts : []
@@ -166,11 +166,11 @@ Item {
                 color: cn.picked < 0 ? "white" : index === cn.q.ans ? "#d6eedc" : index === cn.picked ? "#f7d0d2" : "white"
                 border.color: cn.picked >= 0 && index === cn.q.ans ? root.green : "black"
                 Serif { anchors.fill: parent; anchors.margins: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                        wrapMode: Text.WordWrap; font.pixelSize: 36; text: modelData }
+                        wrapMode: Text.WordWrap; font.pixelSize: root.fs(36); text: modelData }
                 MouseArea { anchors.fill: parent; onClicked: cn.pick(index) }
             }
         }
-        Serif { x: 29; width: 800; anchors.top: qtx.bottom; anchors.topMargin: 560; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 32
+        Serif { x: 29; width: 800; anchors.top: qtx.bottom; anchors.topMargin: 560; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(32)
                 color: cn.picked < 0 ? "#555" : cn.picked === cn.q.ans ? root.green : root.accent
                 text: cn.picked < 0 ? "Tap the answer" : cn.picked === cn.q.ans ? "Correct!" : "Not quite: " + cn.q.opts[cn.q.ans] }
         Btn { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 500; height: 110
@@ -181,9 +181,9 @@ Item {
     // ---- quiz end ----
     Item {
         visible: cn.screen === "qend"; anchors.top: hd.bottom; anchors.topMargin: 60; width: 858; height: 1200
-        Serif { width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 140; font.weight: Font.DemiBold
+        Serif { width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(140); font.weight: Font.DemiBold
                 color: cn.score >= 8 ? root.green : cn.score >= 5 ? "black" : root.accent; text: cn.score + " / 10" }
-        Serif { id: vd; y: 200; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 40
+        Serif { id: vd; y: 200; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(40)
                 text: (cn.score === 10 ? "Perfect!" : cn.score >= 8 ? "Excellent geography" : cn.score >= 5 ? "Well done" : "Keep exploring")
                       + "\nBest so far: " + cn.rec.best + " / 10" }
         Column { y: 420; anchors.horizontalCenter: parent.horizontalCenter; spacing: 26

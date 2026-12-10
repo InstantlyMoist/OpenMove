@@ -27,3 +27,15 @@ test("the Fonts page is in the app list and the font settings fall back to the b
   assert.match(main, /serif: fontOr\(setting\("fonts\.serif", ""\), "EB Garamond"\)/)
   assert.match(main, /sans: fontOr\(setting\("fonts\.sans", ""\), "Noto Sans"\)/)
 })
+
+// Settings › Fonts › Text size only works if every text size goes through root.fs
+test("every font.pixelSize goes through root.fs (except the symbol fonts)", () => {
+  const bad = []
+  for (const f of qmlFiles(QML_DIR)) {
+    fs.readFileSync(f, "utf8").split("\n").forEach((line, i) => {
+      if (/font\.pixelSize:/.test(line) && !/font\.pixelSize:\s*root\.fs\(/.test(line) && !/DejaVu|Noto Sans JP/.test(line))
+        bad.push(path.relative(QML_DIR, f) + ":" + (i + 1))
+    })
+  }
+  assert.deepStrictEqual(bad, [])
+})

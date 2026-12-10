@@ -118,9 +118,9 @@ Item {
             Column { width: 429
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: index === 0 ? "YOU & BRAM" : "ADA & CEES"
                        color: sp.phase === 1 && sp.turn >= 0 && sp.turn % 2 === index ? root.accent : "#777" }
-                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: sp.scores[index]; font.pixelSize: 54; font.weight: Font.DemiBold }
-                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "BAGS " + sp.bags[index] + " OF 10"; color: "#555"; font.pixelSize: 20 }
-                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: sp.phase === 0 ? " " : sp.teamLine(index); color: "#555"; font.pixelSize: 20 } } } }
+                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: sp.scores[index]; font.pixelSize: root.fs(54); font.weight: Font.DemiBold }
+                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "BAGS " + sp.bags[index] + " OF 10"; color: "#555"; font.pixelSize: root.fs(20) }
+                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: sp.phase === 0 ? " " : sp.teamLine(index); color: "#555"; font.pixelSize: root.fs(20) } } } }
 
     Rectangle {
         id: felt; anchors.top: board.bottom; anchors.topMargin: 14; width: 858; height: 720; radius: 30; color: "#d3e9d8"; border.color: "#0f5c2a"; border.width: 3
@@ -139,10 +139,10 @@ Item {
         Item {
             visible: sp.phase === 0 && sp.bidSeat === 0
             anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom
-            Caps { anchors.horizontalCenter: parent.horizontalCenter; y: 150; text: "Your bid: how many tricks will you and Bram take?"; font.pixelSize: 20 }
+            Caps { anchors.horizontalCenter: parent.horizontalCenter; y: 150; text: "Your bid: how many tricks will you and Bram take?"; font.pixelSize: root.fs(20) }
             Row { anchors.horizontalCenter: parent.horizontalCenter; y: 200; spacing: 16
                 Btn { width: 120; size: 48; label: "−"; dim: sp.myBid <= 1 && !sp.myNil; onClicked: { sp.myNil = false; sp.myBid = Math.max(1, sp.myBid - 1) } }
-                Serif { width: 170; horizontalAlignment: Text.AlignHCenter; text: sp.myNil ? "Nil" : sp.myBid; font.pixelSize: 84; font.weight: Font.DemiBold }
+                Serif { width: 170; horizontalAlignment: Text.AlignHCenter; text: sp.myNil ? "Nil" : sp.myBid; font.pixelSize: root.fs(84); font.weight: Font.DemiBold }
                 Btn { width: 120; size: 48; label: "+"; dim: sp.myBid >= 13 || sp.myNil; onClicked: { sp.myNil = false; sp.myBid = Math.min(13, sp.myBid + 1) } } }
             Row { anchors.horizontalCenter: parent.horizontalCenter; y: 320; spacing: 16
                 Btn { width: 240; label: "Nil"; filled: sp.myNil; onClicked: sp.myNil = !sp.myNil }
@@ -153,7 +153,7 @@ Item {
 
         // end of a hand or game
         Serif { anchors.centerIn: parent; visible: sp.phase >= 2; width: 760; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                text: sp.msg; font.pixelSize: 40; font.weight: Font.DemiBold }
+                text: sp.msg; font.pixelSize: root.fs(40); font.weight: Font.DemiBold }
     }
     Item {
         id: handBox; anchors.top: felt.bottom; anchors.topMargin: 24; width: 858; height: 200

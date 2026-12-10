@@ -78,37 +78,37 @@ Item {
             Repeater { model: [["WHO IS IT ABOUT?", st.heroes, "hi"], ["WHERE DOES IT HAPPEN?", st.places, "pi"], ["WHAT MOOD?", st.moods, "mi"]]
                 Column { width: 858; spacing: 10
                     readonly property var cfg: modelData
-                    Caps { text: parent.cfg[0]; color: "#666"; font.pixelSize: 18 }
+                    Caps { text: parent.cfg[0]; color: "#666"; font.pixelSize: root.fs(18) }
                     Flow { width: 858; spacing: 10
                         Repeater { model: parent.parent.cfg[1]
                             Rectangle { readonly property string key: parent.parent.cfg[2]
                                 readonly property bool on: key === "hi" ? st.hi === index : key === "pi" ? st.pi === index : st.mi === index
                                 width: lb.implicitWidth + 40; height: 72; radius: 36; border.width: 3; color: on ? "black" : "white"
-                                Text { id: lb; anchors.centerIn: parent; text: modelData; font.family: root.sans; font.pixelSize: 27; color: parent.on ? "white" : "black" }
+                                Text { id: lb; anchors.centerIn: parent; text: modelData; font.family: root.sans; font.pixelSize: root.fs(27); color: parent.on ? "white" : "black" }
                                 MouseArea { anchors.fill: parent; onClicked: { if (parent.key === "hi") st.hi = index; else if (parent.key === "pi") st.pi = index; else st.mi = index } } } } } } }
             Btn { width: 858; height: 110; filled: true; size: 38; label: "Tell me a story"; onClicked: st.startStory() }
-            Caps { visible: st.saved.length > 0; text: "SAVED STORIES"; color: "#666"; font.pixelSize: 18 }
+            Caps { visible: st.saved.length > 0; text: "SAVED STORIES"; color: "#666"; font.pixelSize: root.fs(18) }
             Repeater { model: st.saved
                 Rectangle { width: 858; height: 90; radius: 14; border.width: 3
-                    Text { x: 24; anchors.verticalCenter: parent.verticalCenter; width: 700; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: 36; text: modelData.title }
-                    Caps { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 18; color: modelData.done ? root.green : root.amber; text: modelData.done ? "THE END" : modelData.pages.length + " PAGES" }
+                    Text { x: 24; anchors.verticalCenter: parent.verticalCenter; width: 700; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: root.fs(36); text: modelData.title }
+                    Caps { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(18); color: modelData.done ? root.green : root.amber; text: modelData.done ? "THE END" : modelData.pages.length + " PAGES" }
                     MouseArea { anchors.fill: parent; onClicked: { st.story = modelData; st.pendingDone = false; st.pageIdx = 0; st.opts = []; st.err = ""; st.view = "read"; if (!modelData.done) st.askOptions() } } } }
-            Serif { visible: st.saved.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#666"; text: "Stories you read are saved here. The AI writes slowly, so each page takes a little while." } } }
+            Serif { visible: st.saved.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: "#666"; text: "Stories you read are saved here. The AI writes slowly, so each page takes a little while." } } }
 
     // ── read ──
     Item { visible: st.view === "read"; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.bottom: parent.bottom; width: 858
-        Serif { id: ttl; width: 858; font.pixelSize: 50; font.weight: Font.DemiBold; wrapMode: Text.WordWrap; text: st.story.title }
+        Serif { id: ttl; width: 858; font.pixelSize: root.fs(50); font.weight: Font.DemiBold; wrapMode: Text.WordWrap; text: st.story.title }
         Rectangle { id: rl; anchors.top: ttl.bottom; anchors.topMargin: 8; width: 858; height: 3 }
-        Serif { id: body; anchors.top: rl.bottom; anchors.topMargin: 24; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 42; lineHeight: 1.2
+        Serif { id: body; anchors.top: rl.bottom; anchors.topMargin: 24; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(42); lineHeight: 1.2
                 color: st.job === "page" && st.pageIdx >= st.story.pages.length ? "#555" : "black"
                 text: st.job === "page" && st.pageIdx >= st.story.pages.length ? "Once upon a time…" : (st.story.pages[st.pageIdx] || "") }
         Caps { visible: st.busy; anchors.top: body.bottom; anchors.topMargin: 14; color: root.blue; text: st.job === "opts" ? "THINKING OF WHAT COMES NEXT…" : st.live ? "WRITING…" : "THINKING…" }
-        Serif { visible: st.err !== ""; anchors.top: body.bottom; anchors.topMargin: 14; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: root.accent; text: st.err }
+        Serif { visible: st.err !== ""; anchors.top: body.bottom; anchors.topMargin: 14; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: root.accent; text: st.err }
         Column { anchors.bottom: parent.bottom; spacing: 14; width: 858
-            Caps { visible: !st.busy && st.pageIdx === st.story.pages.length - 1 && !st.story.done && st.opts.length > 0; text: "WHAT HAPPENS NEXT?"; color: "#666"; font.pixelSize: 18 }
+            Caps { visible: !st.busy && st.pageIdx === st.story.pages.length - 1 && !st.story.done && st.opts.length > 0; text: "WHAT HAPPENS NEXT?"; color: "#666"; font.pixelSize: root.fs(18) }
             Repeater { model: !st.busy && st.pageIdx === st.story.pages.length - 1 && !st.story.done ? st.opts : []
                 Rectangle { width: 858; height: 100; radius: 14; border.width: 3; color: "#fbe8bf"
-                    Text { anchors.fill: parent; anchors.margins: 18; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 28; font.weight: Font.DemiBold; text: modelData }
+                    Text { anchors.fill: parent; anchors.margins: 18; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(28); font.weight: Font.DemiBold; text: modelData }
                     MouseArea { anchors.fill: parent; onClicked: st.pick(index) } } }
             Rectangle { visible: st.story.done && st.pageIdx === st.story.pages.length - 1 && !st.busy; width: 858; height: 70; radius: 14; color: "#d6eedc"; border.width: 3
                 Caps { anchors.centerIn: parent; text: "THE END · SAVED" } }

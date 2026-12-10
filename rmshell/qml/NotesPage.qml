@@ -10,7 +10,7 @@ Item {
     Row {
         id: newRow
         anchors.top: nh.bottom; anchors.topMargin: 18; spacing: 16
-        Text { text: "New"; font.family: root.sans; font.pixelSize: 30; font.weight: Font.DemiBold; width: 86; anchors.verticalCenter: parent.verticalCenter }
+        Text { text: "New"; font.family: root.sans; font.pixelSize: root.fs(30); font.weight: Font.DemiBold; width: 86; anchors.verticalCenter: parent.verticalCenter }
         Repeater {
             model: [["Blank", "blank"], ["Lined", "lined"], ["Grid", "grid"], ["Dots", "dots"]]
             Button { width: 168; height: 86; size: 30; filled: true; label: modelData[0]
@@ -21,7 +21,7 @@ Item {
         anchors.top: newRow.bottom; anchors.topMargin: 60; width: parent.width
         visible: lib.items.length === 0; wrapMode: Text.WordWrap
         text: "No notes yet. Pick a paper above and start writing with the pen."
-        font.family: root.serif; font.pixelSize: 40; color: "#444"
+        font.family: root.serif; font.pixelSize: root.fs(40); color: "#444"
     }
     Grid {
         anchors.top: newRow.bottom; anchors.topMargin: 30
@@ -44,9 +44,9 @@ Item {
                 }
                 Column {
                     anchors.top: paper.bottom; anchors.topMargin: 12; x: 16; spacing: 2
-                    Text { text: modelData.title; font.family: root.serif; font.pixelSize: 30; font.weight: Font.DemiBold; width: 240; elide: Text.ElideRight }
+                    Text { text: modelData.title; font.family: root.serif; font.pixelSize: root.fs(30); font.weight: Font.DemiBold; width: 240; elide: Text.ElideRight }
                     Text { text: modelData.pages + (modelData.pages === 1 ? " page" : " pages") + " · " + root.ago(modelData.modified)
-                           font.family: root.sans; font.pixelSize: 20; color: "#555" }
+                           font.family: root.sans; font.pixelSize: root.fs(20); color: "#555" }
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -59,7 +59,7 @@ Item {
                     visible: lib.confirmDelete === modelData.id
                     Column {
                         anchors.centerIn: parent; spacing: 20
-                        Text { text: "Delete this note?"; font.family: root.serif; font.pixelSize: 34; anchors.horizontalCenter: parent.horizontalCenter }
+                        Text { text: "Delete this note?"; font.family: root.serif; font.pixelSize: root.fs(34); anchors.horizontalCenter: parent.horizontalCenter }
                         Button { width: 220; filled: true; label: "Delete"; anchors.horizontalCenter: parent.horizontalCenter
                                  onClicked: { notes.remove(modelData.id); lib.confirmDelete = ""; lib.items = notes.list(); lib.pageNo = Math.min(lib.pageNo, lib.pages - 1) } }
                         Button { width: 220; label: "Keep"; anchors.horizontalCenter: parent.horizontalCenter; onClicked: lib.confirmDelete = "" }
@@ -72,12 +72,12 @@ Item {
         anchors.bottom: parent.bottom; spacing: 22
         visible: lib.pages > 1
         Button { label: "‹ Prev"; width: 260; onClicked: lib.pageNo = Math.max(0, lib.pageNo - 1) }
-        Text { text: (lib.pageNo + 1) + " / " + lib.pages; font.family: root.sans; font.pixelSize: 32; width: 294; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter }
+        Text { text: (lib.pageNo + 1) + " / " + lib.pages; font.family: root.sans; font.pixelSize: root.fs(32); width: 294; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter }
         Button { label: "Next ›"; width: 260; onClicked: lib.pageNo = Math.min(lib.pages - 1, lib.pageNo + 1) }
     }
     Text {
         anchors.bottom: parent.bottom; anchors.bottomMargin: lib.pages > 1 ? 110 : 0
-        text: "Hold a note to delete it"; font.family: root.sans; font.pixelSize: 22; color: "#777"
+        text: "Hold a note to delete it"; font.family: root.sans; font.pixelSize: root.fs(22); color: "#777"
         visible: lib.items.length > 0
     }
 }

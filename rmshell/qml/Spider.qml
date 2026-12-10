@@ -97,7 +97,7 @@ Item {
             }
         }
     }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: (sp.hmText || sp.hint || (sp.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 18 }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: (sp.hmText || sp.hint || (sp.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: root.fs(18) }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: sp.hintOn ? 12 : 14
         Btn { width: sp.hintOn ? 220 : 250; size: 28; label: "Deal row (" + Math.floor(sp.stock.length / 10) + ")"; dim: !sp.stock.length; filled: sp.stock.length > 0; onClicked: sp.dealRow()
               Rectangle { visible: sp.hm !== null && sp.hm.deal === true; anchors.fill: parent; anchors.margins: -6; radius: 18; color: "transparent"; border.width: 5; border.color: root.accent } }

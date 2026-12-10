@@ -48,7 +48,7 @@ Item {
         Repeater { model: [["YOU", 0], ["DRAWS", 1], ["TABLET", 2]]
             Column { width: 286
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; color: "#777" }
-                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: ox.score[modelData[1]]; font.pixelSize: 70; font.weight: Font.DemiBold } } }
+                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: ox.score[modelData[1]]; font.pixelSize: root.fs(70); font.weight: Font.DemiBold } } }
     }
     Grid {
         id: grid; anchors.top: sc.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; columns: 3; spacing: 10
@@ -56,12 +56,12 @@ Item {
             Rectangle { width: 270; height: 270; color: "white"; border.width: 4; radius: 10
                 Rectangle { visible: ox.hintCell === index; anchors.fill: parent; anchors.margins: 8; radius: 8; color: "transparent"; border.width: 8; border.color: root.accent }
                 Text { anchors.centerIn: parent; text: ox.b[index] === "X" ? "×" : ""
-                       font.family: root.sans; font.pixelSize: 220; color: root.blue }
+                       font.family: root.sans; font.pixelSize: root.fs(220); color: root.blue }
                 Rectangle { visible: ox.b[index] === "O"; anchors.centerIn: parent; width: 150; height: 150; radius: 75; color: "transparent"; border.width: 18; border.color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: ox.play(index) } } }
     }
     Serif { anchors.top: grid.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            font.pixelSize: ox.hintText && !ox.result ? 38 : 56; font.weight: Font.DemiBold
+            font.pixelSize: root.fs(ox.hintText && !ox.result ? 38 : 56); font.weight: Font.DemiBold
             text: ox.result === "X" ? "You win!" : ox.result === "O" ? "Tablet wins" : ox.result === "draw" ? "Draw" : ox.hintText || "You are ×" }
     Row {
         anchors.bottom: parent.bottom; spacing: 18

@@ -285,20 +285,20 @@ Item {
     Btn { id: backBtn; visible: tk.mode !== "menu" && !tk.inc && !(tk.mode === "sending" && tk.out !== null && (tk.out.state === "waiting" || tk.out.state === "sending")); x: 0; y: 140; label: "‹ Menu"; width: 220; height: 96
           onClicked: tk.goMenu() }
     Text { visible: tk.mode !== "menu"; x: 250; y: 150; width: 600; elide: Text.ElideRight; text: tk.screenTitle()
-           font.family: root.serif; font.pixelSize: 44; font.weight: Font.DemiBold }
+           font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.DemiBold }
 
     // menu
     Column {
         visible: tk.mode === "menu"
         x: 0; y: 150; width: 858; spacing: 18
         Text {
-            width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 30; lineHeight: 1.2
+            width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: root.fs(30); lineHeight: 1.2
             text: lan.connected
                   ? (lan.isHost ? "You are hosting. Tablets linked: " + Math.max(0, tk.roster.length - 1) + ". The others find this tablet under Connect tablets."
                                 : "Linked to " + tk.hostName() + " as " + tk.myName + ".")
                   : "Not linked yet. Put two tablets on the same Wi-Fi. On one, tap Host a game here. On the other, tap Find games nearby."
         }
-        Text { width: 858; wrapMode: Text.Wrap; visible: tk.note !== ""; text: tk.note; font.family: root.sans; font.pixelSize: 28; color: root.accent }
+        Text { width: 858; wrapMode: Text.Wrap; visible: tk.note !== ""; text: tk.note; font.family: root.sans; font.pixelSize: root.fs(28); color: root.accent }
         Item { width: 1; height: 12 }
         Btn { width: 858; height: 120; label: "Connect tablets"; size: 38; onClicked: { tk.mode = "connect"; tk.pg = 0 } }
         Btn { width: 858; height: 120; label: "Send a file to a tablet"; size: 38; onClicked: { tk.mode = "cats" } }
@@ -312,17 +312,17 @@ Item {
         visible: tk.mode === "connect"
         x: 0; y: 250; width: 858; spacing: 18
         Text {
-            width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 30
+            width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: root.fs(30)
             text: lan.connected ? (lan.isHost ? "Hosting here. Waiting for other tablets to join. Joined: "
                                                 + (tk.roster.length > 1 ? tk.others().map(function (o) { return o.name }).join(", ") : "nobody yet") + "."
                                               : "Linked to " + tk.hostName() + ".")
                                 : "Pick one tablet to host. The others tap Find games nearby, then tap the game."
         }
-        Text { width: 858; wrapMode: Text.Wrap; visible: tk.note !== ""; text: tk.note; font.family: root.sans; font.pixelSize: 28; color: root.accent }
+        Text { width: 858; wrapMode: Text.Wrap; visible: tk.note !== ""; text: tk.note; font.family: root.sans; font.pixelSize: root.fs(28); color: root.accent }
         Btn { visible: !lan.connected; width: 858; height: 110; filled: true; label: "Host a game here"; size: 36; onClicked: tk.hostGame() }
         Btn { visible: !lan.connected; width: 858; height: 110; label: "Find games nearby"; size: 36; onClicked: tk.browse() }
         Btn { visible: lan.connected; width: 858; height: 110; dim: lan.isHost === false; label: "Leave the link"; size: 36; onClicked: tk.leave() }
-        Text { visible: !lan.connected && lan.peers.length === 0; width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 28; color: "#666"
+        Text { visible: !lan.connected && lan.peers.length === 0; width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: root.fs(28); color: "#666"
                text: "No games found yet. Tap Find games nearby, and check that both tablets are on the same Wi-Fi." }
         Repeater {
             model: lan.connected ? [] : tk.pageOf(lan.peers, 4)
@@ -340,7 +340,7 @@ Item {
     Column {
         visible: tk.mode === "cats"
         x: 0; y: 250; width: 858; spacing: 16
-        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 30; text: "What kind of file? It will be saved in the same kind of folder on the other tablet." }
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: root.fs(30); text: "What kind of file? It will be saved in the same kind of folder on the other tablet." }
         Repeater {
             model: TL.CATS
             Btn { width: 858; height: 110; label: modelData.label; size: 36; onClicked: tk.openCat(modelData) }
@@ -351,7 +351,7 @@ Item {
     Column {
         visible: tk.mode === "files"
         x: 0; y: 250; width: 858; spacing: 16
-        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 28
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: root.fs(28)
                text: tk.files.length ? "Tap the file to send." : "No " + (tk.cat ? tk.cat.label.toLowerCase() : "files") + " here yet. Copy files into " + (tk.cat ? tk.cat.rel : "") + " under " + tf.home + " (over USB or SSH), or send some from another tablet." }
         Repeater {
             model: tk.pageOf(tk.files, 5)
@@ -368,7 +368,7 @@ Item {
     Column {
         visible: tk.mode === "to"
         x: 0; y: 250; width: 858; spacing: 16
-        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 30
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: root.fs(30)
                text: tk.others().length ? "Send “" + tk.shortName(tk.pick) + "” to which tablet?"
                                         : "No other tablets are linked. Go to Connect tablets first." }
         Repeater {
@@ -381,12 +381,12 @@ Item {
     Column {
         visible: tk.mode === "confirm"
         x: 0; y: 250; width: 858; spacing: 24
-        Text { width: 858; wrapMode: Text.Wrap; font.family: root.serif; font.pixelSize: 44
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.serif; font.pixelSize: root.fs(44)
                text: "“" + tk.pick + "”" }
-        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 30
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: root.fs(30)
                text: "Size: " + TL.formatSize(tk.pickSize) + "\nTo: " + (tk.recip ? tk.recip.name : "") + "\nIt is saved on their tablet after they tap Accept." }
         Text { width: 858; wrapMode: Text.Wrap; visible: TL.sizeWarning(tk.pickSize) !== ""; text: TL.sizeWarning(tk.pickSize)
-               font.family: root.sans; font.pixelSize: 30; font.weight: Font.DemiBold; color: root.accent }
+               font.family: root.sans; font.pixelSize: root.fs(30); font.weight: Font.DemiBold; color: root.accent }
         Row {
             spacing: 18
             Btn { width: 420; height: 120; filled: true; label: "Send"; size: 40; onClicked: tk.startSend() }
@@ -398,7 +398,7 @@ Item {
     Column {
         visible: tk.mode === "sending" && tk.out !== null
         x: 0; y: 250; width: 858; spacing: 24
-        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 34; text: tk.outText() }
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: root.fs(34); text: tk.outText() }
         Rectangle {
             visible: tk.out !== null && tk.out.state === "sending"
             width: 858; height: 60; border.width: 3; border.color: "black"; color: "white"
@@ -419,13 +419,13 @@ Item {
     Item {
         visible: tk.mode === "scores" && tk.board === null
         x: 0; y: 250; width: 858; height: 1200
-        Text { id: intro; width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 30
+        Text { id: intro; width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: root.fs(30)
                text: "Start a new game for a board game with turns. Every linked tablet shows the same scores and the same turn timer. Tap a button to change a setting." }
         Btn { y: 220; width: 858; height: 110; label: "Players: " + tk.nPlayers + "  ›"; size: 36; onClicked: tk.nPlayers = tk.nPlayers >= 6 ? 2 : tk.nPlayers + 1 }
         Btn { y: 350; width: 858; height: 110; label: "Turn timer: " + tk.timerLabel(tk.nTimer) + "  ›"; size: 36
               onClicked: tk.nTimer = TL.nextTimerChoice(tk.nTimer) }
         Btn { y: 500; width: 858; height: 130; filled: true; label: "Start the game"; size: 44; onClicked: tk.newGame() }
-        Text { y: 680; width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 26; color: "#666"
+        Text { y: 680; width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#666"
                text: tk.others().length ? "Linked tablets see this board too." : "Alone on this tablet. Connect tablets to share it." }
     }
     Item {
@@ -437,20 +437,20 @@ Item {
                 y: index * 160; width: 858; height: 150; border.width: 3; border.color: "black"
                 color: tk.board && index === tk.board.turn ? "#d6eedc" : "white"
                 Text { x: 24; y: 12; width: 800; elide: Text.ElideRight; text: (tk.board && index === tk.board.turn ? "▶ " : "") + modelData.name
-                       font.family: root.sans; font.pixelSize: 34; font.weight: Font.DemiBold }
+                       font.family: root.sans; font.pixelSize: root.fs(34); font.weight: Font.DemiBold }
                 Text { x: 330; y: 40; width: 200; horizontalAlignment: Text.AlignHCenter; text: modelData.score
-                       font.family: root.serif; font.pixelSize: 80; font.weight: Font.DemiBold }
+                       font.family: root.serif; font.pixelSize: root.fs(80); font.weight: Font.DemiBold }
                 Btn { x: 24; y: 62; width: 200; height: 80; label: "−1"; size: 40; onClicked: tk.boardOp({ op: "score", i: index, d: -1 }) }
                 Btn { x: 634; y: 62; width: 200; height: 80; label: "+1"; size: 40; filled: true; onClicked: tk.boardOp({ op: "score", i: index, d: 1 }) }
             }
         }
         Text { y: 975; width: 858; horizontalAlignment: Text.AlignHCenter
                text: tk.board && tk.board.on ? (tk.clockText() === "0:00" ? "TIME'S UP" : tk.clockText()) : "No turn timer"
-               font.family: root.serif; font.pixelSize: 110; font.weight: Font.DemiBold
+               font.family: root.serif; font.pixelSize: root.fs(110); font.weight: Font.DemiBold
                color: tk.board && tk.board.on && tk.clockText() === "0:00" ? root.accent : "black" }
         Text { y: 1110; width: 858; horizontalAlignment: Text.AlignHCenter; visible: tk.board !== null
                text: "Turn: " + (tk.board ? tk.board.players[tk.board.turn].name : "")
-               font.family: root.sans; font.pixelSize: 28; color: "#555" }
+               font.family: root.sans; font.pixelSize: root.fs(28); color: "#555" }
         Row {
             y: 1160; spacing: 18
             Btn { width: 420; height: 110; filled: true; label: "Next turn"; size: 38; onClicked: tk.boardOp({ op: "next" }) }
@@ -468,14 +468,14 @@ Item {
     Column {
         visible: tk.mode === "present" && tk.deck === null
         x: 0; y: 250; width: 858; spacing: 22
-        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 30
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: root.fs(30)
                text: "Shows the pictures in your Slides folder, one at a time, on every linked tablet. The tablet that starts it turns the pages." }
-        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 26; color: "#555"
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#555"
                text: tk.slideCount ? "" : "No slides yet. Copy .png or .jpg files into " + tf.home + "/slides (over USB or SSH), or send them from another tablet with Send a file, choosing Slides." }
         Btn { visible: tk.slideCount > 0; width: 858; height: 120; filled: true; label: "Start with " + tk.slideCount + " slides"; size: 38
               onClicked: tk.startDeck() }
         Btn { visible: !tk.slideCount; width: 858; height: 110; label: "Look again"; size: 36; onClicked: tk.openPresenter() }
-        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 26; color: "#555"
+        Text { width: 858; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#555"
                visible: lan.connected; text: "Linked tablets will switch to the slides when you start." }
     }
     Item {
@@ -493,13 +493,13 @@ Item {
                 anchors.centerIn: parent; width: 760; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 visible: slideImg.status === Image.Error
                 text: tk.deck ? "This slide isn't on this tablet: " + tk.deck.names[tk.deck.slide] + ". Send it from the presenter with Send a file (choose Slides)." : ""
-                font.family: root.sans; font.pixelSize: 30
+                font.family: root.sans; font.pixelSize: root.fs(30)
             }
         }
         Text { y: 1040; width: 858; horizontalAlignment: Text.AlignHCenter
                text: tk.deck ? "Slide " + (tk.deck.slide + 1) + " of " + tk.deck.names.length + (tk.presenting ? "  ·  You are presenting" : "  ·  Following the presenter")
                              : ""
-               font.family: root.sans; font.pixelSize: 28; color: "#555" }
+               font.family: root.sans; font.pixelSize: root.fs(28); color: "#555" }
         Row {
             y: 1110; spacing: 18; visible: tk.presenting
             Btn { width: 420; height: 110; label: "‹ Prev"; size: 36; dim: !tk.deck || tk.deck.slide === 0; onClicked: tk.turnSlide(tk.deck.slide - 1) }
@@ -515,11 +515,11 @@ Item {
         anchors.fill: parent; color: "white"; z: 100
         Column {
             x: 0; y: 300; width: 858; spacing: 30
-            Text { width: 858; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: 28; color: "#555"
+            Text { width: 858; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: root.fs(28); color: "#555"
                    text: tk.inc ? (tk.inc.state === "offer" ? "A FILE IS COMING IN" : tk.inc.state === "receiving" ? "RECEIVING" : tk.inc.state === "saved" ? "SAVED" : "NOT SAVED") : "" }
-            Text { width: 858; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; font.family: root.serif; font.pixelSize: 48; font.weight: Font.DemiBold
+            Text { width: 858; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; font.family: root.serif; font.pixelSize: root.fs(48); font.weight: Font.DemiBold
                    text: tk.inc ? "“" + tk.inc.name + "”" : "" }
-            Text { width: 858; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: 30
+            Text { width: 858; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: root.fs(30)
                    text: tk.inc ? (tk.inc.state === "offer"
                          ? tk.inc.fromName + " wants to send you this (" + TL.formatSize(tk.inc.size) + "). It will go to " + tk.catLabel(tk.inc.cat) + " here."
                          : tk.inc.state === "receiving" ? "From " + tk.inc.fromName + ": " + tk.inPct() + "%"

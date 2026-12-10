@@ -58,17 +58,17 @@ Item {
                    readonly property bool hit: vp.phase > 0 && vp.lastCat === modelData[1]
                    Rectangle { anchors.fill: parent; color: parent.hit ? "black" : "transparent" }
                    Rectangle { width: parent.width; height: 1; color: "#ddd"; anchors.bottom: parent.bottom }
-                   Serif { x: 14; anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; font.pixelSize: 30; color: parent.hit ? "white" : "black" }
+                   Serif { x: 14; anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; font.pixelSize: root.fs(30); color: parent.hit ? "white" : "black" }
                    Row { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
                          Repeater { model: 5
-                            Text { width: 100; horizontalAlignment: Text.AlignRight; font.family: root.sans; font.pixelSize: 24
+                            Text { width: 100; horizontalAlignment: Text.AlignRight; font.family: root.sans; font.pixelSize: root.fs(24)
                                    font.weight: index + 1 === vp.bet ? Font.Bold : Font.Normal
                                    color: payRow.hit ? "white" : index + 1 === vp.bet ? root.accent : "#777"
                                    text: payRow.row[1] === 9 && index === 4 ? 4000 : payRow.row[2] * (index + 1) } } } }
         }
     }
     Text { id: result; anchors.top: table.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter
-           font.family: root.serif; font.pixelSize: 60; font.weight: Font.DemiBold; color: vp.lastWin ? "#178a3c" : "black"
+           font.family: root.serif; font.pixelSize: root.fs(60); font.weight: Font.DemiBold; color: vp.lastWin ? "#178a3c" : "black"
            text: vp.phase === 0 ? "Jacks or Better" : vp.phase === 1 ? "Tap the cards to hold" : vp.lastWin ? "Win " + vp.lastWin : "No win" }
     Row {
         id: cards; anchors.top: result.bottom; anchors.topMargin: 30; spacing: 14
@@ -82,7 +82,7 @@ Item {
         }
     }
     Serif { anchors.top: cards.bottom; anchors.topMargin: 16; width: 858; height: 110; visible: vp.hintText !== ""; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap
-            text: vp.hintText; font.pixelSize: 30; color: root.accent }
+            text: vp.hintText; font.pixelSize: root.fs(30); color: root.accent }
     Row {
         anchors.bottom: parent.bottom; spacing: 18
         Btn { width: vp.hintsOn && vp.phase === 1 ? 180 : 200; label: "Bet " + vp.bet; dim: vp.phase === 1; onClicked: if (vp.phase !== 1) vp.bet = vp.bet % 5 + 1 }

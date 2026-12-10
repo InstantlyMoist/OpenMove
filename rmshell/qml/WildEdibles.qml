@@ -14,26 +14,26 @@ Item {
         anchors.top: hd.bottom; anchors.topMargin: 14; spacing: 8
         Rectangle {
             width: 858; height: 92; radius: 14; color: "#f7d0d2"; border.width: 3; border.color: root.accent
-            Text { x: 22; y: 12; width: 814; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 22; lineHeight: 1.1; font.weight: Font.DemiBold
+            Text { x: 22; y: 12; width: 814; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(22); lineHeight: 1.1; font.weight: Font.DemiBold
                    text: "Only eat a plant after certain identification by several features. Never eat by look alone." }
         }
         Repeater {
             model: ED.PLANTS
             Rectangle {
                 width: 858; height: 92; radius: 14; border.width: 3; border.color: "black"; color: "white"
-                Serif { x: 24; y: 8; text: modelData.name; font.pixelSize: 40; font.weight: Font.DemiBold }
-                Text { x: 24; y: 56; width: 800; elide: Text.ElideRight; font.family: root.serif; font.italic: true; font.pixelSize: 24; color: "#555"; text: modelData.latin }
+                Serif { x: 24; y: 8; text: modelData.name; font.pixelSize: root.fs(40); font.weight: Font.DemiBold }
+                Text { x: 24; y: 56; width: 800; elide: Text.ElideRight; font.family: root.serif; font.italic: true; font.pixelSize: root.fs(24); color: "#555"; text: modelData.latin }
                 Text { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter
-                       text: "›"; font.family: root.sans; font.pixelSize: 56 }
+                       text: "›"; font.family: root.sans; font.pixelSize: root.fs(56) }
                 MouseArea { anchors.fill: parent; onClicked: we.open(index) }
             }
         }
         Rectangle {
             width: 858; height: 92; radius: 14; border.width: 3; border.color: root.accent; color: "white"
-            Serif { x: 24; y: 8; text: "Never eat: deadly look-alikes"; font.pixelSize: 40; font.weight: Font.DemiBold; color: root.accent }
-            Text { x: 24; y: 56; font.family: root.sans; font.pixelSize: 20; color: "#555"; text: "Plants to avoid, and plants never to touch" }
+            Serif { x: 24; y: 8; text: "Never eat: deadly look-alikes"; font.pixelSize: root.fs(40); font.weight: Font.DemiBold; color: root.accent }
+            Text { x: 24; y: 56; font.family: root.sans; font.pixelSize: root.fs(20); color: "#555"; text: "Plants to avoid, and plants never to touch" }
             Text { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter
-                   text: "›"; font.family: root.sans; font.pixelSize: 56; color: root.accent }
+                   text: "›"; font.family: root.sans; font.pixelSize: root.fs(56); color: root.accent }
             MouseArea { anchors.fill: parent; onClicked: we.sel = -2 }
         }
     }
@@ -42,14 +42,14 @@ Item {
     Item {
         visible: we.plant !== null
         anchors.top: hd.bottom; anchors.topMargin: 14; width: 858; height: 1420
-        Serif { x: 0; y: 0; width: 858; text: we.plant ? we.plant.name : ""; font.pixelSize: 62; font.weight: Font.DemiBold }
-        Text { x: 2; y: 72; width: 858; font.family: root.serif; font.italic: true; font.pixelSize: 30; color: root.green; text: we.plant ? we.plant.latin : "" }
-        Caps { x: 2; y: 114; width: 858; wrapMode: Text.WordWrap; color: "#444"; font.pixelSize: 20
+        Serif { x: 0; y: 0; width: 858; text: we.plant ? we.plant.name : ""; font.pixelSize: root.fs(62); font.weight: Font.DemiBold }
+        Text { x: 2; y: 72; width: 858; font.family: root.serif; font.italic: true; font.pixelSize: root.fs(30); color: root.green; text: we.plant ? we.plant.latin : "" }
+        Caps { x: 2; y: 114; width: 858; wrapMode: Text.WordWrap; color: "#444"; font.pixelSize: root.fs(20)
                text: we.plant ? "IN SEASON: " + we.plant.season.toUpperCase() : "" }
         Rectangle { y: 160; width: 858; height: 3; color: "black" }
         Text {
             x: 0; y: 180; width: 858; wrapMode: Text.WordWrap; textFormat: Text.StyledText
-            font.family: root.serif; font.pixelSize: 29; lineHeight: 1.2
+            font.family: root.serif; font.pixelSize: root.fs(29); lineHeight: 1.2
             text: we.plant ? "<b>Identify by</b><br>" + we.plant.id + "<br><br>" +
                   "<b><font color='#d4141c'>Look-alikes</font></b><br>" + we.plant.lookalike + "<br><br>" +
                   "<b>Use</b><br>" + we.plant.use + "<br><br>" +
@@ -62,8 +62,8 @@ Item {
     Item {
         visible: we.sel === -2
         anchors.top: hd.bottom; anchors.topMargin: 14; width: 858; height: 1420
-        Serif { x: 0; y: 0; width: 858; text: "Never eat"; font.pixelSize: 62; font.weight: Font.DemiBold; color: root.accent }
-        Text { x: 0; y: 84; width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 31; lineHeight: 1.2
+        Serif { x: 0; y: 0; width: 858; text: "Never eat"; font.pixelSize: root.fs(62); font.weight: Font.DemiBold; color: root.accent }
+        Text { x: 0; y: 84; width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(31); lineHeight: 1.2
                text: "These plants and fungi cause serious poisoning or harm. Know them so you can avoid them." }
         Column {
             id: dangerCol
@@ -72,12 +72,12 @@ Item {
                 model: ED.DANGER
                 Rectangle {
                     width: 858; height: 120; radius: 12; border.width: 2; border.color: root.accent; color: "white"
-                    Text { x: 20; y: 14; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 25; lineHeight: 1.12
+                    Text { x: 20; y: 14; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(25); lineHeight: 1.12
                            text: modelData }
                 }
             }
         }
-        Caps { x: 0; y: dangerCol.y + dangerCol.height + 16; width: 858; wrapMode: Text.WordWrap; color: "#444"; font.pixelSize: 22
+        Caps { x: 0; y: dangerCol.y + dangerCol.height + 16; width: 858; wrapMode: Text.WordWrap; color: "#444"; font.pixelSize: root.fs(22)
                text: "Learn plants with a local expert or guide. In an emergency, call 112 or your local poison information centre." }
         Btn { x: 0; y: 1300; width: 274; height: 96; size: 30; label: "‹ Plants"; onClicked: we.sel = -1 }
     }

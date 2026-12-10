@@ -50,13 +50,13 @@ Item {
     Text {
         id: prompt
         anchors.top: hdr.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter
-        font.family: root.sans; font.pixelSize: 34; wrapMode: Text.WordWrap
+        font.family: root.sans; font.pixelSize: root.fs(34); wrapMode: Text.WordWrap
         text: ht.finished ? "All done. Your handwriting is saved." : "Write  " + ht.target + "   (" + (Math.floor(ht.step / ht.charset.length) + 1) + " of " + ht.rounds + ")"
     }
     Text {
         id: hint
         anchors.top: prompt.bottom; anchors.topMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter
-        font.family: root.sans; font.pixelSize: 22; color: "#555"; wrapMode: Text.WordWrap
+        font.family: root.sans; font.pixelSize: root.fs(22); color: "#555"; wrapMode: Text.WordWrap
         text: ht.finished ? "Pick the other set below, or start over." : "Use the pen, write it the way you normally do, then pause. Last seen as: " + (ht.lastGuess || "-")
     }
     Rectangle {
@@ -64,7 +64,7 @@ Item {
         anchors.top: hint.bottom; anchors.topMargin: 12
         width: 858; height: 640
         border.width: 3; border.color: "black"; color: "white"; radius: 14
-        Text { anchors.centerIn: parent; visible: !ht.finished; text: ht.target; font.family: root.serif; font.pixelSize: 360; color: "#eee" }
+        Text { anchors.centerIn: parent; visible: !ht.finished; text: ht.target; font.family: root.serif; font.pixelSize: root.fs(360); color: "#eee" }
         Rectangle { id: wipe; color: "#01ffffff"; visible: false }
         MouseArea {
             anchors.fill: parent
@@ -86,7 +86,7 @@ Item {
     Text {
         id: counts
         anchors.top: r1.bottom; anchors.topMargin: 12; width: 858; wrapMode: Text.WordWrap
-        font.family: root.sans; font.pixelSize: 20; color: "#555"
+        font.family: root.sans; font.pixelSize: root.fs(20); color: "#555"
         text: {
             var s = "Saved samples:  "
             for (var i = 0; i < ht.charset.length; i++) s += ht.charset.charAt(i) + " " + HW.sampleCount(ht.store, ht.charset.charAt(i)) + "   "

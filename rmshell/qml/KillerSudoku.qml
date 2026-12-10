@@ -85,9 +85,9 @@ Item {
                     Rectangle { visible: parent.eL; x: 0; y: 0; width: 3; height: parent.height; color: "#333" }
                     Rectangle { visible: parent.eR; x: parent.width - 3; y: 0; width: 3; height: parent.height; color: "#333" }
                     Text { visible: !!parent.cg && Math.min.apply(null, parent.cg.cells) === index
-                           x: 5; y: 2; text: parent.cg ? parent.cg.sum : ""; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 18; color: "#444" }
+                           x: 5; y: 2; text: parent.cg ? parent.cg.sum : ""; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(18); color: "#444" }
                     Text { anchors.centerIn: parent; anchors.verticalCenterOffset: 4; visible: ks.vals[index] > 0; text: ks.vals[index] || ""
-                           font.family: ks.given[index] ? root.sans : root.serif; font.weight: ks.given[index] ? Font.Bold : Font.DemiBold; font.pixelSize: ks.given[index] ? 44 : 54
+                           font.family: ks.given[index] ? root.sans : root.serif; font.weight: ks.given[index] ? Font.Bold : Font.DemiBold; font.pixelSize: root.fs(ks.given[index] ? 44 : 54)
                            color: ks.bad.indexOf(index) >= 0 ? root.accent : ks.given[index] ? "black" : root.blue }
                     MouseArea { anchors.fill: parent; onClicked: ks.sel = index }
     Rectangle { visible: ks.hintCells.indexOf(index) >= 0; anchors.fill: parent; color: "transparent"; border.width: 6; border.color: root.accent } } } }
@@ -98,7 +98,7 @@ Item {
         Repeater { model: 4; Rectangle { x: index * 282; width: 6; height: 852; color: "black" } }
         Repeater { model: 4; Rectangle { y: index * 282; height: 6; width: 852; color: "black" } }
     }
-    Serif { anchors.top: board.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 30; color: ks.solved ? root.green : ks.hintText ? "black" : "#777"
+    Serif { anchors.top: board.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); color: ks.solved ? root.green : ks.hintText ? "black" : "#777"
             text: ks.solved ? "Solved!" : ks.hintText ? ks.hintText : "Sudoku rules · each coloured cage adds up to its number · no repeats in a cage" }
     Row { id: pad; anchors.bottom: ctl.top; anchors.bottomMargin: 14; spacing: 8
         Repeater { model: 9; Btn { width: 78; height: 100; size: 40; label: index + 1; onClicked: ks.setVal(index + 1) } }

@@ -149,7 +149,7 @@ Item {
             id: intro
             anchors.top: hdr.bottom; anchors.topMargin: 24; width: 858; wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
-            font.family: root.sans; font.pixelSize: 30; color: "#222"
+            font.family: root.sans; font.pixelSize: root.fs(30); color: "#222"
             text: "Pick a set. Trace the model character, then write it yourself in the box. Use the pen or your finger."
         }
         Repeater {
@@ -186,7 +186,7 @@ Item {
         Text {
             id: charLabel
             anchors.top: nav.bottom; anchors.topMargin: 8; width: 858; horizontalAlignment: Text.AlignHCenter
-            font.family: root.sans; font.pixelSize: 30; color: "#222"
+            font.family: root.sans; font.pixelSize: root.fs(30); color: "#222"
             text: hp.cur ? "Practise  " + hp.cur.label + "   (" + (hp.idx + 1) + " of " + hp.chars.length + ")   best: " + hp.starText(hp.bestStars(hp.curKey)) : ""
         }
 
@@ -207,7 +207,7 @@ Item {
         Text {
             id: modelHint
             anchors.top: modelCanvas.bottom; width: 858; horizontalAlignment: Text.AlignHCenter
-            font.family: root.sans; font.pixelSize: 22; color: "#555"
+            font.family: root.sans; font.pixelSize: root.fs(22); color: "#555"
             text: "Numbers show the stroke order. Arrows show the direction."
         }
 
@@ -263,7 +263,7 @@ Item {
             anchors.top: padBtns.bottom; anchors.topMargin: 14; width: 858; spacing: 6
             Text {
                 id: resultText
-                width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 30; color: "#000"
+                width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(30); color: "#000"
                 text: hp.msg ? hp.msg
                       : hp.result
                       ? "Score " + hp.result.score + "   " + hp.starText(hp.result.stars) + "   (" + hp.result.userStrokes + " stroke" + (hp.result.userStrokes === 1 ? "" : "s") + ", model has " + hp.result.modelStrokes + ")"
@@ -274,7 +274,7 @@ Item {
                 delegate: Text {
                     required property string modelData
                     width: 858; wrapMode: Text.WordWrap
-                    font.family: root.sans; font.pixelSize: 26; color: "#333"
+                    font.family: root.sans; font.pixelSize: root.fs(26); color: "#333"
                     text: "• " + modelData
                 }
             }
@@ -290,13 +290,13 @@ Item {
         Text {
             id: setName
             anchors.top: setsBtn.bottom; anchors.topMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter
-            font.family: root.sans; font.pixelSize: 30; color: "#222"
+            font.family: root.sans; font.pixelSize: root.fs(30); color: "#222"
             text: HP.modeById(hp.modeId).name
         }
         Text {
             id: sumText
             anchors.top: setName.bottom; anchors.topMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter
-            font.family: root.sans; font.pixelSize: 24; color: "#555"
+            font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"
             text: {
                 var s = HP.summary(hp.prog, hp.keyList)
                 return "Tried " + s.tried + " of " + s.total + "   ·   Done (2 stars or more) " + s.done + "   ·   Weak " + s.weak
@@ -305,7 +305,7 @@ Item {
         Text {
             id: hintText
             anchors.top: sumText.bottom; anchors.topMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter
-            font.family: root.sans; font.pixelSize: 22; color: "#555"
+            font.family: root.sans; font.pixelSize: root.fs(22); color: "#555"
             text: "Tap a character to practise it. Shaded tiles are weak (under 65) and come back when you tap Weak ones."
             wrapMode: Text.WordWrap
         }
@@ -323,7 +323,7 @@ Item {
                 color: weak ? "#fbe8bf" : (done ? "#d6eedc" : "#fff")
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter; y: 6
-                    text: modelData.label; font.family: root.serif; font.pixelSize: 50; color: "#000"
+                    text: modelData.label; font.family: root.serif; font.pixelSize: root.fs(50); color: "#000"
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 6
@@ -335,7 +335,7 @@ Item {
         }
         Text {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 130; width: 858; horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 24; color: "#555"
+            wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"
             text: hp.msg; visible: hp.msg !== ""
         }
         Btn {

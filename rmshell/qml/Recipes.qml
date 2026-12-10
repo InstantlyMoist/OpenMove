@@ -176,7 +176,7 @@ Item {
               label: fc.mode === "list" ? root.backLabel("apps") : fc.mode === "cook" ? "‹ Stop" : "‹ Back"
               onClicked: fc.back() }
         Serif { x: 264; y: 0; width: fc.mode === "cook" ? 320 : 594; height: 120; elide: Text.ElideRight
-                verticalAlignment: Text.AlignVCenter; text: fc.headTitle; font.pixelSize: 50; font.weight: Font.DemiBold }
+                verticalAlignment: Text.AlignVCenter; text: fc.headTitle; font.pixelSize: root.fs(50); font.weight: Font.DemiBold }
         Btn { visible: fc.mode === "cook"; x: 598; y: 12; width: 260; height: 96; size: 30; label: "Ingredients"
               onClicked: { fc.opage = 0; fc.ingsOpen = true } }
     }
@@ -186,7 +186,7 @@ Item {
         id: lib; visible: fc.mode === "list"; x: 0; y: 130; width: 858; height: 1470
         Rectangle { x: 0; y: 0; width: 420; height: 96; border.width: 3; border.color: "black"; radius: 12
                     Serif { anchors.fill: parent; anchors.leftMargin: 20; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
-                            text: fc.q ? fc.q : "Search by name or ingredient"; font.pixelSize: 32; color: fc.q ? "black" : "#777" }
+                            text: fc.q ? fc.q : "Search by name or ingredient"; font.pixelSize: root.fs(32); color: fc.q ? "black" : "#777" }
                     MouseArea { anchors.fill: parent; onClicked: fc.pick("search") } }
         Btn { x: 434; y: 0; width: 200; height: 96; size: 30; label: "+ Add"; onClicked: fc.openAdd() }
         Btn { x: 648; y: 0; width: 210; height: 96; size: 28; label: "From web"; onClicked: fc.openImport() }
@@ -203,7 +203,7 @@ Item {
                     readonly property bool on: fc.cat === modelData
                     width: chipT.implicitWidth + 40; height: 76; radius: 38; border.width: 3
                     color: on ? "black" : "white"
-                    Text { id: chipT; anchors.centerIn: parent; text: modelData; font.family: root.sans; font.pixelSize: 26
+                    Text { id: chipT; anchors.centerIn: parent; text: modelData; font.family: root.sans; font.pixelSize: root.fs(26)
                            font.weight: Font.DemiBold; color: parent.on ? "white" : "black" }
                     MouseArea { anchors.fill: parent; onClicked: { fc.cat = modelData; fc.lpage = 0 } }
                 }
@@ -216,26 +216,26 @@ Item {
                 model: fc.pageRecipes
                 Rectangle {
                     width: 858; height: 116; radius: 14; border.width: 3; border.color: "black"; color: "white"
-                    Serif { x: 24; y: 10; width: 810; elide: Text.ElideRight; text: modelData.name; font.pixelSize: 44; font.weight: Font.DemiBold }
-                    Caps { x: 24; y: 74; width: 810; elide: Text.ElideRight; color: "#666"; font.pixelSize: 17
+                    Serif { x: 24; y: 10; width: 810; elide: Text.ElideRight; text: modelData.name; font.pixelSize: root.fs(44); font.weight: Font.DemiBold }
+                    Caps { x: 24; y: 74; width: 810; elide: Text.ElideRight; color: "#666"; font.pixelSize: root.fs(17)
                            text: modelData.serves + (modelData.serves === 1 ? " SERVING" : " SERVINGS") + "  ·  " + RL.formatDuration(modelData.mins * 60).toUpperCase() + "  ·  " + modelData.cat.toUpperCase() }
                     MouseArea { anchors.fill: parent; onClicked: fc.openRecipe(modelData) }
                 }
             }
         }
         Text { visible: fc.found.length === 0; x: 0; y: 380; width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
-               font.family: root.sans; font.pixelSize: 30; color: "#555"
+               font.family: root.sans; font.pixelSize: root.fs(30); color: "#555"
                text: "No recipes match that search.\nTry another word, or tap ‹ Show all." }
 
         Row {
             x: 0; y: 1300; spacing: 16
             Btn { width: 260; height: 96; label: "‹ Prev"; dim: fc.lpage === 0; onClicked: fc.lpage = Math.max(0, fc.lpage - 1) }
             Text { width: 300; height: 96; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   font.family: root.sans; font.pixelSize: 30; text: (fc.lpage + 1) + " / " + fc.lpages }
+                   font.family: root.sans; font.pixelSize: root.fs(30); text: (fc.lpage + 1) + " / " + fc.lpages }
             Btn { width: 260; height: 96; label: "Next ›"; dim: fc.lpage >= fc.lpages - 1; onClicked: fc.lpage = Math.min(fc.lpages - 1, fc.lpage + 1) }
         }
         Text { x: 0; y: 1420; width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
-               font.family: root.sans; font.pixelSize: 24; color: "#666"
+               font.family: root.sans; font.pixelSize: root.fs(24); color: "#666"
                text: "Tap a recipe to open it. Tap + Add to write your own, or From web to copy one from a recipe page." }
     }
 
@@ -245,14 +245,14 @@ Item {
         Btn { x: 0; y: 0; width: 96; height: 84; size: 40; label: "−"; dim: fc.serves <= 1
               onClicked: fc.serves = Math.max(1, fc.serves - 1) }
         Serif { x: 110; y: 0; width: 150; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                text: fc.serves; font.pixelSize: 50; font.weight: Font.DemiBold }
+                text: fc.serves; font.pixelSize: root.fs(50); font.weight: Font.DemiBold }
         Btn { x: 274; y: 0; width: 96; height: 84; size: 40; label: "+"; onClicked: fc.serves = Math.min(50, fc.serves + 1) }
-        Caps { x: 392; y: 0; width: 220; text: "Servings"; color: "#555"; font.pixelSize: 20 }
+        Caps { x: 392; y: 0; width: 220; text: "Servings"; color: "#555"; font.pixelSize: root.fs(20) }
         Btn { visible: fc.isUser(fc.cur)
               x: 658; y: 0; width: 200; height: 84; size: 26; label: fc.confirmDel ? "Tap again" : "Delete"
               onClicked: { if (fc.confirmDel) fc.delRecipe(); else fc.confirmDel = true } }
         Caps { x: 4; y: 92; text: "Total " + (fc.cur ? RL.formatDuration(fc.cur.mins * 60) : "") + (fc.cur && fc.factor !== 1 ? "  ·  amounts scaled" : "")
-               color: "#666"; font.pixelSize: 18 }
+               color: "#666"; font.pixelSize: root.fs(18) }
 
         Btn { x: 0; y: 130; width: 420; height: 90; size: 32; label: "Ingredients"; filled: fc.tab === "ing"
               onClicked: fc.tab = "ing" }
@@ -267,7 +267,7 @@ Item {
                 Item {
                     width: 858; height: 88
                     Serif { x: 8; y: 0; width: 842; height: 84; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap
-                            text: RL.scaleLine(modelData, fc.factor); font.pixelSize: 34 }
+                            text: RL.scaleLine(modelData, fc.factor); font.pixelSize: root.fs(34) }
                     Rectangle { x: 0; y: 87; width: 858; height: 1; color: "#cccccc" }
                 }
             }
@@ -279,8 +279,8 @@ Item {
                 model: fc.cur ? fc.cur.steps.slice(fc.mpage * 3, fc.mpage * 3 + 3) : []
                 Item {
                     width: 858; height: 260
-                    Serif { x: 0; y: 0; width: 60; text: (fc.mpage * 3 + index + 1) + "."; font.pixelSize: 40; font.weight: Font.DemiBold }
-                    Serif { x: 70; y: 0; width: 788; height: 260; wrapMode: Text.WordWrap; text: modelData; font.pixelSize: 33; lineHeight: 1.15; lineHeightMode: Text.ProportionalHeight
+                    Serif { x: 0; y: 0; width: 60; text: (fc.mpage * 3 + index + 1) + "."; font.pixelSize: root.fs(40); font.weight: Font.DemiBold }
+                    Serif { x: 70; y: 0; width: 788; height: 260; wrapMode: Text.WordWrap; text: modelData; font.pixelSize: root.fs(33); lineHeight: 1.15; lineHeightMode: Text.ProportionalHeight
                             fontSizeMode: Text.Fit; minimumPixelSize: 22; elide: Text.ElideRight }
                 }
             }
@@ -290,7 +290,7 @@ Item {
             Btn { width: 260; height: 84; label: "‹ Prev"; dim: fc.tab === "ing" ? fc.ipage === 0 : fc.mpage === 0
                   onClicked: { if (fc.tab === "ing") fc.ipage = Math.max(0, fc.ipage - 1); else fc.mpage = Math.max(0, fc.mpage - 1) } }
             Text { width: 300; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   font.family: root.sans; font.pixelSize: 28
+                   font.family: root.sans; font.pixelSize: root.fs(28)
                    text: fc.cur ? (fc.tab === "ing" ? "Ingredients " + (fc.ipage + 1) + " / " + Math.max(1, Math.ceil(fc.cur.ingredients.length / 9))
                                                     : "Steps " + (fc.mpage * 3 + 1) + " to " + Math.min(fc.steps.length, fc.mpage * 3 + 3) + " of " + fc.steps.length) : "" }
             Btn { width: 260; height: 84; label: "Next ›"
@@ -299,7 +299,7 @@ Item {
         }
         Btn { visible: fc.tab === "ing"; x: 0; y: 1210; width: 858; height: 84; size: 30; label: "Add these ingredients to my Shopping list"
               onClicked: fc.addToShopping() }
-        Caps { visible: fc.tab === "ing" && fc.status !== ""; x: 4; y: 1300; width: 850; text: fc.status; color: root.green; font.pixelSize: 18 }
+        Caps { visible: fc.tab === "ing" && fc.status !== ""; x: 4; y: 1300; width: 850; text: fc.status; color: root.green; font.pixelSize: root.fs(18) }
         Btn { x: 0; y: 1346; width: 858; height: 100; size: 40; filled: true; label: "Start cooking"
               onClicked: fc.startCook() }
     }
@@ -310,13 +310,13 @@ Item {
         Text {
             visible: fc.stepIx < fc.steps.length
             x: 0; y: 0; width: 858; height: 880; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter
-            text: fc.stepText; font.family: root.serif; font.pixelSize: 66; lineHeight: 1.15; lineHeightMode: Text.ProportionalHeight
+            text: fc.stepText; font.family: root.serif; font.pixelSize: root.fs(66); lineHeight: 1.15; lineHeightMode: Text.ProportionalHeight
             fontSizeMode: Text.Fit; minimumPixelSize: 34
         }
         Item {
             visible: fc.stepIx >= fc.steps.length
             x: 0; y: 0; width: 858; height: 880
-            Serif { anchors.centerIn: parent; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 96; font.weight: Font.DemiBold
+            Serif { anchors.centerIn: parent; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(96); font.weight: Font.DemiBold
                     text: "All done!\nEnjoy your meal." }
         }
         // timer strip
@@ -333,7 +333,7 @@ Item {
             Column {
                 visible: fc.timerEnd > 0; width: 858; anchors.verticalCenter: parent.verticalCenter; spacing: 10
                 Text { width: 858; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.weight: Font.DemiBold
-                       font.pixelSize: fc.timeUp ? 84 : 120; color: fc.timeUp ? root.accent : "black"
+                       font.pixelSize: root.fs(fc.timeUp ? 84 : 120); color: fc.timeUp ? root.accent : "black"
                        text: fc.timeUp ? "Time's up!" : RL.clockText(fc.remain) }
                 Btn { width: 400; height: 90; anchors.horizontalCenter: parent.horizontalCenter; size: 30
                       label: fc.timeUp ? "Dismiss" : "Stop timer"; onClicked: fc.timerEnd = 0 }
@@ -344,7 +344,7 @@ Item {
         Btn { x: 448; y: 1190; width: 410; height: 150; size: 40; filled: true
               label: fc.stepIx >= fc.steps.length ? "Start again" : fc.stepIx === fc.steps.length - 1 ? "Finish" : "Next ›"
               onClicked: { if (fc.stepIx >= fc.steps.length) fc.startCook(); else fc.goStep(fc.stepIx + 1) } }
-        Caps { x: 0; y: 1370; width: 858; horizontalAlignment: Text.AlignHCenter; color: "#666"; font.pixelSize: 18
+        Caps { x: 0; y: 1370; width: 858; horizontalAlignment: Text.AlignHCenter; color: "#666"; font.pixelSize: root.fs(18)
                text: "The screen stays on while you cook. Tap the ticks in Ingredients as you go." }
         Btn { x: 0; y: 1400; width: 858; height: 70; size: 26; label: "Stop cooking"; onClicked: fc.back() }
 
@@ -363,7 +363,7 @@ Item {
                         Rectangle { x: 14; y: 20; width: 56; height: 56; border.width: 3; border.color: "black"; color: parent.on ? "black" : "white"
                                     Text { anchors.centerIn: parent; text: "✓"; visible: parent.parent.on; color: "white"; font.pixelSize: 40; font.family: "DejaVu Sans" } }
                         Serif { x: 92; y: 0; width: 750; height: 96; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap
-                                text: RL.scaleLine(modelData, fc.factor); font.pixelSize: 34; font.strikeout: parent.on; color: parent.on ? "#888" : "black" }
+                                text: RL.scaleLine(modelData, fc.factor); font.pixelSize: root.fs(34); font.strikeout: parent.on; color: parent.on ? "#888" : "black" }
                         Rectangle { x: 0; y: 95; width: 858; height: 1; color: "#cccccc" }
                         MouseArea { anchors.fill: parent; onClicked: fc.toggleCheck(gi) }
                     }
@@ -382,17 +382,17 @@ Item {
         Caps { x: 4; y: 0; text: "Name"; color: "#555" }
         Rectangle { x: 0; y: 26; width: 858; height: 90; border.width: 3; border.color: "black"; radius: 12
                     Serif { anchors.fill: parent; anchors.leftMargin: 20; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
-                            text: fc.nName ? fc.nName : "Tap to type the name"; color: fc.nName ? "black" : "#777"; font.pixelSize: 36 }
+                            text: fc.nName ? fc.nName : "Tap to type the name"; color: fc.nName ? "black" : "#777"; font.pixelSize: root.fs(36) }
                     MouseArea { anchors.fill: parent; onClicked: fc.pick("name") } }
         Row {
             x: 0; y: 134; spacing: 14
             Caps { y: 30; width: 150; text: "Serves"; color: "#555" }
             Btn { width: 90; height: 84; size: 40; label: "−"; onClicked: fc.nServes = Math.max(1, fc.nServes - 1) }
-            Serif { width: 90; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: fc.nServes; font.pixelSize: 44 }
+            Serif { width: 90; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: fc.nServes; font.pixelSize: root.fs(44) }
             Btn { width: 90; height: 84; size: 40; label: "+"; onClicked: fc.nServes = Math.min(50, fc.nServes + 1) }
             Caps { y: 30; width: 150; text: "Minutes"; color: "#555" }
             Btn { width: 90; height: 84; size: 40; label: "−"; onClicked: fc.nMins = Math.max(5, fc.nMins - 5) }
-            Serif { width: 110; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: fc.nMins; font.pixelSize: 44 }
+            Serif { width: 110; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: fc.nMins; font.pixelSize: root.fs(44) }
             Btn { width: 90; height: 84; size: 40; label: "+"; onClicked: fc.nMins = fc.nMins + 5 }
         }
         Caps { x: 4; y: 240; text: "Ingredients (" + fc.nIngs.length + ")  ·  one per line" ; color: "#555" }
@@ -400,11 +400,11 @@ Item {
                     Serif { anchors.fill: parent; anchors.leftMargin: 20; verticalAlignment: Text.AlignVCenter
                             readonly property bool typing: fc.target === "ing" && fc.draft !== ""
                             elide: Text.ElideLeft
-                            text: typing ? fc.draft + "|" : "Tap to type an ingredient"; color: typing ? "black" : "#777"; font.pixelSize: 32 }
+                            text: typing ? fc.draft + "|" : "Tap to type an ingredient"; color: typing ? "black" : "#777"; font.pixelSize: root.fs(32) }
                     MouseArea { anchors.fill: parent; onClicked: fc.pick("ing") } }
         Column {
             x: 0; y: 366; width: 858; spacing: 4
-            Repeater { model: fc.nIngs.slice(-4); Serif { width: 858; elide: Text.ElideRight; text: "•  " + modelData; font.pixelSize: 30 } }
+            Repeater { model: fc.nIngs.slice(-4); Serif { width: 858; elide: Text.ElideRight; text: "•  " + modelData; font.pixelSize: root.fs(30) } }
         }
         Btn { x: 0; y: 560; width: 300; height: 76; size: 26; label: "Remove last"; dim: fc.nIngs.length === 0
               onClicked: fc.nIngs = fc.nIngs.slice(0, -1) }
@@ -414,12 +414,12 @@ Item {
                     Serif { anchors.fill: parent; anchors.leftMargin: 20; verticalAlignment: Text.AlignVCenter
                             readonly property bool typing: fc.target === "step" && fc.draft !== ""
                             elide: Text.ElideLeft
-                            text: typing ? fc.draft + "|" : "Tap to type a step"; color: typing ? "black" : "#777"; font.pixelSize: 32 }
+                            text: typing ? fc.draft + "|" : "Tap to type a step"; color: typing ? "black" : "#777"; font.pixelSize: root.fs(32) }
                     MouseArea { anchors.fill: parent; onClicked: fc.pick("step") } }
         Column {
             x: 0; y: 786; width: 858; spacing: 6
             Repeater { model: fc.nSteps.slice(-3)
-                       Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28
+                       Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28)
                                text: (Math.max(0, fc.nSteps.length - 3) + index + 1) + ". " + modelData } }
         }
         Btn { x: 0; y: 1000; width: 300; height: 76; size: 26; label: "Remove last"; dim: fc.nSteps.length === 0
@@ -430,43 +430,43 @@ Item {
               label: "Save recipe"
               onClicked: { if (fc.nName.trim() !== "" && fc.nIngs.length > 0 && fc.nSteps.length > 0) fc.saveNew() } }
         Btn { x: 438; y: 1376; width: 420; height: 96; size: 32; label: "Cancel"; onClicked: fc.goList() }
-        Text { x: 0; y: 1300; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 22; color: "#666"
+        Text { x: 0; y: 1300; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(22); color: "#666"
                text: fc.nName.trim() === "" ? "Give it a name, then at least one ingredient and one step." : "Ready when there is at least one ingredient and one step." }
     }
 
     // ══════════ import from a web page ══════════
     Item {
         id: imp; visible: fc.mode === "import"; x: 0; y: 130; width: 858; height: 1470
-        Serif { x: 0; y: 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 30; lineHeight: 1.15; lineHeightMode: Text.ProportionalHeight
+        Serif { x: 0; y: 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); lineHeight: 1.15; lineHeightMode: Text.ProportionalHeight
                 text: "Paste the address of a recipe page from a food website. The recipe is copied here, so you can cook from it without the internet." }
         Caps { x: 4; y: 170; text: "Address"; color: "#555" }
         Rectangle { x: 0; y: 200; width: 858; height: 90; border.width: 3; border.color: "black"; radius: 12
                     Text { anchors.fill: parent; anchors.leftMargin: 20; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
-                           text: fc.impUrl; font.family: root.sans; font.pixelSize: 30 }
+                           text: fc.impUrl; font.family: root.sans; font.pixelSize: root.fs(30) }
                     MouseArea { anchors.fill: parent; onClicked: fc.pick("url") } }
         Btn { x: 0; y: 312; width: 858; height: 96; size: 34; filled: true; dim: fc.impState === "loading"
               label: fc.impState === "loading" ? "Fetching…" : "Fetch recipe"
               onClicked: { if (fc.impState !== "loading") fc.fetchUrl() } }
 
-        Text { visible: fc.impState === "badurl"; x: 0; y: 440; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 30; color: root.accent
+        Text { visible: fc.impState === "badurl"; x: 0; y: 440; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(30); color: root.accent
                text: "That does not look like a web address. It should start with https:// and name a site." }
-        Text { visible: fc.impState === "neterr"; x: 0; y: 440; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 30; color: root.accent
+        Text { visible: fc.impState === "neterr"; x: 0; y: 440; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(30); color: root.accent
                text: "Could not reach that page. Check the Wi-Fi and try again." }
-        Text { visible: fc.impState === "nore"; x: 0; y: 440; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 30
+        Text { visible: fc.impState === "nore"; x: 0; y: 440; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(30)
                text: "No recipe was found on that page. Try another recipe page, or add the recipe by hand with + Add." }
-        Text { visible: fc.impState === "loading"; x: 0; y: 440; width: 858; font.family: root.sans; font.pixelSize: 30; color: "#555"
+        Text { visible: fc.impState === "loading"; x: 0; y: 440; width: 858; font.family: root.sans; font.pixelSize: root.fs(30); color: "#555"
                text: "Fetching the page. This can take a little while." }
 
         Rectangle {
             visible: fc.impState === "found" && fc.impRecipe !== null
             x: 0; y: 440; width: 858; height: 760; border.width: 3; border.color: "black"; radius: 16
-            Serif { x: 24; y: 18; width: 810; elide: Text.ElideRight; font.pixelSize: 48; font.weight: Font.DemiBold; text: fc.impRecipe ? fc.impRecipe.name : "" }
-            Caps { x: 24; y: 90; width: 810; color: "#666"; font.pixelSize: 17
+            Serif { x: 24; y: 18; width: 810; elide: Text.ElideRight; font.pixelSize: root.fs(48); font.weight: Font.DemiBold; text: fc.impRecipe ? fc.impRecipe.name : "" }
+            Caps { x: 24; y: 90; width: 810; color: "#666"; font.pixelSize: root.fs(17)
                    text: fc.impRecipe ? fc.impRecipe.serves + " SERVINGS  ·  " + RL.formatDuration(fc.impRecipe.mins * 60).toUpperCase() + "  ·  " + fc.impRecipe.ingredients.length + " INGREDIENTS, " + fc.impRecipe.steps.length + " STEPS" : "" }
             Column {
                 x: 24; y: 150; width: 810; spacing: 6
-                Repeater { model: fc.impRecipe ? fc.impRecipe.ingredients.slice(0, 6) : []; Serif { width: 810; elide: Text.ElideRight; text: "•  " + modelData; font.pixelSize: 30 } }
-                Serif { visible: fc.impRecipe && fc.impRecipe.ingredients.length > 6; text: "…and more"; color: "#666"; font.pixelSize: 28 }
+                Repeater { model: fc.impRecipe ? fc.impRecipe.ingredients.slice(0, 6) : []; Serif { width: 810; elide: Text.ElideRight; text: "•  " + modelData; font.pixelSize: root.fs(30) } }
+                Serif { visible: fc.impRecipe && fc.impRecipe.ingredients.length > 6; text: "…and more"; color: "#666"; font.pixelSize: root.fs(28) }
             }
             Btn { x: 24; y: 620; width: 400; height: 110; size: 30; filled: true; label: "Save to my recipes"; onClicked: fc.saveImported() }
             Btn { x: 434; y: 620; width: 400; height: 110; size: 30; label: "Discard"; onClicked: fc.goList() }

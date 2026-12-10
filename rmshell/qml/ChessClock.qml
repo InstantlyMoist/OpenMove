@@ -32,7 +32,7 @@ Item {
             Text {
                 anchors.centerIn: parent; rotation: index === 0 ? 180 : 0
                 text: parent.flag ? "Time" : cc.fmt(cc.clocks[index])
-                font.family: root.serif; font.pixelSize: 260; font.weight: Font.DemiBold
+                font.family: root.serif; font.pixelSize: root.fs(260); font.weight: Font.DemiBold
                 color: parent.active || parent.flag ? "white" : "black"
             }
             MouseArea { anchors.fill: parent; onClicked: cc.hit(index) }

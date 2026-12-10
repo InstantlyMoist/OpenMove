@@ -63,8 +63,8 @@ Item {
                 readonly property int pv: ya.rolls > 0 && !used ? ya.value(index) : 0
                 Rectangle { width: parent.width; height: index === 6 ? 3 : 1; color: index === 6 ? "black" : "#ddd" }
                 Rectangle { visible: ya.hintCat === index; x: -8; y: 4; width: parent.width + 16; height: parent.height - 8; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
-                Serif { anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; font.pixelSize: 36; color: parent.used ? "#999" : "black" }
-                Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; font.family: root.serif; font.pixelSize: 44; font.weight: Font.DemiBold
+                Serif { anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; font.pixelSize: root.fs(36); color: parent.used ? "#999" : "black" }
+                Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.DemiBold
                        text: parent.used ? ya.card[index] : ya.rolls > 0 ? parent.pv : ""; color: parent.used ? "black" : parent.pv > 0 ? "#178a3c" : "#777" }
                 MouseArea { anchors.fill: parent; onClicked: ya.score(index) } } }
     }
@@ -72,7 +72,7 @@ Item {
         Caps { text: "UPPER " + ya.upper + "/63" + (ya.upper >= 63 ? "  +35" : ""); color: ya.upper >= 63 ? "#178a3c" : "#777" }
         Caps { text: "TOTAL " + ya.total; color: root.accent } }
     Serif { anchors.bottom: parent.bottom; anchors.bottomMargin: 104; width: 858; height: 88; visible: ya.hintText !== ""; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap
-            text: ya.hintText; font.pixelSize: 27; color: root.accent }
+            text: ya.hintText; font.pixelSize: root.fs(27); color: root.accent }
     Btn { anchors.bottom: parent.bottom; anchors.left: parent.left; width: 200; size: 34; label: "Hint"; visible: ya.hintsOn; dim: ya.rolls === 0 || ya.done; onClicked: ya.showHint() }
     Btn { anchors.bottom: parent.bottom; anchors.right: parent.right; width: ya.hintsOn ? 640 : 858; filled: true; size: 34
           label: ya.done ? "Final score " + ya.total + " · new game" : ya.rolls >= 3 ? "Pick a category" : "Roll (" + (3 - ya.rolls) + " left)"

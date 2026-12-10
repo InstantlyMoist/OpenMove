@@ -55,10 +55,10 @@ Item {
             model: iv.pageItems
             Item {
                 x: 0; y: tr.height + 26 + index * 120; width: 858; height: 120
-                Serif { x: 29; width: 640; y: 18; elide: Text.ElideRight; font.pixelSize: 38; font.weight: Font.DemiBold; text: modelData.n }
-                Serif { x: 29; width: 640; y: 66; elide: Text.ElideRight; font.pixelSize: 28; color: "#555"; text: modelData.who }
+                Serif { x: 29; width: 640; y: 18; elide: Text.ElideRight; font.pixelSize: root.fs(38); font.weight: Font.DemiBold; text: modelData.n }
+                Serif { x: 29; width: 640; y: 66; elide: Text.ElideRight; font.pixelSize: root.fs(28); color: "#555"; text: modelData.who }
                 Caps { anchors.right: parent.right; anchors.rightMargin: 29; y: 26; width: 150; horizontalAlignment: Text.AlignRight
-                       text: String(modelData.y); font.pixelSize: 26; color: root.blue }
+                       text: String(modelData.y); font.pixelSize: root.fs(26); color: root.blue }
                 Rectangle { x: 29; y: parent.height - 2; width: 800; height: 2; color: "#ddd" }
                 MouseArea { anchors.fill: parent; onClicked: iv.openRow(index) }
             }
@@ -70,21 +70,21 @@ Item {
             Btn { width: 250; label: "Next ›"; dim: iv.pageNo >= iv.pages - 1; onClicked: iv.pageNo = Math.min(iv.pages - 1, iv.pageNo + 1) }
         }
         Serif { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 170
-                font.pixelSize: 28; color: "#555"; text: "Page " + (iv.pageNo + 1) + " of " + iv.pages + " · " + iv.list.length + " inventions" }
+                font.pixelSize: root.fs(28); color: "#555"; text: "Page " + (iv.pageNo + 1) + " of " + iv.pages + " · " + iv.list.length + " inventions" }
     }
 
     // ---- detail ----
     Item {
         visible: iv.screen === "detail" && iv.cur !== null; anchors.top: hd.bottom; anchors.topMargin: 30; width: 858; height: 1300
-        Serif { id: ivn; x: 29; width: 800; wrapMode: Text.WordWrap; font.pixelSize: 58; font.weight: Font.DemiBold; text: iv.cur ? iv.cur.n : "" }
-        Serif { id: ivw; x: 29; anchors.top: ivn.bottom; anchors.topMargin: 16; width: 800; wrapMode: Text.WordWrap; font.pixelSize: 36; color: "#444"
+        Serif { id: ivn; x: 29; width: 800; wrapMode: Text.WordWrap; font.pixelSize: root.fs(58); font.weight: Font.DemiBold; text: iv.cur ? iv.cur.n : "" }
+        Serif { id: ivw; x: 29; anchors.top: ivn.bottom; anchors.topMargin: 16; width: 800; wrapMode: Text.WordWrap; font.pixelSize: root.fs(36); color: "#444"
                 text: iv.cur ? "by " + iv.cur.who : "" }
-        Serif { id: ivy; x: 29; anchors.top: ivw.bottom; anchors.topMargin: 26; font.pixelSize: 72; font.weight: Font.DemiBold; color: root.blue
+        Serif { id: ivy; x: 29; anchors.top: ivw.bottom; anchors.topMargin: 26; font.pixelSize: root.fs(72); font.weight: Font.DemiBold; color: root.blue
                 text: iv.cur ? String(iv.cur.y) : "" }
         Rectangle { x: 29; y: ivy.y + ivy.height + 30; width: 800; height: 2; color: "#ddd" }
         Serif { x: 29; anchors.top: ivy.bottom; anchors.topMargin: 60; width: 800; wrapMode: Text.WordWrap
-                lineHeightMode: Text.FixedHeight; lineHeight: 50; font.pixelSize: 36; text: iv.cur ? iv.cur.story : "" }
-        Caps { x: 29; y: 1080; text: "CATEGORY · " + (iv.cur ? iv.cur.cat.toUpperCase() : ""); color: "#555"; font.pixelSize: 18; font.letterSpacing: 2 }
+                lineHeightMode: Text.FixedHeight; lineHeight: 50; font.pixelSize: root.fs(36); text: iv.cur ? iv.cur.story : "" }
+        Caps { x: 29; y: 1080; text: "CATEGORY · " + (iv.cur ? iv.cur.cat.toUpperCase() : ""); color: "#555"; font.pixelSize: root.fs(18); font.letterSpacing: 2 }
         Row {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; spacing: 14
             Btn { width: 250; label: "‹ Prev"; dim: iv.idx === 0; onClicked: iv.move(-1) }
@@ -96,7 +96,7 @@ Item {
     // ---- quiz ----
     Item {
         visible: iv.screen === "quiz" && iv.q !== null; anchors.top: hd.bottom; anchors.topMargin: 30; width: 858; height: 1300
-        Serif { id: qtx; x: 29; width: 800; wrapMode: Text.WordWrap; font.pixelSize: 46; font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 56
+        Serif { id: qtx; x: 29; width: 800; wrapMode: Text.WordWrap; font.pixelSize: root.fs(46); font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 56
                 height: 150; text: iv.q ? iv.q.q : "" }
         Repeater {
             model: iv.q ? iv.q.opts : []
@@ -105,11 +105,11 @@ Item {
                 color: iv.picked < 0 ? "white" : index === iv.q.ans ? "#d6eedc" : index === iv.picked ? "#f7d0d2" : "white"
                 border.color: iv.picked >= 0 && index === iv.q.ans ? root.green : "black"
                 Serif { anchors.fill: parent; anchors.margins: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                        wrapMode: Text.WordWrap; font.pixelSize: 34; text: modelData }
+                        wrapMode: Text.WordWrap; font.pixelSize: root.fs(34); text: modelData }
                 MouseArea { anchors.fill: parent; onClicked: iv.pick(index) }
             }
         }
-        Serif { x: 29; width: 800; anchors.top: qtx.bottom; anchors.topMargin: 560; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 32
+        Serif { x: 29; width: 800; anchors.top: qtx.bottom; anchors.topMargin: 560; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(32)
                 color: iv.picked < 0 ? "#555" : iv.picked === iv.q.ans ? root.green : root.accent
                 text: iv.picked < 0 ? "Tap the answer" : iv.picked === iv.q.ans ? "Correct!" : "Not quite: " + iv.q.opts[iv.q.ans] }
         Btn { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 500; height: 110
@@ -120,9 +120,9 @@ Item {
     // ---- quiz end ----
     Item {
         visible: iv.screen === "qend"; anchors.top: hd.bottom; anchors.topMargin: 60; width: 858; height: 1200
-        Serif { width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 140; font.weight: Font.DemiBold
+        Serif { width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(140); font.weight: Font.DemiBold
                 color: iv.score >= 8 ? root.green : iv.score >= 5 ? "black" : root.accent; text: iv.score + " / 10" }
-        Serif { y: 200; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 40
+        Serif { y: 200; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(40)
                 text: (iv.score >= 8 ? "A true inventor" : iv.score >= 5 ? "Well engineered" : "Keep tinkering") + "\nBest so far: " + iv.rec.best + " / 10" }
         Column { y: 420; anchors.horizontalCenter: parent.horizontalCenter; spacing: 26
             Btn { width: 600; height: 120; size: 38; filled: true; label: "Play again"; onClicked: iv.startQuiz() }

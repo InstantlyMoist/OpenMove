@@ -161,34 +161,34 @@ Item {
     // the table
     Rectangle {
         id: felt; anchors.top: board.bottom; anchors.topMargin: 36; width: 858; height: 640; radius: 30; color: "#d3e9d8"; border.color: "#0f5c2a"; border.width: 3
-        Serif { x: 24; y: 14; width: 640; height: 130; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; text: cr.msg; font.pixelSize: 28 }
+        Serif { x: 24; y: 14; width: 640; height: 130; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; text: cr.msg; font.pixelSize: root.fs(28) }
 
         // pegging: cards played so far and the count
         Row { visible: cr.phase === 1; x: 40; y: 170; spacing: 6
             Repeater { model: cr.peg ? cr.peg.series : []
                 Card { rank: modelData.r; suit: modelData.s; s: 0.75 } } }
-        Serif { visible: cr.phase === 1; x: 40; y: 360; width: 778; horizontalAlignment: Text.AlignHCenter; text: "Count: " + (cr.peg ? cr.peg.total : 0) + " of 31"; font.pixelSize: 44; font.weight: Font.DemiBold }
+        Serif { visible: cr.phase === 1; x: 40; y: 360; width: 778; horizontalAlignment: Text.AlignHCenter; text: "Count: " + (cr.peg ? cr.peg.total : 0) + " of 31"; font.pixelSize: root.fs(44); font.weight: Font.DemiBold }
 
         // starter card
         Card { visible: cr.cut !== null && cr.phase > 0; x: 730; y: 14; s: 0.7; rank: cr.cut ? cr.cut.r : 1; suit: cr.cut ? cr.cut.s : 0 }
-        Caps { visible: cr.cut !== null && cr.phase > 0; x: 716; y: 136; width: 120; horizontalAlignment: Text.AlignHCenter; text: "STARTER"; color: "#555"; font.pixelSize: 16 }
-        Caps { visible: cr.phase === 1; x: 40; y: 420; width: 500; text: "CRIB: " + cr.crib.length + " CARDS · " + (cr.dealer === 0 ? "YOURS" : "THE COMPUTER'S"); color: "#555"; font.pixelSize: 16 }
+        Caps { visible: cr.cut !== null && cr.phase > 0; x: 716; y: 136; width: 120; horizontalAlignment: Text.AlignHCenter; text: "STARTER"; color: "#555"; font.pixelSize: root.fs(16) }
+        Caps { visible: cr.phase === 1; x: 40; y: 420; width: 500; text: "CRIB: " + cr.crib.length + " CARDS · " + (cr.dealer === 0 ? "YOURS" : "THE COMPUTER'S"); color: "#555"; font.pixelSize: root.fs(16) }
 
         // counting breakdown
         Item {
             visible: cr.phase === 2 && cr.counts.length > 0
             x: 40; y: 170; width: 778; height: 450
-            Serif { id: ctitle; width: 778; font.pixelSize: 36; font.weight: Font.DemiBold; text: cr.counts.length ? cr.counts[Math.min(cr.cp, 2)].title : "" }
+            Serif { id: ctitle; width: 778; font.pixelSize: root.fs(36); font.weight: Font.DemiBold; text: cr.counts.length ? cr.counts[Math.min(cr.cp, 2)].title : "" }
             Column { id: parts; y: 56; width: 778; spacing: 4
                 Repeater {
                     model: cr.counts.length && cr.cp < 3 ? cr.counts[cr.cp].res.parts : []
                     Row { width: 778; height: 34
-                        Serif { width: 680; text: modelData.label; font.pixelSize: 25; elide: Text.ElideRight }
-                        Serif { width: 98; horizontalAlignment: Text.AlignRight; text: "+" + modelData.pts; font.pixelSize: 25; font.weight: Font.DemiBold } } } }
+                        Serif { width: 680; text: modelData.label; font.pixelSize: root.fs(25); elide: Text.ElideRight }
+                        Serif { width: 98; horizontalAlignment: Text.AlignRight; text: "+" + modelData.pts; font.pixelSize: root.fs(25); font.weight: Font.DemiBold } } } }
             Serif { x: 0; y: 60 + (cr.counts.length && cr.cp < 3 ? cr.counts[cr.cp].res.parts.length : 0) * 38 + 10; width: 778; horizontalAlignment: Text.AlignRight
-                    visible: cr.cp < 3; text: "Total: " + (cr.counts.length && cr.cp < 3 ? cr.counts[cr.cp].res.total : 0); font.pixelSize: 36; font.weight: Font.DemiBold }
+                    visible: cr.cp < 3; text: "Total: " + (cr.counts.length && cr.cp < 3 ? cr.counts[cr.cp].res.total : 0); font.pixelSize: root.fs(36); font.weight: Font.DemiBold }
             Serif { anchors.top: parent.top; anchors.topMargin: 60; width: 778; visible: cr.cp >= 3; wrapMode: Text.WordWrap
-                    text: "Every hand has been counted. Tap Next hand to deal again."; font.pixelSize: 28 }
+                    text: "Every hand has been counted. Tap Next hand to deal again."; font.pixelSize: root.fs(28) }
         }
     }
 

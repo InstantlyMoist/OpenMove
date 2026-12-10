@@ -38,9 +38,9 @@ Item {
             }
         }
         Serif { visible: dc.mode === 0; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
-                text: dc.rolls ? "Total " + dc.dice.reduce(function(a, b) { return a + b }, 0) : "Tap Roll"; font.pixelSize: 54 }
+                text: dc.rolls ? "Total " + dc.dice.reduce(function(a, b) { return a + b }, 0) : "Tap Roll"; font.pixelSize: root.fs(54) }
         Text { visible: dc.mode !== 0; anchors.centerIn: parent; text: dc.result || "?"
-               font.family: root.serif; font.pixelSize: dc.result.length > 3 ? 220 : 320; font.weight: Font.DemiBold }
+               font.family: root.serif; font.pixelSize: root.fs(dc.result.length > 3 ? 220 : 320); font.weight: Font.DemiBold }
     }
     Row {
         anchors.bottom: parent.bottom; spacing: 18

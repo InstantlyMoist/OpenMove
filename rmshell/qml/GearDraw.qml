@@ -67,7 +67,7 @@ Item {
         }
     }
     Serif { id: info; anchors.top: cv.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 30; color: "#555"
+            font.pixelSize: root.fs(30); color: "#555"
             text: "R " + gd.bigR + " · r " + gd.smallR + " · d " + gd.pen + " · " + G.loops(gd.bigR, gd.smallR) + " loops"
                   + (gd.shown >= 0 ? " · design " + (gd.shown + 1) + " of " + gd.designs.length : "") }
     Column {
@@ -75,27 +75,27 @@ Item {
         spacing: 8
         Row {
             spacing: 14
-            Serif { width: 250; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 40; text: "Outer R" }
+            Serif { width: 250; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(40); text: "Outer R" }
             Btn { width: 150; label: "-"; size: 44; onClicked: gd.setR(gd.bigR - 5) }
             Btn { width: 150; label: "+"; size: 44; onClicked: gd.setR(gd.bigR + 5) }
             Text { anchors.verticalCenter: parent.verticalCenter; width: 150; horizontalAlignment: Text.AlignHCenter
-                   font.family: root.sans; font.pixelSize: 40; font.weight: Font.DemiBold; text: gd.bigR }
+                   font.family: root.sans; font.pixelSize: root.fs(40); font.weight: Font.DemiBold; text: gd.bigR }
         }
         Row {
             spacing: 14
-            Serif { width: 250; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 40; text: "Inner r" }
+            Serif { width: 250; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(40); text: "Inner r" }
             Btn { width: 150; label: "-"; size: 44; onClicked: gd.setr(gd.smallR - 1) }
             Btn { width: 150; label: "+"; size: 44; onClicked: gd.setr(gd.smallR + 1) }
             Text { anchors.verticalCenter: parent.verticalCenter; width: 150; horizontalAlignment: Text.AlignHCenter
-                   font.family: root.sans; font.pixelSize: 40; font.weight: Font.DemiBold; text: gd.smallR }
+                   font.family: root.sans; font.pixelSize: root.fs(40); font.weight: Font.DemiBold; text: gd.smallR }
         }
         Row {
             spacing: 14
-            Serif { width: 250; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 40; text: "Pen d" }
+            Serif { width: 250; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(40); text: "Pen d" }
             Btn { width: 150; label: "-"; size: 44; onClicked: gd.setd(gd.pen - 3) }
             Btn { width: 150; label: "+"; size: 44; onClicked: gd.setd(gd.pen + 3) }
             Text { anchors.verticalCenter: parent.verticalCenter; width: 150; horizontalAlignment: Text.AlignHCenter
-                   font.family: root.sans; font.pixelSize: 40; font.weight: Font.DemiBold; text: gd.pen }
+                   font.family: root.sans; font.pixelSize: root.fs(40); font.weight: Font.DemiBold; text: gd.pen }
         }
         Row {
             spacing: 0

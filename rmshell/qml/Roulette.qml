@@ -71,27 +71,27 @@ Item {
         id: ball
         x: 40; y: 140; width: 200; height: 200; radius: 100; border.width: 5; border.color: "black"
         color: rl.last < 0 ? "#eeeeee" : rl.colOf(RL.colour(rl.last))
-        Text { anchors.centerIn: parent; text: rl.last < 0 ? "–" : rl.last; font.family: root.sans; font.pixelSize: 96; font.weight: Font.Bold
+        Text { anchors.centerIn: parent; text: rl.last < 0 ? "–" : rl.last; font.family: root.sans; font.pixelSize: root.fs(96); font.weight: Font.Bold
                color: rl.last < 0 ? "#999" : "white" }
     }
-    Text { x: 280; y: 150; width: 540; wrapMode: Text.WordWrap; text: rl.msg; font.family: root.serif; font.pixelSize: 44; font.weight: Font.DemiBold
+    Text { x: 280; y: 150; width: 540; wrapMode: Text.WordWrap; text: rl.msg; font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.DemiBold
            color: rl.msg.indexOf("Won") === 0 ? root.green : (rl.msg.indexOf("Lost") === 0 ? root.accent : "black") }
     Caps { x: 280; y: 276; width: 540; color: "#666"; text: rl.last < 0 ? "EUROPEAN WHEEL · ONE ZERO" :
            (rl.last === 0 ? "ZERO · GREEN" : RL.colour(rl.last) === "r" ? "RED" : "BLACK") + " · " + (rl.last === 0 ? "NO EVEN/ODD" : (rl.last % 2 ? "ODD" : "EVEN")) + " · " + (rl.last === 0 ? "" : rl.last <= 18 ? "1–18" : "19–36") }
-    Caps { x: 280; y: 314; width: 540; color: "#777"; font.pixelSize: 18; font.letterSpacing: 2; text: rl.last < 0 ? "" : "ON THE WHEEL: " + RL.neighbours(rl.last, 3).join("  ") }
+    Caps { x: 280; y: 314; width: 540; color: "#777"; font.pixelSize: root.fs(18); font.letterSpacing: 2; text: rl.last < 0 ? "" : "ON THE WHEEL: " + RL.neighbours(rl.last, 3).join("  ") }
     Row { x: 40; y: 352; spacing: 8
         Repeater { model: rl.hist.slice(0, 10)
             Rectangle { width: 40; height: 40; radius: 20; border.width: 2; border.color: "black"
                         color: rl.colOf(RL.colour(modelData))
-                        Text { anchors.centerIn: parent; text: modelData; font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; color: "white" } } } }
+                        Text { anchors.centerIn: parent; text: modelData; font.family: root.sans; font.pixelSize: root.fs(20); font.weight: Font.Bold; color: "white" } } } }
 
     // Table: zero + 3 x 12 numbers
     Rectangle {
         id: zero; x: 3; y: 404; width: 84; height: 288; border.width: 2; border.color: "black"
         readonly property bool won: rl.last === 0
         color: won ? "black" : "#d6eedc"
-        Text { anchors.centerIn: parent; text: "0"; font.family: root.sans; font.pixelSize: 40; font.weight: Font.Bold; color: parent.won ? "white" : root.green }
-        Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; font.family: root.sans; font.pixelSize: 20
+        Text { anchors.centerIn: parent; text: "0"; font.family: root.sans; font.pixelSize: root.fs(40); font.weight: Font.Bold; color: parent.won ? "white" : root.green }
+        Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; font.family: root.sans; font.pixelSize: root.fs(20)
                font.weight: Font.Bold; color: parent.won ? "white" : root.blue; text: rl.amt("n0") > 0 ? rl.amt("n0") : "" }
         MouseArea { anchors.fill: parent; onClicked: rl.place("n0") }
     }
@@ -103,9 +103,9 @@ Item {
             x: 3 + 84 + RL.gridCol(n) * 64; y: 404 + RL.gridRow(n) * 96; width: 64; height: 96
             border.width: 2; border.color: "black"
             color: won ? "black" : "white"
-            Text { anchors.horizontalCenter: parent.horizontalCenter; y: 16; text: n; font.family: root.sans; font.pixelSize: 34; font.weight: Font.Bold
+            Text { anchors.horizontalCenter: parent.horizontalCenter; y: 16; text: n; font.family: root.sans; font.pixelSize: root.fs(34); font.weight: Font.Bold
                    color: parent.won ? "white" : rl.colOf(RL.colour(n)) }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 6; font.family: root.sans; font.pixelSize: 19
+            Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 6; font.family: root.sans; font.pixelSize: root.fs(19)
                    font.weight: Font.Bold; color: parent.won ? "white" : root.blue; text: rl.amt("n" + n) > 0 ? rl.amt("n" + n) : "" }
             MouseArea { anchors.fill: parent; onClicked: rl.place("n" + n) }
         }
@@ -117,8 +117,8 @@ Item {
         Rectangle {
             readonly property bool won: rl.lastWinners.indexOf(modelData.k) >= 0
             x: 3 + index * 284; y: 700; width: 284; height: 76; border.width: won ? 6 : 2; border.color: "black"; color: won ? "#fbe8bf" : "white"
-            Text { anchors.centerIn: parent; text: modelData.t; font.family: root.sans; font.pixelSize: 28; font.weight: Font.DemiBold }
-            Text { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; font.family: root.sans; font.pixelSize: 22
+            Text { anchors.centerIn: parent; text: modelData.t; font.family: root.sans; font.pixelSize: root.fs(28); font.weight: Font.DemiBold }
+            Text { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; font.family: root.sans; font.pixelSize: root.fs(22)
                    font.weight: Font.Bold; color: root.blue; text: rl.amt(modelData.k) > 0 ? rl.amt(modelData.k) : "" }
             MouseArea { anchors.fill: parent; onClicked: rl.place(modelData.k) }
         }
@@ -128,8 +128,8 @@ Item {
         Rectangle {
             readonly property bool won: rl.lastWinners.indexOf(modelData.k) >= 0
             x: 3 + index * 284; y: 782; width: 284; height: 76; border.width: won ? 6 : 2; border.color: "black"; color: won ? "#fbe8bf" : "white"
-            Text { anchors.centerIn: parent; text: modelData.t; font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold }
-            Text { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; font.family: root.sans; font.pixelSize: 22
+            Text { anchors.centerIn: parent; text: modelData.t; font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.DemiBold }
+            Text { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; font.family: root.sans; font.pixelSize: root.fs(22)
                    font.weight: Font.Bold; color: root.blue; text: rl.amt(modelData.k) > 0 ? rl.amt(modelData.k) : "" }
             MouseArea { anchors.fill: parent; onClicked: rl.place(modelData.k) }
         }
@@ -143,9 +143,9 @@ Item {
             readonly property bool isRed: modelData.k === "red"
             x: index * 143; y: 866; width: 142; height: 90; border.width: won ? 6 : 2; border.color: "black"
             color: won ? "#fbe8bf" : (isRed ? "#f7d0d2" : "white")
-            Text { anchors.horizontalCenter: parent.horizontalCenter; y: 14; text: modelData.t; font.family: root.sans; font.pixelSize: 24; font.weight: Font.DemiBold
+            Text { anchors.horizontalCenter: parent.horizontalCenter; y: 14; text: modelData.t; font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.DemiBold
                    color: parent.isRed ? root.accent : "black" }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; font.family: root.sans; font.pixelSize: 20
+            Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; font.family: root.sans; font.pixelSize: root.fs(20)
                    font.weight: Font.Bold; color: root.blue; text: rl.amt(modelData.k) > 0 ? rl.amt(modelData.k) : "" }
             MouseArea { anchors.fill: parent; onClicked: rl.place(modelData.k) }
         }
@@ -172,6 +172,6 @@ Item {
         x: 3; y: 1232; spacing: 12
         Btn { visible: bank.chips < 5; width: 852; height: 96; size: 30; label: "Out of chips · refill 1000"; onClicked: bank.add(1000 - bank.chips) }
     }
-    Caps { x: 3; y: 1350; width: 852; color: "#777"; font.pixelSize: 18; font.letterSpacing: 1.5
+    Caps { x: 3; y: 1350; width: 852; color: "#777"; font.pixelSize: root.fs(18); font.letterSpacing: 1.5
            text: "STAKED " + rl.staked + "   ·   SPINS " + rl.spins + "   ·   BEST WIN +" + rl.bestWin + "   ·   HOUSE EDGE 2.7%" }
 }

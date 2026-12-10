@@ -6,7 +6,7 @@ Column {
     width: 858; spacing: 24
     property int rev: 0     // bumps to refresh the model buttons after llm.model changes
     Rectangle { visible: !llm.available; width: 858; height: noteTxt.height + 36; radius: 12; border.width: 3; color: "#fbe8bf"
-        Serif { id: noteTxt; x: 18; y: 18; width: 822; wrapMode: Text.WordWrap; font.pixelSize: 26
+        Serif { id: noteTxt; x: 18; y: 18; width: 822; wrapMode: Text.WordWrap; font.pixelSize: root.fs(26)
                 text: "The offline AI is not installed on this tablet. On your computer, run scripts/build-llama.sh and then scripts/fetch-models.sh (see docs/ai.md), then restart the launcher. These settings apply once it is installed." } }
     SetChoice { visible: llm.hasSmart; label: "DEFAULT MODEL"; path: "ai.model"; dflt: "fast"
                 options: [["fast", "Fast (0.5B)"], ["smart", "Smart (1.5B)"]].concat(llm.hasBest ? [["best", "Best (Gemma)"]] : [])

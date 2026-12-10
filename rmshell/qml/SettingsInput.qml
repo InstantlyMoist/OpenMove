@@ -15,12 +15,12 @@ Column {
                 note: "Adds a pen key to the keyboard: write one letter or digit at a time, recognised on the tablet. Swipe right for a space, left to delete." }
     Btn { width: 858; height: 80; size: 26; label: "Teach my handwriting"
           onClicked: root.go("app:HandwritingTrainer") }
-    Text { width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 20; color: "#555"
+    Text { width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(20); color: "#555"
            text: "Write each digit a few times with the pen so the tablet learns your style. Used by the pen pad and the pen games. It also learns when you correct a digit in Sudoku." }
     Rectangle { width: 858; height: 2; color: "black" }
-    Caps { text: "PREVIEW"; color: "#777"; font.pixelSize: 18 }
+    Caps { text: "PREVIEW"; color: "#777"; font.pixelSize: root.fs(18) }
     Rectangle { width: 858; height: 80; radius: 12; border.width: 3; border.color: "black"; color: "white"
         Text { x: 18; anchors.verticalCenter: parent.verticalCenter; width: 820; elide: Text.ElideLeft
-               text: pk.text + "|"; font.family: root.serif; font.pixelSize: 40 } }
+               text: pk.text + "|"; font.family: root.serif; font.pixelSize: root.fs(40) } }
     Keyboard { id: pk; onEnter: text = ""; onHide: text = "" }
 }

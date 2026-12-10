@@ -41,7 +41,7 @@ Item {
         Btn { id: bk; label: sg.cat ? "‹ Settings" : root.backLabel("apps"); width: 220; anchors.verticalCenter: parent.verticalCenter
               onClicked: sg.cat ? sg.cat = "" : root.go(root.backTo("apps")) }
         Text { anchors.left: bk.right; anchors.leftMargin: 28; anchors.verticalCenter: parent.verticalCenter
-               text: sg.title(); font.family: root.serif; font.pixelSize: 58; font.weight: Font.DemiBold }
+               text: sg.title(); font.family: root.serif; font.pixelSize: root.fs(58); font.weight: Font.DemiBold }
     }
 
     Column {
@@ -54,16 +54,16 @@ Item {
                 visible: sg.has(modelData[0])
                 width: 858; height: visible ? 128 : 0
                 Rectangle { width: 858; height: 2; color: "black" }
-                Text { x: 0; y: 22; text: modelData[1]; font.family: root.serif; font.pixelSize: 44; font.weight: Font.DemiBold }
-                Text { x: 0; y: 80; text: modelData[2]; font.family: root.serif; font.pixelSize: 26; color: "#666" }
-                Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: "›"; font.pixelSize: 60; font.family: root.serif }
+                Text { x: 0; y: 22; text: modelData[1]; font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.DemiBold }
+                Text { x: 0; y: 80; text: modelData[2]; font.family: root.serif; font.pixelSize: root.fs(26); color: "#666" }
+                Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: "›"; font.pixelSize: root.fs(60); font.family: root.serif }
                 MouseArea { anchors.fill: parent; onClicked: { root.touch(); sg.cat = modelData[0] } }
             }
         }
     }
 
     Serif { visible: sg.cat === "" && sg.updAvail !== ""; y: catList.y + catList.height + 10; width: 858; wrapMode: Text.WordWrap
-            font.pixelSize: 26; color: "#444"; text: "Update " + sg.updAvail + " is available. See Data & about." }
+            font.pixelSize: root.fs(26); color: "#444"; text: "Update " + sg.updAvail + " is available. See Data & about." }
 
     // the category page fills the space under the header
     Loader {

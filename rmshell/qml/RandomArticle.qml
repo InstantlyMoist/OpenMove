@@ -54,26 +54,26 @@ Item {
             Btn { width: 262; height: 90; size: 30; label: "Saved list (" + ra.favs.length + ")"; onClicked: { ra.mode = "saved"; ra.spage = 0 } }
         }
         Serif { visible: ra.a === null; anchors.top: rbar.bottom; anchors.topMargin: 90; anchors.horizontalCenter: parent.horizontalCenter; width: 720
-                wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; color: "#666"; font.pixelSize: 38
+                wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; color: "#666"; font.pixelSize: root.fs(38)
                 text: feed.status === "error" ? "Could not reach Wikipedia, and no article is saved on the tablet yet." : "Finding a random article…" }
         Item {
             visible: ra.a !== null
             anchors.top: rbar.bottom; anchors.topMargin: 22; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40
             anchors.bottom: rnav.top; anchors.bottomMargin: 16
             Serif { id: ttl; width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                    font.pixelSize: 54; font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 58
+                    font.pixelSize: root.fs(54); font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 58
                     text: ra.a ? ra.a.title : "" }
-            Caps { id: dsc; anchors.top: ttl.bottom; anchors.topMargin: 8; width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: 20
+            Caps { id: dsc; anchors.top: ttl.bottom; anchors.topMargin: 8; width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: root.fs(20)
                    text: ra.a && ra.a.description ? ra.a.description.toUpperCase() : "" }
             Text { id: body; anchors.top: dsc.bottom; anchors.topMargin: 22; width: parent.width; height: parent.height - dsc.y - dsc.height - 30
-                   clip: true; wrapMode: Text.WordWrap; color: "black"; font.family: root.serif; font.pixelSize: 32
+                   clip: true; wrapMode: Text.WordWrap; color: "black"; font.family: root.serif; font.pixelSize: root.fs(32)
                    lineHeightMode: Text.FixedHeight; lineHeight: 43
                    text: ra.pages.length ? ra.pages[ra.pg] : "" }
         }
         Row {
             id: rnav; anchors.bottom: parent.bottom; anchors.bottomMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; spacing: 22
             Btn { width: 240; label: "‹ Prev"; dim: ra.pg === 0; onClicked: ra.pg = Math.max(0, ra.pg - 1) }
-            Caps { width: 280; horizontalAlignment: Text.AlignHCenter; height: 96; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: 18
+            Caps { width: 280; horizontalAlignment: Text.AlignHCenter; height: 96; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: root.fs(18)
                    text: ra.pages.length > 1 ? "PAGE " + (ra.pg + 1) + " / " + ra.pages.length : "WIKIPEDIA · CC BY-SA" }
             Btn { width: 240; label: "Next ›"; dim: ra.pg >= ra.pages.length - 1; onClicked: ra.pg = Math.min(ra.pages.length - 1, ra.pg + 1) }
         }
@@ -84,7 +84,7 @@ Item {
         anchors.fill: parent; visible: ra.mode === "saved"
         Btn { id: sback; y: hd.height + 12; anchors.left: parent.left; anchors.leftMargin: 30; width: 260; height: 84; label: "‹ Reading"; onClicked: ra.mode = "read" }
         Serif { visible: ra.favs.length === 0; anchors.top: sback.bottom; anchors.topMargin: 80; anchors.horizontalCenter: parent.horizontalCenter; width: 720
-                wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; color: "#666"; font.pixelSize: 38
+                wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; color: "#666"; font.pixelSize: root.fs(38)
                 text: "No saved articles yet. Tap Save on any article you want to keep." }
         Column {
             anchors.top: sback.bottom; anchors.topMargin: 18; width: 858
@@ -96,8 +96,8 @@ Item {
                     readonly property int fi: ra.spage * 4 + index
                     Rectangle { width: parent.width; height: 1; color: "#ccc" }
                     Column { x: 40; y: 20; width: 600; spacing: 8
-                        Serif { width: parent.width; elide: Text.ElideRight; font.pixelSize: 38; font.weight: Font.DemiBold; text: parent.parent.f.title }
-                        Caps { width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18; text: parent.parent.f.description.toUpperCase() } }
+                        Serif { width: parent.width; elide: Text.ElideRight; font.pixelSize: root.fs(38); font.weight: Font.DemiBold; text: parent.parent.f.title }
+                        Caps { width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: root.fs(18); text: parent.parent.f.description.toUpperCase() } }
                     Btn { x: 668; y: 40; width: 170; height: 72; size: 24; label: "Remove"; dim: true; onClicked: ra.removeFav(parent.fi) }
                     MouseArea { x: 0; y: 0; width: 640; height: parent.height; onClicked: { ra.art = parent.f; ra.mode = "read" } }
                 }
@@ -106,7 +106,7 @@ Item {
         Row {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; spacing: 22
             Btn { width: 260; label: "‹ Prev"; dim: ra.spage === 0; onClicked: ra.spage = Math.max(0, ra.spage - 1) }
-            Caps { width: 200; horizontalAlignment: Text.AlignHCenter; height: 96; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: 18
+            Caps { width: 200; horizontalAlignment: Text.AlignHCenter; height: 96; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: root.fs(18)
                    text: (ra.spage + 1) + " / " + ra.spages }
             Btn { width: 260; label: "Next ›"; dim: ra.spage >= ra.spages - 1; onClicked: ra.spage = Math.min(ra.spages - 1, ra.spage + 1) }
         }

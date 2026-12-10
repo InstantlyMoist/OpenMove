@@ -9,7 +9,7 @@ Column {
     property string tab: ["panels", "mast", "apps", "sleep"].indexOf(root.page.split("#")[2]) >= 0 ? root.page.split("#")[2] : "panels"
 
     Button { width: 858; size: 30; label: "Theme: " + (root.themeInfo.name || "Newspaper") + "  ›"; onClicked: root.go("app:Themes") }
-    Button { width: 858; size: 30; label: "Fonts: " + root.serif + " · " + root.sans + "  ›"; onClicked: root.go("app:Fonts") }
+    Button { width: 858; size: 30; label: "Fonts & text size: " + root.serif + " · " + root.sans + "  ›"; onClicked: root.go("app:Fonts") }
     Row {
         spacing: 12
         Repeater {
@@ -30,7 +30,7 @@ Column {
                     note: "In the Headlines panel. Fewer leaves more room for the panel below." }
         SetChoice { label: "BOTTOM PANEL"; path: "home.bottom"; dflt: "today"
                     options: [["today", "Today"], ["notebooks", "Notebooks"]].concat(root.setting("nl112", false) ? [["nearby112", "112 Nearby"]] : []).concat([["none", "None"]]) }
-        Caps { text: "TODAY PANEL SHOWS"; color: "#777"; font.pixelSize: 18 }
+        Caps { text: "TODAY PANEL SHOWS"; color: "#777"; font.pixelSize: root.fs(18) }
         SetToggle { label: "NEXT HOLIDAY"; path: "home.todayHoliday"; dflt: true }
         SetToggle { label: "SHOPPING LIST"; path: "home.todayShopping"; dflt: true }
         SetToggle { label: "HABITS"; path: "home.todayHabits"; dflt: true }
@@ -51,7 +51,7 @@ Column {
         SetToggle { label: "SUNRISE AND SUNSET"; path: "home.showSun"; dflt: true }
         SetToggle { label: "DAYLIGHT BAR"; path: "home.showDaylight"; dflt: true
                     note: "The day in half hours: tall bars are daylight." }
-        Caps { text: "STATUS LINE"; color: "#777"; font.pixelSize: 18 }
+        Caps { text: "STATUS LINE"; color: "#777"; font.pixelSize: root.fs(18) }
         SetToggle { label: "BATTERY"; path: "home.showBattery"; dflt: true }
         SetToggle { label: "NETWORK"; path: "home.showNetwork"; dflt: true }
         SetToggle { label: "DAY OF THE YEAR"; path: "home.showDayOfYear"; dflt: true }
@@ -82,7 +82,7 @@ Column {
             f[sel] = [item[0], item[1]]
             root.setSetting("home.favourites", f)
         }
-        Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 24; color: "#555"
+        Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(24); color: "#555"
                 text: "The nine tiles on the home screen. Tap a tile, then tap the app that should go there. Picking an app that is already on another tile swaps the two." }
         Grid {
             columns: 3; spacing: 10
@@ -93,7 +93,7 @@ Column {
                       onClicked: { root.touch(); fav.sel = index } }
             }
         }
-        Caps { text: "PUT ON TILE " + (fav.sel + 1); color: "#777"; font.pixelSize: 18 }
+        Caps { text: "PUT ON TILE " + (fav.sel + 1); color: "#777"; font.pixelSize: root.fs(18) }
         Row {
             spacing: 6
             Repeater {
@@ -117,7 +117,7 @@ Column {
             Btn { width: 200; height: 76; size: 26; label: "‹ Prev"; dim: fav.ppage === 0
                   onClicked: if (fav.ppage > 0) fav.ppage-- }
             Text { width: 234; height: 76; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   text: (fav.ppage + 1) + " / " + fav.pages; font.family: root.serif; font.pixelSize: 30 }
+                   text: (fav.ppage + 1) + " / " + fav.pages; font.family: root.serif; font.pixelSize: root.fs(30) }
             Btn { width: 200; height: 76; size: 26; label: "Next ›"; dim: fav.ppage >= fav.pages - 1
                   onClicked: if (fav.ppage < fav.pages - 1) fav.ppage++ }
         }
@@ -154,8 +154,8 @@ Column {
             property bool confirm: false
             onAllChanged: { if (pg > pages - 1) pg = pages - 1; confirm = false }
             Component.onCompleted: pg = Math.max(0, Math.floor(all.indexOf(chosen) / perPage))   // open on the page with the tick
-            Caps { text: "PICTURES" + (pk.all.length ? "  ·  " + pk.all.length : ""); color: "#777"; font.pixelSize: 18 }
-            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 24; color: "#555"
+            Caps { text: "PICTURES" + (pk.all.length ? "  ·  " + pk.all.length : ""); color: "#777"; font.pixelSize: root.fs(18) }
+            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(24); color: "#555"
                     text: (pk.all.length ? "" : "No pictures yet. ") + "Send pictures from your phone: Settings › Phone page, or over Bluetooth." }
             Grid {
                 visible: pk.all.length > 0
@@ -169,7 +169,7 @@ Column {
                         Image { anchors.fill: parent; anchors.margins: parent.border.width; fillMode: Image.PreserveAspectCrop
                                 asynchronous: false; autoTransform: true; sourceSize: Qt.size(200, 240); source: web.pictureUrl(modelData) }
                         Rectangle { visible: parent.cur; x: 7; y: 7; width: 48; height: 48; radius: 24; color: "black"
-                                    Text { anchors.centerIn: parent; text: "✓"; color: "white"; font.pixelSize: 30; font.weight: Font.Bold } }
+                                    Text { anchors.centerIn: parent; text: "✓"; color: "white"; font.pixelSize: root.fs(30); font.weight: Font.Bold } }
                         MouseArea { anchors.fill: parent
                                     onClicked: { root.touch(); pk.confirm = false; root.setSetting("home.sleepPicture", modelData)
                                                  if (!slp.picMode) root.setSetting("home.sleepScreen", "picture") } }
@@ -182,7 +182,7 @@ Column {
                 Btn { width: 200; height: 76; size: 26; label: "‹ Prev"; dim: pk.pg === 0
                       onClicked: if (pk.pg > 0) { root.touch(); pk.pg-- } }
                 Text { width: 234; height: 76; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                       text: (pk.pg + 1) + " / " + pk.pages; font.family: root.serif; font.pixelSize: 30 }
+                       text: (pk.pg + 1) + " / " + pk.pages; font.family: root.serif; font.pixelSize: root.fs(30) }
                 Btn { width: 200; height: 76; size: 26; label: "Next ›"; dim: pk.pg >= pk.pages - 1
                       onClicked: if (pk.pg < pk.pages - 1) { root.touch(); pk.pg++ } }
             }

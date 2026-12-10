@@ -76,7 +76,7 @@ Item {
     Caps { x: 0; y: 310; width: 858; horizontalAlignment: Text.AlignHCenter; color: "#666"
            text: cl.rolls === 0 ? "NO ROLL YET" : "TOTAL " + cl.total + "   ·   ROLL " + cl.rolls }
     Text { x: 30; y: 352; width: 798; height: 80; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter
-           text: cl.msg; font.family: root.serif; font.pixelSize: 34; font.weight: Font.DemiBold
+           text: cl.msg; font.family: root.serif; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
            color: cl.msg.indexOf("Won") === 0 ? root.green : (cl.msg.indexOf("Lost") === 0 ? root.accent : "black") }
 
     // Number bets: 3 x 2 grid of faces, each with a chip count
@@ -89,7 +89,7 @@ Item {
             border.width: won ? 7 : 3; border.color: "black"; color: won ? "#d6eedc" : "white"
             Die { anchors.horizontalCenter: parent.horizontalCenter; y: 18; width: 110; height: 110; v: face }
             Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 14
-                   font.family: root.sans; font.pixelSize: 30; font.weight: Font.Bold; color: cl.amt(String(face)) > 0 ? root.blue : "#777"
+                   font.family: root.sans; font.pixelSize: root.fs(30); font.weight: Font.Bold; color: cl.amt(String(face)) > 0 ? root.blue : "#777"
                    text: cl.amt(String(face)) > 0 ? "$" + cl.amt(String(face)) + " on " + face : "Tap to bet " + face }
             MouseArea { anchors.fill: parent; onClicked: cl.place(String(face)) }
         }
@@ -102,8 +102,8 @@ Item {
             readonly property bool won: cl.lastWinners.indexOf(modelData.k) >= 0
             x: index * 432; y: 932; width: 426; height: 150; radius: 18; border.width: won ? 7 : 3; border.color: "black"
             color: won ? "#d6eedc" : "white"
-            Text { anchors.horizontalCenter: parent.horizontalCenter; y: 24; text: modelData.t; font.family: root.sans; font.pixelSize: 34; font.weight: Font.Bold }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; y: 84; font.family: root.sans; font.pixelSize: 26; font.weight: Font.Bold; color: root.blue
+            Text { anchors.horizontalCenter: parent.horizontalCenter; y: 24; text: modelData.t; font.family: root.sans; font.pixelSize: root.fs(34); font.weight: Font.Bold }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; y: 84; font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.Bold; color: root.blue
                    text: cl.amt(modelData.k) > 0 ? "$" + cl.amt(modelData.k) + " · pays 1 to 1" : "Tap to bet · pays 1 to 1" }
             MouseArea { anchors.fill: parent; onClicked: cl.place(modelData.k) }
         }
@@ -126,6 +126,6 @@ Item {
         Btn { width: 188; height: 120; size: 30; label: "Repeat"; onClicked: cl.repeat() }
     }
     Btn { visible: bank.chips < 5; x: 0; y: 1370; width: 858; height: 96; size: 30; label: "Out of chips · refill 1000"; onClicked: bank.add(1000 - bank.chips) }
-    Caps { x: 0; y: 1490; width: 858; color: "#777"; font.pixelSize: 18; font.letterSpacing: 1.5; wrapMode: Text.WordWrap
+    Caps { x: 0; y: 1490; width: 858; color: "#777"; font.pixelSize: root.fs(18); font.letterSpacing: 1.5; wrapMode: Text.WordWrap
            text: "STAKED " + cl.staked + "   ·   BEST WIN +" + cl.bestWin + "   ·   FACE HITS " + cl.counts.slice(1).join(" ") }
 }

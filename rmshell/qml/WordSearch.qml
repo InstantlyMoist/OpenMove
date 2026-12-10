@@ -74,13 +74,13 @@ Item {
                 readonly property var fk: ws.foundCells[index]
                 border.width: ws.hintCell === index ? 7 : 0; border.color: root.accent
                 color: ws.first === index ? root.amber : ws.flash.indexOf(index) >= 0 ? "#ddd" : fk !== undefined ? ws.hues[fk % ws.hues.length] : "white"
-                Text { anchors.centerIn: parent; text: ws.grid[index] || ""; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: 40
+                Text { anchors.centerIn: parent; text: ws.grid[index] || ""; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: root.fs(40)
                        color: parent.fk !== undefined ? "black" : "#333" }
                 MouseArea { anchors.fill: parent; onClicked: ws.tap(index) } } } }
     Caps { id: tip; anchors.top: board.bottom; anchors.topMargin: 12; text: ws.hintText !== "" ? ws.hintText.toUpperCase() : ws.first >= 0 ? "NOW TAP THE LAST LETTER" : "TAP THE FIRST LETTER, THEN THE LAST"; color: ws.hintText !== "" ? root.accent : ws.first >= 0 ? root.amber : "#777"; width: 858; wrapMode: Text.WordWrap }
     Flow { anchors.top: tip.bottom; anchors.topMargin: 16; width: 858; spacing: 14
         Repeater { model: ws.words
-            Text { width: 270; text: modelData.w; font.family: root.sans; font.pixelSize: 34; font.weight: modelData.found ? Font.Normal : Font.DemiBold
+            Text { width: 270; text: modelData.w; font.family: root.sans; font.pixelSize: root.fs(34); font.weight: modelData.found ? Font.Normal : Font.DemiBold
                    font.strikeout: modelData.found; color: modelData.found ? "#aaa" : "black" } } }
     Row { anchors.bottom: parent.bottom; spacing: ws.hintsOn ? 14 : 18
         Btn { width: ws.hintsOn ? 330 : 420; size: 28; label: "Theme: " + ws.themes[(ws.theme + 1) % ws.themes.length][0] + " ›"; onClicked: ws.newGame((ws.theme + 1) % ws.themes.length) }

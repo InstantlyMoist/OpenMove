@@ -117,7 +117,7 @@ Item {
     }
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
-        font.pixelSize: 28; color: "#777"
+        font.pixelSize: root.fs(28); color: "#777"
         text: "Checkmate the enemy general in its palace"
     }
 
@@ -155,7 +155,7 @@ Item {
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter; y: xq.half + 4 * xq.gap + 30
-            text: "RIVER"; font.family: root.sans; font.pixelSize: 26; font.letterSpacing: 8; color: "#888"
+            text: "RIVER"; font.family: root.sans; font.pixelSize: root.fs(26); font.letterSpacing: 8; color: "#888"
         }
         Repeater {
             model: 90
@@ -180,7 +180,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: pt.pc ? (xq.hanzi ? X.hanzi(pt.pc) : X.label(pt.pc)) : ""
-                        font.family: root.sans; font.pixelSize: xq.hanzi ? 46 : 42; font.weight: Font.Bold
+                        font.family: root.sans; font.pixelSize: root.fs(xq.hanzi ? 46 : 42); font.weight: Font.Bold
                         color: pt.ink
                     }
                 }
@@ -194,7 +194,7 @@ Item {
 
     Serif {
         id: stl; anchors.top: board.bottom; anchors.topMargin: 8; width: 858; horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.WordWrap; font.pixelSize: 38; font.weight: Font.DemiBold
+        wrapMode: Text.WordWrap; font.pixelSize: root.fs(38); font.weight: Font.DemiBold
         color: xq.outcome === "You win!" ? root.green : xq.outcome !== "" ? root.accent : "black"
         text: xq.outcome !== "" ? xq.outcome
               : xq.thinking ? "Tablet is thinking…"
@@ -204,7 +204,7 @@ Item {
     }
     Serif {
         anchors.top: stl.bottom; anchors.topMargin: 4; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-        font.pixelSize: 26; color: "#777"
+        font.pixelSize: root.fs(26); color: "#777"
         text: xq.sel >= 0 ? "Tap a green dot to move there, or a red ring to capture"
               : xq.myTurn ? "Tap one of your pieces to see where it can go"
               : "The tablet is playing its move"

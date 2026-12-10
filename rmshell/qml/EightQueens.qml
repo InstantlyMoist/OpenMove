@@ -70,11 +70,11 @@ Item {
 
     AppHeader { id: hd; title: "Eight Queens"; note: n + "×" + n + " · " + eq.foundCount + " OF " + Q.TOTAL[n] + (eq.solved && eq.hints > 0 ? " · " + eq.hints + (eq.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
-            width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
+            width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
             color: eq.solved ? root.green : eq.bad.length > 0 ? root.accent : "black"
             text: eq.msg }
     Serif { id: info; anchors.top: st.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 28; color: "#444"
+            font.pixelSize: root.fs(28); color: "#444"
             text: "Queens " + eq.qs.length + " of " + eq.n + "   ·   Attacks " + eq.bad.length }
 
     Item {

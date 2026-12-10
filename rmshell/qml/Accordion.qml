@@ -66,13 +66,13 @@ Item {
                 Rectangle { visible: ac.hm !== null && (ac.hm.from === index || ac.hm.to === index); anchors.fill: parent; anchors.margins: -5; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
                 Card { visible: pl.length > 0; rank: visible ? pl[pl.length - 1].r : 1; suit: visible ? pl[pl.length - 1].s : 0; s: 0.8; picked: ac.sel === index }
                 Text { visible: pl.length > 1; anchors.right: parent.right; anchors.bottom: parent.bottom
-                       text: "×" + pl.length; font.family: root.sans; font.pixelSize: 22; font.weight: Font.Bold; color: root.blue }
+                       text: "×" + pl.length; font.family: root.sans; font.pixelSize: root.fs(22); font.weight: Font.Bold; color: root.blue }
                 MouseArea { anchors.fill: parent; onClicked: ac.tapPile(index) } } } }
     Serif { visible: ac.dealt === 0; anchors.horizontalCenter: parent.horizontalCenter; y: 400; width: 700; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            font.pixelSize: 40; color: "#777"; text: "Tap Deal next card to turn over the first card. Cards pile onto a neighbour of the same suit or rank." }
+            font.pixelSize: root.fs(40); color: "#777"; text: "Tap Deal next card to turn over the first card. Cards pile onto a neighbour of the same suit or rank." }
     Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter
            text: ac.hmText !== "" ? ac.hmText.toUpperCase() : ac.hint !== "" ? ac.hint.toUpperCase() : ac.over ? (ac.piles.length === 1 ? "Every card is in one pile" : "No moves left. Start again.") : ac.sel >= 0 ? "Tap a pile one or three places to the left" : "Deal, then tap a pile to select it"
-           color: ac.hmText !== "" || ac.hint !== "" || ac.stuck ? root.accent : "#555"; font.pixelSize: 18 }
+           color: ac.hmText !== "" || ac.hint !== "" || ac.stuck ? root.accent : "#555"; font.pixelSize: root.fs(18) }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
         Btn { width: ac.hintOn ? 310 : 480; label: "Deal next card"; filled: !ac.over && ac.dealt < 52; dim: ac.over || ac.dealt >= 52; onClicked: ac.dealOne()
               Rectangle { visible: ac.hm !== null && ac.hm.deal === true; anchors.fill: parent; anchors.margins: -6; radius: 18; color: "transparent"; border.width: 5; border.color: root.accent } }

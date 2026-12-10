@@ -29,8 +29,8 @@ Item {
             Item {
                 width: 858; height: Math.max(150, body.height + 40)
                 Rectangle { width: parent.width; height: index === 0 ? 3 : 1; color: index === 0 ? "black" : "#ccc" }
-                Text { y: 20; width: 170; text: modelData.year !== undefined ? modelData.year : "·"; font.family: root.serif; font.pixelSize: 60; font.weight: Font.DemiBold; color: root.accent }
-                Serif { id: body; x: 180; y: 24; width: 858 - 180; wrapMode: Text.WordWrap; font.pixelSize: 31; lineHeight: 1.05
+                Text { y: 20; width: 170; text: modelData.year !== undefined ? modelData.year : "·"; font.family: root.serif; font.pixelSize: root.fs(60); font.weight: Font.DemiBold; color: root.accent }
+                Serif { id: body; x: 180; y: 24; width: 858 - 180; wrapMode: Text.WordWrap; font.pixelSize: root.fs(31); lineHeight: 1.05
                         text: modelData.text; maximumLineCount: 5; elide: Text.ElideRight }
             }
         }

@@ -52,7 +52,7 @@ Item {
         Repeater { model: [["YOU · WHITE", "w"], ["TABLET · BLACK", "b"]]
             Row { width: 429; spacing: 14
                 Caps { anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; color: "#777" }
-                Serif { text: dr.count(modelData[1]); font.pixelSize: 48; font.weight: Font.DemiBold } } } }
+                Serif { text: dr.count(modelData[1]); font.pixelSize: root.fs(48); font.weight: Font.DemiBold } } } }
     Grid {
         id: board; anchors.top: sc.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; columns: 10
         Repeater { model: 100
@@ -72,10 +72,10 @@ Item {
                 MouseArea { anchors.fill: parent; onClicked: dr.tap(index) }
             } }
     }
-    Serif { anchors.top: board.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 48; font.weight: Font.DemiBold
+    Serif { anchors.top: board.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(48); font.weight: Font.DemiBold
             color: dr.result === "You win!" ? root.green : dr.mustCapture && !dr.thinking ? root.accent : "black"
             text: dr.result || (dr.thinking ? "Thinking…" : dr.mustCapture ? "You must capture" + (dr.legal[0].caps.length > 1 ? " " + dr.legal[0].caps.length : "") : "Your move") }
-    Serif { anchors.top: board.bottom; anchors.topMargin: 90; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: dr.hintText ? 32 : 26; color: dr.hintText ? "black" : "#777"
+    Serif { anchors.top: board.bottom; anchors.topMargin: 90; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(dr.hintText ? 32 : 26); color: dr.hintText ? "black" : "#777"
             text: dr.hintText ? dr.hintText : "Men capture forwards and backwards · take the most pieces possible · kings fly" }
     Row { anchors.bottom: parent.bottom; spacing: 18
         Btn { width: dr.hintOn ? 274 : 420; size: dr.hintOn ? 28 : 32; label: "Level: " + ["Easy", "Medium", "Hard"][dr.level]; onClicked: { dr.level = (dr.level + 1) % 3; dr.save() } }

@@ -51,7 +51,7 @@ Item {
         id: rh; width: parent.width; height: 120
         Button { id: rback; label: "‹ Back"; width: 220; anchors.verticalCenter: parent.verticalCenter; onClicked: root.go(root.readerBack) }
         Text { anchors.left: rback.right; anchors.leftMargin: 30; anchors.verticalCenter: parent.verticalCenter
-               text: root.reader.source.toUpperCase(); font.family: root.sans; font.pixelSize: 24; font.weight: Font.Bold; font.letterSpacing: 2; color: "#555" }
+               text: root.reader.source.toUpperCase(); font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.Bold; font.letterSpacing: 2; color: "#555" }
         Button { visible: llm.available && rp.state2 !== "loading"; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 230
                  label: rp.aiBusy ? "Stop" : "AI summary"; onClicked: { rp.pageNo = 0; rp.summarise() } }
     }
@@ -59,22 +59,22 @@ Item {
         id: rtitle; anchors.top: rh.bottom; anchors.topMargin: 16; width: parent.width
         visible: rp.pageNo === 0; height: visible ? implicitHeight : 0
         wrapMode: Text.WordWrap; maximumLineCount: 4; elide: Text.ElideRight
-        text: root.reader.title; font.family: root.serif; font.pixelSize: 50; font.weight: Font.DemiBold
+        text: root.reader.title; font.family: root.serif; font.pixelSize: root.fs(50); font.weight: Font.DemiBold
     }
     Text {
         id: rstatus; anchors.top: rtitle.bottom; anchors.topMargin: 10; width: parent.width
         visible: rp.pageNo === 0 && rp.state2 !== "full" && rp.state2 !== "summary"; height: visible ? 32 : 0
         text: rp.state2 === "loading" ? "Loading the full article…" : "Couldn't load the full article; showing the summary."
-        font.family: root.sans; font.pixelSize: 24; color: "#555"
+        font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"
     }
     Rectangle {
         id: aiBox; anchors.top: rstatus.bottom; anchors.topMargin: 16; width: parent.width
         visible: rp.pageNo === 0 && (rp.aiBusy || rp.aiSum !== ""); height: visible ? aiText.height + 40 : 0
         color: "#eef3fb"; radius: 14; border.width: 3; border.color: root.blue
-        Text { id: aiText; x: 20; y: 20; width: parent.width - 40; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 31
+        Text { id: aiText; x: 20; y: 20; width: parent.width - 40; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(31)
                text: rp.aiSum || (llm.status === "loading" ? "Waking up the AI…" : "Reading the article…"); color: rp.aiSum ? "black" : "#555" }
         Text { anchors.right: parent.right; anchors.rightMargin: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 6; text: "AI · MAY BE WRONG"
-               font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 2; color: root.blue }
+               font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2; color: root.blue }
     }
     Item {
         id: bodyArea; clip: true
@@ -85,7 +85,7 @@ Item {
             Text {
                 id: bodyText; width: parent.width; y: -rp.pageNo * rp.pageH
                 wrapMode: Text.WordWrap; text: rp.body
-                font.family: root.serif; font.pixelSize: 31
+                font.family: root.serif; font.pixelSize: root.fs(31)
                 lineHeightMode: Text.FixedHeight; lineHeight: rp.lineH
             }
         }
@@ -93,7 +93,7 @@ Item {
     Row {
         id: rnav; anchors.bottom: parent.bottom; spacing: 22
         Button { label: "‹ Prev"; width: 260; onClicked: rp.pageNo = Math.max(0, rp.pageNo - 1) }
-        Text { text: (rp.pageNo + 1) + " / " + rp.pages; font.family: root.sans; font.pixelSize: 32; width: 294; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter }
+        Text { text: (rp.pageNo + 1) + " / " + rp.pages; font.family: root.sans; font.pixelSize: root.fs(32); width: 294; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter }
         Button { label: "Next ›"; width: 260; onClicked: rp.pageNo = Math.min(rp.pages - 1, rp.pageNo + 1) }
     }
 }

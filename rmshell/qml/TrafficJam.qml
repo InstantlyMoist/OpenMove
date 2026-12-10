@@ -115,10 +115,10 @@ Item {
 
     AppHeader { id: hd; title: "Traffic Jam"; note: "LEVEL " + (tj.lv + 1) + "/" + tj.levelCount + (tj.won && tj.hints > 0 ? " · " + tj.hints + (tj.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
-            width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
+            width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
             color: tj.won ? root.green : "black"; text: tj.msg }
     Serif { id: info; anchors.top: st.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 28; color: "#444"
+            font.pixelSize: root.fs(28); color: "#444"
             text: "Moves " + tj.steps + "   ·   Best possible " + tj.bestPossible + "   ·   Your best " + (tj.best[tj.lv] < 0 ? "none" : tj.best[tj.lv]) }
 
     Item {

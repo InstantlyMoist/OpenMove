@@ -276,7 +276,7 @@ Item {
             visible: cm.files.length === 0
             y: hd.height + 60; anchors.horizontalCenter: parent.horizontalCenter
             width: 700; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; lineHeight: 1.2
-            font.family: root.serif; font.pixelSize: 36; color: "#333"
+            font.family: root.serif; font.pixelSize: root.fs(36); color: "#333"
             text: "No comics yet.\n\nCopy your comic files (CBZ, CBR, CB7 or PDF) to\n" + cm.folder
                   + "\nover USB or SSH, then tap Refresh. Or tap Get free comics to download a few public-domain ones."
         }
@@ -284,7 +284,7 @@ Item {
             visible: cm.note !== ""
             y: hd.height + 10; anchors.left: parent.left; anchors.right: parent.right
             wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
-            font.family: root.serif; font.pixelSize: 28; color: "#444"; text: cm.note
+            font.family: root.serif; font.pixelSize: root.fs(28); color: "#444"; text: cm.note
         }
         Grid {
             id: shelf
@@ -305,16 +305,16 @@ Item {
                             sourceSize.width: 400
                         }
                         Text { visible: !cm.covers[modelData]; anchors.centerIn: parent; text: CL.ext(modelData).toUpperCase()
-                               font.family: root.sans; font.pixelSize: 40; font.weight: Font.DemiBold; color: "#999" }
+                               font.family: root.sans; font.pixelSize: root.fs(40); font.weight: Font.DemiBold; color: "#999" }
                     }
                     Text {
                         x: 20; y: 330; width: 370; height: 70; clip: true; wrapMode: Text.WordWrap
-                        font.family: root.serif; font.pixelSize: 28; font.weight: Font.DemiBold; lineHeight: 0.95
+                        font.family: root.serif; font.pixelSize: root.fs(28); font.weight: Font.DemiBold; lineHeight: 0.95
                         text: CL.title(modelData)
                     }
                     Text {
                         x: 20; y: 404; width: 370; elide: Text.ElideRight
-                        font.family: root.sans; font.pixelSize: 20; color: cell.prog.page > 0 ? "#444" : "#c0392b"
+                        font.family: root.sans; font.pixelSize: root.fs(20); color: cell.prog.page > 0 ? "#444" : "#c0392b"
                         text: cell.prog.page > 0 && cell.prog.n ? "Page " + (cell.prog.page + 1) + " of " + cell.prog.n
                               : cell.prog.page > 0 ? "Page " + (cell.prog.page + 1) : "New"
                     }
@@ -331,7 +331,7 @@ Item {
         Text {
             visible: !doc.helperOk
             anchors.bottom: parent.bottom; anchors.bottomMargin: 580; anchors.left: parent.left; anchors.right: parent.right
-            horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 26; color: "#a33"
+            horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(26); color: "#a33"
             text: "The page reader helper is not installed (" + dp.home + "/rmdoc). Covers and pages will not show until it is."
         }
     }
@@ -347,11 +347,11 @@ Item {
                 Rectangle {
                     readonly property bool have: cm.isFree(modelData) && cm.dlFile !== modelData.file
                     width: 818; height: 400; color: "white"; border.width: 3; border.color: "black"; radius: 10
-                    Text { x: 24; y: 18; width: 770; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold
+                    Text { x: 24; y: 18; width: 770; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
                            text: modelData.title + " (" + modelData.by + ")" }
-                    Text { x: 24; y: 124; width: 770; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 28; color: "#333"
+                    Text { x: 24; y: 124; width: 770; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(28); color: "#333"
                            text: modelData.note + " About " + modelData.size + "." }
-                    Text { x: 24; y: 262; width: 770; font.family: root.sans; font.pixelSize: 24; font.weight: Font.DemiBold
+                    Text { x: 24; y: 262; width: 770; font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.DemiBold
                            color: cm.dlFile === modelData.file ? "#b3541e" : parent.have ? "#1e7a3c" : "#444"
                            text: cm.dlFile === modelData.file ? "Downloading " + Math.round(cm.dlPct * 100) + "% ..."
                                  : parent.have ? "In your library" : "Not downloaded yet" }
@@ -362,10 +362,10 @@ Item {
             }
         }
         Text {
-            x: 20; y: 1120; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 26; color: "#444"
+            x: 20; y: 1120; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(26); color: "#444"
             text: "Nothing downloads until you tap Download. Only comics that are public domain are listed here. Your own comics go in " + cm.folder + "."
         }
-        Text { visible: cm.note !== ""; x: 20; y: 1260; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 28; text: cm.note }
+        Text { visible: cm.note !== ""; x: 20; y: 1260; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(28); text: cm.note }
         Btn { x: 20; y: 1460; width: 400; label: "‹ Comics"; onClicked: { cm.note = ""; cm.mode = "lib"; cm.refresh() } }
     }
 
@@ -417,7 +417,7 @@ Item {
         }
         Text {
             anchors.centerIn: parent; visible: cm.pageSrc === "" && cm.mode === "read"
-            font.family: root.serif; font.pixelSize: 36; color: "#666"
+            font.family: root.serif; font.pixelSize: root.fs(36); color: "#666"
             text: cm.note !== "" ? cm.note : "Opening…"
         }
         MouseArea { anchors.fill: parent; visible: cm.panelMode && cm.panels.length > 1; onClicked: (m) => cm.tapTurn(m.x) }
@@ -437,7 +437,7 @@ Item {
     Text {
         visible: cm.mode === "read" && cm.pages.length > 0
         x: 20; y: 1380; width: 818; horizontalAlignment: Text.AlignHCenter
-        font.family: root.sans; font.pixelSize: 22; color: "#444"
+        font.family: root.sans; font.pixelSize: root.fs(22); color: "#444"
         text: cm.panelMode && cm.panels.length > 1
               ? "Panel " + (cm.panelIdx + 1) + " of " + cm.panels.length + " on page " + (cm.pg + 1) + ". Tap the right side for the next panel."
               : "Page " + (cm.pg + 1) + " of " + cm.pages.length + (cm.zoom > 1 ? "   ·   drag to move, double-tap to fit" : "   ·   double-tap to zoom")

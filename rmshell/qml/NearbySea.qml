@@ -45,11 +45,11 @@ Item {
 
     Serif {
         id: head; x: 0; y: 0; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-        font.pixelSize: 40; font.weight: Font.DemiBold
+        font.pixelSize: root.fs(40); font.weight: Font.DemiBold
         text: !v ? "" : placing ? (ships.length < 5 ? "Place your " + nextLen + "-square ship" : "Fleet ready. Confirm it or undo.") : v.msg
     }
     Serif { id: sub; anchors.top: head.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            font.pixelSize: 28; color: sea.tip ? root.accent : "#555"
+            font.pixelSize: root.fs(28); color: sea.tip ? root.accent : "#555"
             text: sea.tip !== "" ? sea.tip : (placing ? "Tap a square for the start of the ship. Hidden from the other captain." : (v ? v.notice : "")) }
 
     Row {
@@ -90,7 +90,7 @@ Item {
     Column {
         anchors.top: grid.bottom; anchors.topMargin: 18; x: 0; width: 858; spacing: 14
         visible: !!sea.v
-        Serif { width: 858; font.pixelSize: 30; color: "#444"; visible: !sea.placing
+        Serif { width: 858; font.pixelSize: root.fs(30); color: "#444"; visible: !sea.placing
             text: "Enemy ships sunk: " + (sea.v && sea.v.theirSunk.length ? sea.v.theirSunk.join(", ") : "none") + "     Your ships sunk: " + (sea.v && sea.v.mySunk.length ? sea.v.mySunk.join(", ") : "none") }
         Row {
             spacing: 18; visible: sea.placing

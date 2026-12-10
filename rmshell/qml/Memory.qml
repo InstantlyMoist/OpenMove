@@ -51,13 +51,13 @@ Item {
                 width: 198; height: 248; radius: 16; border.width: me.hintCards.indexOf(index) >= 0 ? 8 : 4; border.color: me.hintCards.indexOf(index) >= 0 ? root.accent : "black"
                 readonly property bool up: me.shown[index] || me.found[index]
                 color: up ? (me.found[index] ? "#d3e9d8" : "white") : "#1f4f99"
-                Text { anchors.centerIn: parent; visible: parent.up; text: modelData; font.family: root.serif; font.pixelSize: 150; font.weight: Font.DemiBold
+                Text { anchors.centerIn: parent; visible: parent.up; text: modelData; font.family: root.serif; font.pixelSize: root.fs(150); font.weight: Font.DemiBold
                        color: me.found[index] ? root.green : "black" }
                 MouseArea { anchors.fill: parent; onClicked: me.flip(index) }
             }
         }
     }
-    Serif { visible: me.hintText !== ""; anchors.bottom: bot.top; anchors.bottomMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 28; font.weight: Font.DemiBold
+    Serif { visible: me.hintText !== ""; anchors.bottom: bot.top; anchors.bottomMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(28); font.weight: Font.DemiBold
             elide: Text.ElideRight; text: me.hintText }
     Row { id: bot; anchors.bottom: parent.bottom; spacing: 24
         Btn { visible: me.hintsOn; width: 417; label: "Hint"; dim: me.won; onClicked: me.giveHint() }

@@ -13,7 +13,7 @@ Item {
         Tool { width: 56; label: "‹"; enabled2: canvas.page > 0; onClicked: canvas.gotoPage(canvas.page - 1) }
         Item {
             width: 76; height: 84
-            Text { anchors.centerIn: parent; text: (canvas.page + 1) + "/" + canvas.pageCount; font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold }
+            Text { anchors.centerIn: parent; text: (canvas.page + 1) + "/" + canvas.pageCount; font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.DemiBold }
         }
         Tool { width: 56; label: "›"; enabled2: canvas.page < canvas.pageCount - 1; onClicked: canvas.gotoPage(canvas.page + 1) }
         Tool { width: 56; label: "+"; onClicked: canvas.addPage() }
@@ -33,10 +33,10 @@ Item {
         Rectangle { anchors.fill: parent; color: "white" }
         Column {
             anchors.centerIn: parent; spacing: 16; width: 760
-            Text { text: "Set up the pen"; font.family: root.serif; font.pixelSize: 64; font.weight: Font.DemiBold; anchors.horizontalCenter: parent.horizontalCenter }
+            Text { text: "Set up the pen"; font.family: root.serif; font.pixelSize: root.fs(64); font.weight: Font.DemiBold; anchors.horizontalCenter: parent.horizontalCenter }
             Text { width: parent.width; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
                    text: "Tap the centre of the circle with the pen tip (" + (canvas.calibrationStep + 1) + " of 2)."
-                   font.family: root.sans; font.pixelSize: 30 }
+                   font.family: root.sans; font.pixelSize: root.fs(30) }
         }
         Item {
             property point c: canvas.calibrationTarget(Math.max(0, canvas.calibrationStep))

@@ -74,11 +74,11 @@ Item {
 
     AppHeader { id: hd; title: "Knight's Tour"; note: kt.stuck ? "NO MOVES LEFT" : "TOURS " + kt.tours[kt.n - 5] + " · " + kt.n + "×" + kt.n + (kt.complete && kt.hints > 0 ? " · " + kt.hints + (kt.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
-            width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
+            width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
             color: kt.complete ? root.green : kt.path.length > 0 && kt.legal.length === 0 && !kt.complete ? root.accent : "black"
             text: kt.msg }
     Serif { id: info; anchors.top: st.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 28; color: "#444"
+            font.pixelSize: root.fs(28); color: "#444"
             text: "Visited " + kt.path.length + " of " + (kt.n * kt.n) + "   ·   Hints " + kt.hints + "   ·   Best " + (kt.bestHints[kt.n - 5] < 0 ? "none" : kt.bestHints[kt.n - 5] + " hints") }
 
     Item {
@@ -98,7 +98,7 @@ Item {
                 border.width: isHint ? 6 : 2
                 border.color: isHint ? "black" : "#777"
                 Text { anchors.centerIn: parent; visible: sq.ord > 0
-                       text: sq.ord; font.family: root.serif; font.pixelSize: Math.max(20, kt.cs * 0.42); font.weight: Font.DemiBold
+                       text: sq.ord; font.family: root.serif; font.pixelSize: root.fs(Math.max(20, kt.cs * 0.42)); font.weight: Font.DemiBold
                        color: sq.isCur ? "white" : "black" }
                 Rectangle { visible: sq.isLegal && !sq.isHint; anchors.centerIn: parent; width: kt.cs * 0.26; height: width
                             radius: width / 2; color: root.blue }

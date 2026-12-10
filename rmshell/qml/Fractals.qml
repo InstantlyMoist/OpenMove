@@ -55,7 +55,7 @@ Item {
         }
         MouseArea { anchors.fill: parent; onClicked: function(m) { fx.zoomIn(m.x, m.y) } }
     }
-    Serif { id: info; anchors.top: frame.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 28; color: "#555"
+    Serif { id: info; anchors.top: frame.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(28); color: "#555"
             text: "Zoom ×" + (3.2 / fx.view.span).toFixed(1) + " · centre " + fx.view.cx.toFixed(5) + (fx.view.cy < 0 ? " − " : " + ") + Math.abs(fx.view.cy).toFixed(5) + "i"
                   + (fx.mode === 1 ? "\nc = " + fx.jc[0] + (fx.jc[1] < 0 ? " − " : " + ") + Math.abs(fx.jc[1]) + "i" : "") ; horizontalAlignment: Text.AlignHCenter }
     Column {

@@ -163,7 +163,7 @@ Item {
     AppHeader { id: hd; title: "Gin Rummy"; note: "YOU " + gr.you + " · BOT " + gr.bot + (gr.phase === "over" && gr.hints > 0 ? " · " + gr.hints + (gr.hints === 1 ? " HINT" : " HINTS") : "") }
 
     // bot hand
-    Caps { x: 24; y: 134; font.pixelSize: 18; color: "#777"
+    Caps { x: 24; y: 134; font.pixelSize: root.fs(18); color: "#777"
            text: "BOT · " + gr.bh.length + " CARDS" + (gr.phase === "result" || gr.phase === "over" ? " · REVEALED" : "") }
     Repeater { model: gr.bh.length
         Item { readonly property bool shown: gr.phase === "result" || gr.phase === "over"
@@ -180,15 +180,15 @@ Item {
             Card { visible: gr.stock.length > 0; up: false; s: 1.1 }
             Rectangle { visible: gr.stock.length === 0; anchors.fill: parent; radius: 12; color: "transparent"; border.color: "#bbb"; border.width: 3 }
             Rectangle { visible: gr.hintTarget === "stock"; anchors.fill: parent; anchors.margins: -8; radius: 18; color: "transparent"; border.width: 6; border.color: "black" }
-            Caps { anchors.top: parent.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; text: "STOCK " + gr.stock.length; font.pixelSize: 18; color: "#777" } }
+            Caps { anchors.top: parent.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; text: "STOCK " + gr.stock.length; font.pixelSize: root.fs(18); color: "#777" } }
         Item { x: 190; y: 0; width: 132; height: 185
             Rectangle { anchors.fill: parent; radius: 12; color: "transparent"; border.color: "#ccc"; border.width: 3 }
             Card { visible: gr.upc !== null; rank: gr.upc ? gr.upc.r : 1; suit: gr.upc ? gr.upc.s : 0; s: 1.1 }
             Rectangle { visible: gr.hintTarget === "up"; anchors.fill: parent; anchors.margins: -8; radius: 18; color: "transparent"; border.width: 6; border.color: "black" }
-            Caps { anchors.top: parent.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; text: "DISCARD"; font.pixelSize: 18; color: "#777" } }
-        Serif { x: 350; y: 0; width: 480; height: 190; wrapMode: Text.WordWrap; font.pixelSize: 29; color: gr.hintText !== "" ? root.accent : "#333"; elide: Text.ElideRight
+            Caps { anchors.top: parent.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; text: "DISCARD"; font.pixelSize: root.fs(18); color: "#777" } }
+        Serif { x: 350; y: 0; width: 480; height: 190; wrapMode: Text.WordWrap; font.pixelSize: root.fs(29); color: gr.hintText !== "" ? root.accent : "#333"; elide: Text.ElideRight
                 text: gr.hintText !== "" ? gr.hintText : gr.log !== "" ? gr.log : (gr.phase === "offer" ? "Opening: take the upcard or pass." : "") }
-        Serif { x: 24; y: 246; width: 810; font.pixelSize: 30; horizontalAlignment: Text.AlignHCenter
+        Serif { x: 24; y: 246; width: 810; font.pixelSize: root.fs(30); horizontalAlignment: Text.AlignHCenter
                 text: gr.phase === "offer" ? "Hand " + gr.handNo + " · your move: take the " + (gr.upc ? gr.nm(gr.upc) : "") + " or pass"
                     : gr.phase === "draw" ? (gr.stockOnly ? "Draw from the stock" : "Draw from stock or discard pile")
                     : gr.sel < 0 ? "Tap a card to discard. Deadwood after best discard: " + gr.curDw
@@ -200,13 +200,13 @@ Item {
         border.width: 3; border.color: gr.res && gr.res.kind === "undercut" ? root.accent : "black"
         color: gr.res && gr.res.kind === "gin" ? "#d6eedc" : (gr.res && gr.res.kind === "undercut" ? "#f7d0d2" : "white")
         Column { id: rcol; x: 24; y: 16; width: 762; spacing: 6
-            Serif { width: parent.width; text: gr.res ? gr.res.title : ""; font.pixelSize: 40; font.weight: Font.DemiBold; wrapMode: Text.WordWrap
+            Serif { width: parent.width; text: gr.res ? gr.res.title : ""; font.pixelSize: root.fs(40); font.weight: Font.DemiBold; wrapMode: Text.WordWrap
                     color: gr.res && gr.res.kind === "undercut" ? root.accent : (gr.res && gr.res.good ? root.green : "black") }
             Repeater { model: gr.res ? gr.res.lines : []
-                Serif { width: 762; text: modelData; font.pixelSize: 27; wrapMode: Text.WordWrap; color: "#222" } } } }
+                Serif { width: 762; text: modelData; font.pixelSize: root.fs(27); wrapMode: Text.WordWrap; color: "#222" } } } }
 
     // your hand
-    Caps { visible: gr.phase !== "over"; x: 24; y: 588; font.pixelSize: 18; font.letterSpacing: 2; color: "#777"; text: "YOUR HAND · TINTS MARK MELDS · UNTINTED = DEADWOOD (" + gr.arr.dw + ")" }
+    Caps { visible: gr.phase !== "over"; x: 24; y: 588; font.pixelSize: root.fs(18); font.letterSpacing: 2; color: "#777"; text: "YOUR HAND · TINTS MARK MELDS · UNTINTED = DEADWOOD (" + gr.arr.dw + ")" }
     Repeater { model: gr.phase === "over" ? 0 : gr.ph.length
         Item { readonly property int grp: gr.arr.group[index] !== undefined ? gr.arr.group[index] : -1
                readonly property var c: gr.arr.cards[index]
@@ -214,7 +214,7 @@ Item {
                Rectangle { x: -6; y: -6; width: 132; height: 180; radius: 14; color: parent.grp >= 0 ? gr.tints[parent.grp % 4] : "transparent" }
                Card { rank: parent.c ? parent.c.r : 1; suit: parent.c ? parent.c.s : 0; picked: parent.c !== undefined && gr.sel === parent.c.id
                       Rectangle { visible: parent.parent.c !== undefined && gr.hintCardId === parent.parent.c.id; anchors.fill: parent; anchors.margins: -8; radius: 16; color: "transparent"; border.width: 6; border.color: "black" } }
-               Caps { visible: parent.c !== undefined && parent.c.id === gr.takenId; anchors.top: parent.bottom; anchors.topMargin: 2; anchors.horizontalCenter: parent.horizontalCenter; text: "NEW"; font.pixelSize: 18; color: root.blue }
+               Caps { visible: parent.c !== undefined && parent.c.id === gr.takenId; anchors.top: parent.bottom; anchors.topMargin: 2; anchors.horizontalCenter: parent.horizontalCenter; text: "NEW"; font.pixelSize: root.fs(18); color: root.blue }
                MouseArea { anchors.fill: parent; enabled: gr.phase === "discard" && parent.c !== undefined
                            onClicked: { gr.sel = gr.sel === parent.c.id ? -1 : parent.c.id; gr.clearHint() } } } }
 
@@ -235,6 +235,6 @@ Item {
     Row { x: 24; y: 1150; spacing: 12
         Btn { width: 200; label: "Restart"; size: 28; onClicked: gr.newGame() }
         Btn { width: 200; label: "Hint"; size: 28; visible: gr.hintsOn; dim: gr.phase !== "offer" && gr.phase !== "draw" && gr.phase !== "discard"; onClicked: gr.showHint() }
-        Serif { width: gr.hintsOn ? 382 : 594; height: 96; verticalAlignment: Text.AlignVCenter; font.pixelSize: 28; color: "#555"
+        Serif { width: gr.hintsOn ? 382 : 594; height: 96; verticalAlignment: Text.AlignVCenter; font.pixelSize: root.fs(28); color: "#555"
                 text: "Hand " + gr.handNo + " · hands won " + gr.hwYou + "–" + gr.hwBot + "\nGames: " + gr.wins + " won, " + gr.losses + " lost" } }
 }

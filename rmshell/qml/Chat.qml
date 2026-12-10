@@ -36,13 +36,13 @@ Item {
         Column {
             id: col; width: 858; spacing: 18
             Column { visible: ch.msgs.length === 0 && !ch.live; width: 858; spacing: 14
-                Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 40; text: "Ask me anything." }
-                Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#777"
+                Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(40); text: "Ask me anything." }
+                Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: "#777"
                         text: "A small language model (" + (llm.model === "best" ? "Gemma 4 E2B" : "Qwen 2.5 " + (llm.model === "smart" ? "1.5B" : "0.5B")) + ") running entirely on this tablet — no internet needed. It answers plainly, but it does make things up, so double-check anything that matters." }
                 Flow { width: 858; spacing: 12
                     Repeater { model: ch.starters
                         Rectangle { width: st.implicitWidth + 40; height: 72; radius: 36; border.width: 3; color: "white"
-                            Text { id: st; anchors.centerIn: parent; text: modelData; font.family: root.sans; font.pixelSize: 26 }
+                            Text { id: st; anchors.centerIn: parent; text: modelData; font.family: root.sans; font.pixelSize: root.fs(26) }
                             MouseArea { anchors.fill: parent; onClicked: ch.send(modelData) } } } } }
             Repeater { model: ch.msgs
                 Item { width: 858; height: bubble.height
@@ -51,7 +51,7 @@ Item {
                         width: Math.min(760, txt.implicitWidth + 44); height: txt.height + 32; radius: 22
                         color: parent.mine ? "black" : "#f0f0f0"
                         Text { id: txt; x: 22; y: 16; width: Math.min(716, implicitWidth); text: modelData.content; wrapMode: Text.Wrap
-                               font.family: parent.parent.mine ? root.sans : root.serif; font.pixelSize: parent.parent.mine ? 30 : 34; lineHeight: 1.1
+                               font.family: parent.parent.mine ? root.sans : root.serif; font.pixelSize: root.fs(parent.parent.mine ? 30 : 34); lineHeight: 1.1
                                color: parent.parent.mine ? "white" : "black" } } } }
             Item { id: liveItem
                 visible: ch.live !== "" || llm.status === "thinking" || (llm.status === "loading" && ch.msgs.length > 0 && ch.msgs[ch.msgs.length - 1].role === "user")
@@ -59,14 +59,14 @@ Item {
                 Rectangle { id: liveBubble; width: Math.min(760, liveTxt.implicitWidth + 44); height: liveTxt.height + 32; radius: 22
                     color: "#f0f0f0"; border.width: 3; border.color: root.blue
                     Text { id: liveTxt; x: 22; y: 16; width: Math.min(716, implicitWidth); text: ch.live || "…"; wrapMode: Text.Wrap
-                           font.family: root.serif; font.pixelSize: 34; lineHeight: 1.1; color: "black" } } }
-            Serif { visible: ch.err !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 30; color: root.accent; text: ch.err }
+                           font.family: root.serif; font.pixelSize: root.fs(34); lineHeight: 1.1; color: "black" } } }
+            Serif { visible: ch.err !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); color: root.accent; text: ch.err }
         }
     }
     Column {
         id: bottomBox; anchors.bottom: parent.bottom; spacing: 12; width: 858
         Rectangle { width: 858; height: Math.max(90, inp.height + 30); radius: 16; border.width: 3; border.color: ch.typing ? "black" : "#bbb"
-            Text { id: inp; x: 20; y: 15; width: 818; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: 32; maximumLineCount: 4
+            Text { id: inp; x: 20; y: 15; width: 818; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: root.fs(32); maximumLineCount: 4
                    text: kb.text.length ? (kb.text.length > 150 ? "…" + kb.text.slice(-150) : kb.text) + (ch.typing ? "▏" : "") : (ch.typing ? "Type a message…" : "Tap here to type"); color: kb.text.length ? "black" : "#666" }
             MouseArea { anchors.fill: parent; onClicked: ch.typing = true } }
         Keyboard { id: kb; visible: ch.typing; onEnter: ch.send(kb.text); onHide: ch.typing = false }
@@ -79,7 +79,7 @@ Item {
             Repeater { model: [["fast", llm.hasBest ? "Fast" : "Fast · 0.5B"], ["smart", llm.hasBest ? "Smart" : "Smart · 1.5B"]].concat(llm.hasBest ? [["best", "Best"]] : [])
                 Btn { width: llm.hasBest ? 274 : 420; height: 80; size: 26; label: modelData[1]; filled: llm.model === modelData[0]
                       onClicked: { llm.model = modelData[0]; llm.warm() } } } }
-        Caps { visible: !ch.typing && llm.hasSmart; color: "#666"; font.pixelSize: 18
+        Caps { visible: !ch.typing && llm.hasSmart; color: "#666"; font.pixelSize: root.fs(18)
                text: llm.model === "best" ? "GEMMA 4 E2B · MOST ACCURATE, ~2 WORDS/S · TAKES ~30 S TO LOAD"
                      : llm.model === "smart" ? "QWEN 1.5B · SMARTER, ~3 WORDS/S · TAKES ~10 S TO LOAD" : "QWEN 0.5B · QUICK, ~10 WORDS/S · MAKES MORE MISTAKES" }
     }

@@ -48,12 +48,12 @@ Item {
 
     Serif {
         id: head; x: 0; y: 0; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-        font.pixelSize: 38; font.weight: Font.DemiBold
+        font.pixelSize: root.fs(38); font.weight: Font.DemiBold
         text: bd.v ? bd.v.msg : ""
     }
     Text {
         id: sub; anchors.top: head.bottom; anchors.topMargin: 8; width: 858; horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 28; color: "#444"
+        wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(28); color: "#444"
         text: bd.v ? (bd.v.notice ? bd.v.notice : "You play " + bd.myColour + ".") : ""
     }
 
@@ -83,7 +83,7 @@ Item {
                     anchors.centerIn: parent; width: 70; height: 70; radius: 35
                     color: sqr.piece.toLowerCase() === "w" ? "white" : "black"; border.width: 4; border.color: "black"
                     Text { anchors.centerIn: parent; visible: sqr.piece === "W" || sqr.piece === "B"; text: "K"
-                           font.family: root.sans; font.pixelSize: 40; font.weight: Font.Bold; color: sqr.piece === "W" ? "black" : "white" }
+                           font.family: root.sans; font.pixelSize: root.fs(40); font.weight: Font.Bold; color: sqr.piece === "W" ? "black" : "white" }
                 }
                 Text {
                     visible: bd.chess && sqr.piece !== ""
@@ -139,7 +139,7 @@ Item {
         anchors.top: squares.visible ? squares.bottom : goBoard.bottom
         anchors.topMargin: 22; x: 0; width: 858; spacing: 16
         Serif {
-            width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 30; color: "#444"
+            width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); color: "#444"
             visible: bd.go && bd.v && bd.v.score
             text: bd.v && bd.v.score ? "Area: black " + bd.v.score.b + ", white " + bd.v.score.w + " (+6.5 komi for white)" : ""
         }

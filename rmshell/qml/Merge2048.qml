@@ -51,7 +51,7 @@ Item {
                 x: 6 + (index % 4) * (sz + 10); y: 6 + Math.floor(index / 4) * (sz + 10); width: sz; height: sz; radius: 14
                 color: g.tileColor(modelData)
                 Text { anchors.centerIn: parent; visible: modelData > 0; text: modelData; font.family: root.serif; font.weight: Font.DemiBold
-                       font.pixelSize: modelData < 100 ? 120 : modelData < 1000 ? 96 : modelData < 10000 ? 76 : 60; color: modelData >= 64 && modelData < 128 ? "#7a0d12" : "black" }
+                       font.pixelSize: root.fs(modelData < 100 ? 120 : modelData < 1000 ? 96 : modelData < 10000 ? 76 : 60); color: modelData >= 64 && modelData < 128 ? "#7a0d12" : "black" }
             } }
         MouseArea {
             anchors.fill: parent; property real px: 0; property real py: 0
@@ -64,7 +64,7 @@ Item {
         }
         Rectangle { anchors.fill: parent; radius: 20; color: "#ccffffff"; visible: g.over || (g.won && !g.keepGoing)
             Column { anchors.centerIn: parent; spacing: 24
-                Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 80; font.weight: Font.DemiBold
+                Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(80); font.weight: Font.DemiBold
                         color: g.over ? root.accent : root.green; text: g.over ? "No moves left" : "You made 2048!" }
                 Btn { anchors.horizontalCenter: parent.horizontalCenter; width: 340; filled: true; label: g.over ? "New game" : "Keep going"
                       onClicked: { if (g.over) g.fresh(); else { g.keepGoing = true; g.save() } } } } }
@@ -78,6 +78,6 @@ Item {
         Btn { visible: g.hintsOn; x: 578; y: 0; width: 280; height: 96; label: "Hint"; size: 32; dim: g.over || (g.won && !g.keepGoing); onClicked: g.giveHint() }
         Btn { x: 289; y: 102; width: 280; height: 96; label: "New"; size: 32; filled: g.over; onClicked: g.fresh() }
     }
-    Serif { anchors.top: pad.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 34; font.weight: Font.DemiBold
+    Serif { anchors.top: pad.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
             visible: g.hintText !== ""; text: g.hintText }
 }

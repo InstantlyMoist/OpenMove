@@ -140,13 +140,13 @@ Item {
         Rectangle {
             visible: !ra.ok || !ra.btOn || !ra.pl.headphones; width: 858; height: 96; radius: 14; color: "black"
             Text { x: 24; width: ra.ok ? 530 : 810; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap; color: "white"
-                   font.family: root.sans; font.pixelSize: 24; font.weight: Font.DemiBold; maximumLineCount: 2; elide: Text.ElideRight
+                   font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.DemiBold; maximumLineCount: 2; elide: Text.ElideRight
                    text: !ra.ok ? "Headphone audio isn't installed: open Music, or Settings › Bluetooth, to install it."
                         : !ra.btOn ? "Bluetooth is off. Turn it on to listen on headphones or a speaker."
                         : "Connect Bluetooth headphones or a speaker: Settings › Bluetooth" }
             Rectangle { visible: ra.ok; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
                         width: 260; height: 68; radius: 12; color: "white"
-                Text { anchors.centerIn: parent; font.family: root.sans; font.pixelSize: 26; font.weight: Font.Bold
+                Text { anchors.centerIn: parent; font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.Bold
                        text: !ra.btOn ? (bt.state === "starting" ? "Starting…" : "Turn on") : "Bluetooth ›" }
                 MouseArea { anchors.fill: parent
                     onClicked: { root.touch(); if (!ra.btOn) { root.setSetting("bt.on", true); bt.setOn(true) } else root.go("app:Settings#Bluetooth") } }
@@ -162,7 +162,7 @@ Item {
         }
         Item {
             visible: !ra.typing; width: 858; height: 40
-            Caps { anchors.verticalCenter: parent.verticalCenter; width: 858; elide: Text.ElideRight; color: "#777"; font.pixelSize: 18
+            Caps { anchors.verticalCenter: parent.verticalCenter; width: 858; elide: Text.ElideRight; color: "#777"; font.pixelSize: root.fs(18)
                    text: (ra.tab === "favs" ? "YOUR FAVOURITES" : ra.label(ra.tab).toUpperCase())
                          + (ra.list.length ? "  ·  " + ra.list.length + (ra.list.length === 1 ? " STATION" : " STATIONS") : "")
                          + (ra.tab !== "favs" && ra.rstatus === "loading" && ra.results.length ? "  ·  UPDATING…" : "")
@@ -174,9 +174,9 @@ Item {
     Item {
         anchors.fill: parent; visible: ra.typing
         Text { id: prompt; y: topCol.y + topCol.height + 20; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#555"
-               font.family: root.serif; font.pixelSize: 34; text: "Type part of a station's name, then press Send." }
+               font.family: root.serif; font.pixelSize: root.fs(34); text: "Type part of a station's name, then press Send." }
         Text { anchors.top: prompt.bottom; anchors.topMargin: 36; width: 858; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-               font.family: root.serif; font.pixelSize: 56; text: kb.text.length ? kb.text + "▏" : "…"; color: kb.text.length ? "black" : "#aaa" }
+               font.family: root.serif; font.pixelSize: root.fs(56); text: kb.text.length ? kb.text + "▏" : "…"; color: kb.text.length ? "black" : "#aaa" }
     }
     Keyboard { id: kb; visible: ra.typing; anchors.bottom: parent.bottom; onEnter: ra.search(); onHide: { ra.typing = false; ra.show(ra.query ? "search" : "popular") } }
 
@@ -186,7 +186,7 @@ Item {
         anchors.top: topCol.bottom; anchors.topMargin: 6; anchors.bottom: nav.top; anchors.bottomMargin: 10; width: 858
         Text {
             visible: ra.list.length === 0; y: 50; width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
-            font.family: root.serif; font.pixelSize: 34; color: ra.rstatus === "error" && ra.tab !== "favs" ? root.accent : "#666"
+            font.family: root.serif; font.pixelSize: root.fs(34); color: ra.rstatus === "error" && ra.tab !== "favs" ? root.accent : "#666"
             text: ra.tab === "favs" ? "No favourites yet. Tap ☆ next to a station to keep it here."
                 : ra.rstatus === "loading" ? "Finding stations…"
                 : ra.rstatus === "error" ? ra.rerror
@@ -207,12 +207,12 @@ Item {
                     Rectangle { visible: parent.cur; y: 14; width: 8; height: parent.height - 28; color: "black" }
                     Column {
                         x: 24; width: 640; anchors.verticalCenter: parent.verticalCenter; spacing: 4
-                        Text { width: parent.width; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: 34
+                        Text { width: parent.width; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: root.fs(34)
                                font.weight: parent.parent.cur ? Font.Bold : Font.DemiBold; text: (parent.parent.cur ? "▶ " : "") + modelData.name }
-                        Text { width: parent.width; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 20; color: "#666"
+                        Text { width: parent.width; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(20); color: "#666"
                                text: [modelData.country, modelData.tags].filter(function (t) { return t }).join("  ·  ") || " " }
                     }
-                    Caps { x: 672; width: 90; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight; color: "#777"; font.pixelSize: 18
+                    Caps { x: 672; width: 90; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight; color: "#777"; font.pixelSize: root.fs(18)
                            text: modelData.bitrate ? modelData.bitrate + "K" : "" }
                     MouseArea { width: 770; height: parent.height; onClicked: { root.touch(); ra.play(modelData) } }
                     Item {
@@ -229,7 +229,7 @@ Item {
         id: nav; visible: !ra.typing
         anchors.bottom: bar.top; anchors.bottomMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; spacing: 22
         Btn { width: 250; height: 84; label: "‹ Prev"; dim: ra.pageNo === 0; onClicked: ra.pageNo = Math.max(0, ra.pageNo - 1) }
-        Caps { width: 200; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: 20
+        Caps { width: 200; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: root.fs(20)
                text: (ra.pageNo + 1) + " / " + ra.pages }
         Btn { width: 250; height: 84; label: "Next ›"; dim: ra.pageNo >= ra.pages - 1; onClicked: ra.pageNo = Math.min(ra.pages - 1, ra.pageNo + 1) }
     }
@@ -240,16 +240,16 @@ Item {
         anchors.bottom: parent.bottom; width: 858; height: 196; radius: 18; border.width: 3; border.color: "black"; color: "white"
         Column {
             x: 26; y: 18; width: 806; spacing: 2
-            Caps { color: ra.ok && ra.pl.state === "error" && ra.onRadio ? root.accent : "#777"; font.pixelSize: 18
+            Caps { color: ra.ok && ra.pl.state === "error" && ra.onRadio ? root.accent : "#777"; font.pixelSize: root.fs(18)
                    text: !ra.onRadio ? "NOT PLAYING" : ra.pl.state === "loading" ? "TUNING IN…" : ra.pl.state === "paused" ? "PAUSED"
                          : ra.pl.state === "error" ? "COULDN'T PLAY THIS STATION" : "ON AIR" }
-            Text { width: 806; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: 36; font.weight: Font.DemiBold
+            Text { width: 806; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: root.fs(36); font.weight: Font.DemiBold
                    text: ra.onRadio ? (ra.pl.artist || "Radio") : "Tap a station to listen"; color: ra.onRadio ? "black" : "#888" }
         }
         Row {
             x: 26; anchors.bottom: parent.bottom; anchors.bottomMargin: 16; spacing: 12
             Text { width: 340; height: 84; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.WordWrap
-                   font.family: root.sans; font.pixelSize: 21; color: "#444"
+                   font.family: root.sans; font.pixelSize: root.fs(21); color: "#444"
                    text: !ra.onRadio ? "" : ra.pl.state === "error" ? (ra.pl.error || "The stream didn't start.")
                          : ra.pl.title && ra.pl.title !== ra.pl.artist ? "♪ " + ra.pl.title : "" }
             Btn { width: 100; height: 84; size: 34; label: ra.onRadio && (ra.pl.state === "playing" || ra.pl.state === "loading") ? "❚❚" : "▶"; dim: !ra.onRadio
@@ -257,7 +257,7 @@ Item {
             Btn { width: 100; height: 84; size: 34; label: "■"; dim: !ra.onRadio; onClicked: if (ra.onRadio) ra.pl.stop() }
             Btn { width: 70; height: 84; size: 36; label: "−"; dim: !ra.ok; onClicked: if (ra.ok) ra.pl.setVolume(Math.max(0, ra.pl.volume - 10)) }
             Text { width: 64; height: 84; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter
-                   font.family: root.sans; font.pixelSize: 22; font.weight: Font.DemiBold; text: ra.ok ? ra.pl.volume + "%" : "" }
+                   font.family: root.sans; font.pixelSize: root.fs(22); font.weight: Font.DemiBold; text: ra.ok ? ra.pl.volume + "%" : "" }
             Btn { width: 70; height: 84; size: 36; label: "+"; dim: !ra.ok; onClicked: if (ra.ok) ra.pl.setVolume(Math.min(100, ra.pl.volume + 10)) }
         }
     }

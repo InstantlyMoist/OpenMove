@@ -92,12 +92,12 @@ Item {
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
-        font.pixelSize: 34; color: fw.solved ? root.green : fw.hintText ? "black" : (fw.msgProgress || fw.shownMsg === "Keep going" ? "#777" : root.accent)
+        font.pixelSize: root.fs(34); color: fw.solved ? root.green : fw.hintText ? "black" : (fw.msgProgress || fw.shownMsg === "Keep going" ? "#777" : root.accent)
         text: fw.hintText ? fw.hintText : fw.shownMsg
     }
     Serif {
         anchors.top: sub.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
-        font.pixelSize: 26; color: "#777"
+        font.pixelSize: root.fs(26); color: "#777"
         text: "Each row and column holds 1–5 once. Signs point to the smaller square."
     }
     // squares
@@ -116,7 +116,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 text: (fw.vals[index] || 0) > 0 ? fw.vals[index] : ""
-                font.family: root.sans; font.pixelSize: 84; font.weight: parent.locked ? Font.Bold : Font.Normal
+                font.family: root.sans; font.pixelSize: root.fs(84); font.weight: parent.locked ? Font.Bold : Font.Normal
                 color: parent.err ? root.accent : (parent.locked ? "black" : root.blue)
             }
             MouseArea { anchors.fill: parent; onClicked: fw.tap(index) }
@@ -137,7 +137,7 @@ Item {
             readonly property int rel: fw.hRel[index] || 0
             x: fw.ox + c * (fw.cs + fw.gs) + fw.cs; y: fw.oy + r * (fw.cs + fw.gs); width: fw.gs; height: fw.cs
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-            font.family: root.sans; font.pixelSize: 56; font.weight: Font.Bold; color: "black"
+            font.family: root.sans; font.pixelSize: root.fs(56); font.weight: Font.Bold; color: "black"
             text: rel === 1 ? "<" : (rel === 2 ? ">" : "")
         }
     }
@@ -167,7 +167,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: parent.digit > 0 ? parent.digit : "clear"
-                    font.family: root.sans; font.pixelSize: parent.digit > 0 ? 56 : 30; font.weight: Font.DemiBold
+                    font.family: root.sans; font.pixelSize: root.fs(parent.digit > 0 ? 56 : 30); font.weight: Font.DemiBold
                     color: fw.sel >= 0 ? "black" : "#aaa"
                 }
                 MouseArea { anchors.fill: parent; onClicked: fw.enter(parent.digit) }

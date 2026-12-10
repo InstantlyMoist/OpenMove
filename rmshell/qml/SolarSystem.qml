@@ -78,7 +78,7 @@ Item {
         Btn { width: 800; height: 120; size: 40; label: "Quiz · 10 questions"; filled: true; onClicked: ss.startQuiz() }
         Item { width: 1; height: 16 }
         Caps { width: 800; horizontalAlignment: Text.AlignHCenter; text: "YOUR QUIZ RECORD"; color: "#777" }
-        Serif { width: 800; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 36
+        Serif { width: 800; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(36)
                 text: "Best score: " + ss.rec.best + " / 10 · played " + ss.rec.played }
     }
 
@@ -105,12 +105,12 @@ Item {
                     Rectangle { anchors.centerIn: parent; width: 26; height: 26; radius: 13
                                 color: modelData.n === "Earth" ? root.blue : modelData.n === "Mars" ? root.accent : "black" }
                     Serif { anchors.left: parent.horizontalCenter; anchors.leftMargin: 18; anchors.top: parent.verticalCenter; anchors.topMargin: -8
-                            font.pixelSize: 26; font.weight: Font.DemiBold; text: modelData.n }
+                            font.pixelSize: root.fs(26); font.weight: Font.DemiBold; text: modelData.n }
                     MouseArea { anchors.fill: parent; onClicked: ss.openBody(modelData.n) }
                 }
             }
         }
-        Serif { x: 29; y: 880; width: 800; wrapMode: Text.WordWrap; font.pixelSize: 30; color: "#333"
+        Serif { x: 29; y: 880; width: 800; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); color: "#333"
                 text: "Distances use a log scale, so the rings are not evenly spaced. Each ring is a planet's average distance from the Sun. Blue is Earth. Tap a planet for its details. Planets are spread around the ring for clarity; their real positions change constantly." }
         Btn { x: 329; y: 1200; width: 200; height: 96; label: "‹ Menu"; onClicked: ss.screen = "menu" }
     }
@@ -126,9 +126,9 @@ Item {
             model: ss.pageItems
             Item {
                 x: 0; y: fr.height + 30 + index * 92; width: 858; height: 92
-                Serif { x: 29; anchors.verticalCenter: parent.verticalCenter; width: 420; elide: Text.ElideRight; font.pixelSize: 40; text: modelData.n }
+                Serif { x: 29; anchors.verticalCenter: parent.verticalCenter; width: 420; elide: Text.ElideRight; font.pixelSize: root.fs(40); text: modelData.n }
                 Serif { anchors.right: parent.right; anchors.rightMargin: 29; anchors.verticalCenter: parent.verticalCenter; width: 380
-                        horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; font.pixelSize: 28; color: "#555"
+                        horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; font.pixelSize: root.fs(28); color: "#555"
                         text: (modelData.par ? "Moon of " + modelData.par + " · " : "") + S.kmText(modelData.dia) }
                 Rectangle { x: 29; y: parent.height - 2; width: 800; height: 2; color: "#ddd" }
                 MouseArea { anchors.fill: parent; onClicked: ss.openFrom(index) }
@@ -141,26 +141,26 @@ Item {
             Btn { width: 250; label: "Next ›"; dim: ss.pageNo >= ss.pages - 1; onClicked: ss.pageNo = Math.min(ss.pages - 1, ss.pageNo + 1) }
         }
         Serif { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 170
-                font.pixelSize: 28; color: "#555"; text: "Page " + (ss.pageNo + 1) + " of " + ss.pages }
+                font.pixelSize: root.fs(28); color: "#555"; text: "Page " + (ss.pageNo + 1) + " of " + ss.pages }
     }
 
     // ---- detail ----
     Item {
         visible: ss.screen === "detail" && ss.cur !== null; anchors.top: hd.bottom; anchors.topMargin: 20; width: 858; height: 1300
-        Serif { id: nm; x: 29; width: 800; font.pixelSize: 64; font.weight: Font.DemiBold; text: ss.cur ? ss.cur.n : "" }
+        Serif { id: nm; x: 29; width: 800; font.pixelSize: root.fs(64); font.weight: Font.DemiBold; text: ss.cur ? ss.cur.n : "" }
         Column {
             anchors.top: nm.bottom; anchors.topMargin: 20; width: 858
             Repeater {
                 model: ss.facts
                 Item {
                     width: 858; height: modelData[0] === "Did you know" ? 150 : 96
-                    Caps { x: 29; width: 240; anchors.verticalCenter: parent.verticalCenter; text: modelData[0].toUpperCase(); color: "#555"; font.pixelSize: 18 }
-                    Serif { x: 290; width: 540; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap; font.pixelSize: 32; text: modelData[1] }
+                    Caps { x: 29; width: 240; anchors.verticalCenter: parent.verticalCenter; text: modelData[0].toUpperCase(); color: "#555"; font.pixelSize: root.fs(18) }
+                    Serif { x: 290; width: 540; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(32); text: modelData[1] }
                     Rectangle { x: 29; y: parent.height - 2; width: 800; height: 2; color: "#ddd" }
                 }
             }
         }
-        Caps { x: 29; y: 900; text: "SIZE, LOG SCALE (EARTH IN BLUE)"; color: "#555"; font.pixelSize: 18 }
+        Caps { x: 29; y: 900; text: "SIZE, LOG SCALE (EARTH IN BLUE)"; color: "#555"; font.pixelSize: root.fs(18) }
         Rectangle { x: 29; y: 940; width: ss.cur ? S.logWidth(ss.cur.dia, 800) : 0; height: 56; color: "black" }
         Rectangle { x: 29 + (ss.cur ? S.logWidth(S.EARTH, 800) : 0) - 3; y: 926; width: 6; height: 84; color: root.blue }
         Row {
@@ -179,15 +179,15 @@ Item {
             model: ss.scaleList
             Item {
                 x: 0; y: 60 + index * 92; width: 858; height: 92
-                Serif { x: 29; width: 190; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 34; elide: Text.ElideRight; text: modelData.n }
+                Serif { x: 29; width: 190; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(34); elide: Text.ElideRight; text: modelData.n }
                 Rectangle { x: 230; anchors.verticalCenter: parent.verticalCenter; height: 44
                             width: S.logWidth(modelData.dia, 400)
                             color: modelData.n === "Earth" ? root.blue : modelData.k === "star" ? root.amber : "black" }
                 Serif { anchors.right: parent.right; anchors.rightMargin: 29; anchors.verticalCenter: parent.verticalCenter
-                        font.pixelSize: 26; color: "#555"; text: S.earthRatio(modelData.dia) }
+                        font.pixelSize: root.fs(26); color: "#555"; text: S.earthRatio(modelData.dia) }
             }
         }
-        Serif { x: 29; y: 1010; width: 800; wrapMode: Text.WordWrap; font.pixelSize: 30; color: "#333"
+        Serif { x: 29; y: 1010; width: 800; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); color: "#333"
                 text: "The Sun is about 109 Earths across, yet Jupiter is about 11. Mars is about half of Earth. Bars use a log scale, so a wide difference in size still shows as a short gap." }
         Btn { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 300; label: "‹ Menu"; onClicked: ss.screen = "menu" }
     }
@@ -195,7 +195,7 @@ Item {
     // ---- quiz ----
     Item {
         visible: ss.screen === "quiz" && ss.q !== null; anchors.top: hd.bottom; anchors.topMargin: 30; width: 858; height: 1300
-        Serif { id: qtx; x: 29; width: 800; wrapMode: Text.WordWrap; font.pixelSize: 50; font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 60
+        Serif { id: qtx; x: 29; width: 800; wrapMode: Text.WordWrap; font.pixelSize: root.fs(50); font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 60
                 height: 150; text: ss.q ? ss.q.q : "" }
         Repeater {
             model: ss.q ? ss.q.opts : []
@@ -204,11 +204,11 @@ Item {
                 color: ss.picked < 0 ? "white" : index === ss.q.ans ? "#d6eedc" : index === ss.picked ? "#f7d0d2" : "white"
                 border.color: ss.picked >= 0 && index === ss.q.ans ? root.green : "black"
                 Serif { anchors.fill: parent; anchors.margins: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                        wrapMode: Text.WordWrap; font.pixelSize: 36; text: modelData }
+                        wrapMode: Text.WordWrap; font.pixelSize: root.fs(36); text: modelData }
                 MouseArea { anchors.fill: parent; onClicked: ss.pick(index) }
             }
         }
-        Serif { x: 29; width: 800; anchors.top: qtx.bottom; anchors.topMargin: 560; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 32
+        Serif { x: 29; width: 800; anchors.top: qtx.bottom; anchors.topMargin: 560; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(32)
                 color: ss.picked < 0 ? "#555" : ss.picked === ss.q.ans ? root.green : root.accent
                 text: ss.picked < 0 ? "Tap the answer" : ss.picked === ss.q.ans ? "Correct!" : "Not quite: " + ss.q.opts[ss.q.ans] }
         Btn { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 500; height: 110
@@ -219,9 +219,9 @@ Item {
     // ---- quiz end ----
     Item {
         visible: ss.screen === "qend"; anchors.top: hd.bottom; anchors.topMargin: 60; width: 858; height: 1200
-        Serif { width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 140; font.weight: Font.DemiBold
+        Serif { width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(140); font.weight: Font.DemiBold
                 color: ss.score >= 8 ? root.green : ss.score >= 5 ? "black" : root.accent; text: ss.score + " / 10" }
-        Serif { y: 200; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 40
+        Serif { y: 200; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(40)
                 text: (ss.score >= 8 ? "Stellar!" : ss.score >= 5 ? "Well done" : "Keep exploring") + "\nBest so far: " + ss.rec.best + " / 10" }
         Column { y: 420; anchors.horizontalCenter: parent.horizontalCenter; spacing: 26
             Btn { width: 600; height: 120; size: 38; filled: true; label: "Play again"; onClicked: ss.startQuiz() }

@@ -112,11 +112,11 @@ Item {
                   onClicked: { sn.tab = modelData[0]; sn.target = ""; sn.msg = "" } }
         }
     }
-    Serif { id: note; y: 92; width: 858; height: 36; font.pixelSize: 24; color: "#555"; elide: Text.ElideRight; text: sn.msg }
+    Serif { id: note; y: 92; width: 858; height: 36; font.pixelSize: root.fs(24); color: "#555"; elide: Text.ElideRight; text: sn.msg }
 
     // ---- packs ----
     Item { visible: sn.tab === "packs"; y: 134; width: 858; height: sn.height - 134
-        Serif { visible: sn.packs.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#666"
+        Serif { visible: sn.packs.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: "#666"
                 text: "No preset packs on this tablet. Run scripts/deploy.sh (or copy rmnews/feeds/ to /home/root/rmnews/feeds) to get them." }
         Column { width: 858
             Repeater { model: sn.packs.slice(sn.ppage * sn.perPage, sn.ppage * sn.perPage + sn.perPage)
@@ -125,8 +125,8 @@ Item {
                     readonly property int all: modelData.feeds.length
                     Rectangle { width: 858; height: 2; color: "#ccc" }
                     Column { x: 0; y: 18; width: 600; spacing: 2
-                        Serif { text: ({ world: "World", uk: "United Kingdom", us: "United States", canada: "Canada", australia: "Australia", tech: "Technology", science: "Science", sport: "Sport", nl: "Dutch", de: "German", fr: "French" })[modelData.name] || modelData.name; font.pixelSize: 40; font.weight: Font.DemiBold }
-                        Serif { width: 600; elide: Text.ElideRight; font.pixelSize: 22; color: "#666"
+                        Serif { text: ({ world: "World", uk: "United Kingdom", us: "United States", canada: "Canada", australia: "Australia", tech: "Technology", science: "Science", sport: "Sport", nl: "Dutch", de: "German", fr: "French" })[modelData.name] || modelData.name; font.pixelSize: root.fs(40); font.weight: Font.DemiBold }
+                        Serif { width: 600; elide: Text.ElideRight; font.pixelSize: root.fs(22); color: "#666"
                                 text: have + " of " + all + " sources · " + modelData.feeds.map(function (f) { return f[0] }).join(", ") } }
                     Btn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 220; height: 80; size: 26
                           label: have === all && all > 0 ? "Remove" : "Add"; filled: have === all && all > 0
@@ -136,7 +136,7 @@ Item {
         }
         Row { anchors.bottom: parent.bottom; anchors.bottomMargin: 120; spacing: 12; visible: sn.packs.length > sn.perPage
             Btn { width: 274; height: 80; size: 28; label: "‹ Prev"; dim: sn.ppage === 0; onClicked: if (sn.ppage > 0) sn.ppage-- }
-            Serif { width: 274; height: 80; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.pixelSize: 34
+            Serif { width: 274; height: 80; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.pixelSize: root.fs(34)
                     text: (sn.ppage + 1) + " / " + Math.max(1, Math.ceil(sn.packs.length / sn.perPage)) }
             Btn { width: 274; height: 80; size: 28; label: "Next ›"; dim: (sn.ppage + 1) * sn.perPage >= sn.packs.length; onClicked: if ((sn.ppage + 1) * sn.perPage < sn.packs.length) sn.ppage++ } }
         Btn { anchors.bottom: parent.bottom; width: 858; height: 90; label: "Refresh news now"; filled: true; onClicked: { sys.refreshNews(); sn.msg = "Refreshing... new stories appear in a minute." } }
@@ -144,26 +144,26 @@ Item {
 
     // ---- current feeds ----
     Item { visible: sn.tab === "feeds"; y: 134; width: 858; height: sn.height - 134
-        Serif { visible: sn.feeds.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#666"; text: "No feeds yet. Add a pack or your own feed." }
+        Serif { visible: sn.feeds.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: "#666"; text: "No feeds yet. Add a pack or your own feed." }
         Column { width: 858
             Repeater { model: sn.feeds.slice(sn.fpage * sn.perPage, sn.fpage * sn.perPage + sn.perPage)
                 Item { width: 858; height: 112
                     readonly property int gi: sn.fpage * sn.perPage + index
                     Rectangle { width: 858; height: 2; color: "#ccc" }
                     Column { x: 0; y: 18; width: 400; spacing: 2
-                        Serif { width: 400; elide: Text.ElideRight; text: modelData[0]; font.pixelSize: 34; font.weight: Font.DemiBold }
-                        Serif { width: 400; elide: Text.ElideMiddle; font.pixelSize: 20; color: "#777"; text: modelData[1].replace(/^https?:\/\//, "") } }
+                        Serif { width: 400; elide: Text.ElideRight; text: modelData[0]; font.pixelSize: root.fs(34); font.weight: Font.DemiBold }
+                        Serif { width: 400; elide: Text.ElideMiddle; font.pixelSize: root.fs(20); color: "#777"; text: modelData[1].replace(/^https?:\/\//, "") } }
                     Btn { x: 410; anchors.verticalCenter: parent.verticalCenter; width: 76; height: 76; size: 34; label: "−"; onClicked: sn.stepMax(gi, -1) }
-                    Serif { x: 490; width: 60; height: 112; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.pixelSize: 34; text: modelData[2] }
+                    Serif { x: 490; width: 60; height: 112; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.pixelSize: root.fs(34); text: modelData[2] }
                     Btn { x: 554; anchors.verticalCenter: parent.verticalCenter; width: 76; height: 76; size: 34; label: "+"; onClicked: sn.stepMax(gi, 1) }
                     Btn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 210; height: 76; size: 24; label: "Remove"; onClicked: sn.removeFeed(gi) }
                 }
             }
         }
-        Caps { anchors.bottom: parent.bottom; anchors.bottomMargin: 210; color: "#777"; font.pixelSize: 18; text: "STORIES PER FEED: − / +" }
+        Caps { anchors.bottom: parent.bottom; anchors.bottomMargin: 210; color: "#777"; font.pixelSize: root.fs(18); text: "STORIES PER FEED: − / +" }
         Row { anchors.bottom: parent.bottom; anchors.bottomMargin: 120; spacing: 12; visible: sn.feeds.length > sn.perPage
             Btn { width: 274; height: 80; size: 28; label: "‹ Prev"; dim: sn.fpage === 0; onClicked: if (sn.fpage > 0) sn.fpage-- }
-            Serif { width: 274; height: 80; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.pixelSize: 34
+            Serif { width: 274; height: 80; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.pixelSize: root.fs(34)
                     text: (sn.fpage + 1) + " / " + Math.max(1, Math.ceil(sn.feeds.length / sn.perPage)) }
             Btn { width: 274; height: 80; size: 28; label: "Next ›"; dim: (sn.fpage + 1) * sn.perPage >= sn.feeds.length; onClicked: if ((sn.fpage + 1) * sn.perPage < sn.feeds.length) sn.fpage++ } }
         Btn { anchors.bottom: parent.bottom; width: 858; height: 90; label: "Refresh news now"; filled: true; onClicked: { sys.refreshNews(); sn.msg = "Refreshing... new stories appear in a minute." } }
@@ -172,20 +172,20 @@ Item {
     // ---- add custom ----
     Item { visible: sn.tab === "add"; y: 134; width: 858; height: sn.height - 134
         Column { width: 858; spacing: 14
-            Caps { text: "FEED NAME"; color: "#777"; font.pixelSize: 18 }
+            Caps { text: "FEED NAME"; color: "#777"; font.pixelSize: root.fs(18) }
             Rectangle { width: 858; height: 84; radius: 12; border.width: sn.target === "name" ? 5 : 3
-                Serif { x: 16; width: 826; height: 84; verticalAlignment: Text.AlignVCenter; elide: Text.ElideLeft; font.pixelSize: 36; color: sn.fName ? "black" : "#777"
+                Serif { x: 16; width: 826; height: 84; verticalAlignment: Text.AlignVCenter; elide: Text.ElideLeft; font.pixelSize: root.fs(36); color: sn.fName ? "black" : "#777"
                         text: sn.fName ? sn.fName + (sn.target === "name" ? "|" : "") : (sn.target === "name" ? "|" : "My blog") }
                 MouseArea { anchors.fill: parent; onClicked: { sn.target = "name"; kb.text = sn.fName; kb.shift = !sn.fName.length } } }
-            Caps { text: "FEED ADDRESS (RSS OR ATOM)"; color: "#777"; font.pixelSize: 18 }
+            Caps { text: "FEED ADDRESS (RSS OR ATOM)"; color: "#777"; font.pixelSize: root.fs(18) }
             Rectangle { width: 858; height: 84; radius: 12; border.width: sn.target === "url" ? 5 : 3
-                Serif { x: 16; width: 826; height: 84; verticalAlignment: Text.AlignVCenter; elide: Text.ElideLeft; font.pixelSize: 30; color: sn.fUrl ? "black" : "#777"
+                Serif { x: 16; width: 826; height: 84; verticalAlignment: Text.AlignVCenter; elide: Text.ElideLeft; font.pixelSize: root.fs(30); color: sn.fUrl ? "black" : "#777"
                         text: sn.fUrl ? sn.fUrl + (sn.target === "url" ? "|" : "") : (sn.target === "url" ? "|" : "https://example.com/feed.xml") }
                 MouseArea { anchors.fill: parent; onClicked: { sn.target = "url"; kb.text = sn.fUrl; kb.shift = false } } }
             Row { spacing: 12
                 Btn { width: 423; height: 90; label: "Add feed"; filled: true; onClicked: sn.addCustom() }
                 Btn { width: 423; height: 90; label: "Clear"; onClicked: { sn.fName = ""; sn.fUrl = ""; kb.text = "" } } }
-            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 22; color: "#666"
+            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(22); color: "#666"
                     text: "Tap a box, then type. The feed shows up in My feeds with 5 stories; change that there." }
         }
     }
@@ -193,18 +193,18 @@ Item {
     // ---- 112 nearby ----
     Item { visible: sn.tab === "near"; y: 134; width: 858; height: sn.height - 134
         Column { width: 858; spacing: 22
-            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 26; color: "#444"
+            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(26); color: "#444"
                     text: "112 Nearby shows emergency alerts (P2000) within this distance of your home location" + (sys.config.location && sys.config.location.name ? " (" + sys.config.location.name + ")" : "") + "." }
             Column { width: 858; spacing: 8
-                Caps { text: "RADIUS"; color: "#777"; font.pixelSize: 18 }
+                Caps { text: "RADIUS"; color: "#777"; font.pixelSize: root.fs(18) }
                 Row { spacing: 10
                     Repeater { model: [[1000, "1 km"], [2500, "2.5 km"], [5000, "5 km"], [10000, "10 km"]]
                         Btn { width: 205; height: 80; size: 28; label: modelData[1]; filled: sn.radius === modelData[0]
                               onClicked: sn.saveNear(modelData[0], sn.muni) } } } }
             Column { width: 858; spacing: 8
-                Caps { text: "MUNICIPALITY (OPTIONAL, MORE ACCURATE STREET LOOKUPS)"; color: "#777"; font.pixelSize: 18 }
+                Caps { text: "MUNICIPALITY (OPTIONAL, MORE ACCURATE STREET LOOKUPS)"; color: "#777"; font.pixelSize: root.fs(18) }
                 Rectangle { width: 858; height: 84; radius: 12; border.width: sn.target === "muni" ? 5 : 3
-                    Serif { x: 16; width: 826; height: 84; verticalAlignment: Text.AlignVCenter; font.pixelSize: 36; color: sn.muni ? "black" : "#777"
+                    Serif { x: 16; width: 826; height: 84; verticalAlignment: Text.AlignVCenter; font.pixelSize: root.fs(36); color: sn.muni ? "black" : "#777"
                             text: sn.muni ? sn.muni + (sn.target === "muni" ? "|" : "") : (sn.target === "muni" ? "|" : "Amsterdam") }
                     MouseArea { anchors.fill: parent; onClicked: { sn.target = "muni"; kb.text = sn.muni; kb.shift = !sn.muni.length } } }
                 Row { spacing: 12

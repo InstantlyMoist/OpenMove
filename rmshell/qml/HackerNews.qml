@@ -84,7 +84,7 @@ Item {
             Row {
                 id: lbar; y: hd.height + 12; anchors.left: parent.left; anchors.leftMargin: 30; anchors.right: parent.right; anchors.rightMargin: 30
                 spacing: 20
-                Caps { height: 84; verticalAlignment: Text.AlignVCenter; width: 478; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18
+                Caps { height: 84; verticalAlignment: Text.AlignVCenter; width: 478; elide: Text.ElideRight; color: "#666"; font.pixelSize: root.fs(18)
                        text: hn.status === "loading" && !hn.stories.length ? "LOADING STORIES…" : hn.status === "error" ? "COULD NOT REACH HACKER NEWS" : "" }
                 Btn { width: 300; height: 84; size: 28; label: "Refresh"; onClicked: hn.refresh() }
             }
@@ -97,10 +97,10 @@ Item {
                         readonly property var s: modelData
                         readonly property int rank: hn.page * 6 + index + 1
                         Rectangle { width: parent.width; height: 1; color: "#ccc" }
-                        Caps { x: 30; y: 22; width: 56; text: String(parent.rank); color: root.blue; font.pixelSize: 22; font.weight: Font.Bold }
+                        Caps { x: 30; y: 22; width: 56; text: String(parent.rank); color: root.blue; font.pixelSize: root.fs(22); font.weight: Font.Bold }
                         Text { x: 96; y: 14; width: 640; textFormat: Text.PlainText; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                               text: parent.s.title; font.family: root.serif; font.pixelSize: 34; font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 38; height: 80 }
-                        Caps { x: 96; y: 96; width: 740; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18
+                               text: parent.s.title; font.family: root.serif; font.pixelSize: root.fs(34); font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 38; height: 80 }
+                        Caps { x: 96; y: 96; width: 740; elide: Text.ElideRight; color: "#666"; font.pixelSize: root.fs(18)
                                text: "↑ " + parent.s.score + "  ·  " + parent.s.descendants + " COMMENTS" + (parent.s.domain ? "  ·  " + parent.s.domain.toUpperCase() : "") + "  ·  " + H.age(parent.s.time, hn.nowMs).toUpperCase() }
                         MouseArea { anchors.fill: parent; onClicked: hn.openStory(parent.s) }
                     }
@@ -109,7 +109,7 @@ Item {
             Row {
                 anchors.bottom: parent.bottom; anchors.bottomMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; spacing: 22
                 Btn { width: 260; label: "‹ Prev"; dim: hn.page === 0; onClicked: hn.page = Math.max(0, hn.page - 1) }
-                Caps { width: 200; horizontalAlignment: Text.AlignHCenter; height: 84; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: 18
+                Caps { width: 200; horizontalAlignment: Text.AlignHCenter; height: 84; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: root.fs(18)
                        text: (hn.page + 1) + " / " + hn.pages }
                 Btn { width: 260; label: "Next ›"; dim: hn.page >= hn.pages - 1; onClicked: hn.page = Math.min(hn.pages - 1, hn.page + 1) }
             }
@@ -120,17 +120,17 @@ Item {
             anchors.fill: parent; visible: hn.mode === "story" && hn.cur !== null
             Btn { id: sback; y: hd.height + 12; anchors.left: parent.left; anchors.leftMargin: 30; width: 230; height: 84; label: "‹ Stories"; onClicked: hn.mode = "list" }
             Serif { id: stitle; anchors.top: sback.bottom; anchors.topMargin: 18; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40
-                    textFormat: Text.PlainText; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.pixelSize: 42; font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 46
+                    textFormat: Text.PlainText; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.pixelSize: root.fs(42); font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 46
                     text: hn.cur ? hn.cur.title : "" }
             Caps { id: smeta; anchors.top: stitle.bottom; anchors.topMargin: 12; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40
-                   elide: Text.ElideRight; color: "#666"; font.pixelSize: 18
+                   elide: Text.ElideRight; color: "#666"; font.pixelSize: root.fs(18)
                    text: hn.cur ? "↑ " + hn.cur.score + "  ·  " + hn.cur.descendants + " COMMENTS  ·  " + (hn.cur.domain ? hn.cur.domain.toUpperCase() + "  ·  " : "") + "BY " + hn.cur.by.toUpperCase() : "" }
             Text { id: stext; anchors.top: smeta.bottom; anchors.topMargin: 14; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40
                    visible: text.length > 0; textFormat: Text.PlainText; wrapMode: Text.WordWrap; maximumLineCount: 5; elide: Text.ElideRight
-                   font.family: root.serif; font.pixelSize: 28; lineHeightMode: Text.FixedHeight; lineHeight: 36
+                   font.family: root.serif; font.pixelSize: root.fs(28); lineHeightMode: Text.FixedHeight; lineHeight: 36
                    text: hn.cur && hn.cur.text ? H.clip(hn.cur.text, 360) : "" }
             Rectangle { id: sep; anchors.top: stext.visible ? stext.bottom : smeta.bottom; anchors.topMargin: 18; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40; height: 2; color: "black" }
-            Caps { id: chead; anchors.top: sep.bottom; anchors.topMargin: 14; anchors.left: parent.left; anchors.leftMargin: 40; color: root.blue; font.pixelSize: 18
+            Caps { id: chead; anchors.top: sep.bottom; anchors.topMargin: 14; anchors.left: parent.left; anchors.leftMargin: 40; color: root.blue; font.pixelSize: root.fs(18)
                    text: hn.cstatus === "loading" ? "LOADING COMMENTS…" : hn.cstatus === "none" ? "NO COMMENTS YET" : hn.cstatus === "error" ? "COULD NOT LOAD COMMENTS" : "TOP COMMENTS" + (hn.cstatus === "cached" ? " · OFFLINE" : "") }
             Column {
                 anchors.top: chead.bottom; anchors.topMargin: 12; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40
@@ -139,8 +139,8 @@ Item {
                     model: hn.crows
                     Column {
                         width: parent.width; spacing: 8
-                        Caps { width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18; text: modelData.by.toUpperCase() + "  ·  " + modelData.age.toUpperCase() }
-                        Text { width: parent.width; textFormat: Text.PlainText; wrapMode: Text.WordWrap; color: "black"; font.family: root.serif; font.pixelSize: 29
+                        Caps { width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: root.fs(18); text: modelData.by.toUpperCase() + "  ·  " + modelData.age.toUpperCase() }
+                        Text { width: parent.width; textFormat: Text.PlainText; wrapMode: Text.WordWrap; color: "black"; font.family: root.serif; font.pixelSize: root.fs(29)
                                lineHeightMode: Text.FixedHeight; lineHeight: 37; text: modelData.text }
                     }
                 }
@@ -148,7 +148,7 @@ Item {
             Row {
                 anchors.bottom: parent.bottom; anchors.bottomMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; spacing: 22
                 Btn { width: 260; label: "‹ Prev"; dim: hn.cpage === 0; onClicked: hn.cpage = Math.max(0, hn.cpage - 1) }
-                Caps { width: 200; horizontalAlignment: Text.AlignHCenter; height: 84; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: 18
+                Caps { width: 200; horizontalAlignment: Text.AlignHCenter; height: 84; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: root.fs(18)
                        text: hn.comments.length ? (hn.cpage + 1) + " / " + hn.cpages : "0 / 0" }
                 Btn { width: 260; label: "Next ›"; dim: hn.cpage >= hn.cpages - 1; onClicked: hn.cpage = Math.min(hn.cpages - 1, hn.cpage + 1) }
             }

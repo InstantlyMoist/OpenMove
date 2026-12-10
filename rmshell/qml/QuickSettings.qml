@@ -19,23 +19,23 @@ Item {
             x: 32; y: 32; width: parent.width - 64; spacing: 22
             Item {
                 width: parent.width; height: 60
-                Text { anchors.verticalCenter: parent.verticalCenter; text: root.clock(root.now); font.family: root.serif; font.pixelSize: 54; font.weight: Font.DemiBold }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: root.clock(root.now); font.family: root.serif; font.pixelSize: root.fs(54); font.weight: Font.DemiBold }
                 Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                        text: root.caps((sys.battery >= 0 ? sys.battery + "%" + (sys.charging ? " charging" : "") : "")
                                      + (sys.marker >= 0 ? "  ·  Marker " + sys.marker + "%" : "") + "  ·  " + (quick.wifi ? sys.network : "Wi-Fi off"))
-                       font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 2 }
+                       font.family: root.sans; font.pixelSize: root.fs(20); font.weight: Font.Bold; font.letterSpacing: 2 }
             }
             // front light
             Row {
                 visible: sys.light >= 0; spacing: 8
-                Text { width: 110; height: 64; verticalAlignment: Text.AlignVCenter; text: "LIGHT"; font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 2 }
+                Text { width: 110; height: 64; verticalAlignment: Text.AlignVCenter; text: "LIGHT"; font.family: root.sans; font.pixelSize: root.fs(20); font.weight: Font.Bold; font.letterSpacing: 2 }
                 Repeater {
                     model: 10
                     Rectangle { width: 52; height: 64; border.color: "black"; border.width: 2; color: sys.light >= (index + 1) * 10 - 5 ? "black" : "white"
                                 MouseArea { anchors.fill: parent; anchors.margins: -3; onClicked: sys.light = (index + 1) * 10 } }
                 }
                 Rectangle { width: 92; height: 64; border.color: "black"; border.width: 2; color: sys.light === 0 ? "black" : "white"
-                            Text { anchors.centerIn: parent; text: "OFF"; font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; color: sys.light === 0 ? "white" : "black" }
+                            Text { anchors.centerIn: parent; text: "OFF"; font.family: root.sans; font.pixelSize: root.fs(20); font.weight: Font.Bold; color: sys.light === 0 ? "white" : "black" }
                             MouseArea { anchors.fill: parent; onClicked: sys.light = 0 } }
             }
             Grid {
@@ -73,7 +73,7 @@ Item {
                 Button { width: parent.bw; height: 90; size: 26; label: "Settings"; onClicked: { quick.visible = false; root.go("app:Settings") } }
                 Button { width: parent.bw; height: 90; size: 26; label: "Notebooks"; onClicked: sys.openNotebooks() }
             }
-            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Tap outside to close"; font.family: root.serif; font.pixelSize: 24; color: "#666" }
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Tap outside to close"; font.family: root.serif; font.pixelSize: root.fs(24); color: "#666" }
         }
     }
 }

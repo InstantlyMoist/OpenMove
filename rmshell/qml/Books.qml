@@ -292,17 +292,17 @@ Item {
                     readonly property var e: modelData
                     Rectangle { width: parent.width; height: 1; color: "#ccc" }
                     Column { x: 40; anchors.verticalCenter: parent.verticalCenter; width: 600; spacing: 4
-                        Serif { text: parent.parent.e.title; width: parent.width; elide: Text.ElideRight; font.pixelSize: 38; font.weight: Font.DemiBold }
-                        Caps { text: parent.parent.e.author.toUpperCase(); color: "#555"; font.pixelSize: 18; font.letterSpacing: 2; width: parent.width; elide: Text.ElideRight } }
-                    Caps { anchors.right: parent.right; anchors.rightMargin: 40; anchors.verticalCenter: parent.verticalCenter; color: root.blue; font.pixelSize: 18
+                        Serif { text: parent.parent.e.title; width: parent.width; elide: Text.ElideRight; font.pixelSize: root.fs(38); font.weight: Font.DemiBold }
+                        Caps { text: parent.parent.e.author.toUpperCase(); color: "#555"; font.pixelSize: root.fs(18); font.letterSpacing: 2; width: parent.width; elide: Text.ElideRight } }
+                    Caps { anchors.right: parent.right; anchors.rightMargin: 40; anchors.verticalCenter: parent.verticalCenter; color: root.blue; font.pixelSize: root.fs(18)
                            text: "p. " + (parent.e.page + 1) + " / " + parent.e.pages }
                     MouseArea { anchors.fill: parent; onClicked: bk.openBook(parent.e) }
                 }
             }
         }
         Text { visible: bk.dl === "error"; anchors.bottom: libNav.top; anchors.bottomMargin: 14; anchors.horizontalCenter: parent.horizontalCenter
-               font.family: root.sans; font.pixelSize: 24; color: root.accent; text: "Could not download that book. Check the connection and try again." }
-        Caps { id: libCount; anchors.bottom: libNav.top; anchors.bottomMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; color: "#777"; font.pixelSize: 18
+               font.family: root.sans; font.pixelSize: root.fs(24); color: root.accent; text: "Could not download that book. Check the connection and try again." }
+        Caps { id: libCount; anchors.bottom: libNav.top; anchors.bottomMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; color: "#777"; font.pixelSize: root.fs(18)
                visible: bk.dl !== "error"; text: "PAGE " + (bk.libPage + 1) + " / " + bk.libPages }
         Row {
             id: libNav; anchors.bottom: parent.bottom; anchors.bottomMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; spacing: 22
@@ -315,10 +315,10 @@ Item {
     Item {
         anchors.fill: parent; visible: bk.typing
         Serif { id: prompt; y: hd.height + 30; anchors.horizontalCenter: parent.horizontalCenter; width: 780
-                horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#555"; font.pixelSize: 34
+                horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#555"; font.pixelSize: root.fs(34)
                 text: "Type a title or author, then press Enter. Search covers English books on Project Gutenberg." }
         Text { id: field; anchors.top: prompt.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter
-               font.family: root.serif; font.pixelSize: 56; elide: Text.ElideRight
+               font.family: root.serif; font.pixelSize: root.fs(56); elide: Text.ElideRight
                text: kb.text.length ? kb.text + "▏" : "…" ; color: kb.text.length ? "black" : "#aaa" }
     }
     Keyboard { id: kb; visible: bk.typing; onEnter: bk.search(); onHide: bk.typing = false }
@@ -328,7 +328,7 @@ Item {
         anchors.fill: parent; visible: bk.mode === "results" && !bk.typing
         Btn { id: back; y: hd.height + 14; anchors.left: parent.left; anchors.leftMargin: 30; width: 230; height: 84; label: "‹ Library"; onClicked: bk.mode = "lib" }
         Caps { anchors.left: back.right; anchors.leftMargin: 24; anchors.right: parent.right; anchors.rightMargin: 30; anchors.verticalCenter: back.verticalCenter
-               elide: Text.ElideRight; color: "#666"; font.pixelSize: 20; text: bk.rlabel + (bk.rstatus === "cached" ? "  ·  OFFLINE, LAST RESULTS" : "") }
+               elide: Text.ElideRight; color: "#666"; font.pixelSize: root.fs(20); text: bk.rlabel + (bk.rstatus === "cached" ? "  ·  OFFLINE, LAST RESULTS" : "") }
         Serif { visible: bk.rstatus === "loading" || bk.rstatus === "empty" || bk.rstatus === "error"; anchors.top: back.bottom; anchors.topMargin: 70
                 anchors.horizontalCenter: parent.horizontalCenter; width: 720; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; color: "#666"
                 text: bk.rstatus === "loading" ? "Searching Project Gutenberg…" : bk.rstatus === "empty" ? "Nothing found. Try another title or author." : "Could not reach Project Gutenberg, and nothing is cached yet." }
@@ -342,21 +342,21 @@ Item {
                     readonly property var have: bk.libEntry(modelData.id)
                     Rectangle { width: parent.width; height: 1; color: "#ccc" }
                     Column { x: 40; anchors.verticalCenter: parent.verticalCenter; width: 580; spacing: 4
-                        Serif { text: parent.parent.b.title; width: parent.width; elide: Text.ElideRight; font.pixelSize: 36; font.weight: Font.DemiBold }
-                        Caps { text: parent.parent.b.author.toUpperCase(); color: "#555"; font.pixelSize: 18; font.letterSpacing: 2; width: parent.width; elide: Text.ElideRight } }
-                    Caps { anchors.right: parent.right; anchors.rightMargin: 40; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 18
+                        Serif { text: parent.parent.b.title; width: parent.width; elide: Text.ElideRight; font.pixelSize: root.fs(36); font.weight: Font.DemiBold }
+                        Caps { text: parent.parent.b.author.toUpperCase(); color: "#555"; font.pixelSize: root.fs(18); font.letterSpacing: 2; width: parent.width; elide: Text.ElideRight } }
+                    Caps { anchors.right: parent.right; anchors.rightMargin: 40; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(18)
                            color: parent.have ? root.blue : "black"; text: parent.have ? "IN LIBRARY ›" : "DOWNLOAD ›" }
                     MouseArea { anchors.fill: parent; onClicked: parent.have ? bk.openBook(parent.have) : bk.download(parent.b) }
                 }
             }
         }
         Text { visible: bk.dl !== ""; anchors.bottom: rNav.top; anchors.bottomMargin: 14; anchors.horizontalCenter: parent.horizontalCenter
-               font.family: root.sans; font.pixelSize: 24; color: bk.dl === "error" ? root.accent : "#333"
+               font.family: root.sans; font.pixelSize: root.fs(24); color: bk.dl === "error" ? root.accent : "#333"
                text: bk.dl === "error" ? "Download failed. Check the connection and try again." : bk.dl === "opening" ? "Opening…" : "Downloading… this can take a moment for long books." }
         Row {
             id: rNav; anchors.bottom: parent.bottom; anchors.bottomMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; spacing: 22
             Btn { width: 260; label: "‹ Prev"; dim: bk.rpage === 0; onClicked: bk.rpage = Math.max(0, bk.rpage - 1) }
-            Caps { width: 200; horizontalAlignment: Text.AlignHCenter; height: 84; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: 18
+            Caps { width: 200; horizontalAlignment: Text.AlignHCenter; height: 84; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: root.fs(18)
                    text: (bk.rpage + 1) + " / " + bk.rpages }
             Btn { width: 260; label: "Next ›"; dim: bk.rpage >= bk.rpages - 1; onClicked: bk.rpage = Math.min(bk.rpages - 1, bk.rpage + 1) }
         }
@@ -370,8 +370,8 @@ Item {
         Column {
             anchors.left: rback.right; anchors.leftMargin: 24; anchors.right: rrm.left; anchors.rightMargin: 24
             anchors.verticalCenter: rback.verticalCenter
-            Serif { width: parent.width; elide: Text.ElideRight; font.pixelSize: 34; font.weight: Font.DemiBold; text: bk.cur ? bk.cur.title : "" }
-            Caps { width: parent.width; elide: Text.ElideRight; color: "#555"; font.pixelSize: 18; font.letterSpacing: 2; text: bk.cur ? bk.cur.author.toUpperCase() : "" }
+            Serif { width: parent.width; elide: Text.ElideRight; font.pixelSize: root.fs(34); font.weight: Font.DemiBold; text: bk.cur ? bk.cur.title : "" }
+            Caps { width: parent.width; elide: Text.ElideRight; color: "#555"; font.pixelSize: root.fs(18); font.letterSpacing: 2; text: bk.cur ? bk.cur.author.toUpperCase() : "" }
         }
         Row {
             id: rtool; anchors.top: rback.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; spacing: 18
@@ -387,7 +387,7 @@ Item {
             anchors.top: rtool.bottom; anchors.topMargin: 16; anchors.left: parent.left; anchors.leftMargin: 40
             anchors.right: parent.right; anchors.rightMargin: 40; anchors.bottom: rnav.top; anchors.bottomMargin: 18
             clip: true; wrapMode: Text.WordWrap; color: "black"
-            font.family: root.serif; font.pixelSize: 30
+            font.family: root.serif; font.pixelSize: root.fs(30)
             lineHeightMode: Text.FixedHeight; lineHeight: 42
             text: bk.pages.length ? bk.pages[bk.pg] : ""
         }
@@ -405,19 +405,19 @@ Item {
             anchors.bottom: rnav.top; anchors.bottomMargin: 12; height: 540
             color: "white"; border.color: "black"; border.width: 3; radius: 14
             Serif { id: lkWord; x: 26; y: 18; width: parent.width - 52; elide: Text.ElideRight
-                    font.pixelSize: 44; font.weight: Font.DemiBold; text: bk.lookHead || bk.lookWord }
+                    font.pixelSize: root.fs(44); font.weight: Font.DemiBold; text: bk.lookHead || bk.lookWord }
             MouseArea { anchors.fill: parent }   // swallow taps on the card itself
-            Caps { id: lkPos; x: 26; anchors.top: lkWord.bottom; anchors.topMargin: 2; color: bk.flashMsg !== "" ? root.blue : "#666"; font.pixelSize: 18
+            Caps { id: lkPos; x: 26; anchors.top: lkWord.bottom; anchors.topMargin: 2; color: bk.flashMsg !== "" ? root.blue : "#666"; font.pixelSize: root.fs(18)
                    text: bk.flashMsg !== "" ? bk.flashMsg.toUpperCase()
                        : bk.lookState === "found" ? (bk.lookHead !== bk.lookWord ? "FORM OF " + bk.lookHead.toUpperCase() + "  ·  " : "") + "WORDNET" + (bk.lookSenses.length ? " · " + bk.lookSenses.length + (bk.lookSenses.length === 1 ? " MEANING" : " MEANINGS") : "") : "" }
             Serif { id: lkText; x: 26; anchors.top: lkPos.bottom; anchors.topMargin: 14; width: parent.width - 52; height: 250
-                    wrapMode: Text.WordWrap; clip: true; font.pixelSize: 30; lineHeightMode: Text.FixedHeight; lineHeight: 38
+                    wrapMode: Text.WordWrap; clip: true; font.pixelSize: root.fs(30); lineHeightMode: Text.FixedHeight; lineHeight: 38
                     color: bk.lookState === "found" ? "black" : "#555"; text: bk.cardText() }
             Row {
                 id: lkPages; visible: bk.lookMore && bk.lookSenses.length > 2
                 anchors.bottom: lkButtons.top; anchors.bottomMargin: 12; anchors.horizontalCenter: parent.horizontalCenter; spacing: 16
                 Btn { width: 200; height: 70; size: 24; label: "‹ Prev"; dim: bk.lookPage === 0; onClicked: bk.lookPage = Math.max(0, bk.lookPage - 1) }
-                Caps { width: 150; height: 70; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; color: "#666"; font.pixelSize: 20
+                Caps { width: 150; height: 70; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; color: "#666"; font.pixelSize: root.fs(20)
                        text: (bk.lookPage + 1) + " / " + DL.pageCount(bk.lookSenses, 2) }
                 Btn { width: 200; height: 70; size: 24; label: "Next ›"; dim: bk.lookPage >= DL.pageCount(bk.lookSenses, 2) - 1
                       onClicked: bk.lookPage = Math.min(DL.pageCount(bk.lookSenses, 2) - 1, bk.lookPage + 1) }
@@ -437,7 +437,7 @@ Item {
             id: rnav; anchors.bottom: parent.bottom; anchors.bottomMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; spacing: 6
             Btn { width: 140; height: 84; size: 28; label: "«10"; dim: bk.pg === 0; onClicked: bk.turn(-10) }
             Btn { width: 190; height: 84; size: 28; label: "‹ Prev"; dim: bk.pg === 0; onClicked: bk.turn(-1) }
-            Caps { width: 150; horizontalAlignment: Text.AlignHCenter; height: 84; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: 18
+            Caps { width: 150; horizontalAlignment: Text.AlignHCenter; height: 84; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: root.fs(18)
                    text: bk.pages.length ? Math.round((bk.pg + 1) / bk.pages.length * 100) + "% READ" : "" }
             Btn { width: 190; height: 84; size: 28; label: "Next ›"; dim: bk.pg >= bk.pages.length - 1; onClicked: bk.turn(1) }
             Btn { width: 140; height: 84; size: 28; label: "10»"; dim: bk.pg >= bk.pages.length - 1; onClicked: bk.turn(10) }
@@ -450,7 +450,7 @@ Item {
         Btn { id: tback; y: hd.height + 14; anchors.left: parent.left; anchors.leftMargin: 30; width: 230; height: 84; label: "‹ Book"
               onClicked: bk.mode = "reader" }
         Serif { id: tintro; anchors.top: tback.bottom; anchors.topMargin: 30; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40
-                wrapMode: Text.WordWrap; font.pixelSize: 32; lineHeightMode: Text.FixedHeight; lineHeight: 42
+                wrapMode: Text.WordWrap; font.pixelSize: root.fs(32); lineHeightMode: Text.FixedHeight; lineHeight: 42
                 text: "<b>" + (bk.cur ? bk.cur.title : "") + "</b><br>Read this book with friends on tablets nearby. One tablet turns the pages; the others follow." }
         Btn { id: thost; anchors.top: tintro.bottom; anchors.topMargin: 36; anchors.horizontalCenter: parent.horizontalCenter; width: 620; height: 96; size: 30
               filled: lan.isHost; label: lan.isHost ? "Stop hosting" : "I turn the pages (host)"
@@ -465,18 +465,18 @@ Item {
                     width: 780; height: 100
                     readonly property var p: modelData
                     Rectangle { width: parent.width; height: 1; color: "#ccc" }
-                    Serif { x: 10; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 34; text: parent.p.name }
+                    Serif { x: 10; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(34); text: parent.p.name }
                     Btn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 200; height: 80; size: 28; label: "Follow"
                           onClicked: bk.joinPeer(parent.p) }
                 }
             }
         }
         Serif { anchors.top: tlist.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap; color: root.blue; font.pixelSize: 30; text: bk.syncNote }
+                wrapMode: Text.WordWrap; color: root.blue; font.pixelSize: root.fs(30); text: bk.syncNote }
         Btn { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 320; height: 90; size: 28
               visible: bk.following || lan.connected || lan.isHost; label: lan.isHost ? "Stop hosting" : "Leave the group"; dim: true; onClicked: bk.stopSharing() }
         Serif { anchors.bottom: parent.bottom; anchors.bottomMargin: 150; anchors.horizontalCenter: parent.horizontalCenter; width: 760
-                horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#666"; font.pixelSize: 26
+                horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#666"; font.pixelSize: root.fs(26)
                 text: "Both tablets need the same book, with the same title and edition, and the same Wi-Fi. Pages turn on the host tablet; followers see the same page." }
     }
 
@@ -486,7 +486,7 @@ Item {
         Btn { id: wback; y: hd.height + 14; anchors.left: parent.left; anchors.leftMargin: 30; width: 230; height: 84; label: "‹ Book"
               onClicked: bk.mode = "reader" }
         Serif { id: wtitle; anchors.top: wback.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; width: 780
-                horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#555"; font.pixelSize: 32
+                horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#555"; font.pixelSize: root.fs(32)
                 text: bk.saved.length ? "Words you looked up. Tap one to see its meaning again." : "No saved words yet.\n\nWhile reading, press and hold a word (or turn on Look up: tap a word), then tap Save word." }
         Column {
             anchors.top: wtitle.bottom; anchors.topMargin: 24; width: 858
@@ -497,10 +497,10 @@ Item {
                     readonly property var e: modelData
                     Rectangle { width: parent.width; height: 1; color: "#ccc" }
                     Column { x: 40; anchors.verticalCenter: parent.verticalCenter; width: 760; spacing: 4
-                        Serif { text: parent.parent.e.w; width: parent.width; elide: Text.ElideRight; font.pixelSize: 38; font.weight: Font.DemiBold }
+                        Serif { text: parent.parent.e.w; width: parent.width; elide: Text.ElideRight; font.pixelSize: root.fs(38); font.weight: Font.DemiBold }
                         Caps { text: (parent.parent.e.senses && parent.parent.e.senses.length ? DL.headline(parent.parent.e.senses) : "")
                                      + (parent.parent.e.fc ? "  ·  IN FLASHCARDS" : "")
-                               width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: 18 } }
+                               width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: root.fs(18) } }
                     MouseArea { anchors.fill: parent; onClicked: bk.openSaved(parent.e) }
                 }
             }
@@ -508,7 +508,7 @@ Item {
         Row {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; spacing: 22
             Btn { width: 260; label: "‹ Prev"; dim: bk.savedPage === 0; onClicked: bk.savedPage = Math.max(0, bk.savedPage - 1) }
-            Caps { width: 200; horizontalAlignment: Text.AlignHCenter; height: 84; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: 18
+            Caps { width: 200; horizontalAlignment: Text.AlignHCenter; height: 84; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: root.fs(18)
                    text: (bk.savedPage + 1) + " / " + bk.savedPages }
             Btn { width: 260; label: "Next ›"; dim: bk.savedPage >= bk.savedPages - 1; onClicked: bk.savedPage = Math.min(bk.savedPages - 1, bk.savedPage + 1) }
         }

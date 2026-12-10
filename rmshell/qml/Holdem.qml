@@ -179,28 +179,28 @@ Item {
                 color: pk.folded[i] ? "#eee" : "white"
                 Column { x: 16; y: 12; spacing: 2
                     Row { spacing: 10
-                        Serif { text: pk.names[parent.parent.parent.i]; font.pixelSize: 40; font.weight: Font.DemiBold }
+                        Serif { text: pk.names[parent.parent.parent.i]; font.pixelSize: root.fs(40); font.weight: Font.DemiBold }
                         Caps { anchors.verticalCenter: parent.verticalCenter; visible: pk.button === parent.parent.parent.i; text: "D"; color: root.accent } }
-                    Caps { text: pk.stack[parent.parent.i] > 0 || pk.contrib[parent.parent.i] > 0 ? pk.stack[parent.parent.i] + " CHIPS" : "OUT"; color: "#666"; font.pixelSize: 18 } }
+                    Caps { text: pk.stack[parent.parent.i] > 0 || pk.contrib[parent.parent.i] > 0 ? pk.stack[parent.parent.i] + " CHIPS" : "OUT"; color: "#666"; font.pixelSize: root.fs(18) } }
                 Row { x: 16; y: 100; spacing: -50
                     Repeater { model: pk.hole[parent.parent.i]
                         Card { rank: modelData.r; suit: modelData.s; s: 0.95; up: pk.showdown && !pk.folded[parent.parent.i] } } }
-                Caps { x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; text: pk.lastAct[parent.i].toUpperCase(); font.pixelSize: 18
+                Caps { x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; text: pk.lastAct[parent.i].toUpperCase(); font.pixelSize: root.fs(18)
                        color: pk.lastAct[parent.i].indexOf("Raise") === 0 || pk.lastAct[parent.i].indexOf("All") === 0 ? root.accent : "black" }
             }
         }
     }
     Item {
         id: mid; anchors.top: bots.bottom; anchors.topMargin: 20; width: 858; height: 330
-        Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "POT " + pk.pot; font.pixelSize: 24 }
+        Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "POT " + pk.pot; font.pixelSize: root.fs(24) }
         Row { anchors.horizontalCenter: parent.horizontalCenter; y: 44; spacing: 12
             Repeater { model: 5
                 Item { width: 150; height: 210
                     Rectangle { anchors.fill: parent; radius: 14; color: "transparent"; border.color: "#ccc"; border.width: 2; visible: index >= pk.board.length }
                     Card { visible: index < pk.board.length; rank: visible ? pk.board[index].r : 1; suit: visible ? pk.board[index].s : 0; s: 1.25 } } } }
         Serif { x: 0; y: 256; width: 858; height: 74; visible: pk.hintText !== ""; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap
-                text: pk.hintText; font.pixelSize: 28; color: root.accent }
-        Serif { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; text: pk.msg; font.pixelSize: 40; font.weight: Font.DemiBold
+                text: pk.hintText; font.pixelSize: root.fs(28); color: root.accent }
+        Serif { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; text: pk.msg; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
                 color: pk.winners.indexOf(0) >= 0 ? "#178a3c" : "black" }
     }
     Item {
@@ -208,7 +208,7 @@ Item {
         Row { spacing: 16
             Repeater { model: pk.hole[0]; Card { rank: modelData.r; suit: modelData.s; s: 1.7; picked: pk.myTurn } } }
         Column { anchors.right: parent.right; y: 20; spacing: 8
-            Serif { anchors.right: parent.right; text: pk.stack[0]; font.pixelSize: 80; font.weight: Font.DemiBold }
+            Serif { anchors.right: parent.right; text: pk.stack[0]; font.pixelSize: root.fs(80); font.weight: Font.DemiBold }
             Caps { anchors.right: parent.right; text: "YOUR CHIPS" + (pk.button === 0 ? " · DEALER" : ""); color: "#777" }
             Caps { anchors.right: parent.right; text: pk.lastAct[0].toUpperCase(); color: root.accent }
             Caps { anchors.right: parent.right; visible: pk.hole[0].length === 2 && pk.board.length >= 3 && !pk.folded[0]
@@ -233,5 +233,5 @@ Item {
               onClicked: { pk.stack = [1000, 1000, 1000, 1000]; pk.hole = [[], [], [], []]; pk.board = []; pk.contrib = [0, 0, 0, 0]; pk.bet = [0, 0, 0, 0]; pk.street = 4; pk.msg = "Fresh table · 1000 chips each"; pk.winners = []; pk.lastAct = ["", "", "", ""]; pk.hints = 0 } }
     }
     Caps { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; visible: !pk.myTurn && pk.street < 4 && pk.hole[0].length > 0
-           text: pk.toAct > 0 ? pk.names[pk.toAct].toUpperCase() + " IS THINKING…" : ""; color: "#777"; font.pixelSize: 22 }
+           text: pk.toAct > 0 ? pk.names[pk.toAct].toUpperCase() + " IS THINKING…" : ""; color: "#777"; font.pixelSize: root.fs(22) }
 }

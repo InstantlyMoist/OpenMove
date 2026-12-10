@@ -108,12 +108,12 @@ Item {
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
-        font.pixelSize: 34; color: hw.solved ? root.green : hw.hintText ? "black" : (hw.msg === "Keep going" ? "#777" : root.accent)
+        font.pixelSize: root.fs(34); color: hw.solved ? root.green : hw.hintText ? "black" : (hw.msg === "Keep going" ? "#777" : root.accent)
         text: hw.hintText ? hw.hintText : hw.msg
     }
     Serif {
         id: hint; anchors.top: sub.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
-        font.pixelSize: 26; color: "#777"
+        font.pixelSize: root.fs(26); color: "#777"
         text: "Tap: shade → circle → blank"
     }
     Item {
@@ -132,7 +132,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: hw.nums[index] !== undefined ? hw.nums[index] : ""
-                    font.family: root.sans; font.pixelSize: Math.floor(hw.cs * 0.46); font.weight: Font.Bold
+                    font.family: root.sans; font.pixelSize: root.fs(Math.floor(hw.cs * 0.46)); font.weight: Font.Bold
                     color: parent.sv === 1 ? "white" : (parent.err ? root.accent : "black")
                 }
                 Rectangle {

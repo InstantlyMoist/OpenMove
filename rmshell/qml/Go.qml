@@ -270,7 +270,7 @@ Item {
         anchors.top: hd.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         Column {
             x: 0; y: 20; spacing: 16; width: 858
-            Serif { text: "Play the tablet"; font.pixelSize: 40; font.weight: Font.DemiBold }
+            Serif { text: "Play the tablet"; font.pixelSize: root.fs(40); font.weight: Font.DemiBold }
             Row { spacing: 18
                 Btn { width: 274; label: "9 × 9"; onClicked: go.newGame(9, true, go.youBlack) }
                 Btn { width: 274; label: "13 × 13"; onClicked: go.newGame(13, true, go.youBlack) }
@@ -281,7 +281,7 @@ Item {
                 Btn { width: 420; label: "You play " + (go.youBlack ? "Black" : "White")
                       onClicked: { go.youBlack = !go.youBlack; root.setSetting("games.go.youBlack", go.youBlack) } } }
             Item { width: 1; height: 14 }
-            Serif { text: "Two players on this tablet"; font.pixelSize: 40; font.weight: Font.DemiBold }
+            Serif { text: "Two players on this tablet"; font.pixelSize: root.fs(40); font.weight: Font.DemiBold }
             Row { spacing: 18
                 Btn { width: 274; label: "9 × 9"; onClicked: go.newGame(9, false, true) }
                 Btn { width: 274; label: "13 × 13"; onClicked: go.newGame(13, false, true) }
@@ -290,7 +290,7 @@ Item {
             Row { spacing: 18
                 Btn { width: 420; label: "Continue game"; filled: go.hasSaved; dim: !go.hasSaved; onClicked: if (go.hasSaved) go.resume() }
                 Btn { width: 420; label: "Go problems"; onClicked: { go.view = "problems"; go.pPage = 0; go.touch() } } }
-            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#444"
+            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: "#444"
                 text: "Place stones on the grid to surround the other colour. Surrounded stones are captured. Stones with no empty point next to them can't be placed. Two passes end the game: groups are counted as territory, with 6.5 added for White." }
         }
     }
@@ -300,7 +300,7 @@ Item {
         id: plist
         visible: go.view === "problems"
         anchors.top: hd.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-        Serif { id: plTop; x: 0; y: 6; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 30; color: "#444"
+        Serif { id: plTop; x: 0; y: 6; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); color: "#444"
                 text: "Each problem shows a position and the rule. Tap a point once to preview, then tap it again to play. The tablet answers." }
         Column {
             x: 0; y: 110; spacing: 12
@@ -310,7 +310,7 @@ Item {
                     readonly property int idx: go.pPage * go.pPerPage + index
                     visible: idx < P.PROBLEMS.length
                     width: 858; height: 96; radius: 12; border.width: 3; border.color: "black"; color: "white"
-                    Serif { anchors.verticalCenter: parent.verticalCenter; x: 28; font.pixelSize: 34; font.weight: Font.DemiBold
+                    Serif { anchors.verticalCenter: parent.verticalCenter; x: 28; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
                             text: (idx + 1) + ".  " + (P.PROBLEMS[idx] ? (P.PROBLEMS[idx].goal === "capture" ? "Capture the white stones" : "Make the stones live") : "")
                                   + "  (" + (P.PROBLEMS[idx] ? P.PROBLEMS[idx].n : 0) + "×" + (P.PROBLEMS[idx] ? P.PROBLEMS[idx].n : 0) + ")" }
                     Text { anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right; anchors.rightMargin: 28
@@ -398,14 +398,14 @@ Item {
     // ---- game and problem status ----
     Serif {
         id: sub; visible: go.view === "game" || go.view === "problem"
-        x: 0; y: 128; width: go.side; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 30; color: "#555"
+        x: 0; y: 128; width: go.side; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(30); color: "#555"
         text: go.view === "problem" ? go.probRule(P.PROBLEMS[go.pIdx])
             : go.vsAI ? "You are " + (go.me === 1 ? "Black" : "White") + " · " + go.strengthNames[go.strength] + " tablet · komi 6.5 to White"
             : "Two players · komi 6.5 to White"
     }
     Serif {
         id: st; visible: go.view === "game" || go.view === "problem"
-        x: 0; y: 1050; width: go.side; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 46; font.weight: Font.DemiBold
+        x: 0; y: 1050; width: go.side; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(46); font.weight: Font.DemiBold
         color: go.over ? (go.resigned ? root.accent : root.green) : go.pStage === 2 ? root.accent : go.pStage === 1 ? root.green : "black"
         text: go.view === "problem" ? (go.pStage === 1 ? "Solved!" : go.pStage === 2 ? "Wrong" : "Your move")
             : go.resigned ? "You resigned"
@@ -415,7 +415,7 @@ Item {
     }
     Serif {
         id: st2; visible: go.view === "game" || go.view === "problem"
-        x: 0; y: 1112; width: go.side; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 28
+        x: 0; y: 1112; width: go.side; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(28)
         color: go.msg !== "" ? root.accent : "#555"
         text: go.view === "problem" ? go.msg
             : go.msg !== "" ? go.msg

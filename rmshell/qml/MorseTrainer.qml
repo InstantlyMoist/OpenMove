@@ -86,10 +86,10 @@ Item {
         Caps { x: 4; y: 0; text: "TYPE A MESSAGE"; color: "#777" }
         Rectangle { x: 0; y: 40; width: 858; height: 150; radius: 14; border.width: 3; border.color: "black"; color: "white"
             Text { anchors.fill: parent; anchors.margins: 14; clip: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideLeft; verticalAlignment: Text.AlignVCenter
-                   font.family: root.serif; font.pixelSize: 44
+                   font.family: root.serif; font.pixelSize: root.fs(44)
                    text: kb.text.length ? kb.text : "Start typing below" ; color: kb.text.length ? "black" : "#666" } }
         Caps { x: 4; y: 220; text: "MORSE"; color: "#777" }
-        Text { x: 0; y: 262; width: 858; height: 220; clip: true; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 40; lineHeight: 1.25
+        Text { x: 0; y: 262; width: 858; height: 220; clip: true; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(40); lineHeight: 1.25
                text: kb.text.trim().length ? ML.toSym(ML.encodeText(kb.text)) : "" }
         Caps { x: 4; y: 500; width: 850; wrapMode: Text.WordWrap; color: "#777"; text: "Letters are separated by a space, words by a slash. Digits and letters only; other symbols are skipped." }
     }
@@ -100,10 +100,10 @@ Item {
         anchors.top: bar.bottom; anchors.topMargin: 24; width: 858; height: 1200
         Caps { x: 4; y: 0; text: "TAP THE SIGNAL"; color: "#777" }
         Rectangle { x: 0; y: 40; width: 858; height: 130; radius: 14; border.width: 3; border.color: "black"; color: "white"
-            Text { anchors.fill: parent; anchors.margins: 22; font.family: root.sans; font.pixelSize: 50; wrapMode: Text.WrapAnywhere
+            Text { anchors.fill: parent; anchors.margins: 22; font.family: root.sans; font.pixelSize: root.fs(50); wrapMode: Text.WrapAnywhere
                    text: mt.dec.length ? ML.toSym(mt.dec) : "(empty)"; color: mt.dec.length ? "black" : "#999" } }
         Caps { x: 4; y: 200; text: "DECODED"; color: "#777" }
-        Text { x: 0; y: 236; width: 858; height: 120; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 70; font.weight: Font.DemiBold
+        Text { x: 0; y: 236; width: 858; height: 120; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(70); font.weight: Font.DemiBold
                text: ML.decode(mt.dec) || " " }
         Grid {
             x: 0; y: 380; columns: 3; spacing: 12
@@ -124,7 +124,7 @@ Item {
         anchors.top: bar.bottom; anchors.topMargin: 24; width: 858; height: 1200
         Caps { x: 4; y: 0; text: "RIGHT " + mt.hits + " OF " + mt.asked + "   ·   STREAK " + mt.streak; color: "#555" }
         Rectangle { x: 0; y: 50; width: 858; height: 230; radius: 16; border.width: 3; border.color: "black"; color: "white"
-            Text { anchors.centerIn: parent; font.family: root.sans; font.pixelSize: 110; font.weight: Font.DemiBold
+            Text { anchors.centerIn: parent; font.family: root.sans; font.pixelSize: root.fs(110); font.weight: Font.DemiBold
                    text: mt.q ? ML.toSym(mt.q.code) : "" ; color: root.blue } }
         Caps { x: 4; y: 300; text: "WHICH LETTER?"; color: "#777" }
         Grid {
@@ -136,13 +136,13 @@ Item {
                     width: 421; height: 150; radius: 14; border.width: 4
                     border.color: mt.answer === "" ? "black" : (opt === mt.q.ch ? root.green : (opt === mt.answer ? root.accent : "#bbb"))
                     color: mt.answer === "" ? "white" : (opt === mt.q.ch ? "#d6eedc" : (opt === mt.answer ? "#f7d0d2" : "white"))
-                    Serif { anchors.centerIn: parent; text: opt; font.pixelSize: 100; font.weight: Font.DemiBold }
+                    Serif { anchors.centerIn: parent; text: opt; font.pixelSize: root.fs(100); font.weight: Font.DemiBold }
                     MouseArea { anchors.fill: parent; onClicked: mt.pick(opt) }
                 }
             }
         }
         Caps { x: 4; y: 680; width: 850; visible: mt.answer !== ""; wrapMode: Text.WordWrap; color: mt.q && mt.answer === mt.q.ch ? root.green : root.accent
-               text: mt.q && mt.answer === mt.q.ch ? "Correct." : (mt.q ? "Not quite. It was " + mt.q.ch + "." : "") ; font.pixelSize: 24 }
+               text: mt.q && mt.answer === mt.q.ch ? "Correct." : (mt.q ? "Not quite. It was " + mt.q.ch + "." : "") ; font.pixelSize: root.fs(24) }
         Btn { x: 0; y: 740; width: 858; height: 120; size: 36; filled: mt.answer !== ""; dim: mt.answer === ""; label: "Next ›"
               onClicked: if (mt.answer !== "") mt.newQ() }
         Row {
@@ -158,7 +158,7 @@ Item {
         visible: mt.mode === "signal"
         anchors.top: bar.bottom; anchors.topMargin: 24; width: 858; height: 1000
         Caps { x: 4; y: 0; text: "MESSAGE (TYPE BELOW)"; color: "#777" }
-        Text { x: 0; y: 34; width: 858; height: 110; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 52
+        Text { x: 0; y: 34; width: 858; height: 110; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(52)
                text: kb.text.length ? kb.text : "Type a short message" ; color: kb.text.length ? "black" : "#999" }
         Rectangle {
             x: 329; y: 170; width: 200; height: 200; radius: 100; border.width: 4; border.color: "black"

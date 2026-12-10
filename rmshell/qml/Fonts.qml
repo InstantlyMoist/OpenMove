@@ -2,13 +2,14 @@ import QtQuick
 // Fonts: pick the launcher's two fonts. "Text" is the serif role (headings, articles, most body text),
 // "Labels" the sans role (buttons, captions, small caps). Your own fonts come from the phone page or a USB
 // copy into fonts/user (see fonts.h). Stored as fonts.serif / fonts.sans in config.json; "" = built-in.
+// TEXT SIZE scales all text up to 72 px (fonts.size, 0.85–1.15; see root.fs in Main.qml).
 // Screenshot hook: "app:Fonts#sans" opens the Labels tab.
 Item {
     id: fp
     property string role: root.page.split("#")[1] === "sans" ? "sans" : "serif"
     property int pg: 0
     property string confirm: ""          // file waiting for a second tap on Remove
-    readonly property int per: 6
+    readonly property int per: 5
     readonly property var fams: fonts.families
     readonly property int pages: Math.max(1, Math.ceil(fams.length / per))
     readonly property string builtIn: role === "serif" ? "EB Garamond" : "Noto Sans"
@@ -31,23 +32,28 @@ Item {
         radius: 16; border.width: 3; color: "white"
         Column {
             id: pcol; x: 26; y: 22; width: 806; spacing: 12
-            Text { width: 806; elide: Text.ElideRight; text: "The quick brown fox"; font.family: root.serif; font.pixelSize: 52; font.weight: Font.DemiBold }
-            Text { width: 806; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: 30; lineHeight: 1.1
+            Text { width: 806; elide: Text.ElideRight; text: "The quick brown fox"; font.family: root.serif; font.pixelSize: root.fs(52); font.weight: Font.DemiBold }
+            Text { width: 806; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: root.fs(30); lineHeight: 1.1
                    text: "Jumps over the lazy dog. Pack my box with five dozen liquor jugs: 0123456789." }
             Row { spacing: 14
                 Btn { width: 250; height: 72; size: 26; label: "New game" }
                 Btn { width: 250; height: 72; size: 26; label: "Settings"; filled: true }
-                Caps { anchors.verticalCenter: parent.verticalCenter; text: "UPDATED 22:00"; color: "#777"; font.pixelSize: 18 } }
+                Caps { anchors.verticalCenter: parent.verticalCenter; text: "UPDATED 22:00"; color: "#777"; font.pixelSize: root.fs(18) } }
         }
     }
     Text {
         id: hint; anchors.top: preview.bottom; anchors.topMargin: 18; width: 858; wrapMode: Text.WordWrap
-        font.family: root.sans; font.pixelSize: 22; color: "#666"
+        font.family: root.sans; font.pixelSize: root.fs(22); color: "#666"
         text: fp.role === "serif" ? "Text: headings, articles, books and most of the words on screen."
                                   : "Labels: buttons, captions and the small capitals."
     }
+    SetChoice {
+        id: size; anchors.top: hint.bottom; anchors.topMargin: 14
+        label: "TEXT SIZE"; path: "fonts.size"; dflt: 1
+        options: [[0.85, "Smallest"], [0.92, "Small"], [1, "Normal"], [1.08, "Large"], [1.15, "Largest"]]
+    }
     Column {
-        id: list; anchors.top: hint.bottom; anchors.topMargin: 14; width: 858
+        id: list; anchors.top: size.bottom; anchors.topMargin: 10; width: 858
         Repeater {
             model: fp.fams.slice(fp.pg * fp.per, fp.pg * fp.per + fp.per)
             Item {
@@ -57,11 +63,11 @@ Item {
                 readonly property string file: files.length ? files[0] : ""
                 Rectangle { anchors.bottom: parent.bottom; width: 858; height: 2; color: "#ccc" }
                 Text { x: 0; width: 60; anchors.verticalCenter: parent.verticalCenter; text: parent.on ? "✓" : ""
-                       font.family: root.sans; font.pixelSize: 40; font.weight: Font.Bold }
+                       font.family: root.sans; font.pixelSize: root.fs(40); font.weight: Font.Bold }
                 Column { x: 60; width: parent.file ? 590 : 798; anchors.verticalCenter: parent.verticalCenter; spacing: 2
-                    Text { width: parent.width; elide: Text.ElideRight; text: modelData; font.family: modelData; font.pixelSize: 44 }
+                    Text { width: parent.width; elide: Text.ElideRight; text: modelData; font.family: modelData; font.pixelSize: root.fs(44) }
                     Caps { text: modelData === fp.builtIn ? "BUILT IN · DEFAULT" : fonts.included.indexOf(modelData) >= 0 && !parent.parent.file ? "INCLUDED" : parent.parent.files.length > 1 ? "YOURS · " + parent.parent.files.length + " FILES" : parent.parent.file ? "YOURS · " + parent.parent.file.toUpperCase() : "BUILT IN"
-                           color: "#888"; font.pixelSize: 16; width: parent.width; elide: Text.ElideRight } }
+                           color: "#888"; font.pixelSize: root.fs(16); width: parent.width; elide: Text.ElideRight } }
                 MouseArea { anchors.fill: parent; onClicked: fp.pick(modelData) }
                 Btn { visible: parent.file !== ""; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                       width: 190; height: 72; size: 24; label: fp.confirm === parent.file ? "Sure?" : "Remove"; filled: fp.confirm === parent.file
@@ -72,7 +78,7 @@ Item {
     }
     Text {
         anchors.bottom: nav.top; anchors.bottomMargin: 18; width: 858; wrapMode: Text.WordWrap
-        font.family: root.sans; font.pixelSize: 22; color: "#666"
+        font.family: root.sans; font.pixelSize: root.fs(22); color: "#666"
         text: (fp.unreadable.length ? "Couldn't read " + fp.unreadable.join(", ") + ". " : "")
               + "Add your own .ttf or .otf fonts on the phone page (Settings › Phone page), or copy them over USB to "
               + fonts.dir + ". Wide fonts can cut off some labels."
@@ -81,9 +87,9 @@ Item {
         id: nav; anchors.bottom: parent.bottom; spacing: 18
         Btn { width: 200; label: "‹"; dim: fp.pg === 0; onClicked: if (fp.pg > 0) fp.pg-- }
         Text { width: 222; height: 96; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-               text: (fp.pg + 1) + " / " + fp.pages; font.family: root.sans; font.pixelSize: 28 }
+               text: (fp.pg + 1) + " / " + fp.pages; font.family: root.sans; font.pixelSize: root.fs(28) }
         Btn { width: 200; label: "›"; dim: fp.pg >= fp.pages - 1; onClicked: if (fp.pg < fp.pages - 1) fp.pg++ }
-        Btn { width: 182; label: "Reset"; size: 28; dim: root.setting("fonts.serif", "") === "" && root.setting("fonts.sans", "") === ""
-              onClicked: { root.touch(); root.setSetting("fonts", { serif: "", sans: "" }) } }
+        Btn { width: 182; label: "Reset"; size: 28; dim: root.setting("fonts.serif", "") === "" && root.setting("fonts.sans", "") === "" && root.textScale === 1
+              onClicked: { root.touch(); root.setSetting("fonts", { serif: "", sans: "", size: 1 }) } }
     }
 }

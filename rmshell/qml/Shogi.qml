@@ -165,7 +165,7 @@ Item {
     }
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
-        font.pixelSize: 28; color: "#777"
+        font.pixelSize: root.fs(28); color: "#777"
         text: "Take the enemy king, or leave it with no move"
     }
 
@@ -189,7 +189,7 @@ Item {
                     onPaint: sg.paintPiece(getContext("2d"), width, height, piece, look)
                 }
                 Text { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.rightMargin: 4
-                       text: "×" + parent.n; font.family: root.sans; font.pixelSize: 24; font.weight: Font.Bold }
+                       text: "×" + parent.n; font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.Bold }
                 Rectangle { anchors.fill: parent; color: "transparent"; border.width: 5; border.color: root.accent
                             visible: sg.dropSel === parent.letter && parent.side === sg.st.turn }
                 MouseArea { anchors.fill: parent; onClicked: sg.tapHand(parent.side, parent.letter) }
@@ -254,7 +254,7 @@ Item {
                         onPaint: sg.paintPiece(getContext("2d"), width, height, piece, look)
                     }
                     Text { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.rightMargin: 4
-                           text: "×" + parent.n; font.family: root.sans; font.pixelSize: 24; font.weight: Font.Bold }
+                           text: "×" + parent.n; font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.Bold }
                     Rectangle { anchors.fill: parent; color: "transparent"; border.width: 5; border.color: root.accent
                                 visible: sg.dropSel === parent.letter && parent.side === sg.st.turn }
                     MouseArea { anchors.fill: parent; onClicked: sg.tapHand(parent.side, parent.letter) }
@@ -265,7 +265,7 @@ Item {
 
     Serif {
         id: stl; anchors.top: bottomHand.bottom; anchors.topMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.WordWrap; font.pixelSize: 38; font.weight: Font.DemiBold
+        wrapMode: Text.WordWrap; font.pixelSize: root.fs(38); font.weight: Font.DemiBold
         color: sg.outcome === "You win!" ? root.green : sg.outcome !== "" ? root.accent : "black"
         text: sg.outcome !== "" ? sg.outcome
               : sg.thinking ? "Tablet is thinking…"
@@ -275,7 +275,7 @@ Item {
     }
     Serif {
         anchors.top: stl.bottom; anchors.topMargin: 4; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-        font.pixelSize: 26; color: "#777"
+        font.pixelSize: root.fs(26); color: "#777"
         text: sg.promo ? "Promote this piece to the promoted side?"
               : sg.dropSel !== "" ? "Tap an empty point to drop it"
               : sg.sel >= 0 ? "Tap a green dot to move there, or a red ring to capture"

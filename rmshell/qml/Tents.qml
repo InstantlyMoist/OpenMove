@@ -82,12 +82,12 @@ Item {
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
-        font.pixelSize: 34; color: tw.solved ? root.green : tw.hintText ? "black" : (tw.msg === "Keep going" || tw.msg === "Every tree needs a tent" ? "#555" : root.accent)
+        font.pixelSize: root.fs(34); color: tw.solved ? root.green : tw.hintText ? "black" : (tw.msg === "Keep going" || tw.msg === "Every tree needs a tent" ? "#555" : root.accent)
         text: tw.hintText ? tw.hintText : tw.msg
     }
     Serif {
         anchors.top: sub.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
-        font.pixelSize: 26; color: "#777"
+        font.pixelSize: root.fs(26); color: "#777"
         text: "Tap: tent → grass dot → empty.  Every tree gets one tent."
     }
     // column clues
@@ -96,7 +96,7 @@ Item {
         Text {
             x: tw.bx + index * tw.cs; y: tw.by - 80; width: tw.cs; height: 70
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-            font.family: root.sans; font.pixelSize: 40; font.weight: Font.Bold
+            font.family: root.sans; font.pixelSize: root.fs(40); font.weight: Font.Bold
             color: !tw.showErr ? "black" : (tw.res.colCnt && tw.res.colCnt[index] > tw.cols[index] ? root.accent : (tw.res.colCnt && tw.res.colCnt[index] === tw.cols[index] ? "#999" : "black"))
             text: tw.cols[index] !== undefined ? tw.cols[index] : ""
         }
@@ -107,7 +107,7 @@ Item {
         Text {
             x: 0; y: tw.by + index * tw.cs; width: tw.bx - 14; height: tw.cs
             horizontalAlignment: Text.AlignRight; verticalAlignment: Text.AlignVCenter
-            font.family: root.sans; font.pixelSize: 40; font.weight: Font.Bold
+            font.family: root.sans; font.pixelSize: root.fs(40); font.weight: Font.Bold
             color: !tw.showErr ? "black" : (tw.res.rowCnt && tw.res.rowCnt[index] > tw.rows[index] ? root.accent : (tw.res.rowCnt && tw.res.rowCnt[index] === tw.rows[index] ? "#999" : "black"))
             text: tw.rows[index] !== undefined ? tw.rows[index] : ""
         }

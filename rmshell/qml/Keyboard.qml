@@ -43,21 +43,21 @@ Item {
         Row { visible: kb.numRow && !kb.symbols && !kb.writing; spacing: 8; height: visible ? 84 : 0
             Repeater { model: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
                 Rectangle { width: 78; height: 84; radius: 14; color: nma.pressed ? "#ddd" : "white"; border.width: 3; border.color: "black"
-                    Text { anchors.centerIn: parent; text: modelData; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: 36 }
+                    Text { anchors.centerIn: parent; text: modelData; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: root.fs(36) }
                     MouseArea { id: nma; anchors.fill: parent; onClicked: kb.type(modelData) } } } }
         Repeater { model: kb.writing ? [] : kb.symbols ? kb.syms : kb.letters
             Row { readonly property int ri: index; spacing: 8; x: Math.max(0, (858 - implicitWidth) / 2)
                 Item { visible: parent.ri === 2; width: 122; height: kb.kh
                     Rectangle { anchors.fill: parent; radius: 14; color: kb.caps ? "black" : kb.shift && !kb.symbols ? "#ddd" : "white"; border.width: 3; border.color: "black"
-                        Text { anchors.centerIn: parent; text: kb.symbols ? "" : "↑"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 40; color: kb.caps ? "white" : "black" } }
+                        Text { anchors.centerIn: parent; text: kb.symbols ? "" : "↑"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(40); color: kb.caps ? "white" : "black" } }
                     MouseArea { anchors.fill: parent; enabled: !kb.symbols; onClicked: { if (kb.caps) { kb.caps = false; kb.shift = false } else if (kb.shift) kb.caps = true; else kb.shift = true } } }
                 Repeater { model: modelData
                     Rectangle { width: 78; height: kb.kh; radius: 14; color: ma.pressed ? "#ddd" : "white"; border.width: 3; border.color: "black"
-                        Text { anchors.centerIn: parent; text: (kb.shift || kb.caps) && !kb.symbols ? modelData.toUpperCase() : modelData; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: 40 }
+                        Text { anchors.centerIn: parent; text: (kb.shift || kb.caps) && !kb.symbols ? modelData.toUpperCase() : modelData; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: root.fs(40) }
                         MouseArea { id: ma; anchors.fill: parent; onClicked: kb.type(modelData) } } }
                 Item { visible: parent.ri === 2; width: 122; height: kb.kh
                     Rectangle { anchors.fill: parent; radius: 14; color: bk.pressed ? "#ddd" : "white"; border.width: 3; border.color: "black"
-                        Text { anchors.centerIn: parent; text: "←"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 40 } }
+                        Text { anchors.centerIn: parent; text: "←"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(40) } }
                     MouseArea { id: bk; anchors.fill: parent; onPressed: kb.back(); onPressAndHold: rep.start(); onReleased: rep.stop(); onCanceled: rep.stop() } }
             } }
         Rectangle {                                   // write mode: one character at a time, recognised offline
@@ -88,7 +88,7 @@ Item {
                 }
             }
             Text { anchors.centerIn: parent; visible: pad.strokes.length === 0; horizontalAlignment: Text.AlignHCenter; color: "#999"
-                   font.family: root.sans; font.pixelSize: 28; lineHeight: 1.3
+                   font.family: root.sans; font.pixelSize: root.fs(28); lineHeight: 1.3
                    text: (kb.hwDigits ? "Write one digit" : "Write one letter") + "\nthen pause\nSwipe right: space   Swipe left: delete" }
             MouseArea {
                 anchors.fill: parent

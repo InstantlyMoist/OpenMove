@@ -109,11 +109,11 @@ Item {
                        rank: visible ? cf.res[cf.res.length - 1].r : 1; suit: visible ? cf.res[cf.res.length - 1].s : 0
                        picked: cf.sel !== null && cf.sel.kind === "res" }
                 Text { visible: index === 0; anchors.bottom: parent.bottom; anchors.bottomMargin: -26; anchors.horizontalCenter: parent.horizontalCenter
-                       text: cf.res.length + " in reserve"; font.family: root.sans; font.pixelSize: 18; color: "#555" }
+                       text: cf.res.length + " in reserve"; font.family: root.sans; font.pixelSize: root.fs(18); color: "#555" }
                 // stock (face down) or a redeal marker
                 Card { visible: index === 1 && cf.stock.length > 0; up: false; s: 0.92 }
                 Text { visible: index === 1 && cf.stock.length === 0; anchors.centerIn: parent; text: cf.waste.length ? "REDEAL" : ""
-                       font.family: root.sans; font.pixelSize: 20; font.weight: Font.Bold; color: "#777" }
+                       font.family: root.sans; font.pixelSize: root.fs(20); font.weight: Font.Bold; color: "#777" }
                 // waste: top card only
                 Card { visible: index === 2 && cf.waste.length > 0
                        rank: visible ? cf.waste[cf.waste.length - 1].r : 1; suit: visible ? cf.waste[cf.waste.length - 1].s : 0; s: 0.92
@@ -123,7 +123,7 @@ Item {
                        rank: visible ? cf.found[index - 3][cf.found[index - 3].length - 1].r : 1
                        suit: visible ? cf.found[index - 3][cf.found[index - 3].length - 1].s : 0; s: 0.92 }
                 Text { visible: index >= 3 && cf.found[index - 3].length === 0; anchors.centerIn: parent; text: cf.rankNames[cf.base]
-                       font.family: root.serif; font.pixelSize: 62; color: "#ccc" }
+                       font.family: root.serif; font.pixelSize: root.fs(62); color: "#ccc" }
                 Rectangle { visible: cf.hm !== null && ((index === 0 && cf.hm.from.k === "res") || (index === 1 && cf.hm.from.k === "stock") || (index === 2 && cf.hm.from.k === "waste") || (index >= 3 && cf.hm.to !== null && cf.hm.to.k === "found" && cf.hm.to.f === index - 3)); anchors.fill: parent; anchors.margins: -5; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
                 MouseArea { anchors.fill: parent
                     onClicked: { if (index === 0) cf.tapRes(); else if (index === 1) cf.drawStock(); else if (index === 2) cf.tapWaste(); else if (index >= 3) cf.tapFound(index - 3) } } } } }
@@ -138,7 +138,7 @@ Item {
                            picked: cf.sel !== null && cf.sel.kind === "tab" && cf.sel.c === colBox.c && index >= cf.sel.i
                            Rectangle { visible: cf.hmCard(colBox.c, index); anchors.fill: parent; anchors.margins: -5; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
                            MouseArea { anchors.fill: parent; onClicked: cf.tapTab(colBox.c, index) } } } } } }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (cf.hmText || cf.hint || (cf.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 17 }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (cf.hmText || cf.hint || (cf.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: root.fs(17) }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
         NewBtn { width: 274; caption: "New deal"; filledWhen: cf.isWon() || cf.stuck; busy: cf.moves > 0 && !cf.isWon(); onConfirmed: cf.newGame() }
         Btn { width: 274; label: "Undo"; dim: !cf.undoStack.length; onClicked: cf.undo() }

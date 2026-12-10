@@ -80,11 +80,11 @@ Item {
 
     AppHeader { id: hd; title: "Mill"; note: "W " + ml.rec[0] + " · L " + ml.rec[1] + " · D " + ml.rec[2] + (ml.hints > 0 && ml.winner === 0 ? " · " + ml.hints + (ml.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 12; anchors.horizontalCenter: parent.horizontalCenter
-            width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 36; font.weight: Font.DemiBold
+            width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(36); font.weight: Font.DemiBold
             color: ml.winner === 0 ? root.green : ml.winner === 1 ? root.accent : ml.removing ? root.accent : "black"; text: ml.hintText && ml.winner < 0 ? ml.hintText : ml.msg }
     Row { id: info; anchors.top: st.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; spacing: 40
-        Serif { font.pixelSize: 30; text: "You ●  " + ml.phaseText(0) + " · " + M.count(ml.s, 0) + " on board" }
-        Serif { font.pixelSize: 30; text: "Tablet ○  " + ml.phaseText(1) + " · " + M.count(ml.s, 1) } }
+        Serif { font.pixelSize: root.fs(30); text: "You ●  " + ml.phaseText(0) + " · " + M.count(ml.s, 0) + " on board" }
+        Serif { font.pixelSize: root.fs(30); text: "Tablet ○  " + ml.phaseText(1) + " · " + M.count(ml.s, 1) } }
     Rectangle {
         id: board; anchors.top: info.bottom; anchors.topMargin: 16; width: 858; height: 858; color: "#f1e2bd"; radius: 8
         Repeater { model: 3

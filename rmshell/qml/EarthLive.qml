@@ -116,13 +116,13 @@ Item {
         color: "#eaf1fb"; border.color: root.blue; border.width: 2; radius: 10
         Column {
             anchors.verticalCenter: parent.verticalCenter; x: 20; width: parent.width - 40; spacing: 2
-            Caps { text: "INTERNATIONAL SPACE STATION"; color: root.blue; font.pixelSize: 18 }
+            Caps { text: "INTERNATIONAL SPACE STATION"; color: root.blue; font.pixelSize: root.fs(18) }
             Serif {
-                width: parent.width; elide: Text.ElideRight; font.pixelSize: 32; font.weight: Font.DemiBold
+                width: parent.width; elide: Text.ElideRight; font.pixelSize: root.fs(32); font.weight: Font.DemiBold
                 text: el.iss ? "Over " + EL.regionOf(el.iss.lat, el.iss.lon) + "  ·  " + EL.fmtDist(el.iss.km, root.imperial) + " " + el.iss.dir : "Waiting for position…"
             }
             Caps {
-                color: "#555"; font.pixelSize: 18
+                color: "#555"; font.pixelSize: root.fs(18)
                 text: el.iss ? Math.abs(el.iss.lat).toFixed(1) + (el.iss.lat >= 0 ? " N  " : " S  ") + Math.abs(el.iss.lon).toFixed(1) + (el.iss.lon >= 0 ? " E" : " W") + "  ·  SEEN " + EL.ago(el.iss.t, root.now.getTime()).toUpperCase() + (root.imperial ? "  ·  ~17,150 MPH" : "  ·  ~27,600 KM/H") : "NO DATA YET"
             }
         }
@@ -131,7 +131,7 @@ Item {
     Row {
         id: sorts
         anchors.top: issCard.bottom; anchors.topMargin: 12; spacing: 10
-        Caps { anchors.verticalCenter: parent.verticalCenter; width: 150; font.letterSpacing: 1.5; text: el.quakes.length + " QUAKES"; font.pixelSize: 18; color: "#555" }
+        Caps { anchors.verticalCenter: parent.verticalCenter; width: 150; font.letterSpacing: 1.5; text: el.quakes.length + " QUAKES"; font.pixelSize: root.fs(18); color: "#555" }
         Btn { width: 200; height: 80; size: 28; label: "Biggest"; filled: el.sortBy === "mag"; onClicked: { el.sortBy = "mag"; el.pageNo = 0 } }
         Btn { width: 200; height: 80; size: 28; label: "Latest"; filled: el.sortBy === "time"; onClicked: { el.sortBy = "time"; el.pageNo = 0 } }
         Btn { width: 200; height: 80; size: 28; label: "Nearest"; filled: el.sortBy === "near"; onClicked: { el.sortBy = "near"; el.pageNo = 0 } }
@@ -149,23 +149,23 @@ Item {
                 Rectangle { x: 0; y: 14; width: 110; height: 72; radius: 10
                     color: e.mag >= 5 ? "#f7d0d2" : (e.mag >= 4 ? "#fbe8bf" : "#cfe0f7")
                     border.color: e.mag >= 5 ? root.accent : (e.mag >= 4 ? root.amber : root.blue); border.width: 2
-                    Text { anchors.centerIn: parent; text: e.mag.toFixed(1); font.family: root.serif; font.pixelSize: 44; font.weight: Font.Bold } }
+                    Text { anchors.centerIn: parent; text: e.mag.toFixed(1); font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.Bold } }
                 Column { x: 126; y: 6; width: 732; spacing: 0
-                    Serif { width: parent.width; elide: Text.ElideRight; font.pixelSize: 30; text: e.place }
-                    Caps { font.pixelSize: 18; color: "#555"; text: EL.fmtDist(e.km, root.imperial) + " " + e.dir + " OF YOU  ·  DEPTH " + Math.round(root.imperial ? e.depth * 0.621371 : e.depth) + (root.imperial ? " MI" : " KM") }
-                    Caps { font.pixelSize: 18; color: "#777"; text: EL.ago(e.time, root.now.getTime()).toUpperCase() + "  ·  " + Qt.formatDateTime(new Date(e.time), root.clock24 ? "ddd HH:mm" : "ddd h:mm AP").toUpperCase() }
+                    Serif { width: parent.width; elide: Text.ElideRight; font.pixelSize: root.fs(30); text: e.place }
+                    Caps { font.pixelSize: root.fs(18); color: "#555"; text: EL.fmtDist(e.km, root.imperial) + " " + e.dir + " OF YOU  ·  DEPTH " + Math.round(root.imperial ? e.depth * 0.621371 : e.depth) + (root.imperial ? " MI" : " KM") }
+                    Caps { font.pixelSize: root.fs(18); color: "#777"; text: EL.ago(e.time, root.now.getTime()).toUpperCase() + "  ·  " + Qt.formatDateTime(new Date(e.time), root.clock24 ? "ddd HH:mm" : "ddd h:mm AP").toUpperCase() }
                 }
                 MouseArea { anchors.fill: parent; onClicked: el.selId = (el.selId === e.id ? "" : e.id) }
             }
         }
-        Serif { visible: el.quakes.length === 0; anchors.centerIn: parent; font.pixelSize: 34; color: "#777"
+        Serif { visible: el.quakes.length === 0; anchors.centerIn: parent; font.pixelSize: root.fs(34); color: "#777"
                 text: qk.status === "error" ? "No data and no cache yet. Connect to Wi-Fi." : "Loading…" }
     }
     Row {
         id: nav
         anchors.top: list.bottom; anchors.topMargin: 8; spacing: 14
         Btn { width: 200; label: "‹ Prev"; dim: el.pageNo === 0; onClicked: el.pageNo = Math.max(0, el.pageNo - 1) }
-        Text { width: 100; height: 96; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: (el.pageNo + 1) + "/" + el.pages; font.family: root.sans; font.pixelSize: 28 }
+        Text { width: 100; height: 96; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: (el.pageNo + 1) + "/" + el.pages; font.family: root.sans; font.pixelSize: root.fs(28) }
         Btn { width: 200; label: "Next ›"; dim: el.pageNo >= el.pages - 1; onClicked: el.pageNo = Math.min(el.pages - 1, el.pageNo + 1) }
         Btn { width: 280; label: "Refresh"; filled: true; onClicked: el.refresh() }
     }

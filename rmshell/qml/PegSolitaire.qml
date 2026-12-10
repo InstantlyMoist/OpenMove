@@ -34,7 +34,7 @@ Item {
     Timer { id: hintTimer; interval: 8000; onTriggered: pg.clearHint() }
     Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint) }
     AppHeader { id: hd; title: "Peg Solitaire"; note: pg.stuck ? (pg.phase === "stuck" ? "NO MOVES LEFT" : "NO WAY TO WIN") + " · " + pg.pegs + " PEGS" : pg.pegs === 1 && pg.hints > 0 ? "ONE PEG · " + pg.hints + (pg.hints === 1 ? " HINT" : " HINTS") : pg.pegs + " PEGS LEFT" }
-    Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 6; width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 30; color: "#777"
+    Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 6; width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(30); color: "#777"
             text: "Jump a peg over a neighbour into an empty hole · finish with one peg in the centre" }
     Grid { id: board; anchors.top: sub.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; columns: 7
         Repeater { model: 49
@@ -47,7 +47,7 @@ Item {
                 Rectangle { visible: pg.hintJump !== null && (pg.hintJump.from === index || pg.hintJump.to === index); anchors.centerIn: parent; width: 112; height: 112; radius: 56
                             color: "transparent"; border.width: 6; border.color: "black" }
                 MouseArea { anchors.fill: parent; onClicked: pg.tap(index) } } } }
-    Serif { anchors.top: board.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: pg.pegs === 1 ? 50 : 38; font.weight: Font.DemiBold
+    Serif { anchors.top: board.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(pg.pegs === 1 ? 50 : 38); font.weight: Font.DemiBold
             color: pg.pegs === 1 ? root.green : pg.stuck ? root.accent : "black"
             text: pg.pegs === 1 ? (pg.b[24] === 1 ? "Perfect — centre peg!" : "One peg left!") : pg.phase === "stuck" ? "No moves left. Undo or start again." : pg.phase === "hopeless" ? "One peg is out of reach. Undo or start again." : pg.hintText }
     Row { anchors.bottom: parent.bottom; spacing: pg.hintsOn ? 12 : 18

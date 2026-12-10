@@ -15,7 +15,7 @@ Item {
         Caps { y: 16; text: "SUN" }
         Serif {
             visible: sm.rise < 0; y: 90; x: 20; width: 818; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: 32; color: "#555"; text: "Sunrise and sunset need a location. Set one in Settings › Weather."
+            font.pixelSize: root.fs(32); color: "#555"; text: "Sunrise and sunset need a location. Set one in Settings › Weather."
         }
         Canvas {
             visible: sm.rise >= 0
@@ -39,8 +39,8 @@ Item {
             Repeater {
                 model: [["SUNRISE", sm.rise < 0 ? "–" : root.clock(new Date(2000, 0, 1, Math.floor(sm.rise / 60), sm.rise % 60))], ["DAY LENGTH", sm.rise < 0 ? "–" : Math.floor((sm.set - sm.rise) / 60) + "h " + (sm.set - sm.rise) % 60 + "m"], ["SUNSET", sm.set < 0 ? "–" : root.clock(new Date(2000, 0, 1, Math.floor(sm.set / 60), sm.set % 60))]]
                 Column { width: 286; spacing: 4
-                    Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; color: "#777"; font.pixelSize: 16 }
-                    Serif { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[1]; font.pixelSize: 56; font.weight: Font.DemiBold } }
+                    Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; color: "#777"; font.pixelSize: root.fs(16) }
+                    Serif { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[1]; font.pixelSize: root.fs(56); font.weight: Font.DemiBold } }
             }
         }
     }
@@ -68,7 +68,7 @@ Item {
         }
         Column {
             x: 380; y: 90; spacing: 8
-            Serif { text: root.moonName(sm.age).charAt(0) + root.moonName(sm.age).slice(1).toLowerCase(); font.pixelSize: 54; font.weight: Font.DemiBold }
+            Serif { text: root.moonName(sm.age).charAt(0) + root.moonName(sm.age).slice(1).toLowerCase(); font.pixelSize: root.fs(54); font.weight: Font.DemiBold }
             Caps { text: Math.round(sm.illum * 100) + "% LIT  ·  DAY " + Math.floor(sm.age) + " OF 29"; color: "#777" }
         }
         Column {
@@ -78,7 +78,7 @@ Item {
                     .map(function(m) { return [m[0], sm.inDays(m[1])] }).sort(function(a, b) { return a[1] - b[1] })
                 Item { width: 858; height: 70
                        Rectangle { width: parent.width; height: 1; color: "#ddd" }
-                       Serif { anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; font.pixelSize: 38 }
+                       Serif { anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; font.pixelSize: root.fs(38) }
                        Caps { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; color: "#555"
                               text: Qt.formatDate(sm.dateIn(modelData[1]), root.setting("region.dateFormat", "dmy") === "mdy" ? "ddd MMM d" : "ddd d MMM").toUpperCase() + "  ·  IN " + Math.round(modelData[1]) + " D" } }
             }

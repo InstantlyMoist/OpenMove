@@ -117,7 +117,7 @@ Item {
                     border.color: "#bbb"; border.width: 1
                     Text {
                         anchors.centerIn: parent; visible: parent.v !== 0; text: parent.v
-                        font.family: parent.given ? root.sans : root.serif; font.pixelSize: parent.given ? 46 : 56
+                        font.family: parent.given ? root.sans : root.serif; font.pixelSize: root.fs(parent.given ? 46 : 56)
                         font.weight: parent.given ? Font.Bold : Font.Normal
                         color: parent.sel ? "white" : (root.sdkWrong.indexOf(index) >= 0 || (sp.mistakes && !parent.given && parent.v !== 0 && parent.v !== root.sdkSol[index])) ? root.accent : (parent.given ? "black" : root.blue)
                     }
@@ -180,6 +180,6 @@ Item {
     }
     Text {
         anchors.top: btnRow.bottom; anchors.topMargin: 22; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-        font.family: root.serif; font.pixelSize: 32; color: "black"; text: sp.hintText
+        font.family: root.serif; font.pixelSize: root.fs(32); color: "black"; text: sp.hintText
     }
 }

@@ -91,15 +91,15 @@ Item {
         AppHeader { id: hd; title: "Maps"; note: "OFFLINE" }
         Text {
             id: intro; x: 40; y: 150; width: 778; wrapMode: Text.WordWrap
-            font.family: root.sans; font.pixelSize: 28; color: "black"
+            font.family: root.sans; font.pixelSize: root.fs(28); color: "black"
             text: mp.hasInstalled
                   ? "Tap a region to open its map. Downloaded maps work without Wi-Fi."
                   : "No maps on the tablet yet. Tap Download maps, pick a region and it is saved here for offline use."
         }
         Text { id: note; x: 40; y: 150 + intro.height + 16; width: 778; wrapMode: Text.WordWrap
-               visible: mp.msg !== ""; font.family: root.sans; font.pixelSize: 24; color: root.accent; text: mp.msg }
+               visible: mp.msg !== ""; font.family: root.sans; font.pixelSize: root.fs(24); color: root.accent; text: mp.msg }
 
-        Text { id: regionsHead; visible: mp.localPacks.length > 0; x: 40; y: note.y + (note.visible ? note.height + 24 : 0) + 4; font.family: root.sans; font.pixelSize: 22
+        Text { id: regionsHead; visible: mp.localPacks.length > 0; x: 40; y: note.y + (note.visible ? note.height + 24 : 0) + 4; font.family: root.sans; font.pixelSize: root.fs(22)
                font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"; text: "REGIONS ON THIS TABLET" }
         Column {
             id: regionList; x: 40; y: regionsHead.y + (regionsHead.visible ? 44 : 0); width: 778; spacing: 14
@@ -116,7 +116,7 @@ Item {
         Btn { id: dlBtn; x: 40; y: regionList.y + regionList.height + 30; width: 778; height: 92; size: 30
               label: "Download maps"; onClicked: { mp.pg = 0; mp.screen = "download" } }
         Text {
-            id: savedHead; x: 40; y: dlBtn.y + dlBtn.height + 36; font.family: root.sans; font.pixelSize: 22
+            id: savedHead; x: 40; y: dlBtn.y + dlBtn.height + 36; font.family: root.sans; font.pixelSize: root.fs(22)
             font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"; text: "SAVED PLACES"
             visible: mp.bookmarks.length > 0
         }
@@ -140,7 +140,7 @@ Item {
             Btn { width: 382; height: 70; size: 24; label: "‹ Newer"; dim: mp.bmPage === 0; onClicked: if (mp.bmPage > 0) mp.bmPage-- }
             Btn { width: 382; height: 70; size: 24; label: "Older ›"; dim: (mp.bmPage + 1) * 4 >= mp.bookmarks.length; onClicked: if ((mp.bmPage + 1) * 4 < mp.bookmarks.length) mp.bmPage++ }
         }
-        Text { x: 40; y: 1500; width: 778; font.family: root.sans; font.pixelSize: 18; color: "#777"
+        Text { x: 40; y: 1500; width: 778; font.family: root.sans; font.pixelSize: root.fs(18); color: "#777"
                text: "Map data © OpenStreetMap contributors (ODbL)." }
     }
 
@@ -150,11 +150,11 @@ Item {
         anchors.fill: parent
         AppHeader { title: "Maps"; note: "DOWNLOAD" }
         Btn { x: 40; y: 140; width: 778; height: 84; size: 26; label: "‹ Back to my maps"; onClicked: mp.screen = "home" }
-        Text { id: dlIntro; x: 40; y: 244; width: 778; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26
+        Text { id: dlIntro; x: 40; y: 244; width: 778; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26)
                text: mp.packs.length ? "Pick a region. Each one is saved on the tablet, so you can use it without Wi-Fi. A download can be paused and carried on later."
                                       : "The list of regions could not be loaded. Connect to Wi-Fi and try again." }
         Text { x: 40; y: dlIntro.y + dlIntro.height + 14; width: 778; wrapMode: Text.WordWrap; visible: mp.msg !== ""
-               font.family: root.sans; font.pixelSize: 24; color: root.accent; text: mp.msg }
+               font.family: root.sans; font.pixelSize: root.fs(24); color: root.accent; text: mp.msg }
         Column {
             x: 40; y: 470; width: 778; spacing: 18
             Repeater {
@@ -163,11 +163,11 @@ Item {
                     width: 778; height: 200; radius: 14; border.width: 3; border.color: "black"
                     readonly property bool have: mp.installed.indexOf(modelData.id) >= 0
                     readonly property bool busy: dl.running && dl.pack === modelData.id
-                    Text { x: 28; y: 22; width: 720; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold
+                    Text { x: 28; y: 22; width: 720; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
                            text: modelData.name }
-                    Text { x: 28; y: 78; font.family: root.sans; font.pixelSize: 24; color: "#444"
+                    Text { x: 28; y: 78; font.family: root.sans; font.pixelSize: root.fs(24); color: "#444"
                            text: M.sizeLabel(modelData.bytes) + (modelData.region ? "  ·  " + modelData.region : "") + (have ? "  ·  on the tablet" : "") }
-                    Text { x: 28; y: 116; width: 720; font.family: root.sans; font.pixelSize: 22; color: "#777"; visible: busy
+                    Text { x: 28; y: 116; width: 720; font.family: root.sans; font.pixelSize: root.fs(22); color: "#777"; visible: busy
                            text: "Downloading " + (dl.total > 0 ? Math.round(dl.received / dl.total * 100) + "%" : "...") }
                     Btn { x: 28; y: 110; width: 330; height: 80; size: 28; visible: !busy; dim: dl.running   // one download at a time
                           label: !have ? "Download" : M.hasUpdate(mp.localById(modelData.id), modelData) ? "Update" : "Download again"; filled: !have
@@ -180,11 +180,11 @@ Item {
             x: 40; y: 1420; spacing: 18; visible: mp.packs.length > mp.pageSize
             Btn { width: 250; height: 90; size: 28; label: "‹ Prev"; dim: mp.pg === 0; onClicked: if (mp.pg > 0) mp.pg-- }
             Text { width: 200; height: 90; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   font.family: root.sans; font.pixelSize: 26; text: (mp.pg + 1) + " / " + mp.pageCount(mp.packs) }
+                   font.family: root.sans; font.pixelSize: root.fs(26); text: (mp.pg + 1) + " / " + mp.pageCount(mp.packs) }
             Btn { width: 250; height: 90; size: 28; label: "Next ›"; dim: mp.pg >= mp.pageCount(mp.packs) - 1
                   onClicked: if (mp.pg < mp.pageCount(mp.packs) - 1) mp.pg++ }
         }
-        Text { x: 40; y: 1530; width: 778; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 18; color: "#777"
+        Text { x: 40; y: 1530; width: 778; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(18); color: "#777"
                text: "Maps come from OpenStreetMap, © OpenStreetMap contributors (ODbL). Downloads are large: use Wi-Fi." }
     }
 
@@ -203,7 +203,7 @@ Item {
         }
         Rectangle { x: 24; y: 1170; width: 810; height: 56; color: "white"; border.width: 2; border.color: "#777"; visible: mp.msg !== ""
                     Text { anchors.fill: parent; anchors.leftMargin: 16; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
-                           font.family: root.sans; font.pixelSize: 24; color: "black"; text: mp.msg } }
+                           font.family: root.sans; font.pixelSize: root.fs(24); color: "black"; text: mp.msg } }
         // drag the map: it moves when the finger is lifted
         MouseArea {
             x: 0; y: 230; width: 858; height: 1060
@@ -225,8 +225,8 @@ Item {
         // distance scale and credit
         readonly property var scaleBar: M.scaleBar(mp.vLat, mp.vZoom, 240, root.imperial)
         Rectangle { x: 24; y: 1450; width: mapScreen.scaleBar.px; height: 10; color: "black" }
-        Text { x: 24; y: 1462; font.family: root.sans; font.pixelSize: 24; color: "black"; text: mapScreen.scaleBar.label }
-        Text { x: 24; y: 1530; width: 810; font.family: root.sans; font.pixelSize: 18; color: "#444"
+        Text { x: 24; y: 1462; font.family: root.sans; font.pixelSize: root.fs(24); color: "black"; text: mapScreen.scaleBar.label }
+        Text { x: 24; y: 1530; width: 810; font.family: root.sans; font.pixelSize: root.fs(18); color: "#444"
                text: mp.nameOf(mp.openId) + "  ·  Map data © OpenStreetMap contributors" }
     }
 
@@ -235,12 +235,12 @@ Item {
         visible: mp.screen === "search"
         anchors.fill: parent
         Btn { x: 24; y: 120; width: 250; height: 88; size: 28; label: "‹ Map"; onClicked: mp.screen = "map" }
-        Text { x: 300; y: 120; width: 534; height: 88; verticalAlignment: Text.AlignVCenter; font.family: root.sans; font.pixelSize: 26
+        Text { x: 300; y: 120; width: 534; height: 88; verticalAlignment: Text.AlignVCenter; font.family: root.sans; font.pixelSize: root.fs(26)
                color: "#444"; text: "Type a town, street or place in " + mp.nameOf(mp.openId) + ", then tap Enter." }
         Rectangle { x: 24; y: 226; width: 810; height: 84; border.width: 3; border.color: "black"; radius: 12
-                    Text { anchors.fill: parent; anchors.margins: 18; verticalAlignment: Text.AlignVCenter; font.family: root.sans; font.pixelSize: 34
+                    Text { anchors.fill: parent; anchors.margins: 18; verticalAlignment: Text.AlignVCenter; font.family: root.sans; font.pixelSize: root.fs(34)
                            text: kb.text === "" ? "Search…" : kb.text; color: kb.text === "" ? "#888" : "black" } }
-        Text { x: 24; y: 330; width: 810; wrapMode: Text.WordWrap; visible: mp.msg !== ""; font.family: root.sans; font.pixelSize: 24; color: root.accent; text: mp.msg }
+        Text { x: 24; y: 330; width: 810; wrapMode: Text.WordWrap; visible: mp.msg !== ""; font.family: root.sans; font.pixelSize: root.fs(24); color: root.accent; text: mp.msg }
         Column {
             x: 24; y: 330; width: 810; spacing: 12
             Repeater {
@@ -253,7 +253,7 @@ Item {
             x: 24; y: 330 + mp.pageSize * 104 + 10; spacing: 18; visible: mp.results.length > mp.pageSize   // above the keyboard
             Btn { width: 250; height: 90; size: 28; label: "‹ Prev"; dim: mp.pg === 0; onClicked: if (mp.pg > 0) mp.pg-- }
             Text { width: 200; height: 90; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   font.family: root.sans; font.pixelSize: 26; text: (mp.pg + 1) + " / " + mp.pageCount(mp.results) }
+                   font.family: root.sans; font.pixelSize: root.fs(26); text: (mp.pg + 1) + " / " + mp.pageCount(mp.results) }
             Btn { width: 250; height: 90; size: 28; label: "Next ›"; dim: mp.pg >= mp.pageCount(mp.results) - 1
                   onClicked: if (mp.pg < mp.pageCount(mp.results) - 1) mp.pg++ }
         }

@@ -88,8 +88,8 @@ Item {
     Item {
         visible: jb.over
         anchors.fill: parent; anchors.topMargin: hd.height
-        Serif { y: 150; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 64; font.weight: Font.DemiBold; text: "Round over" }
-        Serif { y: 260; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 56
+        Serif { y: 150; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(64); font.weight: Font.DemiBold; text: "Round over" }
+        Serif { y: 260; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(56)
                 color: jb.score >= jb.best && jb.score > 0 ? "#178a3c" : "black"
                 text: "Score " + jb.score + " of 60" + (jb.score >= jb.best && jb.score > 0 ? " · new best" : "") }
         Caps { y: 350; width: 858; horizontalAlignment: Text.AlignHCenter; text: "Best " + jb.best + " · " + jb.rounds + " rounds played" + (jb.hints > 0 ? " · " + jb.hints + (jb.hints === 1 ? " hint" : " hints") + " used" : ""); color: "#777" }
@@ -98,7 +98,7 @@ Item {
             Repeater {
                 model: jb.results.length
                 Serif {
-                    width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 40
+                    width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(40)
                     readonly property int res: jb.results[index]
                     color: res === 0 ? "#999" : res === 2 ? root.amber : "black"
                     text: jb.words[index].toUpperCase() + (res === 0 ? "  skipped" : res === 2 ? "  solved with a hint" : "  solved")
@@ -140,7 +140,7 @@ Item {
                     Text {
                         anchors.centerIn: parent; visible: parent.filled
                         text: parent.filled ? jb.scr[jb.picked[index]].toUpperCase() : ""
-                        font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 56; color: "white"
+                        font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(56); color: "white"
                     }
                     MouseArea { anchors.fill: parent; onClicked: jb.untap(index) }
                 }
@@ -149,7 +149,7 @@ Item {
 
         Serif {
             id: info; y: 310; width: 820; x: 19; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            font.pixelSize: 32; color: jb.msg.indexOf("Correct") === 0 ? "#178a3c" : jb.msg.indexOf("Not quite") === 0 ? root.accent : "#555"
+            font.pixelSize: root.fs(32); color: jb.msg.indexOf("Correct") === 0 ? "#178a3c" : jb.msg.indexOf("Not quite") === 0 ? root.accent : "#555"
             text: jb.msg
         }
 
@@ -165,7 +165,7 @@ Item {
                     color: used ? "#e4e4e4" : "white"; border.width: hl ? 8 : 3; border.color: hl ? root.accent : used ? "#bbb" : "black"
                     Text {
                         anchors.centerIn: parent; text: modelData.toUpperCase()
-                        font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 56
+                        font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(56)
                         color: parent.used ? "#bbb" : "black"
                     }
                     MouseArea { anchors.fill: parent; onClicked: jb.tap(index) }

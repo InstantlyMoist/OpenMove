@@ -48,12 +48,12 @@ Item {
     Rectangle {
         x: 36; y: 36; width: 882; height: 110; color: "white"; border.width: 6; border.color: ap.ink
         Tone { x: 6; y: 6; width: 870; height: 98; fx: 600; fy: 100; reach: 420; maxR: 5; step: 14; dot: ap.pink }
-        Text { x: 28; anchors.verticalCenter: parent.verticalCenter; text: "アプリ"; font.family: ap.jp; font.weight: Font.Black; font.pixelSize: 40; color: ap.deep; style: Text.Outline; styleColor: "white" }
-        Text { x: 160; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 4; text: "APPS"; font.family: bang.name; font.pixelSize: 84; font.letterSpacing: 3; color: ap.ink; style: Text.Outline; styleColor: "white" }
+        Text { x: 28; anchors.verticalCenter: parent.verticalCenter; text: "アプリ"; font.family: ap.jp; font.weight: Font.Black; font.pixelSize: root.fs(40); color: ap.deep; style: Text.Outline; styleColor: "white" }
+        Text { x: 160; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 4; text: "APPS"; font.family: bang.name; font.pixelSize: root.fs(84); font.letterSpacing: 3; color: ap.ink; style: Text.Outline; styleColor: "white" }
         Rectangle {
             anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
             width: 190; height: 78; color: ap.ink
-            Text { anchors.centerIn: parent; text: "◀ HOME"; font.family: bang.name; font.pixelSize: 40; font.letterSpacing: 2; color: "white" }
+            Text { anchors.centerIn: parent; text: "◀ HOME"; font.family: bang.name; font.pixelSize: root.fs(40); font.letterSpacing: 2; color: "white" }
             MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: root.go("home") }
         }
     }
@@ -73,9 +73,9 @@ Item {
                     color: sel ? ap.ink : "white"; border.width: 5; border.color: ap.ink
                     Rectangle { visible: !sel; x: 5; y: 5; width: parent.width - 10; height: 14; color: ap.pink }
                     Text { x: 0; y: sel ? 14 : 24; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "巻" + (index + 1)
-                           font.family: ap.jp; font.weight: Font.Black; font.pixelSize: 22; color: sel ? ap.pink : ap.deep }
+                           font.family: ap.jp; font.weight: Font.Black; font.pixelSize: root.fs(22); color: sel ? ap.pink : ap.deep }
                     Text { x: 2; y: sel ? 44 : 50; width: parent.width - 4; horizontalAlignment: Text.AlignHCenter; text: modelData[0]
-                           font.family: bang.name; font.pixelSize: 36; font.letterSpacing: 1; color: sel ? "white" : ap.ink
+                           font.family: bang.name; font.pixelSize: root.fs(36); font.letterSpacing: 1; color: sel ? "white" : ap.ink
                            fontSizeMode: Text.HorizontalFit; minimumPixelSize: 20 }
                 }
                 MouseArea { anchors.fill: parent; onClicked: root.appsTab = index }
@@ -95,7 +95,7 @@ Item {
                 border.width: 6; border.color: ap.ink
                 Tag { jp: modelData.cont ? "つづき" : "章" + (modelData.sec + 1); en: modelData.name.toUpperCase(); x: 0; y: 0; height: ap.headH - 8 }
                 Text { anchors.right: parent.right; anchors.rightMargin: 18; y: 8; text: modelData.items.length + (modelData.items.length === 1 ? " app" : " apps")
-                       font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 20; color: "#777" }
+                       font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(20); color: "#777" }
                 Grid {
                     x: 14; y: ap.headH; columns: 3; columnSpacing: 10; rowSpacing: 10
                     Repeater {
@@ -105,7 +105,7 @@ Item {
                             color: "white"; border.width: 4; border.color: ap.ink
                             Rectangle { x: 4; y: 4; width: 12; height: parent.height - 8; color: index % 2 ? ap.deep : ap.pink }
                             Text { x: 26; width: parent.width - 36; height: parent.height; verticalAlignment: Text.AlignVCenter
-                                   text: modelData[0]; font.family: bang.name; font.pixelSize: 36; font.letterSpacing: 1; color: ap.ink
+                                   text: modelData[0]; font.family: bang.name; font.pixelSize: root.fs(36); font.letterSpacing: 1; color: ap.ink
                                    fontSizeMode: Text.HorizontalFit; minimumPixelSize: 20; elide: Text.ElideRight }
                             MouseArea { anchors.fill: parent; onClicked: modelData[1] === "sleep" ? root.goSleep() : root.go(modelData[1]) }
                         }
@@ -119,11 +119,11 @@ Item {
     Rectangle {
         x: 36; y: 1588; width: 882; height: 72; color: "white"; border.width: 6; border.color: ap.ink
         Rectangle { x: 0; width: 220; height: 72; color: ap.pgc > 0 ? ap.ink : "#bbb"
-            Text { anchors.centerIn: parent; text: "◀ PREV"; font.family: bang.name; font.pixelSize: 40; font.letterSpacing: 2; color: "white" }
+            Text { anchors.centerIn: parent; text: "◀ PREV"; font.family: bang.name; font.pixelSize: root.fs(40); font.letterSpacing: 2; color: "white" }
             MouseArea { anchors.fill: parent; enabled: ap.pgc > 0; onClicked: ap.pg = ap.pgc - 1 } }
-        Text { anchors.centerIn: parent; text: "ページ " + (ap.pgc + 1) + " / " + ap.pages.length; font.family: ap.jp; font.weight: Font.Black; font.pixelSize: 30; color: ap.ink }
+        Text { anchors.centerIn: parent; text: "ページ " + (ap.pgc + 1) + " / " + ap.pages.length; font.family: ap.jp; font.weight: Font.Black; font.pixelSize: root.fs(30); color: ap.ink }
         Rectangle { anchors.right: parent.right; width: 220; height: 72; color: ap.pgc < ap.pages.length - 1 ? ap.deep : "#bbb"
-            Text { anchors.centerIn: parent; text: "NEXT ▶"; font.family: bang.name; font.pixelSize: 40; font.letterSpacing: 2; color: "white" }
+            Text { anchors.centerIn: parent; text: "NEXT ▶"; font.family: bang.name; font.pixelSize: root.fs(40); font.letterSpacing: 2; color: "white" }
             MouseArea { anchors.fill: parent; enabled: ap.pgc < ap.pages.length - 1; onClicked: ap.pg = ap.pgc + 1 } }
     }
 }

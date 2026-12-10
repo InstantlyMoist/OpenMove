@@ -40,7 +40,7 @@ Item {
         text: bl.isText ? b.text : ""
         textFormat: bl.plain ? Text.PlainText : Text.StyledText
         wrapMode: bl.ty === "pre" ? Text.WrapAnywhere : Text.Wrap
-        font.family: bl.sp.fam; font.pixelSize: Math.round(bl.sp.px); font.weight: bl.sp.bold ? Font.DemiBold : Font.Normal
+        font.family: bl.sp.fam; font.pixelSize: root.fs(Math.round(bl.sp.px)); font.weight: bl.sp.bold ? Font.DemiBold : Font.Normal
         font.italic: bl.ty === "quote"
         lineHeightMode: Text.FixedHeight; lineHeight: bl.sp.lh
         linkColor: root.blue
@@ -61,34 +61,34 @@ Item {
     Text {
         visible: bl.ty === "img" && !bl.imgOk && (b.text || "").length >= 6
         y: 6; width: 858; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
-        text: "[Image: " + (b.text || "") + "]"; font.family: root.sans; font.pixelSize: Math.round(bl.fs * 0.72); color: "#666"
+        text: "[Image: " + (b.text || "") + "]"; font.family: root.sans; font.pixelSize: root.fs(Math.round(bl.fs * 0.72)); color: "#666"
         lineHeightMode: Text.FixedHeight; lineHeight: Math.round(bl.fs * 1.0)
     }
     // search result
     Text { id: rt; visible: bl.ty === "res"; y: Math.round(bl.fs * 0.6); width: 858; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
-           text: bl.ty === "res" ? b.text : ""; textFormat: Text.PlainText; font.family: root.serif; font.pixelSize: Math.round(bl.fs * 1.1); font.weight: Font.DemiBold
+           text: bl.ty === "res" ? b.text : ""; textFormat: Text.PlainText; font.family: root.serif; font.pixelSize: root.fs(Math.round(bl.fs * 1.1)); font.weight: Font.DemiBold
            lineHeightMode: Text.FixedHeight; lineHeight: Math.round(bl.fs * 1.3) }
     Text { id: rh; visible: bl.ty === "res"; y: rt.y + rt.height + 2; width: 858; elide: Text.ElideRight; textFormat: Text.PlainText
-           text: bl.ty === "res" ? (b.host || "").toUpperCase() : ""; font.family: root.sans; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 2.5; color: root.blue }
+           text: bl.ty === "res" ? (b.host || "").toUpperCase() : ""; font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 2.5; color: root.blue }
     Text { id: rs; visible: bl.ty === "res" && (b.sub || "") !== ""; y: rh.y + rh.height + 4; width: 858; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; textFormat: Text.PlainText
-           text: bl.ty === "res" ? (b.sub || "") : ""; font.family: root.sans; font.pixelSize: Math.round(bl.fs * 0.74); color: "#444"
+           text: bl.ty === "res" ? (b.sub || "") : ""; font.family: root.sans; font.pixelSize: root.fs(Math.round(bl.fs * 0.74)); color: "#444"
            lineHeightMode: Text.FixedHeight; lineHeight: Math.round(bl.fs * 1.12) }
 
     // form fields
     Text { visible: bl.fieldLabelH > 0; y: bl.sp.gap; width: 858; elide: Text.ElideRight; textFormat: Text.PlainText
-           text: b.label || ""; font.family: root.sans; font.pixelSize: 22; font.weight: Font.Bold; color: "#444" }
+           text: b.label || ""; font.family: root.sans; font.pixelSize: root.fs(22); font.weight: Font.Bold; color: "#444" }
     Rectangle {
         visible: bl.textKind || bl.kind === "select"
         y: bl.sp.gap + bl.fieldLabelH; width: 858; height: 80; radius: 14; border.width: 3; border.color: "black"; color: "white"
         Text {
             x: 20; width: parent.width - (bl.kind === "select" ? 170 : 40); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
-            textFormat: Text.PlainText; font.family: root.sans; font.pixelSize: 30
+            textFormat: Text.PlainText; font.family: root.sans; font.pixelSize: root.fs(30)
             readonly property string shown: bl.kind === "select" ? bl.selText() : (bl.val === undefined ? "" : String(bl.val))
             text: shown !== "" ? (bl.kind === "password" ? "•".repeat(shown.length) : shown) : (b.hint || "")
             color: shown !== "" ? "black" : "#999"
         }
         Text { visible: bl.kind === "select"; anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter
-               text: "Change ›"; font.family: root.sans; font.pixelSize: 22; font.weight: Font.Bold; color: "#555" }
+               text: "Change ›"; font.family: root.sans; font.pixelSize: root.fs(22); font.weight: Font.Bold; color: "#555" }
     }
     Rectangle {          // checkbox / radio
         visible: bl.kind === "checkbox" || bl.kind === "radio"
@@ -96,12 +96,12 @@ Item {
         Rectangle { visible: bl.val === true; anchors.centerIn: parent; width: 28; height: 28; radius: bl.kind === "radio" ? 14 : 3; color: "black" }
     }
     Text { id: cl; visible: bl.kind === "checkbox" || bl.kind === "radio"; x: 76; y: bl.sp.gap - 1; width: 782; wrapMode: Text.Wrap; textFormat: Text.PlainText
-           text: b.label || ""; font.family: root.serif; font.pixelSize: Math.round(bl.fs); lineHeightMode: Text.FixedHeight; lineHeight: Math.round(bl.fs * 1.3) }
+           text: b.label || ""; font.family: root.serif; font.pixelSize: root.fs(Math.round(bl.fs)); lineHeightMode: Text.FixedHeight; lineHeight: Math.round(bl.fs * 1.3) }
     Rectangle {
         visible: bl.kind === "submit"
         y: bl.sp.gap; width: 858; height: 84; radius: 14; color: "black"
         Text { anchors.centerIn: parent; width: parent.width - 40; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; textFormat: Text.PlainText
-               text: b.label || "Submit"; font.family: root.sans; font.pixelSize: 32; font.weight: Font.DemiBold; color: "white" }
+               text: b.label || "Submit"; font.family: root.sans; font.pixelSize: root.fs(32); font.weight: Font.DemiBold; color: "white" }
     }
 
     readonly property int fieldH: kind === "submit" ? 84 : (kind === "checkbox" || kind === "radio") ? Math.max(56, Math.ceil(cl.height) + 6) : 80 + fieldLabelH

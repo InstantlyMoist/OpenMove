@@ -336,7 +336,7 @@ Item {
         id: addr; anchors.top: hd.bottom; anchors.topMargin: 4; width: 858; height: 84; radius: 16; border.width: 3
         border.color: br.typing && br.target === "addr" ? "black" : "#777"
         Text { x: 22; anchors.verticalCenter: parent.verticalCenter; width: 814; elide: Text.ElideMiddle; textFormat: Text.PlainText
-               font.family: root.sans; font.pixelSize: 30
+               font.family: root.sans; font.pixelSize: root.fs(30)
                text: br.typing && br.target === "addr" ? kb.text + "▏" : br.addrText !== "" ? br.addrText : "Search or type an address"
                color: br.typing && br.target === "addr" || br.addrText !== "" ? "black" : "#888" }
         MouseArea { anchors.fill: parent; onClicked: br.startAddr() }
@@ -370,7 +370,7 @@ Item {
         readonly property string txt: br.notice !== "" ? br.notice : (browser.portal && !br.portalActive && br.view !== "settings" ? "Wi-Fi needs a login" : "")
         visible: txt !== ""; anchors.top: bar.bottom; anchors.topMargin: visible ? 10 : 0; width: 858; height: visible ? 76 : 0
         radius: 14; border.width: 3; border.color: br.notice !== "" ? root.green : root.accent
-        Text { x: 22; anchors.verticalCenter: parent.verticalCenter; text: banner.txt; font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold; color: br.notice !== "" ? root.green : "black" }
+        Text { x: 22; anchors.verticalCenter: parent.verticalCenter; text: banner.txt; font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.DemiBold; color: br.notice !== "" ? root.green : "black" }
         Btn { visible: br.notice === ""; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 200; height: 60; size: 24; label: "Log in"; filled: true; onClicked: br.openPortal() }
         Btn { visible: br.notice !== ""; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 120; height: 60; size: 24; label: "OK"; onClicked: br.notice = "" }
     }
@@ -379,11 +379,11 @@ Item {
         visible: br.needsJs; anchors.top: banner.bottom; anchors.topMargin: visible ? 10 : 0; width: 858; height: visible ? 76 : 0
         radius: 14; border.width: 3; border.color: root.accent
         Text { x: 22; anchors.verticalCenter: parent.verticalCenter; text: br.portalActive ? "This login page needs JavaScript" : "This page needs JavaScript"
-               font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold }
+               font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.DemiBold }
         Btn { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 280; height: 60; size: 24; label: "Open full page"; filled: true; onClicked: br.openFull(br.shownUrl) }
     }
     Caps {                                        // status line
-        id: st; anchors.top: jsBanner.bottom; anchors.topMargin: 8; width: 858; height: 28; elide: Text.ElideRight; font.pixelSize: 18; color: "#666"
+        id: st; anchors.top: jsBanner.bottom; anchors.topMargin: 8; width: 858; height: 28; elide: Text.ElideRight; font.pixelSize: root.fs(18); color: "#666"
         text: br.status === "loading" ? ("LOADING " + B.host(br.shownUrl).toUpperCase() + " …") : br.onFull ? (cdp.title || "").toUpperCase() : br.onPage ? ((br.doc.title || "").toUpperCase()) : ""
     }
 
@@ -405,7 +405,7 @@ Item {
                 }
             }
         }
-        Serif { visible: br.status === "loading" && !br.onPage && !br.fullMode; y: 20; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 40; color: "#555"; text: "Loading…" }
+        Serif { visible: br.status === "loading" && !br.onPage && !br.fullMode; y: 20; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(40); color: "#555"; text: "Loading…" }
         MouseArea {                               // taps, lng presses and page swipes
             anchors.fill: parent; enabled: br.onPage && !br.fullMode
             property real x0: 0; property real y0: 0; property bool held: false
@@ -428,7 +428,7 @@ Item {
                 fillMode: Image.PreserveAspectFit; horizontalAlignment: Image.AlignLeft; verticalAlignment: Image.AlignTop
                 source: fp.haveFrame ? "image://cdp/" + cdp.frame : ""
             }
-            Serif { visible: !fp.haveFrame; y: 20; width: 858; wrapMode: Text.WordWrap; font.pixelSize: br.fullMsg !== "" ? 30 : 40; color: "#555"
+            Serif { visible: !fp.haveFrame; y: 20; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(br.fullMsg !== "" ? 30 : 40); color: "#555"
                     text: br.fullMsg !== "" ? br.fullMsg : cdp.state === "starting" ? "Starting the browser…" : "Loading…" }
             MouseArea {
                 anchors.fill: parent
@@ -446,8 +446,8 @@ Item {
         // start page, bookmarks, history
         Column {
             visible: br.listView; width: 858; spacing: 8
-            Serif { visible: br.view === "start"; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 38; text: "Search the web, or open a saved page." }
-            Serif { visible: br.view === "start"; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 26; color: "#666"; bottomPadding: 6
+            Serif { visible: br.view === "start"; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(38); text: "Search the web, or open a saved page." }
+            Serif { visible: br.view === "start"; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(26); color: "#666"; bottomPadding: 6
                     text: "Tap the address bar above, then type words to search or a web address to open." }
             // the small web: Gopher and Gemini, plain text that suits e-ink
             Caps { visible: br.view === "start"; width: 858; height: 36; text: "THE SMALL WEB · GOPHER AND GEMINI"; color: "#777" }
@@ -460,7 +460,7 @@ Item {
                 }
             }
             Caps { visible: br.view !== "start"; width: 858; height: 36; text: br.view === "history" ? "RECENT PAGES" : "BOOKMARKS"; color: "#777" }
-            Serif { visible: br.listItems.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 30; color: "#666"
+            Serif { visible: br.listItems.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); color: "#666"
                     text: br.view === "history" ? "Nothing visited yet." : "No bookmarks. Open a page and tap Mark." }
             Repeater {
                 model: br.listItems.slice(br.lpg * br.perPage, br.lpg * br.perPage + br.perPage)
@@ -468,12 +468,12 @@ Item {
                     width: 858; height: 88; radius: 14; border.width: 3
                     readonly property int gi: br.lpg * br.perPage + index
                     Text { x: 22; y: 8; width: parent.width - (br.view === "bookmarks" ? 120 : 44); elide: Text.ElideRight; textFormat: Text.PlainText
-                           text: modelData.title; font.family: root.serif; font.pixelSize: 34; font.weight: Font.DemiBold }
+                           text: modelData.title; font.family: root.serif; font.pixelSize: root.fs(34); font.weight: Font.DemiBold }
                     Text { x: 22; y: 54; width: parent.width - (br.view === "bookmarks" ? 120 : 44); elide: Text.ElideRight; textFormat: Text.PlainText
-                           text: B.host(modelData.url) + B.shortUrl(modelData.url).replace(/^[^\/]*/, "").slice(0, 60); font.family: root.sans; font.pixelSize: 20; color: "#666" }
+                           text: B.host(modelData.url) + B.shortUrl(modelData.url).replace(/^[^\/]*/, "").slice(0, 60); font.family: root.sans; font.pixelSize: root.fs(20); color: "#666" }
                     MouseArea { anchors.fill: parent; anchors.rightMargin: br.view === "bookmarks" ? 90 : 0; onClicked: br.open(modelData.url, "push") }
                     Rectangle { visible: br.view === "bookmarks"; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 76; height: 76; radius: 14; border.width: 3; border.color: "#777"
-                        Text { anchors.centerIn: parent; text: "×"; font.family: root.sans; font.pixelSize: 44; color: "#555" }
+                        Text { anchors.centerIn: parent; text: "×"; font.family: root.sans; font.pixelSize: root.fs(44); color: "#555" }
                         MouseArea { anchors.fill: parent; onClicked: { br.store = { bookmarks: B.removeAt(br.store.bookmarks, parent.parent.gi), history: br.store.history }; br.lpg = Math.min(br.lpg, br.listPages - 1); br.save() } } }
                 }
             }
@@ -489,7 +489,7 @@ Item {
             SetToggle { label: "WI-FI LOGIN CHECK"; path: "browser.portalCheck"; dflt: true; note: "Asks connectivitycheck.gstatic.com when the network changes, to notice hotel or train Wi-Fi that needs a login." }
             Column { spacing: 8; width: 858
                 Caps { width: 858; height: 36; text: "FULL-PAGE BROWSING"; color: "#777" }
-                Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 24; color: "#555"
+                Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(24); color: "#555"
                         text: br.instText !== "" ? br.instText : cdp.installed ? "Installed" + (cdp.installedVersion !== "" ? " (Chromium " + cdp.installedVersion + ")" : "") + ". Starts when you open a page in Full page." : "Not installed. Shows real web pages with JavaScript, using Chromium." }
                 Btn { width: 858; height: 80; size: 26; dim: cdp.installBusy
                       label: cdp.installBusy ? "Working…" : cdp.installed ? "Full-page browsing: Remove" : "Full-page browsing: Install (about 220 MB download)"
@@ -507,7 +507,7 @@ Item {
         visible: br.typing; anchors.top: st.bottom; anchors.topMargin: 6; anchors.bottom: kbCol.top; anchors.bottomMargin: 10; width: 858
         Column {
             width: 858; spacing: 10; visible: br.target === "addr"
-            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#666"; text: "Type a web address or search words, then press the enter key." }
+            Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: "#666"; text: "Type a web address or search words, then press the enter key." }
             Repeater {
                 model: {
                     var q = kb.text.trim().toLowerCase(), out = [], all = br.store.bookmarks.concat(br.store.history)
@@ -518,8 +518,8 @@ Item {
                     return out
                 }
                 Rectangle { width: 858; height: 84; radius: 14; border.width: 3; border.color: "#777"
-                    Text { x: 20; y: 8; width: 818; elide: Text.ElideRight; textFormat: Text.PlainText; text: modelData.title; font.family: root.serif; font.pixelSize: 32; font.weight: Font.DemiBold }
-                    Text { x: 20; y: 50; width: 818; elide: Text.ElideRight; textFormat: Text.PlainText; text: B.shortUrl(modelData.url); font.family: root.sans; font.pixelSize: 20; color: "#666" }
+                    Text { x: 20; y: 8; width: 818; elide: Text.ElideRight; textFormat: Text.PlainText; text: modelData.title; font.family: root.serif; font.pixelSize: root.fs(32); font.weight: Font.DemiBold }
+                    Text { x: 20; y: 50; width: 818; elide: Text.ElideRight; textFormat: Text.PlainText; text: B.shortUrl(modelData.url); font.family: root.sans; font.pixelSize: root.fs(20); color: "#666" }
                     MouseArea { anchors.fill: parent; onClicked: br.open(modelData.url, "push") } }
             }
         }
@@ -527,7 +527,7 @@ Item {
             width: 858; spacing: 12; visible: br.target === "field" || br.target === "cdp"
             Caps { width: 858; elide: Text.ElideRight; text: br.editB ? (br.editB.label || br.editB.name || "").toUpperCase() : ""; color: "#555" }
             Rectangle { width: 858; height: 90; radius: 14; border.width: 3
-                Text { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 818; elide: Text.ElideLeft; textFormat: Text.PlainText; font.family: root.sans; font.pixelSize: 32
+                Text { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 818; elide: Text.ElideLeft; textFormat: Text.PlainText; font.family: root.sans; font.pixelSize: root.fs(32)
                        text: (br.editB && br.editB.kind === "password" && !br.showPw ? "•".repeat(kb.text.length) : kb.text) + "▏" } }
             Row { spacing: 10
                 Btn { visible: br.editB !== null && br.editB.kind === "password"; width: 200; height: 80; size: 26; label: br.showPw ? "Hide" : "Show"; onClicked: br.showPw = !br.showPw }
@@ -547,7 +547,7 @@ Item {
     Row {
         id: navRow; anchors.bottom: parent.bottom; spacing: 12; visible: !br.typing && br.view !== "settings"
         Btn { width: 210; height: 84; label: "‹ Prev"; dim: br.onFull ? cdp.scrollY <= 0 : br.onPage ? br.pg === 0 : br.lpg === 0; onClicked: br.turn(-1) }
-        Text { width: 110; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.family: root.sans; font.pixelSize: 30
+        Text { width: 110; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.family: root.sans; font.pixelSize: root.fs(30)
                text: br.onFull ? (cdp.scrollMax > 0 ? Math.round(100 * cdp.scrollY / cdp.scrollMax) + "%" : "") : br.onPage ? (br.pg + 1) + "/" + br.pages.length : (br.lpg + 1) + "/" + br.listPages }
         Btn { width: 210; height: 84; label: "Next ›"; dim: br.onFull ? cdp.scrollY >= cdp.scrollMax - 2 : br.onPage ? br.pg >= br.pages.length - 1 : br.lpg >= br.listPages - 1; onClicked: br.turn(1) }
         Btn { visible: br.onPage && !br.fullMode; width: 140; height: 84; label: "A−"; dim: br.fontSize <= 22; onClicked: br.setFont(-3) }
@@ -577,7 +577,7 @@ Item {
             anchors.bottom: parent.bottom; width: 858; height: lcol.height + 40; radius: 16; border.width: 3; color: "white"
             Column { id: lcol; x: 20; y: 20; width: 818; spacing: 14
                 Caps { text: "LINK"; color: root.blue }
-                Text { width: 818; wrapMode: Text.WrapAnywhere; maximumLineCount: 4; elide: Text.ElideRight; textFormat: Text.PlainText; font.family: root.sans; font.pixelSize: 26
+                Text { width: 818; wrapMode: Text.WrapAnywhere; maximumLineCount: 4; elide: Text.ElideRight; textFormat: Text.PlainText; font.family: root.sans; font.pixelSize: root.fs(26)
                        text: br.sheet ? br.sheet.url : "" }
                 Row { spacing: 10
                     Btn { width: 200; height: 84; label: "Open"; filled: true; onClicked: { var u = br.sheet.url; br.sheet = null; br.open(u, "push") } }
@@ -593,9 +593,9 @@ Item {
             anchors.bottom: parent.bottom; width: 858; height: fcol.height + 40; radius: 16; border.width: 3; color: "white"
             Column { id: fcol; x: 20; y: 20; width: 818; spacing: 14
                 Caps { text: "FULL PAGE"; color: root.blue }
-                Serif { width: 818; wrapMode: Text.WordWrap; font.pixelSize: 28
+                Serif { width: 818; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28)
                         text: "Full page shows real web pages, with JavaScript, logins and menus, as pictures from a Chromium browser that runs on the tablet. It is slower than Text and needs a one-time download of about 220 MB and 450 MB of space. While you use it, Chromium takes about 400 MB of memory; it stops when you close the Browser." }
-                Serif { visible: br.instText !== ""; width: 818; wrapMode: Text.WordWrap; font.pixelSize: 26; color: "#444"; text: br.instText }
+                Serif { visible: br.instText !== ""; width: 818; wrapMode: Text.WordWrap; font.pixelSize: root.fs(26); color: "#444"; text: br.instText }
                 Row { spacing: 10
                     Btn { width: 400; height: 84; size: 26; dim: cdp.installBusy; label: cdp.installBusy ? "Working…" : "Install (about 220 MB)"; filled: true
                           onClicked: { if (cdp.installBusy) return; br.instText = ""; cdp.install() } }
@@ -615,7 +615,7 @@ Item {
                     Btn { width: 818; height: 80; size: 28; label: modelData.t; filled: br.picker && br.formVals[br.picker.form] && br.formVals[br.picker.form][br.picker.fi] === modelData.v
                           onClicked: { br.setField(br.picker.form, br.picker.fi, modelData.v); br.picker = null } }
                 }
-                Serif { visible: br.picker && br.picker.options && br.picker.options.length > 8; font.pixelSize: 22; color: "#666"; text: "Only the first 8 choices are shown." }
+                Serif { visible: br.picker && br.picker.options && br.picker.options.length > 8; font.pixelSize: root.fs(22); color: "#666"; text: "Only the first 8 choices are shown." }
             }
         }
     }

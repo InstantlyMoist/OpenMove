@@ -186,23 +186,23 @@ Item {
         Caps { id: statLine; y: hd.y + hd.height + 24; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"
                text: "Solved " + app.stats.solved + " of " + app.stats.tried + "   ·   Streak " + app.stats.streak + "   ·   Best " + app.stats.best }
         Text { id: ratingBig; anchors.top: statLine.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter
-               text: app.stats.rating; font.family: root.serif; font.pixelSize: 110; font.weight: Font.DemiBold }
+               text: app.stats.rating; font.family: root.serif; font.pixelSize: root.fs(110); font.weight: Font.DemiBold }
         Caps { anchors.top: ratingBig.bottom; anchors.horizontalCenter: parent.horizontalCenter; text: "Your puzzle rating"; color: "#555" }
         Btn { id: bDaily; anchors.top: parent.top; anchors.topMargin: 480; anchors.horizontalCenter: parent.horizontalCenter; width: 780; height: 110
               filled: true; label: "Daily puzzle"; size: 40; onClicked: app.startDaily() }
         Serif { anchors.top: bDaily.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                font.pixelSize: 30; color: "#444"
+                font.pixelSize: root.fs(30); color: "#444"
                 text: app.dailyDone ? (app.stats.dailyWin ? "Solved today. You can try it again for practice." : "Missed today. You can still try it.") : "One new puzzle every day." }
         Btn { id: bRated; anchors.top: bDaily.bottom; anchors.topMargin: 110; anchors.horizontalCenter: parent.horizontalCenter; width: 780; height: 110
               label: "Rated puzzles"; size: 40; onClicked: app.startRated() }
         Serif { anchors.top: bRated.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                font.pixelSize: 30; color: "#444"; text: "Your rating goes up when you solve a puzzle and down when you miss one." }
+                font.pixelSize: root.fs(30); color: "#444"; text: "Your rating goes up when you solve a puzzle and down when you miss one." }
         Btn { id: bTheme; anchors.top: bRated.bottom; anchors.topMargin: 110; anchors.horizontalCenter: parent.horizontalCenter; width: 780; height: 110
               label: "By theme"; size: 40; onClicked: { app.themePage = 0; app.screen = "themes" } }
         Serif { anchors.top: bTheme.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                font.pixelSize: 30; color: "#444"; text: "Practise forks, pins, mates and more." }
+                font.pixelSize: root.fs(30); color: "#444"; text: "Practise forks, pins, mates and more." }
         Serif { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap; font.pixelSize: 24; color: "#666"
+                wrapMode: Text.WordWrap; font.pixelSize: root.fs(24); color: "#666"
                 text: "Puzzles from the Lichess puzzle database (lichess.org), CC0 licence. Each puzzle starts after the opponent's first move." }
     }
 
@@ -261,16 +261,16 @@ Item {
                            color: (p === "K" || p === "k") && app.inCheck && (Ch.white(p) === app.board.w) ? root.accent : "black" }
                     Rectangle { visible: parent.isTarget; anchors.centerIn: parent; width: parent.p ? 96 : 30; height: width; radius: width / 2
                                 color: parent.p ? "transparent" : root.accent; border.width: parent.p ? 6 : 0; border.color: root.accent }
-                    Text { visible: index % 8 === 0; x: 4; y: 2; text: 8 - r; font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold
+                    Text { visible: index % 8 === 0; x: 4; y: 2; text: 8 - r; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold
                            color: dark ? "white" : "#888" }
                     Text { visible: index >= 56; anchors.right: parent.right; anchors.rightMargin: 5; anchors.bottom: parent.bottom; text: "abcdefgh"[f]
-                           font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; color: dark ? "white" : "#888" }
+                           font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; color: dark ? "white" : "#888" }
                     MouseArea { anchors.fill: parent; onClicked: app.tap(bi) }
                 }
             }
         }
         Serif { id: message; anchors.top: boardGrid.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; width: 858
-                horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 44; font.weight: Font.DemiBold
+                horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(44); font.weight: Font.DemiBold
                 color: app.tone === 1 ? "#178a3c" : app.tone === 2 ? root.accent : "black"
                 text: app.msg }
         Caps { id: noteLine; anchors.top: message.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"
@@ -290,7 +290,7 @@ Item {
             }
         }
         Serif { anchors.top: promoRow.visible ? promoRow.bottom : noteLine.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
-                visible: app.promo !== null; font.pixelSize: 30; color: "#444"; text: "Choose the piece to promote to." }
+                visible: app.promo !== null; font.pixelSize: root.fs(30); color: "#444"; text: "Choose the piece to promote to." }
         Row {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 60; anchors.horizontalCenter: parent.horizontalCenter; spacing: 19
             Btn { width: 240; label: "‹ Menu"; onClicked: app.screen = "menu" }

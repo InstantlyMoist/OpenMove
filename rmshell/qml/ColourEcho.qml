@@ -64,11 +64,11 @@ Item {
 
     AppHeader { id: hd; title: "Colour Echo"; note: "BEST " + ce.best }
     Serif { id: sl; anchors.top: hd.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 50; font.weight: Font.DemiBold
+            font.pixelSize: root.fs(50); font.weight: Font.DemiBold
             color: ce.phase === "over" ? root.accent : ce.phase === "input" ? root.blue : "black"
             text: ce.phase === "idle" ? "Ready?" : ce.msg }
     Serif { id: cnt; anchors.top: sl.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 30; color: "#555"
+            font.pixelSize: root.fs(30); color: "#555"
             text: ce.phase === "idle" ? "Press Start to play" : "Sequence length " + ce.seq.length + (ce.phase === "input" ? " · " + ce.pos + " repeated" : "") }
     Grid {
         id: pads; anchors.top: cnt.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter
@@ -80,14 +80,14 @@ Item {
                 width: 390; height: 390; radius: 48
                 color: isLit ? ce.pal[index] : ce.tint[index]
                 border.width: 6; border.color: isLit ? "black" : ce.pal[index]
-                Text { anchors.centerIn: parent; text: ce.names[index]; font.family: root.sans; font.pixelSize: 40; font.weight: Font.DemiBold
+                Text { anchors.centerIn: parent; text: ce.names[index]; font.family: root.sans; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
                        color: parent.isLit ? "white" : "#222" }
                 MouseArea { anchors.fill: parent; onClicked: ce.tap(index) }
             }
         }
     }
     Serif { anchors.top: pads.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 30; color: "#777"
+            font.pixelSize: root.fs(30); color: "#777"
             text: "Tap the colours in the same order they flashed" }
     Btn { anchors.bottom: parent.bottom; width: 858
           label: ce.phase === "idle" ? "Start" : ce.phase === "over" ? "Play again" : "Restart"

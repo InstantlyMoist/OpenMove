@@ -35,14 +35,14 @@ Item {
     Rectangle {
         id: display; anchors.top: unitRow.bottom; anchors.topMargin: 18; width: 858; height: 130; radius: 14; border.width: 3
         Serif { anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right; anchors.rightMargin: 24
-                text: (pad.value || "0") + " " + (cv.units[cv.from] || [""])[0]; font.pixelSize: 80; font.weight: Font.DemiBold }
+                text: (pad.value || "0") + " " + (cv.units[cv.from] || [""])[0]; font.pixelSize: root.fs(80); font.weight: Font.DemiBold }
     }
     Column {
         id: results; anchors.top: display.bottom; anchors.topMargin: 14
         Repeater { model: cv.units
             Item { width: 858; height: 56; visible: index !== cv.from
                    Rectangle { width: parent.width; height: 1; color: "#ddd" }
-                   Serif { anchors.verticalCenter: parent.verticalCenter; text: cv.nice(cv.convert(cv.input, cv.from, index)); font.pixelSize: 38 }
+                   Serif { anchors.verticalCenter: parent.verticalCenter; text: cv.nice(cv.convert(cv.input, cv.from, index)); font.pixelSize: root.fs(38) }
                    Caps { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: modelData[0].toUpperCase(); color: "#777" } } }
     }
     NumPad { id: pad; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; keyW: 270; keyH: 84 }

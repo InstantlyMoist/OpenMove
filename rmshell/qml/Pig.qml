@@ -85,26 +85,26 @@ Item {
         x: 40; y: 144; width: 379; height: 200; radius: 18; border.width: 4; border.color: "black"
         color: !pg.over && pg.owner === 0 ? "#cfe0f7" : "white"
         Caps { x: 28; y: 22; text: "YOU"; color: root.blue }
-        Text { x: 28; y: 52; text: pg.me; font.family: root.serif; font.pixelSize: 120; font.weight: Font.DemiBold }
+        Text { x: 28; y: 52; text: pg.me; font.family: root.serif; font.pixelSize: root.fs(120); font.weight: Font.DemiBold }
     }
     Rectangle {
         x: 439; y: 144; width: 379; height: 200; radius: 18; border.width: 4; border.color: "black"
         color: !pg.over && pg.owner === 1 ? "#f7d0d2" : "white"
         Caps { x: 28; y: 22; text: "ROOK"; color: root.accent }
-        Text { x: 28; y: 52; text: pg.bot; font.family: root.serif; font.pixelSize: 120; font.weight: Font.DemiBold }
+        Text { x: 28; y: 52; text: pg.bot; font.family: root.serif; font.pixelSize: root.fs(120); font.weight: Font.DemiBold }
     }
     // Progress to 100
     Rectangle { x: 40; y: 370; width: 778; height: 22; border.width: 2; border.color: "black"; color: "white"
         Rectangle { x: 0; y: 0; height: parent.height; width: parent.width * Math.min(1, pg.me / pg.goal); color: root.blue } }
     Rectangle { x: 40; y: 402; width: 778; height: 22; border.width: 2; border.color: "black"; color: "white"
         Rectangle { x: 0; y: 0; height: parent.height; width: parent.width * Math.min(1, pg.bot / pg.goal); color: root.accent } }
-    Caps { x: 40; y: 432; width: 778; color: "#777"; font.pixelSize: 18; text: "FIRST TO 100 · " + (pg.mode === 1 ? "ONE DIE" : "TWO DICE, PIG OUT ON DOUBLE ONES") + " · TURN " + (pg.turns + 1) }
+    Caps { x: 40; y: 432; width: 778; color: "#777"; font.pixelSize: root.fs(18); text: "FIRST TO 100 · " + (pg.mode === 1 ? "ONE DIE" : "TWO DICE, PIG OUT ON DOUBLE ONES") + " · TURN " + (pg.turns + 1) }
 
     // Turn total
     Rectangle {
         x: 40; y: 480; width: 778; height: 150; radius: 18; border.width: 3; border.color: "black"; color: "white"
         Caps { x: 30; y: 26; text: "TURN TOTAL" }
-        Text { anchors.right: parent.right; anchors.rightMargin: 30; y: 32; text: pg.turn; font.family: root.serif; font.pixelSize: 96; font.weight: Font.DemiBold }
+        Text { anchors.right: parent.right; anchors.rightMargin: 30; y: 32; text: pg.turn; font.family: root.serif; font.pixelSize: root.fs(96); font.weight: Font.DemiBold }
     }
 
     // Dice
@@ -112,7 +112,7 @@ Item {
     Die { visible: pg.mode === 2; x: 449; y: 660; width: 150; height: 150; v: pg.vals.length > 1 ? pg.vals[1] : 0 }
 
     Text { x: 40; y: 840; width: 778; height: 110; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-           text: pg.hintText !== "" ? pg.hintText : pg.msg; font.family: root.serif; font.pixelSize: pg.hintText !== "" ? 32 : 38
+           text: pg.hintText !== "" ? pg.hintText : pg.msg; font.family: root.serif; font.pixelSize: root.fs(pg.hintText !== "" ? 32 : 38)
            color: pg.hintText !== "" ? root.accent : pg.msg.indexOf("win") >= 0 || pg.msg.indexOf("bank") >= 0 ? root.green : (pg.msg.indexOf("lost") >= 0 || pg.msg.indexOf("lose") >= 0 || pg.msg.indexOf("Pig") >= 0 || pg.msg.indexOf("out") >= 0 ? root.accent : "black") }
 
     // Mode
@@ -134,6 +134,6 @@ Item {
     Caps { x: 40; y: 1130; width: 778; horizontalAlignment: Text.AlignHCenter; visible: !pg.over && pg.owner === 1; color: "#777"; text: "ROOK IS ROLLING..." }
     Btn { visible: pg.over; x: 40; y: 1096; width: 778; height: 150; size: 44; filled: true; label: "New game"; onClicked: pg.newGame() }
 
-    Caps { x: 40; y: 1320; width: 778; color: "#777"; font.pixelSize: 18
+    Caps { x: 40; y: 1320; width: 778; color: "#777"; font.pixelSize: root.fs(18)
            text: pg.mode === 1 ? "A 1 ENDS YOUR TURN AND LOSES THE TURN TOTAL" : "ONE 1 ENDS THE TURN · DOUBLE 1s LOSE YOUR WHOLE SCORE" }
 }

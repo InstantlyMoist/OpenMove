@@ -20,6 +20,7 @@ and restart the launcher (`systemctl restart rmshell`).
 | `location` | name + latitude/longitude (2 decimals is plenty) | weather, rain radar, Night Sky, Air Quality, Earth Live, World Clock |
 | `timezone` | IANA name, e.g. `Europe/Berlin` | the clock. Takes effect after a launcher restart. |
 | `theme` | `newspaper`, `desktop95`, `millennium`, `pocket`, `sakura`, `whiskers`, `terminal`, `onebit`, `bauhaus`, `fieldnotes`, `tiles` | look of the home screen and Apps page (docs/themes.md) |
+| `fonts.size` | `0.85`, `0.92`, `1`, `1.08`, `1.15` | text size (Fonts › Text size); scales text up to 72 px |
 | `fonts.serif`, `fonts.sans` | a font family name, or `""` for the built-in EB Garamond / Noto Sans | the launcher's text font and its label/button font (Settings › Fonts, see below) |
 | `home.top` | `headlines`, `forecast`, `models`, `notebooks` | upper home panel |
 | `home.bottom` | `today`, `notebooks`, `nearby112` | lower (black) home panel |
@@ -156,7 +157,9 @@ address on a phone on the same Wi-Fi and enter the PIN. A new PIN is made each t
 
 The launcher uses two fonts: one for text (headings, articles, books; EB Garamond by default) and one for
 labels and buttons (Noto Sans). **Fonts** (in the Apps list, or Settings › Home screen › Fonts) swaps either
-one for another font, with a preview of the two together. Reset goes back to the built-in pair.
+one for another font, with a preview of the two together. **Text size** makes all text (up to 72 px; the
+big clock, chess pieces and card suits stay as they are) smaller or larger in five steps. Reset goes back to the
+built-in pair at normal size.
 
 Ten free fonts come with OpenMove (SIL Open Font License, in `rmshell/qml/fonts`): the serifs Literata (made
 for reading on screens), Lora, Source Serif 4, Libre Baskerville and Playfair Display; the sans Inter, Atkinson

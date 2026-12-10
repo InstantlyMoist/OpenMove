@@ -80,7 +80,7 @@ Item {
         deal()
     }
     AppHeader { id: hd; title: "Golf Solitaire"; note: (gf.stuck ? "NO MOVES LEFT" : "HOLE " + Math.min(gf.holeNo, 9) + "/9 · " + gf.rem) + (gf.done ? gf.hintNote : "") }
-    Caps { id: cap; anchors.top: hd.bottom; anchors.topMargin: 16; x: 24; width: 810; wrapMode: Text.WordWrap; font.pixelSize: 20; color: "#777"; text: "BOTTOM CARDS · ONE UP OR DOWN FROM THE WASTE" }
+    Caps { id: cap; anchors.top: hd.bottom; anchors.topMargin: 16; x: 24; width: 810; wrapMode: Text.WordWrap; font.pixelSize: root.fs(20); color: "#777"; text: "BOTTOM CARDS · ONE UP OR DOWN FROM THE WASTE" }
     Item { id: board; anchors.top: cap.bottom; anchors.topMargin: 26; width: 858; height: 430
         Repeater { model: 7
             Item { id: colItem; readonly property int ci: index
@@ -100,20 +100,20 @@ Item {
                 Text { anchors.centerIn: parent; text: "×"; font.family: "DejaVu Sans"; font.pixelSize: 70; color: "#bbb" } }
             Card { visible: gf.stock.length > 0; up: false; s: 1.33 }
             Rectangle { visible: gf.hm !== null && gf.hm.draw === true; anchors.fill: parent; anchors.margins: -6; radius: 18; color: "transparent"; border.width: 5; border.color: root.accent }
-            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: "STOCK " + gf.stock.length; color: "#777"; font.pixelSize: 18 }
+            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: "STOCK " + gf.stock.length; color: "#777"; font.pixelSize: root.fs(18) }
             MouseArea { anchors.fill: parent; onClicked: gf.draw() } }
         Item { width: 160; height: 224
             Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border.color: "#ddd"; border.width: 3 }
             Card { visible: gf.wtop !== null; rank: gf.wtop ? gf.wtop.r : 1; suit: gf.wtop ? gf.wtop.s : 0; s: 1.33 }
-            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: "WASTE"; color: "#777"; font.pixelSize: 18 } }
+            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: "WASTE"; color: "#777"; font.pixelSize: root.fs(18) } }
     }
-    Serif { id: info; anchors.top: piles.bottom; anchors.topMargin: 56; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 32; wrapMode: Text.WordWrap
+    Serif { id: info; anchors.top: piles.bottom; anchors.topMargin: 56; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(32); wrapMode: Text.WordWrap
             color: gf.done ? (gf.rem === 0 ? root.green : root.accent) : "#333"
             text: gf.roundOver ? "Round over: " + gf.total + " strokes" + (gf.best === gf.total ? " · new best!" : "")
                 : gf.done ? (gf.rem === 0 ? "Hole cleared! Score 0" : "No moves left · score " + gf.rem) : "Strokes this hole = cards left" }
-    Serif { anchors.top: info.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 27; color: "#666"; wrapMode: Text.WordWrap
+    Serif { anchors.top: info.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(27); color: "#666"; wrapMode: Text.WordWrap
             text: "Holes: " + (gf.holes.length ? gf.holes.join(" · ") : "–") + "  (total " + gf.total + ")\nBest round " + (gf.best ? gf.best : "–") + " · best hole " + (gf.bestHole >= 0 ? gf.bestHole : "–") + " · rounds " + gf.rounds }
-    Caps { anchors.bottom: btnRow.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; visible: (gf.stuck && !gf.roundOver) || gf.hmText !== ""; text: gf.hmText !== "" ? gf.hmText.toUpperCase() : "NO MOVES LEFT. ON TO THE NEXT HOLE."; color: root.accent; font.pixelSize: 18 }
+    Caps { anchors.bottom: btnRow.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; visible: (gf.stuck && !gf.roundOver) || gf.hmText !== ""; text: gf.hmText !== "" ? gf.hmText.toUpperCase() : "NO MOVES LEFT. ON TO THE NEXT HOLE."; color: root.accent; font.pixelSize: root.fs(18) }
     Row { id: btnRow; anchors.bottom: parent.bottom; spacing: 12
         Btn { width: gf.hintOn ? 205 : 274; label: "Undo"; dim: gf.done || gf.hist.length === 0; onClicked: gf.undo() }
         Btn { visible: gf.hintOn; width: 205; label: "Hint"; dim: gf.done; size: 30; onClicked: gf.showHint() }

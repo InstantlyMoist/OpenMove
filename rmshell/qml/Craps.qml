@@ -57,7 +57,7 @@ Item {
     AppHeader { id: hd; title: "Craps"; note: bank.chips + " CHIPS" }
 
     Text { x: 40; y: 140; width: 778; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: cr.msg
-           font.family: root.serif; font.pixelSize: 44; font.weight: Font.DemiBold; height: 110
+           font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.DemiBold; height: 110
            color: cr.lastEv === "win" ? root.green : (cr.lastEv === "lose" ? root.accent : "black") }
 
     // Dice
@@ -69,29 +69,29 @@ Item {
         id: puck; x: 40; y: 460; width: 170; height: 170; radius: 85; border.width: 4; border.color: "black"
         color: cr.point > 0 ? "black" : "white"
         Caps { anchors.horizontalCenter: parent.horizontalCenter; y: 40; text: "POINT"; color: cr.point > 0 ? "#bbb" : "#777" }
-        Text { anchors.horizontalCenter: parent.horizontalCenter; y: 74; text: cr.point > 0 ? cr.point : "OFF"; font.family: root.serif; font.pixelSize: 58; font.weight: Font.DemiBold
+        Text { anchors.horizontalCenter: parent.horizontalCenter; y: 74; text: cr.point > 0 ? cr.point : "OFF"; font.family: root.serif; font.pixelSize: root.fs(58); font.weight: Font.DemiBold
                color: cr.point > 0 ? "white" : "black" }
     }
     Rectangle {
         x: 240; y: 460; width: 578; height: 170; radius: 18; border.width: 3; border.color: "black"; color: "white"
         Caps { x: 30; y: 24; text: "BETS"; color: root.blue }
-        Text { x: 30; y: 60; font.family: root.serif; font.pixelSize: 40; font.weight: Font.DemiBold
+        Text { x: 30; y: 60; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
                text: cr.line > 0 ? (cr.dont ? "Don't pass  " : "Pass line  ") + cr.line : "No line bet" }
-        Text { x: 30; y: 112; font.family: root.sans; font.pixelSize: 26; color: "#555"
+        Text { x: 30; y: 112; font.family: root.sans; font.pixelSize: root.fs(26); color: "#555"
                text: cr.odds > 0 ? "Odds  " + cr.odds + "   (true odds, up to 3x)" : (cr.point > 0 ? "Odds available (up to 3x line)" : "Odds open after a point is set") }
     }
 
     // Rolls summary
-    Caps { x: 40; y: 660; width: 778; color: "#666"; font.pixelSize: 18
+    Caps { x: 40; y: 660; width: 778; color: "#666"; font.pixelSize: root.fs(18)
            text: cr.d1 > 0 ? "LAST ROLL " + cr.d1 + " + " + cr.d2 + " = " + cr.total : "NO ROLL YET" }
 
     // Rules of the table panel
     Rectangle {
         x: 40; y: 720; width: 778; height: 230; radius: 18; color: "#e6f1e9"; border.width: 2; border.color: "#0f5c2a"
-        Text { x: 28; y: 22; width: 722; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 30; color: "#123"
+        Text { x: 28; y: 22; width: 722; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(30); color: "#123"
                text: cr.point === 0 ? "Come out: 7 or 11 wins for pass, 2, 3 or 12 loses. Any other number sets the point." :
                      "Point " + cr.point + ": roll it again to win pass; roll a 7 first to lose. Don't pass is the reverse." }
-        Text { x: 28; y: 110; width: 722; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 24; color: "#333"
+        Text { x: 28; y: 110; width: 722; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(24); color: "#333"
                text: "Pass and don't pass pay 1 to 1. Odds pay true odds: 4 or 10 at 2 to 1, 5 or 9 at 3 to 2, 6 or 8 at 6 to 5. Odds have no house edge." }
     }
 
@@ -117,6 +117,6 @@ Item {
         x: 40; y: 1230; spacing: 18
         Btn { visible: bank.chips < 10; width: 778; height: 96; size: 30; label: "Out of chips · refill 1000"; onClicked: bank.add(1000 - bank.chips) }
     }
-    Caps { x: 40; y: 1360; width: 778; color: "#777"; font.pixelSize: 18; font.letterSpacing: 1.5; wrapMode: Text.WordWrap
+    Caps { x: 40; y: 1360; width: 778; color: "#777"; font.pixelSize: root.fs(18); font.letterSpacing: 1.5; wrapMode: Text.WordWrap
            text: "WON " + cr.wins + "   ·   LOST " + cr.losses + "   ·   ROLLS " + cr.rolls + "   ·   HOUSE EDGE ON LINE 1.4%" }
 }

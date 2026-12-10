@@ -84,7 +84,7 @@ Item {
 
     AppHeader { id: hd; title: "Nim"; note: "W " + nm.rec[0] + " · L " + nm.rec[1] + (nm.hints > 0 && nm.winner === "you" ? " · " + nm.hints + (nm.hints === 1 ? " HINT" : " HINTS") : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 28; color: "#777"
+            font.pixelSize: root.fs(28); color: "#777"
             text: nm.misere ? "Misère: taking the last object LOSES" : "Normal: taking the last object WINS" }
     Column {
         id: heapCol; anchors.top: sub.bottom; anchors.topMargin: 26; x: 0; width: 858; spacing: 18
@@ -119,12 +119,12 @@ Item {
         }
     }
     Serif { id: st; anchors.top: heapCol.bottom; anchors.topMargin: 36; width: 858; horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: 48; font.weight: Font.DemiBold
+            font.pixelSize: root.fs(48); font.weight: Font.DemiBold
             color: nm.winner === "you" ? root.green : nm.winner === "tablet" ? root.accent : "black"
             text: nm.winner === "you" ? "You win!" : nm.winner === "tablet" ? "Tablet wins" : nm.thinking ? "Tablet is thinking…"
                   : nm.pend ? "Take " + nm.pend.take + " from heap " + (nm.pend.heap + 1) + "?" : "Your move: tap a stone" }
     Serif { anchors.top: st.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            font.pixelSize: 30; color: "#666"
+            font.pixelSize: root.fs(30); color: "#666"
             text: (nm.last ? (nm.last.who === "you" ? "You" : "Tablet") + " took " + nm.last.take + " from heap " + (nm.last.heap + 1) : "")
                   + (nm.hintText ? (nm.last ? "\n" : "") + nm.hintText : "") }
     Column {

@@ -105,12 +105,12 @@ Item {
                                     color: "transparent"; border.width: 5; border.color: root.accent }
                         Text {
                             visible: cell.isLetter; anchors.horizontalCenter: parent.horizontalCenter; y: 2
-                            text: cell.c.ch; font.family: root.sans; font.pixelSize: 28; font.weight: Font.DemiBold; color: "#666"
+                            text: cell.c.ch; font.family: root.sans; font.pixelSize: root.fs(28); font.weight: Font.DemiBold; color: "#666"
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter; y: cell.isLetter ? 34 : 44
                             text: cell.isLetter ? cell.g : cell.c.ch
-                            font.family: root.serif; font.pixelSize: cell.isLetter ? 56 : 40; font.weight: Font.DemiBold
+                            font.family: root.serif; font.pixelSize: root.fs(cell.isLetter ? 56 : 40); font.weight: Font.DemiBold
                             color: cg.won && cell.isLetter ? "#178a3c" : cell.wrong ? root.accent : "black"
                         }
                         Rectangle { visible: cell.isLetter; x: 3; width: parent.width - 6; y: 104; height: 4; color: "black" }
@@ -143,7 +143,7 @@ Item {
     Serif {
         id: status
         anchors.bottom: grid.top; anchors.bottomMargin: 14; anchors.horizontalCenter: parent.horizontalCenter
-        width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 36
+        width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(36)
         color: cg.won ? "#178a3c" : "#555"
         text: cg.won ? "Solved, " + cg.cur[1] + "." + (cg.hints > 0 ? " " + cg.hints + (cg.hints === 1 ? " hint" : " hints") + " used." : cg.hinted ? "" : " No hints used.")
             : cg.hintMsg !== "" ? cg.hintMsg

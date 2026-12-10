@@ -97,7 +97,7 @@ Item {
     onChainChanged: cv.requestPaint()
 
     AppHeader { id: hd; title: "Hex"; note: "WON " + hx.rec.w + " · LOST " + hx.rec.l + (hx.hints > 0 && hx.winner === hx.me ? " · " + hx.hints + (hx.hints === 1 ? " HINT" : " HINTS") : "") }
-    Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 32; color: "#777"
+    Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(32); color: "#777"
             text: "You are " + hx.colName(hx.me) + (hx.me === 1 ? " · connect top to bottom" : " · connect left to right") }
     Canvas {
         id: cv; anchors.top: sub.bottom; anchors.topMargin: 10; width: 858; height: Math.ceil(hx.oy * 2 + hx.rp * 10 + hx.hh)
@@ -146,23 +146,23 @@ Item {
     }
     Column {
         anchors.top: cv.bottom; anchors.topMargin: 36; anchors.horizontalCenter: parent.horizontalCenter; spacing: 14; width: 780
-        Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 54; font.weight: Font.DemiBold
+        Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(54); font.weight: Font.DemiBold
                 color: hx.winner ? (hx.winner === hx.me ? root.green : root.accent) : "black"
                 text: hx.winner ? (hx.winner === hx.me ? "You win!" : "Tablet wins") : hx.turn === hx.me ? "Your move" : "Tablet is thinking…" }
-        Serif { width: 780; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 32; color: hx.msg ? root.accent : "#555"
+        Serif { width: 780; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(32); color: hx.msg ? root.accent : "#555"
                 text: hx.msg ? hx.msg : hx.hintText ? hx.hintText : hx.moveNo === 0 && hx.me === 1 && hx.swapRule ? "Swap rule on: the tablet may take over your first stone, so open with a modest move." : "" }
         Rectangle { width: 780; height: 2; color: "#ccc" }
         Row { spacing: 20; anchors.horizontalCenter: parent.horizontalCenter
             Rectangle { width: 380; height: 120; radius: 12; border.width: 3; border.color: hx.me === 1 ? root.accent : root.blue; color: hx.me === 1 ? "#f7d0d2" : "#cfe0f7"
                 Column { anchors.centerIn: parent; spacing: 4
                     Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "YOU · " + hx.colName(hx.me).toUpperCase() }
-                    Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 44; text: hx.needMe >= 999 ? "blocked" : hx.needMe + " stones to go" } } }
+                    Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(44); text: hx.needMe >= 999 ? "blocked" : hx.needMe + " stones to go" } } }
             Rectangle { width: 380; height: 120; radius: 12; border.width: 3; border.color: hx.me === 1 ? root.blue : root.accent; color: hx.me === 1 ? "#cfe0f7" : "#f7d0d2"
                 Column { anchors.centerIn: parent; spacing: 4
                     Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "TABLET · " + hx.colName(3 - hx.me).toUpperCase() }
-                    Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 44; text: hx.needAi >= 999 ? "blocked" : hx.needAi + " stones to go" } } }
+                    Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(44); text: hx.needAi >= 999 ? "blocked" : hx.needAi + " stones to go" } } }
         }
-        Serif { width: 780; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 28; color: "#777"; text: "Shortest chain still needed, counting empty cells only." }
+        Serif { width: 780; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(28); color: "#777"; text: "Shortest chain still needed, counting empty cells only." }
     }
     Column {
         anchors.bottom: parent.bottom; spacing: 14

@@ -49,7 +49,7 @@ Item {
                 Rectangle { visible: lo.hintCell === index; anchors.fill: parent; anchors.margins: -2; radius: 16; color: "transparent"; border.width: 6; border.color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: lo.tap(index) } } }
     }
-    Serif { id: msg; anchors.top: box.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: lo.hintText !== "" ? 34 : 50; font.weight: Font.DemiBold
+    Serif { id: msg; anchors.top: box.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(lo.hintText !== "" ? 34 : 50); font.weight: Font.DemiBold
             width: 840; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             color: lo.solved ? root.green : "black"
             text: lo.solved ? "Level cleared in " + lo.moves + (lo.moves <= lo.par ? " (par!)" : "") : lo.hintText !== "" ? lo.hintText : "Turn every light off" }

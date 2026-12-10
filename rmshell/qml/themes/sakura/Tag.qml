@@ -11,6 +11,6 @@ Rectangle {
     Row {
         id: tagRow; anchors.centerIn: parent; spacing: 10
         Text { text: tag.jp; font.family: "Noto Sans JP"; font.weight: Font.Black; font.pixelSize: 26; color: "#f6b6cd"; anchors.baseline: enText.baseline }
-        Text { id: enText; text: tag.en; font.family: bang.name; font.pixelSize: 32; font.letterSpacing: 2; color: tag.fg }
+        Text { id: enText; text: tag.en; font.family: bang.name; font.pixelSize: root.fs(32); font.letterSpacing: 2; color: tag.fg }
     }
 }

@@ -187,13 +187,13 @@ Item {
         visible: ta.mode === "list"
         x: 0; y: 150; width: 858; spacing: 14
 
-        Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: 30
+        Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30)
             text: "Solve puzzles by typing commands such as GO NORTH, TAKE LAMP or OPEN BOX. Your place is saved when you leave a game." }
 
-        Serif { visible: !fs.exists(ta.interp); width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: root.accent
+        Serif { visible: !fs.exists(ta.interp); width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: root.accent
             text: "The story interpreter (dfrotz) is not on this tablet yet. It comes with the OpenMove update." }
 
-        Serif { visible: ta.games.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: "#555"
+        Serif { visible: ta.games.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: "#555"
             text: "No games yet. Tap Get free games below, or copy your own story files (.z3, .z5 or .z8) to " + ta.gamesDir + " on the tablet." }
 
         Repeater {
@@ -201,8 +201,8 @@ Item {
             Rectangle {
                 readonly property var g: modelData
                 width: 858; height: 196; radius: 14; border.width: 3; border.color: "black"; color: "white"
-                Serif { x: 24; y: 14; width: 810; elide: Text.ElideRight; font.pixelSize: 44; font.weight: Font.DemiBold; text: g.title }
-                Text { x: 24; y: 70; width: 810; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 22; color: "#444"
+                Serif { x: 24; y: 14; width: 810; elide: Text.ElideRight; font.pixelSize: root.fs(44); font.weight: Font.DemiBold; text: g.title }
+                Text { x: 24; y: 70; width: 810; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(22); color: "#444"
                        text: g.author !== "" ? g.author : g.file }
                 Row { x: 24; y: 104; spacing: 16
                     Btn { width: g.resume ? 300 : 400; height: 80; size: 30; filled: true; label: g.resume ? "Continue" : "Play"
@@ -215,7 +215,7 @@ Item {
         Row { spacing: 20; visible: ta.games.length > 4
             Btn { width: 260; height: 80; size: 30; label: "‹ Prev"; dim: ta.gpage === 0; onClicked: if (ta.gpage > 0) ta.gpage-- }
             Caps { width: 200; height: 80; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   text: (ta.gpage + 1) + " / " + ta.gcount; font.pixelSize: 24; color: "#555" }
+                   text: (ta.gpage + 1) + " / " + ta.gcount; font.pixelSize: root.fs(24); color: "#555" }
             Btn { width: 260; height: 80; size: 30; label: "Next ›"; dim: ta.gpage >= ta.gcount - 1; onClicked: if (ta.gpage < ta.gcount - 1) ta.gpage++ }
         }
 
@@ -224,13 +224,13 @@ Item {
         Btn { visible: ta.freeMissing.length > 0 && dlr.running === false; width: 858; height: 96; label: "Get free games"; filled: true
               onClicked: ta.startDownloads() }
 
-        Serif { visible: ta.freeMissing.length > 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 24; color: "#444"
+        Serif { visible: ta.freeMissing.length > 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(24); color: "#444"
             text: "Free from the IF Archive (ifarchive.org): " + ta.freeMissing.map(function (g) { return g.title + " by " + g.author + ". " + g.licence + "." }).join("  ") }
 
-        Serif { visible: dlr.running; width: 858; font.pixelSize: 30
+        Serif { visible: dlr.running; width: 858; font.pixelSize: root.fs(30)
             text: "Downloading " + ta.dlName + "…  " + (dlr.total > 0 ? Math.floor(dlr.received * 100 / dlr.total) + "%" : "") }
 
-        Serif { visible: ta.msg !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 28; color: root.accent; text: ta.msg }
+        Serif { visible: ta.msg !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: root.accent; text: ta.msg }
     }
 
     // ---------- play screen ----------
@@ -238,7 +238,7 @@ Item {
         visible: ta.mode === "play"
         x: 0; y: 0; width: 858; height: 104; color: "white"
         Btn { x: 16; y: 10; width: 240; height: 84; size: 30; label: "‹ Games"; onClicked: ta.leave() }
-        Serif { x: 280; y: 22; width: 560; elide: Text.ElideRight; font.pixelSize: 40; font.weight: Font.DemiBold
+        Serif { x: 280; y: 22; width: 560; elide: Text.ElideRight; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
                 text: ta.cur ? ta.cur.title : "" }
     }
 
@@ -248,7 +248,7 @@ Item {
         x: 0; y: 118; width: 858; height: Math.max(0, navRow.y - 126)
         clip: true
         wrapMode: Text.NoWrap
-        font.family: root.serif; font.pixelSize: 32; lineHeight: 1.25; color: "black"
+        font.family: root.serif; font.pixelSize: root.fs(32); lineHeight: 1.25; color: "black"
         text: ta.pageText
     }
 
@@ -282,7 +282,7 @@ Item {
         visible: ta.mode === "play"
         anchors.bottom: kb.top; anchors.bottomMargin: 10
         width: 858; height: 84; radius: 14; border.width: 3; border.color: "black"
-        Text { x: 20; y: 18; width: 818; elide: Text.ElideLeft; font.family: root.sans; font.pixelSize: 32
+        Text { x: 20; y: 18; width: 818; elide: Text.ElideLeft; font.family: root.sans; font.pixelSize: root.fs(32)
                text: kb.text.length ? kb.text + "▏" : (ta.ended ? "The game has ended" : "Type a command, then Enter")
                color: kb.text.length ? "black" : "#999" }
     }

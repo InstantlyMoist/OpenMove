@@ -8,12 +8,12 @@ Item {
     readonly property var names: v ? v.names : ["", ""]
     Serif {
         id: msg; x: 0; y: 0; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-        font.pixelSize: 46; font.weight: Font.DemiBold
+        font.pixelSize: root.fs(46); font.weight: Font.DemiBold
         text: c4.v ? c4.v.msg : "Waiting for the table…"
     }
     Serif {
         id: score; anchors.top: msg.bottom; anchors.topMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter
-        font.pixelSize: 34; color: "#444"
+        font.pixelSize: root.fs(34); color: "#444"
         text: c4.v ? c4.names[0] + " (yellow) " + c4.v.score[0] + "   ·   " + c4.names[1] + " (red) " + c4.v.score[1] : ""
     }
     Rectangle {
@@ -43,7 +43,7 @@ Item {
     }
     Serif {
         id: note; anchors.top: boardBox.bottom; anchors.topMargin: 16; width: 858; horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.WordWrap; font.pixelSize: 30; color: "#555"; text: c4.v ? c4.v.notice : ""
+        wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); color: "#555"; text: c4.v ? c4.v.notice : ""
     }
     Btn {
         anchors.top: note.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter

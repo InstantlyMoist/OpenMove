@@ -70,7 +70,7 @@ Item {
         Btn { width: 800; height: 110; size: 38; filled: true; label: "Which came first? · quiz"; onClicked: ht.startQuiz() }
         Item { width: 1; height: 10 }
         Caps { width: 800; horizontalAlignment: Text.AlignHCenter; text: "YOUR QUIZ RECORD"; color: "#777" }
-        Serif { width: 800; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 34
+        Serif { width: 800; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(34)
                 text: "Best round: " + ht.rec.best + " / 10 · rounds played " + ht.rec.played + "\n"
                       + "Correct answers: " + ht.rec.correct + " of " + ht.rec.asked }
     }
@@ -83,9 +83,9 @@ Item {
             Item {
                 x: 0; y: index * 150; width: 858; height: 150
                 Caps { x: 29; width: 200; anchors.top: parent.top; anchors.topMargin: 26; text: T.yearText(modelData.y)
-                       font.pixelSize: 22; color: root.blue; wrapMode: Text.WordWrap }
+                       font.pixelSize: root.fs(22); color: root.blue; wrapMode: Text.WordWrap }
                 Serif { x: 250; width: 580; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap
-                        font.pixelSize: 32; lineHeightMode: Text.FixedHeight; lineHeight: 38; text: modelData.t }
+                        font.pixelSize: root.fs(32); lineHeightMode: Text.FixedHeight; lineHeight: 38; text: modelData.t }
                 Rectangle { x: 29; y: parent.height - 2; width: 800; height: 2; color: "#ddd" }
             }
         }
@@ -96,13 +96,13 @@ Item {
             Btn { width: 250; label: "Next ›"; dim: ht.pageNo >= ht.pages - 1; onClicked: ht.pageNo = Math.min(ht.pages - 1, ht.pageNo + 1) }
         }
         Serif { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 170
-                font.pixelSize: 28; color: "#555"; text: "Page " + (ht.pageNo + 1) + " of " + ht.pages }
+                font.pixelSize: root.fs(28); color: "#555"; text: "Page " + (ht.pageNo + 1) + " of " + ht.pages }
     }
 
     // ---- quiz: which came first ----
     Item {
         visible: ht.screen === "quiz" && ht.q !== null; anchors.top: hd.bottom; anchors.topMargin: 30; width: 858; height: 1300
-        Serif { id: qh; x: 29; width: 800; font.pixelSize: 40; font.weight: Font.DemiBold; text: "Which happened first?" }
+        Serif { id: qh; x: 29; width: 800; font.pixelSize: root.fs(40); font.weight: Font.DemiBold; text: "Which happened first?" }
         Repeater {
             model: 2
             Rectangle {
@@ -110,14 +110,14 @@ Item {
                 x: 29; y: qh.height + 40 + index * 300; width: 800; height: 260; radius: 14; border.width: 4
                 color: ht.picked < 0 ? "white" : index === ht.q.ans ? "#d6eedc" : index === ht.picked ? "#f7d0d2" : "white"
                 border.color: ht.picked >= 0 && index === ht.q.ans ? root.green : "black"
-                Serif { x: 30; width: 740; y: 24; wrapMode: Text.WordWrap; font.pixelSize: 36; lineHeightMode: Text.FixedHeight; lineHeight: 44
+                Serif { x: 30; width: 740; y: 24; wrapMode: Text.WordWrap; font.pixelSize: root.fs(36); lineHeightMode: Text.FixedHeight; lineHeight: 44
                         text: ev ? ev.t : "" }
-                Serif { x: 30; anchors.bottom: parent.bottom; anchors.bottomMargin: 18; font.pixelSize: 36; font.weight: Font.DemiBold
+                Serif { x: 30; anchors.bottom: parent.bottom; anchors.bottomMargin: 18; font.pixelSize: root.fs(36); font.weight: Font.DemiBold
                         color: ht.picked >= 0 ? "black" : "#666"; text: ht.picked >= 0 && ev ? T.yearText(ev.y) : "tap to choose" }
                 MouseArea { anchors.fill: parent; onClicked: ht.pick(index) }
             }
         }
-        Serif { x: 29; width: 800; y: qh.height + 640; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 32
+        Serif { x: 29; width: 800; y: qh.height + 640; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(32)
                 color: ht.picked < 0 ? "#555" : ht.picked === ht.q.ans ? root.green : root.accent
                 text: ht.picked < 0 ? "Choose the card that happened earlier" : ht.picked === ht.q.ans ? "Correct!" : "The other one came first" }
         Btn { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 500; height: 110
@@ -128,9 +128,9 @@ Item {
     // ---- quiz end ----
     Item {
         visible: ht.screen === "qend"; anchors.top: hd.bottom; anchors.topMargin: 60; width: 858; height: 1200
-        Serif { width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 140; font.weight: Font.DemiBold
+        Serif { width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(140); font.weight: Font.DemiBold
                 color: ht.score >= 8 ? root.green : ht.score >= 5 ? "black" : root.accent; text: ht.score + " / 10" }
-        Serif { y: 200; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 40
+        Serif { y: 200; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(40)
                 text: (ht.score >= 8 ? "Sharp sense of time" : ht.score >= 5 ? "Solid chronology" : "Keep studying the dates") + "\nBest round so far: " + ht.rec.best + " / 10" }
         Column { y: 420; anchors.horizontalCenter: parent.horizontalCenter; spacing: 26
             Btn { width: 600; height: 120; size: 38; filled: true; label: "Another round"; onClicked: ht.startQuiz() }

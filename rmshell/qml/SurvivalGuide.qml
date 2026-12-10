@@ -20,22 +20,22 @@ Item {
             model: SD.TOPICS
             Rectangle {
                 width: 858; height: 124; radius: 16; border.width: 3; border.color: "black"; color: "white"
-                Serif { x: 28; y: 12; text: modelData.name; font.pixelSize: 50; font.weight: Font.DemiBold }
-                Caps { x: 28; y: 80; text: modelData.sub; color: "#555"; font.pixelSize: 18; font.letterSpacing: 1.5 }
+                Serif { x: 28; y: 12; text: modelData.name; font.pixelSize: root.fs(50); font.weight: Font.DemiBold }
+                Caps { x: 28; y: 80; text: modelData.sub; color: "#555"; font.pixelSize: root.fs(18); font.letterSpacing: 1.5 }
                 Text { anchors.right: parent.right; anchors.rightMargin: 28; anchors.verticalCenter: parent.verticalCenter
-                       text: "›"; font.family: root.sans; font.pixelSize: 64 }
+                       text: "›"; font.family: root.sans; font.pixelSize: root.fs(64) }
                 MouseArea { anchors.fill: parent; onClicked: sg.open(index) }
             }
         }
-        Caps { x: 4; topPadding: 12; text: "General guidance. Training and local advice come first."; color: "#555"; font.pixelSize: 18; font.letterSpacing: 1.5 }
+        Caps { x: 4; topPadding: 12; text: "General guidance. Training and local advice come first."; color: "#555"; font.pixelSize: root.fs(18); font.letterSpacing: 1.5 }
     }
 
     // ---------- reading view ----------
     Item {
         visible: sg.sel >= 0
         anchors.top: hd.bottom; anchors.topMargin: 16; width: 858; height: 1440
-        Serif { id: ttl; x: 0; y: 0; width: 858; text: sg.topic ? sg.topic.name : ""; font.pixelSize: 60; font.weight: Font.DemiBold }
-        Caps { id: subl; x: 2; y: 72; width: 858; elide: Text.ElideRight; text: sg.topic ? sg.topic.sub.toUpperCase() : ""; color: root.blue; font.pixelSize: 18; font.letterSpacing: 1.5 }
+        Serif { id: ttl; x: 0; y: 0; width: 858; text: sg.topic ? sg.topic.name : ""; font.pixelSize: root.fs(60); font.weight: Font.DemiBold }
+        Caps { id: subl; x: 2; y: 72; width: 858; elide: Text.ElideRight; text: sg.topic ? sg.topic.sub.toUpperCase() : ""; color: root.blue; font.pixelSize: root.fs(18); font.letterSpacing: 1.5 }
         Rectangle { y: 110; width: 858; height: 3; color: "black" }
         Item {
             id: body
@@ -45,7 +45,7 @@ Item {
                 width: 858; y: -sg.pageNo * sg.pageH
                 wrapMode: Text.WordWrap; textFormat: Text.StyledText
                 text: sg.topic ? sg.topic.text.replace(/\n/g, "<br>") : ""
-                font.family: root.serif; font.pixelSize: 31
+                font.family: root.serif; font.pixelSize: root.fs(31)
                 lineHeightMode: Text.FixedHeight; lineHeight: sg.lineH
             }
         }
@@ -54,7 +54,7 @@ Item {
             Btn { width: 200; height: 96; size: 28; label: "‹ Topics"; onClicked: sg.sel = -1 }
             Btn { width: 170; height: 96; size: 30; label: "‹ Prev"; dim: sg.pageNo === 0; onClicked: sg.pageNo = Math.max(0, sg.pageNo - 1) }
             Text { width: 140; height: 96; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   text: (sg.pageNo + 1) + " / " + sg.pages; font.family: root.sans; font.pixelSize: 28 }
+                   text: (sg.pageNo + 1) + " / " + sg.pages; font.family: root.sans; font.pixelSize: root.fs(28) }
             Btn { width: 170; height: 96; size: 30; label: "Next ›"; dim: sg.pageNo >= sg.pages - 1; onClicked: sg.pageNo = Math.min(sg.pages - 1, sg.pageNo + 1) }
         }
     }

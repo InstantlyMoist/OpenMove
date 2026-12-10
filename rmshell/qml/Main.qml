@@ -22,6 +22,9 @@ Rectangle {
     // removed falls back to the built-in one.
     readonly property string serif: fontOr(setting("fonts.serif", ""), "EB Garamond")
     readonly property string sans: fontOr(setting("fonts.sans", ""), "Noto Sans")
+    // Settings › Fonts › Size: text up to 72 px scales by fonts.size; bigger display text (the clock) stays put
+    readonly property real textScale: Math.max(0.7, Math.min(1.4, Number(setting("fonts.size", 1)) || 1))
+    function fs(n) { return n > 72 || textScale === 1 ? n : Math.round(n * textScale) }
     function fontOr(f, dflt) { return f && typeof fonts !== "undefined" && fonts.families.indexOf(f) >= 0 ? f : dflt }
 
     function touch() { lastInput = Date.now() }
@@ -370,7 +373,7 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter; y: 24; width: 860; height: 88; radius: 16; color: "black"
         property string file: ""
         Text { anchors.centerIn: parent; width: 820; elide: Text.ElideMiddle; horizontalAlignment: Text.AlignHCenter; color: "white"
-               font.family: root.sans; font.pixelSize: 28; font.weight: Font.DemiBold; text: "Received over Bluetooth: " + btNote.file }
+               font.family: root.sans; font.pixelSize: root.fs(28); font.weight: Font.DemiBold; text: "Received over Bluetooth: " + btNote.file }
         MouseArea { anchors.fill: parent; onClicked: btNote.visible = false }
         Timer { id: btNoteT; interval: 6000; onTriggered: btNote.visible = false }
         Connections { target: bt; function onFileReceived(path) { btNote.file = path.split("/").pop(); btNote.visible = true; btNoteT.restart() } }

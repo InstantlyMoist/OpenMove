@@ -287,7 +287,7 @@ Item {
         Item { width: 1; height: 8 }
         Caps { text: "PUZZLES YOU COPIED TO THE TABLET"; color: "#555" }
         Text {
-            width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 24; color: "#444"
+            width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(24); color: "#444"
             text: "Put .puz files in " + cw.folder + " and open this app again."
         }
         Item { width: 1; height: 2 }
@@ -301,19 +301,19 @@ Item {
         }
         Text {
             visible: cw.files.length === 0
-            width: 858; font.family: root.sans; font.pixelSize: 26; color: "#777"
+            width: 858; font.family: root.sans; font.pixelSize: root.fs(26); color: "#777"
             text: "No .puz files yet."
         }
         Row {
             spacing: 16; visible: cw.files.length > 5
             Btn { width: 290; height: 84; size: 28; label: "‹ Prev"; dim: cw.filePage === 0; onClicked: cw.filePage = Math.max(0, cw.filePage - 1) }
             Text { width: 252; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   font.family: root.sans; font.pixelSize: 28; text: (cw.filePage + 1) + " / " + Math.ceil(cw.files.length / 5) }
+                   font.family: root.sans; font.pixelSize: root.fs(28); text: (cw.filePage + 1) + " / " + Math.ceil(cw.files.length / 5) }
             Btn { width: 290; height: 84; size: 28; label: "Next ›"; dim: (cw.filePage + 1) * 5 >= cw.files.length
                   onClicked: cw.filePage = Math.min(Math.ceil(cw.files.length / 5) - 1, cw.filePage + 1) }
         }
         Text {
-            width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 26; color: "#c0392b"
+            width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#c0392b"
             text: cw.msg; visible: cw.msg !== ""
         }
         Item { width: 1; height: 8 }
@@ -324,14 +324,14 @@ Item {
     Rectangle {
         visible: cw.view === "play" && cw.g !== null
         x: 0; y: 124; width: 858; height: 124; color: "#f2f2f2"
-        Caps { id: slotTag; x: 24; y: 14; text: cw.curSlot ? cw.sizeName(cw.size).toUpperCase() + "  ·  " + CW.slotLabel(cw.curSlot).toUpperCase() : "" ; color: "#555"; font.pixelSize: 17 }
+        Caps { id: slotTag; x: 24; y: 14; text: cw.curSlot ? cw.sizeName(cw.size).toUpperCase() + "  ·  " + CW.slotLabel(cw.curSlot).toUpperCase() : "" ; color: "#555"; font.pixelSize: root.fs(17) }
         Text {
             x: 24; y: 42; width: 810; height: 52; elide: Text.ElideRight
-            font.family: root.serif; font.pixelSize: 38
+            font.family: root.serif; font.pixelSize: root.fs(38)
             text: cw.curSlot ? cw.curSlot.clue : ""
         }
         Text {
-            x: 24; y: 92; width: 810; font.family: root.sans; font.pixelSize: 22; color: "#333"; elide: Text.ElideRight
+            x: 24; y: 92; width: 810; font.family: root.sans; font.pixelSize: root.fs(22); color: "#333"; elide: Text.ElideRight
             text: cw.msg
         }
     }
@@ -354,14 +354,14 @@ Item {
             border.color: "black"; border.width: black ? 0 : 2
             Text {
                 visible: !sq.black && cw.g && cw.g.numOf[sq.i] > 0
-                x: 5; y: 2; font.family: root.sans; font.pixelSize: Math.max(14, Math.floor(cw.cellSz * 0.22))
+                x: 5; y: 2; font.family: root.sans; font.pixelSize: root.fs(Math.max(14, Math.floor(cw.cellSz * 0.22)))
                 color: sq.picked ? "white" : "#222"; text: cw.g ? cw.g.numOf[sq.i] : ""
             }
             Text {
                 anchors.centerIn: parent
                 visible: sq.ch !== "." && sq.ch !== "#"
                 font.family: root.sans; font.weight: Font.DemiBold
-                font.pixelSize: Math.floor(cw.cellSz * 0.6)
+                font.pixelSize: root.fs(Math.floor(cw.cellSz * 0.6))
                 color: sq.picked ? "white" : sq.wrong ? root.accent : (cw.rev[sq.i] === "r" ? root.blue : "black")
                 text: sq.ch
             }
@@ -395,7 +395,7 @@ Item {
                 width: 858; height: 92; color: "white"; border.color: "black"; border.width: 2; radius: 10
                 Text {
                     x: 20; y: 10; width: 818; height: 72; wrapMode: Text.WordWrap; elide: Text.ElideRight
-                    font.family: root.sans; font.pixelSize: 25; color: "black"
+                    font.family: root.sans; font.pixelSize: root.fs(25); color: "black"
                     text: CW.slotLabel(modelData) + ":  " + modelData.clue
                 }
                 MouseArea {
@@ -415,7 +415,7 @@ Item {
             spacing: 16
             Btn { width: 290; height: 84; size: 28; label: "‹ Prev"; dim: cw.cluePage === 0; onClicked: cw.cluePage = Math.max(0, cw.cluePage - 1) }
             Text { width: 252; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   font.family: root.sans; font.pixelSize: 28; text: cw.g ? (cw.cluePage + 1) + " / " + Math.max(1, Math.ceil(cw.g.slots.length / 10)) : "" }
+                   font.family: root.sans; font.pixelSize: root.fs(28); text: cw.g ? (cw.cluePage + 1) + " / " + Math.max(1, Math.ceil(cw.g.slots.length / 10)) : "" }
             Btn { width: 290; height: 84; size: 28; label: "Next ›"; dim: cw.g ? (cw.cluePage + 1) * 10 >= cw.g.slots.length : true
                   onClicked: cw.cluePage = Math.min(Math.ceil(cw.g.slots.length / 10) - 1, cw.cluePage + 1) }
         }

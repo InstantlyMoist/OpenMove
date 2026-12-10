@@ -160,14 +160,14 @@ Item {
             visible: sm.files.length === 0
             y: hd.height + 60; anchors.horizontalCenter: parent.horizontalCenter
             width: 700; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; lineHeight: 1.2
-            font.family: root.serif; font.pixelSize: 36; color: "#333"
+            font.family: root.serif; font.pixelSize: root.fs(36); color: "#333"
             text: "No sheet music yet.\n\nCopy PDF, PNG or JPG files to\n" + sm.folder + "\nover USB or SSH, then tap Refresh."
         }
         Text {
             visible: sm.note !== ""
             y: hd.height + 10; anchors.left: parent.left; anchors.right: parent.right
             wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
-            font.family: root.serif; font.pixelSize: 28; color: "#a33"; text: sm.note
+            font.family: root.serif; font.pixelSize: root.fs(28); color: "#a33"; text: sm.note
         }
         Column {
             y: hd.height + 70; spacing: 14; x: 20
@@ -176,9 +176,9 @@ Item {
                 Rectangle {
                     readonly property var inSets: Object.keys(sm.sets).filter(function (s) { return (sm.sets[s] || []).indexOf(modelData) >= 0 })
                     width: 818; height: 120; color: "white"; border.width: 3; border.color: "black"; radius: 10
-                    Text { x: 24; y: 16; width: 770; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: 36; font.weight: Font.DemiBold
+                    Text { x: 24; y: 16; width: 770; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: root.fs(36); font.weight: Font.DemiBold
                            text: SL.title(modelData) }
-                    Text { x: 24; y: 70; width: 770; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: 20; color: "#555"
+                    Text { x: 24; y: 70; width: 770; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(20); color: "#555"
                            text: (SL.ext(modelData) === "pdf" ? "PDF" : "IMAGE") + (inSets.length ? "   ·   in " + inSets.join(", ") : "") }
                     MouseArea { anchors.fill: parent; onClicked: sm.openFile(modelData) }
                 }
@@ -196,7 +196,7 @@ Item {
         visible: sm.mode === "sets"
         Text {
             y: hd.height + 20; anchors.left: parent.left; anchors.leftMargin: 20; anchors.right: parent.right; anchors.rightMargin: 20
-            wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 28; color: "#444"
+            wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(28); color: "#444"
             text: "A set is a list of pieces for one performance. Make one, add pieces to it, then Play set: the pieces turn one after another."
         }
         Column {
@@ -205,9 +205,9 @@ Item {
                 model: Object.keys(sm.sets)
                 Rectangle {
                     width: 818; height: 110; color: "white"; border.width: 3; border.color: "black"; radius: 10
-                    Text { x: 24; y: 14; width: 500; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: 36; font.weight: Font.DemiBold
+                    Text { x: 24; y: 14; width: 500; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: root.fs(36); font.weight: Font.DemiBold
                            text: modelData }
-                    Text { x: 24; y: 66; font.family: root.sans; font.pixelSize: 20; color: "#555"
+                    Text { x: 24; y: 66; font.family: root.sans; font.pixelSize: root.fs(20); color: "#555"
                            text: (sm.sets[modelData] || []).length + " pieces" }
                     Btn { x: 540; y: 8; width: 130; height: 90; size: 26; label: "Edit"; onClicked: { sm.setName = modelData; sm.mode = "setedit" } }
                     Btn { x: 680; y: 8; width: 130; height: 90; size: 26; label: "Play"; filled: true; onClicked: sm.playSet(modelData) }
@@ -217,14 +217,14 @@ Item {
         Text {
             visible: Object.keys(sm.sets).length === 0
             y: hd.height + 200; anchors.horizontalCenter: parent.horizontalCenter
-            font.family: root.serif; font.pixelSize: 32; color: "#666"; text: "No set lists yet."
+            font.family: root.serif; font.pixelSize: root.fs(32); color: "#666"; text: "No set lists yet."
         }
         Keyboard { id: kb; visible: sm.typingSet
                    onEnter: { var n = kb.text.trim(); sm.typingSet = false; if (n) { sm.sets = SL.addSet(sm.sets, n); sm.saveSets(); sm.setName = n; sm.mode = "setedit" } }
                    onHide: sm.typingSet = false }
         Btn { x: 20; y: 1460; width: 260; label: "‹ Music"; onClicked: { sm.note = ""; sm.mode = "lib" } }
         Btn { x: 300; y: 1460; width: 260; label: "New set"; filled: true; onClicked: { kb.text = ""; sm.typingSet = true } }
-        Text { visible: sm.note !== ""; x: 20; y: 1340; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 28; color: "#a33"; text: sm.note }
+        Text { visible: sm.note !== ""; x: 20; y: 1340; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(28); color: "#a33"; text: sm.note }
     }
 
     // edit one set: tap a piece to add or remove it
@@ -233,7 +233,7 @@ Item {
         visible: sm.mode === "setedit"
         Text {
             y: hd.height + 14; anchors.left: parent.left; anchors.leftMargin: 20; anchors.right: parent.right; anchors.rightMargin: 20
-            wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 26; color: "#444"
+            wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(26); color: "#444"
             text: "Tap a piece to add it to this set (tap again to take it out). Use Up and Down to change the order."
         }
         Column {
@@ -243,9 +243,9 @@ Item {
                 Rectangle {
                     readonly property int slot: sm.setPos(modelData)
                     width: 818; height: 110; color: slot >= 0 ? "#d6eedc" : "white"; border.width: 3; border.color: "black"; radius: 10
-                    Text { x: 24; y: 14; width: 520; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: 34; font.weight: Font.DemiBold
+                    Text { x: 24; y: 14; width: 520; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
                            text: SL.title(modelData) }
-                    Text { x: 24; y: 64; font.family: root.sans; font.pixelSize: 22; color: "#333"
+                    Text { x: 24; y: 64; font.family: root.sans; font.pixelSize: root.fs(22); color: "#333"
                            text: slot >= 0 ? "In the set, position " + (slot + 1) : "Not in this set" }
                     Btn { x: 540; y: 10; width: 120; height: 90; size: 26; label: "Up"; visible: slot > 0; onClicked: sm.sets = SL.moveInSet(sm.sets, sm.setName, slot, -1) }
                     Btn { x: 670; y: 10; width: 130; height: 90; size: 26; label: "Down"; visible: slot >= 0 && slot < (sm.sets[sm.setName] || []).length - 1
@@ -261,7 +261,7 @@ Item {
         Timer { id: delT; interval: 3000; onTriggered: delBtn.armed = false }
         Btn { visible: sm.files.length > 6 && sm.libPage > 0; x: 20; y: 1340; label: "‹ Prev"; onClicked: sm.libPage-- }
         Btn { visible: sm.files.length > 6 && (sm.libPage + 1) * 6 < sm.files.length; x: 638; y: 1340; label: "Next ›"; onClicked: sm.libPage++ }
-        Text { visible: sm.note !== ""; x: 20; y: 1270; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: 28; color: "#a33"; text: sm.note }
+        Text { visible: sm.note !== ""; x: 20; y: 1270; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(28); color: "#a33"; text: sm.note }
     }
 
     // viewer
@@ -307,7 +307,7 @@ Item {
         }
         Text {
             anchors.centerIn: parent; visible: sm.srcOf(sm.pg) === "" && sm.mode === "read"
-            font.family: root.serif; font.pixelSize: 36; color: "#666"
+            font.family: root.serif; font.pixelSize: root.fs(36); color: "#666"
             text: sm.note !== "" ? sm.note : "Opening…"
         }
         MouseArea { anchors.fill: parent; onClicked: (m) => sm.tapTurn(m.x) }
@@ -323,7 +323,7 @@ Item {
     }
     Text {
         visible: sm.mode === "read" && sm.playing !== ""
-        x: 20; y: 1380; width: 818; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: 22; color: "#444"
+        x: 20; y: 1380; width: 818; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: root.fs(22); color: "#444"
         text: "Piece " + (sm.playIdx + 1) + " of " + sm.playList.length + " in " + sm.playing + ". Turn pages with the keys or a foot pedal."
     }
 }

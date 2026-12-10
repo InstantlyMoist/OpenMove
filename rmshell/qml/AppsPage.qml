@@ -5,7 +5,7 @@ Item {
         id: apTabs; anchors.top: aph.bottom; anchors.topMargin: 4; spacing: 6
         Repeater { model: root.appTabs
             Rectangle { width: 128; height: 76; radius: 14; color: root.appsTab === index ? "black" : "white"; border.width: 3; border.color: "black"
-                Text { anchors.centerIn: parent; text: modelData[0]; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: 26; color: root.appsTab === index ? "white" : "black" }
+                Text { anchors.centerIn: parent; text: modelData[0]; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: root.fs(26); color: root.appsTab === index ? "white" : "black" }
                 MouseArea { anchors.fill: parent; onClicked: root.appsTab = index } } } }
     Column {
         anchors.top: apTabs.bottom; anchors.topMargin: 20; spacing: 14
@@ -27,7 +27,7 @@ Item {
                             width: (858 - 36) / 4; height: 84
                             Rectangle { width: parent.width; height: 2; color: "black" }
                             Text { anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 4; width: parent.width - 10; elide: Text.ElideRight
-                                   text: modelData[0]; font.family: root.serif; font.pixelSize: 36; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 28 }
+                                   text: modelData[0]; font.family: root.serif; font.pixelSize: root.fs(36); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 28 }
                             MouseArea { anchors.fill: parent
                                         onClicked: modelData[1] === "sleep" ? root.goSleep() : root.go(modelData[1]) }
                         }

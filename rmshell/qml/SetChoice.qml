@@ -13,7 +13,7 @@ Column {
     property var current: path ? root.setting(path, dflt) : dflt
     signal picked(var value)
     width: 858; spacing: 8
-    Caps { text: sc.label; color: "#777"; font.pixelSize: 18 }
+    Caps { text: sc.label; color: "#777"; font.pixelSize: root.fs(18) }
     Row {
         spacing: 10
         Repeater {
@@ -25,5 +25,5 @@ Column {
             }
         }
     }
-    Serif { visible: sc.note !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 22; color: "#666"; text: sc.note }
+    Serif { visible: sc.note !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(22); color: "#666"; text: sc.note }
 }

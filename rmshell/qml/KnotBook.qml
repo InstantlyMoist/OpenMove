@@ -17,10 +17,10 @@ Item {
             model: KD.KNOTS
             Rectangle {
                 width: 858; height: 96; radius: 14; border.width: 3; border.color: "black"; color: "white"
-                Serif { x: 26; y: 10; text: (index + 1) + ".  " + modelData.name; font.pixelSize: 40; font.weight: Font.DemiBold }
-                Serif { x: 26; y: 62; width: 780; elide: Text.ElideRight; text: modelData.use; color: "#555"; font.pixelSize: 23 }
+                Serif { x: 26; y: 10; text: (index + 1) + ".  " + modelData.name; font.pixelSize: root.fs(40); font.weight: Font.DemiBold }
+                Serif { x: 26; y: 62; width: 780; elide: Text.ElideRight; text: modelData.use; color: "#555"; font.pixelSize: root.fs(23) }
                 Text { anchors.right: parent.right; anchors.rightMargin: 26; anchors.verticalCenter: parent.verticalCenter
-                       text: "›"; font.family: root.sans; font.pixelSize: 56 }
+                       text: "›"; font.family: root.sans; font.pixelSize: root.fs(56) }
                 MouseArea { anchors.fill: parent; onClicked: kb.open(index) }
             }
         }
@@ -30,8 +30,8 @@ Item {
     Item {
         visible: kb.ix >= 0
         anchors.top: hd.bottom; anchors.topMargin: 16; width: 858; height: 1420
-        Serif { x: 0; y: 0; width: 858; text: kb.knot ? kb.knot.name : ""; font.pixelSize: 56; font.weight: Font.DemiBold; elide: Text.ElideRight }
-        Text { id: useTxt; x: 0; y: 72; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 24; color: "#444"; lineHeight: 1.15
+        Serif { x: 0; y: 0; width: 858; text: kb.knot ? kb.knot.name : ""; font.pixelSize: root.fs(56); font.weight: Font.DemiBold; elide: Text.ElideRight }
+        Text { id: useTxt; x: 0; y: 72; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(24); color: "#444"; lineHeight: 1.15
                text: kb.knot ? kb.knot.use : "" }
         Rectangle {
             x: 0; y: 186; width: 858; height: 380; color: "white"; border.width: 3; border.color: "black"; radius: 12
@@ -60,9 +60,9 @@ Item {
                 }
             }
         }
-        Serif { x: 0; y: 570; width: 858; text: "Schematic diagram. Red is the working end, grey is the standing part."; color: "#777"; font.pixelSize: 24 }
+        Serif { x: 0; y: 570; width: 858; text: "Schematic diagram. Red is the working end, grey is the standing part."; color: "#777"; font.pixelSize: root.fs(24) }
         Text {
-            x: 0; y: 612; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: 30; lineHeight: 1.2
+            x: 0; y: 612; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(30); lineHeight: 1.2
             text: kb.knot ? kb.knot.steps.map(function (s, i) { return (i + 1) + ".  " + s }).join("\n\n") : ""
         }
         Row {

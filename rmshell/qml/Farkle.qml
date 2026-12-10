@@ -85,7 +85,7 @@ Item {
         Repeater { model: [["YOU", root.blue], ["TABLET", root.accent]]
             Column { width: 429
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0] + (fk.who === index && fk.over < 0 ? " ●" : ""); color: modelData[1] }
-                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: fk.scores[index].toLocaleString(Qt.locale("en_US"), "f", 0); font.pixelSize: 80; font.weight: Font.DemiBold; color: modelData[1] }
+                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: fk.scores[index].toLocaleString(Qt.locale("en_US"), "f", 0); font.pixelSize: root.fs(80); font.weight: Font.DemiBold; color: modelData[1] }
                 Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 360; height: 14; radius: 7; color: "#eee"
                     Rectangle { width: parent.width * Math.min(1, fk.scores[index] / fk.goal); height: parent.height; radius: 7; color: modelData[1] } } } } }
     Grid { id: dz; anchors.top: sc.bottom; anchors.topMargin: 50; anchors.horizontalCenter: parent.horizontalCenter; columns: 3; spacing: 40
@@ -94,12 +94,12 @@ Item {
                   Rectangle { visible: fk.hintIdx.indexOf(index) >= 0; anchors.fill: parent; anchors.margins: -10; radius: 34; color: "transparent"; border.width: 6; border.color: "black" }
                   MouseArea { anchors.fill: parent; onClicked: if (fk.who === 0 && fk.rolled && fk.live[index]) { fk.clearHint(); var h = fk.held.slice(); h[index] = !h[index]; fk.held = h } } } } }
     Column { anchors.top: dz.bottom; anchors.topMargin: 40; width: 858; spacing: 10
-        Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 56; font.weight: Font.DemiBold
+        Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(56); font.weight: Font.DemiBold
                 text: "Turn: " + (fk.turnPts + (fk.rolled ? fk.heldPts : 0)); color: fk.heldPts ? root.green : "black" }
-        Serif { anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: fk.hintText !== "" ? 30 : 36
+        Serif { anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(fk.hintText !== "" ? 30 : 36)
                 color: fk.hintText !== "" ? root.accent : fk.over === 0 ? root.green : fk.msg.indexOf("farkled") >= 0 ? root.accent : "#555"
                 text: fk.hintText || fk.msg || (fk.rolled ? (fk.held.some(function(x) { return x }) && !fk.heldPts ? "Those dice don't all score" : "Tap scoring dice to keep them") : "") }
-        Caps { width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#555"; font.pixelSize: 20; font.letterSpacing: 1.5; lineHeight: 1.3
+        Caps { width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#555"; font.pixelSize: root.fs(20); font.letterSpacing: 1.5; lineHeight: 1.3
                text: "1 = 100 · 5 = 50 · THREE OF A KIND = 100× (1s 1000) · EACH EXTRA DIE DOUBLES · STRAIGHT 1500 · THREE PAIRS 750" } }
     Row { anchors.bottom: parent.bottom; spacing: 18
         Btn { width: fk.hintsOn ? 273 : 420; size: fk.hintsOn ? 30 : 32; label: fk.over >= 0 ? "New game" : fk.rolled ? "Keep & roll" : "Roll"; filled: fk.who === 0 && (fk.over >= 0 || !fk.rolled || fk.heldPts > 0); dim: fk.who !== 0 && fk.over < 0

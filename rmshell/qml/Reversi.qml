@@ -74,7 +74,7 @@ Item {
         id: topBand; visible: rv.ftf; anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: 110
         rotation: 180; transformOrigin: Item.Center
         Column { anchors.centerIn: parent; spacing: 4
-            Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 64; font.weight: Font.DemiBold; text: rv.count(2) }
+            Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(64); font.weight: Font.DemiBold; text: rv.count(2) }
             Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "WHITE" + (rv.turn === 2 && !rv.over ? " · your move, tap a square" : rv.over ? "" : " · waiting for black")
                    color: rv.turn === 2 && !rv.over ? root.accent : "#777" } }
     }
@@ -82,7 +82,7 @@ Item {
         Repeater { model: [["YOU · BLACK", 1], ["TABLET · WHITE", 2]]
             Column { width: 429
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; color: rv.turn === modelData[1] && !rv.over ? root.accent : "#777" }
-                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: rv.count(modelData[1]); font.pixelSize: 72; font.weight: Font.DemiBold } } } }
+                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: rv.count(modelData[1]); font.pixelSize: root.fs(72); font.weight: Font.DemiBold } } } }
     Rectangle {
         id: board; anchors.top: sc.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; width: 858; height: 858; color: "#1f5c32"
         Grid { x: 5; y: 5; columns: 8; spacing: 4
@@ -95,7 +95,7 @@ Item {
                     MouseArea { anchors.fill: parent; onClicked: rv.tap(index) } } } }
     }
     Serif { anchors.top: board.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            font.pixelSize: rv.ftf ? 46 : rv.hintText && !rv.over && !rv.thinking ? 38 : 54; font.weight: Font.DemiBold
+            font.pixelSize: root.fs(rv.ftf ? 46 : rv.hintText && !rv.over && !rv.thinking ? 38 : 54); font.weight: Font.DemiBold
             text: rv.ftf ? (rv.over ? (rv.count(1) > rv.count(2) ? "Black wins!" : rv.count(1) < rv.count(2) ? "White wins!" : "Draw")
                             : "Black " + rv.count(1) + (rv.turn === 1 ? " · your move, tap a square" : " · waiting for white")
                               + (rv.passed ? " · " + (rv.passed === 1 ? "black" : "white") + " had no move" : ""))

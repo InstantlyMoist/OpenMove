@@ -59,7 +59,7 @@ Item {
     Component.onCompleted: { generate(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     readonly property real cell: 820 / n
     AppHeader { id: hd; title: "Binary Puzzle"; note: bn.n + "×" + bn.n + (bn.solved && bn.hints ? " · " + bn.hints + " HINT" + (bn.hints > 1 ? "S" : "") : "") }
-    Serif { id: rules; anchors.top: hd.bottom; anchors.topMargin: 4; width: 858; wrapMode: Text.WordWrap; font.pixelSize: 27; color: "#777"
+    Serif { id: rules; anchors.top: hd.bottom; anchors.topMargin: 4; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(27); color: "#777"
             text: "No more than two of the same next to each other · every row and column has as many 0s as 1s · no two rows or columns alike" }
     Grid { id: grid; anchors.top: rules.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; columns: bn.n; spacing: 4
         Repeater { model: bn.n * bn.n
@@ -67,12 +67,12 @@ Item {
                 readonly property int v: bn.cells[index] === undefined ? -1 : bn.cells[index]
                 color: v === -1 ? "#f2f2f2" : v === 0 ? "#cfe0f7" : "#f7d0d2"; border.width: bn.bad.indexOf(index) >= 0 ? 6 : 2
                 border.color: bn.bad.indexOf(index) >= 0 ? root.accent : bn.given[index] ? "black" : "#bbb"
-                Text { anchors.centerIn: parent; visible: parent.v !== -1; text: parent.v; font.family: root.serif; font.pixelSize: bn.cell * 0.62
+                Text { anchors.centerIn: parent; visible: parent.v !== -1; text: parent.v; font.family: root.serif; font.pixelSize: root.fs(bn.cell * 0.62)
                        font.weight: bn.given[index] ? Font.Bold : Font.Normal; color: parent.v === 0 ? root.blue : root.accent }
                 MouseArea { anchors.fill: parent; onClicked: if (!bn.given[index] && !bn.solved) { var a = bn.cells.slice(); a[index] = a[index] === -1 ? 0 : a[index] === 0 ? 1 : -1; bn.cells = a; bn.check() } }
                 Rectangle { visible: bn.hintCells.indexOf(index) >= 0; anchors.fill: parent; radius: 10; color: "transparent"; border.width: 8; border.color: "black" } } } }
     Serif { anchors.top: grid.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            font.pixelSize: bn.hintText ? 32 : 48; font.weight: Font.DemiBold
+            font.pixelSize: root.fs(bn.hintText ? 32 : 48); font.weight: Font.DemiBold
             color: bn.solved ? root.green : bn.hintText ? "black" : "#777"; text: bn.solved ? "Solved!" : bn.hintText ? bn.hintText : "Tap to cycle 0 · 1 · empty" }
     Row { anchors.bottom: parent.bottom; spacing: 18
         Repeater { model: [6, 8, 10]; Btn { width: 140; label: modelData + "×" + modelData; filled: bn.n === modelData; onClicked: { bn.n = modelData; bn.generate() } } }

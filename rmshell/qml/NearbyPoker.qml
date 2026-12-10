@@ -15,7 +15,7 @@ Item {
 
     Serif {
         id: head; x: 0; y: 0; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-        font.pixelSize: 40; font.weight: Font.DemiBold
+        font.pixelSize: root.fs(40); font.weight: Font.DemiBold
         text: v ? v.msg : "Waiting for the table…"
     }
     // board
@@ -32,7 +32,7 @@ Item {
         }
     }
     Serif { id: potText; anchors.top: boardRow.bottom; anchors.topMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: 38; text: pk.v ? "Pot " + pk.v.pot : "" }
+            font.pixelSize: root.fs(38); text: pk.v ? "Pot " + pk.v.pot : "" }
 
     // seats
     Column {
@@ -43,12 +43,12 @@ Item {
                 width: 858; height: 82; radius: 12; border.width: modelData.toAct ? 6 : 2
                 border.color: modelData.toAct ? root.accent : "#777"
                 color: modelData.folded || modelData.away || modelData.out ? "#f1f1f1" : "white"
-                Serif { x: 22; anchors.verticalCenter: parent.verticalCenter; width: 300; font.pixelSize: 34; font.weight: Font.DemiBold; elide: Text.ElideRight
+                Serif { x: 22; anchors.verticalCenter: parent.verticalCenter; width: 300; font.pixelSize: root.fs(34); font.weight: Font.DemiBold; elide: Text.ElideRight
                         color: modelData.folded || modelData.out ? "#999" : "black"
                         text: modelData.name + (index === pk.v.you ? " (you)" : "") }
-                Text { x: 330; anchors.verticalCenter: parent.verticalCenter; width: 200; font.family: root.sans; font.pixelSize: 28
+                Text { x: 330; anchors.verticalCenter: parent.verticalCenter; width: 200; font.family: root.sans; font.pixelSize: root.fs(28)
                        text: modelData.away ? "left" : modelData.out ? "out" : "chips " + modelData.stack }
-                Text { x: 540; anchors.verticalCenter: parent.verticalCenter; width: 300; font.family: root.sans; font.pixelSize: 28; color: "#444"
+                Text { x: 540; anchors.verticalCenter: parent.verticalCenter; width: 300; font.family: root.sans; font.pixelSize: root.fs(28); color: "#444"
                        horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
                        text: (modelData.dealer ? "Dealer" + (modelData.last || modelData.bet ? " · " : "") : "") + (modelData.last ? modelData.last : (modelData.bet ? "bet " + modelData.bet : "")) }
             }
@@ -63,7 +63,7 @@ Item {
             model: pk.v && pk.v.holes[pk.v.you] ? pk.v.holes[pk.v.you] : []
             Card { rank: modelData.r; suit: modelData.s; s: 0.8 }
         }
-        Serif { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 30; color: "#444"
+        Serif { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(30); color: "#444"
                 visible: !!pk.v && !pk.v.holes[pk.v.you]
                 text: pk.v && pk.v.seats[pk.v.you].folded ? "You folded." : "" }
     }
@@ -72,7 +72,7 @@ Item {
     Column {
         id: controls; anchors.top: myCards.bottom; anchors.topMargin: 22; x: 0; width: 858; spacing: 16
         Text {
-            width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: 28; color: "#444"
+            width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: root.fs(28); color: "#444"
             text: pk.v ? pk.v.notice : ""
         }
         Row {
@@ -85,7 +85,7 @@ Item {
             spacing: 14; visible: !!pk.v && pk.v.yourTurn && pk.maxTo > pk.minTo
             Btn { width: 120; height: 110; size: 44; label: "−"; onClicked: pk.raiseBy = Math.max(pk.minTo, pk.raiseTo - pk.step) }
             Rectangle { width: 230; height: 110; border.width: 2; border.color: "#777"; radius: 12
-                Serif { anchors.centerIn: parent; font.pixelSize: 40; text: "Raise to " + pk.raiseTo } }
+                Serif { anchors.centerIn: parent; font.pixelSize: root.fs(40); text: "Raise to " + pk.raiseTo } }
             Btn { width: 120; height: 110; size: 44; label: "+"; onClicked: pk.raiseBy = Math.min(pk.maxTo, pk.raiseTo + pk.step) }
             Btn { width: 230; height: 110; size: 32; filled: true; label: "Raise"; onClicked: pk.act({ type: "raise", to: pk.raiseTo }) }
         }

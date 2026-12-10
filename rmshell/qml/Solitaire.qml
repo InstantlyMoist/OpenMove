@@ -153,7 +153,7 @@ Item {
             }
         }
     }
-    Caps { anchors.bottom: btnRow.top; anchors.bottomMargin: 16; width: 858; horizontalAlignment: Text.AlignHCenter; text: (so.hmText || so.hint || (so.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: 18 }
+    Caps { anchors.bottom: btnRow.top; anchors.bottomMargin: 16; width: 858; horizontalAlignment: Text.AlignHCenter; text: (so.hmText || so.hint || (so.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: root.fs(18) }
     Row { id: btnRow; anchors.bottom: parent.bottom; spacing: so.hintOn ? 12 : 18
         NewBtn { width: so.hintOn ? 162 : 201; size: so.hintOn ? 24 : 28; caption: "New deal"; filledWhen: so.won || so.stuck; busy: so.moves > 0 && !so.won; onConfirmed: { var keep = so.anyToEmpty; so.newGame(); so.anyToEmpty = keep; so.save() } }
         Btn { width: so.hintOn ? 162 : 201; size: so.hintOn ? 24 : 28; label: "Rule: " + (so.anyToEmpty ? "any" : "Kings"); onClicked: { so.anyToEmpty = !so.anyToEmpty; so.save() } }

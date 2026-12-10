@@ -165,12 +165,12 @@ Item {
             Column { width: 429
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: index === 0 ? "YOU & BRAM" : "ADA & CEES"
                        color: eu.phase >= 3 && eu.maker >= 0 && eu.maker % 2 === index ? root.accent : "#777" }
-                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: eu.scores[index]; font.pixelSize: 54; font.weight: Font.DemiBold }
-                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: eu.phase >= 3 ? "TRICKS " + eu.tricks[index] : "GOAL 10"; color: "#555"; font.pixelSize: 18 } } } }
+                Serif { anchors.horizontalCenter: parent.horizontalCenter; text: eu.scores[index]; font.pixelSize: root.fs(54); font.weight: Font.DemiBold }
+                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: eu.phase >= 3 ? "TRICKS " + eu.tricks[index] : "GOAL 10"; color: "#555"; font.pixelSize: root.fs(18) } } } }
 
     Rectangle {
         id: felt; anchors.top: board.bottom; anchors.topMargin: 10; width: 858; height: 700; radius: 30; color: "#d3e9d8"; border.color: "#0f5c2a"; border.width: 3
-        Caps { x: 16; y: 16; width: 200; visible: eu.trump >= 0; text: "TRUMP " + eu.glyph(eu.trump); color: root.accent; font.pixelSize: 22 }
+        Caps { x: 16; y: 16; width: 200; visible: eu.trump >= 0; text: "TRUMP " + eu.glyph(eu.trump); color: root.accent; font.pixelSize: root.fs(22) }
         Repeater { model: eu.trick
             Card { rank: modelData.c.r; suit: modelData.c.s; s: 1.3
                    x: [351, 30, 351, 672][modelData.p]; y: [380, 210, 60, 210][modelData.p] } }
@@ -183,7 +183,7 @@ Item {
         Caps { x: 229; y: 668; width: 400; horizontalAlignment: Text.AlignHCenter; text: eu.seatLine(0); color: eu.turn === 0 && eu.phase === 3 ? root.accent : "#333" }
     }
     Serif { id: msgText; anchors.top: felt.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; width: 800; height: 96
-            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap; text: eu.msg; font.pixelSize: 26 }
+            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap; text: eu.msg; font.pixelSize: root.fs(26) }
     Item {
         id: handBox; anchors.top: msgText.bottom; anchors.topMargin: 8; width: 858; height: 180
         Repeater { model: eu.hands[0]

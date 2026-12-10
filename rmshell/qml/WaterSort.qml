@@ -100,10 +100,10 @@ Item {
 
     AppHeader { id: hd; title: "Water Sort"; note: ws.stuck ? "NO MOVES LEFT" : ws.names[ws.level].toUpperCase() + " · " + (ws.done && ws.hints > 0 ? ws.hints + (ws.hints === 1 ? " HINT" : " HINTS") : ws.wins[ws.level] + " SORTED") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
-            width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 34; font.weight: Font.DemiBold
+            width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
             color: ws.done ? root.green : "black"; text: ws.msg }
     Serif { id: info; anchors.top: st.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 28; color: "#444"
+            font.pixelSize: root.fs(28); color: "#444"
             text: ws.colourCounts[ws.level] + " colours · moves " + ws.moves + " · best " + (ws.best[ws.level] < 0 ? "none" : ws.best[ws.level]) }
 
     Item {
@@ -138,7 +138,7 @@ Item {
                 Rectangle { visible: ws.hintF === tube.tIdx || ws.hintT === tube.tIdx; x: -9; y: -9; width: parent.width + 18; height: parent.height + 18; radius: 22
                             color: "transparent"; border.width: 6; border.color: ws.hintF === tube.tIdx ? "black" : root.accent }
                 Text { visible: ws.hintF === tube.tIdx || ws.hintT === tube.tIdx; anchors.horizontalCenter: parent.horizontalCenter; y: parent.height + 12
-                       text: ws.hintF === tube.tIdx ? "FROM" : "TO"; font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 2 }
+                       text: ws.hintF === tube.tIdx ? "FROM" : "TO"; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2 }
                 MouseArea { anchors.fill: parent; onClicked: ws.tap(tube.tIdx) }
             }
         }
@@ -150,5 +150,5 @@ Item {
     Row { id: r2; anchors.top: r1.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
         Btn { width: 417; label: "Level: " + ws.names[ws.level]; onClicked: ws.mk((ws.level + 1) % 3) }
         NewBtn { width: 417; caption: "New shuffle"; filledWhen: ws.done || ws.stuck; busy: ws.moves > 0 && !ws.done; onConfirmed: ws.mk(ws.level) } }
-    Caps { visible: ws.stuck; anchors.top: r2.bottom; anchors.topMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: "NO MOVES LEFT. UNDO OR START AGAIN."; color: root.accent; font.pixelSize: 18 }
+    Caps { visible: ws.stuck; anchors.top: r2.bottom; anchors.topMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: "NO MOVES LEFT. UNDO OR START AGAIN."; color: root.accent; font.pixelSize: root.fs(18) }
 }

@@ -40,7 +40,7 @@ Item {
         onFinished: { if (game.wad !== "") root.go(root.backTo("apps")) }
     }
     Rectangle { x: 0; y: 596; width: 954; height: 1100; color: "white" }
-    Text { visible: !game.running && game.wad === ""; anchors.centerIn: game; color: "white"; font.family: root.serif; font.pixelSize: 40
+    Text { visible: !game.running && game.wad === ""; anchors.centerIn: game; color: "white"; font.family: root.serif; font.pixelSize: root.fs(40)
            text: game.wad === "" && !game.running ? "NO GAME DATA\nRun scripts/fetch-freedoom.sh" : "Starting…" }
     // ── control strip: momentary keys + toggles ──
     Row {
@@ -50,7 +50,7 @@ Item {
             Rectangle {
                 width: 104; height: 76; radius: 12; border.width: 3
                 color: (modelData[1] === -2 && dm.run) ? "black" : "white"
-                Text { anchors.centerIn: parent; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: 24
+                Text { anchors.centerIn: parent; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: root.fs(24)
                        color: (modelData[1] === -2 && dm.run) ? "white" : "black"
                        text: modelData[1] === -3 ? ["B/W", "Grey", "HQ"][game.mode] : modelData[0] }
                 MouseArea {
@@ -67,7 +67,7 @@ Item {
             }
         }
     }
-    Text { x: 30; y: 700; font.family: root.sans; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 3; color: "#555"
+    Text { x: 30; y: 700; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: "#555"
            text: (game.wad.toUpperCase() || "NO GAME DATA") + "  ·  " + game.fps + " FPS" }
     // ── multi-touch pad ──
     MultiPointTouchArea {
@@ -86,7 +86,7 @@ Item {
                 x: modelData.x + 4; y: modelData.y + 4; width: modelData.w - 8; height: modelData.h - 8; radius: 18
                 color: modelData.big ? "black" : "white"; border.width: 4
                 Text { anchors.centerIn: parent; text: modelData.label || ""; font.family: root.sans; font.weight: Font.Bold
-                       font.pixelSize: modelData.big ? 72 : (modelData.label && modelData.label.length > 2 ? 30 : 46)
+                       font.pixelSize: root.fs(modelData.big ? 72 : (modelData.label && modelData.label.length > 2 ? 30 : 46))
                        color: modelData.big ? "white" : "black" }
             }
         }

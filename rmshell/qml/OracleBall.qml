@@ -68,13 +68,13 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter; anchors.top: parent.top; anchors.topMargin: 132
                 width: 180; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                font.family: root.sans; font.pixelSize: 26; font.weight: Font.DemiBold; color: "black"; lineHeight: 0.95
+                font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.DemiBold; color: "black"; lineHeight: 0.95
                 text: ob.shown === -2 ? "..." : ob.shown < 0 ? "" : ob.answers[ob.shown]
             }
         }
     }
     Serif { id: hint; anchors.top: ball.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 40; color: "#333"
+            font.pixelSize: root.fs(40); color: "#333"
             text: ob.shown === -1 ? "Think of a question, then tap the ball" : ob.shaking ? "Shaking..." : "Tap the ball to ask again" }
     Column {
         anchors.top: hint.bottom; anchors.topMargin: 36; anchors.horizontalCenter: parent.horizontalCenter
@@ -82,7 +82,7 @@ Item {
         Caps { width: 858; horizontalAlignment: Text.AlignHCenter; text: ob.history.length ? "RECENT" : ""; color: "#777" }
         Repeater {
             model: ob.history
-            Serif { width: 820; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 32; color: index === 0 ? "black" : "#888"; text: modelData }
+            Serif { width: 820; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(32); color: index === 0 ? "black" : "#888"; text: modelData }
         }
     }
     Btn { anchors.bottom: parent.bottom; width: 858; label: ob.shaking ? "Shaking..." : "Shake the ball"

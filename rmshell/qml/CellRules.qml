@@ -49,7 +49,7 @@ Item {
 
     AppHeader { id: hd; title: "Cell Rules"; note: "RULE " + cr.rule }
     Serif { id: info; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-            width: 820; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 32; color: "#444"
+            width: 820; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(32); color: "#444"
             fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
             text: "Rule " + cr.rule + "  " + C.bits(cr.rule) + (cr.note ? "  ·  " + cr.note : "") }
     Rectangle {
@@ -70,7 +70,7 @@ Item {
         }
     }
     Serif { id: pg; anchors.top: frame.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: 28; color: "#666"
+            font.pixelSize: root.fs(28); color: "#666"
             text: "Each row is one generation. Page " + cr.pages + ", red row is the start." }
     Row {
         id: r1; anchors.top: pg.bottom; anchors.topMargin: 22; anchors.horizontalCenter: parent.horizontalCenter

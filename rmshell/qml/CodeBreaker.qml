@@ -32,7 +32,7 @@ Item {
     Timer { id: hintTimer; interval: 8000; onTriggered: cb.hintShown = false }
     Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint) }
     AppHeader { id: hd; title: "Code Breaker"; note: cb.won && cb.hints > 0 ? "CRACKED · " + cb.hints + (cb.hints === 1 ? " HINT" : " HINTS") : (10 - cb.guesses.length) + " TRIES LEFT" }
-    Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 2; width: 858; font.pixelSize: 27; color: cb.hintText !== "" ? "black" : "#777"; wrapMode: Text.WordWrap
+    Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 2; width: 858; font.pixelSize: root.fs(27); color: cb.hintText !== "" ? "black" : "#777"; wrapMode: Text.WordWrap
             text: cb.hintText !== "" ? cb.hintText : "Crack the 4-colour code · ● right colour, right place · ○ right colour, wrong place" }
     Column {
         id: rows; anchors.top: sub.bottom; anchors.topMargin: 14; spacing: 8
@@ -46,7 +46,7 @@ Item {
                     Repeater { model: 4
                         Rectangle { width: 76; height: 76; radius: 38; readonly property int c: parent.parent.pegs[index] === undefined ? -1 : parent.parent.pegs[index]
                                     color: c < 0 ? "#eee" : cb.colors[c]; border.width: 2; border.color: "#bbb"
-                            Text { anchors.centerIn: parent; visible: parent.c >= 0; text: parent.c >= 0 ? cb.letters[parent.c] : ""; color: "white"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 30 }
+                            Text { anchors.centerIn: parent; visible: parent.c >= 0; text: parent.c >= 0 ? cb.letters[parent.c] : ""; color: "white"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(30) }
                             MouseArea { anchors.fill: parent; onClicked: if (parent.parent.parent.rowIdx === cb.guesses.length && index < cb.cur.length) { var c = cb.cur.slice(); c.splice(index, 1); cb.clearHint(); cb.cur = c } } } } }
                 Grid { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; columns: 2; spacing: 8; visible: parent.row !== null
                     Repeater { model: 4
@@ -57,11 +57,11 @@ Item {
     Row { id: secretRow; anchors.top: rows.bottom; anchors.topMargin: 14; spacing: 18; visible: cb.won || cb.lost
         Caps { anchors.verticalCenter: parent.verticalCenter; text: cb.won ? "CRACKED IN " + cb.guesses.length : "THE CODE WAS"; color: cb.won ? root.green : root.accent; width: 280 }
         Repeater { model: cb.secret; Rectangle { width: 60; height: 60; radius: 30; color: cb.colors[modelData]
-            Text { anchors.centerIn: parent; text: cb.letters[modelData]; color: "white"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 26 } } } }
+            Text { anchors.centerIn: parent; text: cb.letters[modelData]; color: "white"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(26) } } } }
     Row { anchors.bottom: ctl.top; anchors.bottomMargin: 14; spacing: 12; visible: !cb.won && !cb.lost
         Repeater { model: 6
             Rectangle { width: 132; height: 100; radius: 16; color: cb.colors[index]
-                Text { anchors.centerIn: parent; text: cb.letters[index]; color: "white"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: 40 }
+                Text { anchors.centerIn: parent; text: cb.letters[index]; color: "white"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(40) }
                 MouseArea { anchors.fill: parent; onClicked: if (cb.cur.length < 4) { cb.clearHint(); cb.cur = cb.cur.concat([index]) } } } } }
     Row { id: ctl; anchors.bottom: parent.bottom; spacing: cb.hintsOn ? 14 : 18
         Btn { width: cb.hintsOn ? 204 : 274; size: 28; label: "Dupes: " + (cb.dupes ? "on" : "off"); onClicked: { cb.dupes = !cb.dupes; cb.reset() } }

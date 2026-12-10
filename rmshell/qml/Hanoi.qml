@@ -51,15 +51,15 @@ Item {
                         color: ["#f7d0d2", "#fbe8bf", "#d6eedc", "#cfe0f7", "#f7d0d2", "#fbe8bf", "#d6eedc", "#cfe0f7"][modelData - 1]
                         border.color: hn.sel === col.pi && lvl === hn.pegs[col.pi].length - 1 ? root.blue : "black"
                         border.width: hn.sel === col.pi && lvl === hn.pegs[col.pi].length - 1 ? 7 : hn.hintFrom === col.pi && lvl === hn.pegs[col.pi].length - 1 ? 8 : 3
-                        Text { anchors.centerIn: parent; text: modelData; font.family: root.sans; font.pixelSize: 28; font.weight: Font.DemiBold } } }
-                Text { y: 704; width: 278; horizontalAlignment: Text.AlignHCenter; text: ["A", "B", "C"][index]; font.family: root.sans; font.pixelSize: 34; font.weight: Font.DemiBold
+                        Text { anchors.centerIn: parent; text: modelData; font.family: root.sans; font.pixelSize: root.fs(28); font.weight: Font.DemiBold } } }
+                Text { y: 704; width: 278; horizontalAlignment: Text.AlignHCenter; text: ["A", "B", "C"][index]; font.family: root.sans; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
                        color: index === 2 ? root.green : "black" }
                 MouseArea { anchors.fill: parent; onClicked: hn.tap(col.pi) } } }
     }
-    Serif { id: msg; anchors.top: box.bottom; anchors.topMargin: 26; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 48; font.weight: Font.DemiBold
+    Serif { id: msg; anchors.top: box.bottom; anchors.topMargin: 26; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(48); font.weight: Font.DemiBold
             color: hn.solved ? root.green : "black"
             text: hn.hintText !== "" ? hn.hintText : hn.solved ? (hn.moves === hn.minMoves ? "Perfect: " + hn.moves + " moves!" : "Solved in " + hn.moves + " moves") : (hn.sel >= 0 ? "Now tap the target peg" : "Move the tower to peg C") }
-    Caps { id: stats; anchors.top: msg.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"; font.pixelSize: 22
+    Caps { id: stats; anchors.top: msg.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"; font.pixelSize: root.fs(22)
            text: "MINIMUM " + hn.minMoves + (hn.best[String(hn.n)] ? " · BEST " + hn.best[String(hn.n)] : "") + (hn.solved && hn.hints > 0 ? " · " + hn.hints + (hn.hints === 1 ? " HINT" : " HINTS") : "") }
     Row { anchors.top: stats.bottom; anchors.topMargin: 24; spacing: 12
         Repeater { model: [3, 4, 5, 6, 7, 8]

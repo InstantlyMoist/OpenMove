@@ -10,7 +10,7 @@ Rectangle {
     border.color: "black"; border.width: 3
     Text {
         anchors.centerIn: parent
-        text: b.label; font.family: root.sans; font.pixelSize: b.size; font.weight: Font.DemiBold
+        text: b.label; font.family: root.sans; font.pixelSize: root.fs(b.size); font.weight: Font.DemiBold
         horizontalAlignment: Text.AlignHCenter
         color: b.filled ? "white" : "black"
     }

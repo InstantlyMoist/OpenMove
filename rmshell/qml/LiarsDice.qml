@@ -130,15 +130,15 @@ Item {
         x: 0; y: 370; width: 858; height: 130
         Row {
             anchors.centerIn: parent; spacing: 24; visible: ld.bid !== null
-            Text { anchors.verticalCenter: parent.verticalCenter; text: ld.bid ? ld.bid.q : ""; font.family: root.serif; font.pixelSize: 120; font.weight: Font.DemiBold }
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "×"; font.family: root.sans; font.pixelSize: 80 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: ld.bid ? ld.bid.q : ""; font.family: root.serif; font.pixelSize: root.fs(120); font.weight: Font.DemiBold }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "×"; font.family: root.sans; font.pixelSize: root.fs(80) }
             Die { anchors.verticalCenter: parent.verticalCenter; width: 110; height: 110; v: ld.bid ? ld.bid.f : 0 }
         }
-        Text { anchors.centerIn: parent; visible: ld.bid === null; text: "No bid yet"; font.family: root.serif; font.pixelSize: 56; color: "#555" }
+        Text { anchors.centerIn: parent; visible: ld.bid === null; text: "No bid yet"; font.family: root.serif; font.pixelSize: root.fs(56); color: "#555" }
     }
 
     Text { x: 29; y: 510; width: 800; height: 140; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-           text: ld.hintText !== "" ? ld.hintText : ld.msg; font.family: root.serif; font.pixelSize: 30; color: ld.hintText !== "" ? root.accent : "black" }
+           text: ld.hintText !== "" ? ld.hintText : ld.msg; font.family: root.serif; font.pixelSize: root.fs(30); color: ld.hintText !== "" ? root.accent : "black" }
     Btn { x: 279; y: 780; width: 300; height: 90; size: 32; label: "Hint"; visible: ld.hintsOn && ld.myTurn; onClicked: ld.showHint() }
 
     // Other seats' dice, revealed after a challenge
@@ -174,7 +174,7 @@ Item {
         x: 0; y: 1170; width: 858; height: 110; visible: ld.myTurn
         Btn { x: 110; width: 120; height: 110; size: 60; label: "−"; onClicked: { ld.clearHint(); ld.minus() } }
         Text { x: 330; width: 198; height: 110; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-               text: ld.bq; font.family: root.serif; font.pixelSize: 96; font.weight: Font.DemiBold }
+               text: ld.bq; font.family: root.serif; font.pixelSize: root.fs(96); font.weight: Font.DemiBold }
         Btn { x: 628; width: 120; height: 110; size: 60; label: "+"; onClicked: { ld.clearHint(); ld.plus() } }
     }
     Item {

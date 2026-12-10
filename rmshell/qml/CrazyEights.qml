@@ -62,7 +62,7 @@ Item {
     Row { id: bots; anchors.top: hd.bottom; anchors.topMargin: 10; spacing: 18
         Repeater { model: [1, 2]
             Rectangle { readonly property int bot: modelData; width: 420; height: 230; radius: 18; border.width: ce.turn === modelData ? 7 : 3; border.color: ce.turn === modelData ? root.accent : "black"
-                Serif { x: 20; y: 12; text: ce.names[modelData]; font.pixelSize: 40; font.weight: Font.DemiBold }
+                Serif { x: 20; y: 12; text: ce.names[modelData]; font.pixelSize: root.fs(40); font.weight: Font.DemiBold }
                 Caps { anchors.right: parent.right; anchors.rightMargin: 20; y: 26; text: (ce.hands[modelData] || []).length + " CARDS"; color: "#777" }
                 Row { x: 20; y: 80; spacing: -62
                     Repeater { model: Math.min(12, (ce.hands[bot] || []).length); Card { up: false; s: 0.75 } } } } } }
@@ -71,13 +71,13 @@ Item {
         Item { x: 150; y: 90; width: 160; height: 230
             Card { up: false; s: 1.35; visible: ce.stock.length > 0
                    Rectangle { visible: ce.hintDraw; anchors.fill: parent; anchors.margins: -7; radius: 16; color: "transparent"; border.width: 6; border.color: "black" } }
-            Caps { anchors.top: parent.bottom; anchors.topMargin: 14; text: ce.stock.length + " LEFT · TAP TO DRAW"; color: "#0f5c2a"; font.pixelSize: 18 }
+            Caps { anchors.top: parent.bottom; anchors.topMargin: 14; text: ce.stock.length + " LEFT · TAP TO DRAW"; color: "#0f5c2a"; font.pixelSize: root.fs(18) }
             MouseArea { anchors.fill: parent; onClicked: if (ce.turn === 0 && !ce.over && !ce.choosing && !ce.hands[0].some(ce.ok)) { if (!ce.draw(0)) { ce.msg = "You pass"; ce.next() } } } }
         Card { x: 470; y: 90; visible: ce.topCard !== null; rank: ce.topCard ? ce.topCard.r : 1; suit: ce.topCard ? ce.topCard.s : 0; s: 1.35 }
         Text { x: 700; y: 150; text: ["♠", "♥", "♦", "♣"][ce.suit]; font.family: "DejaVu Sans"; font.pixelSize: 110; color: ce.suit === 1 || ce.suit === 2 ? root.accent : "black" }
         Serif { x: 29; y: 390; width: 800; height: 96; visible: ce.hintText !== ""; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                text: ce.hintText; font.pixelSize: 28; color: root.accent }
-        Serif { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 30; visible: ce.hintText === ""; text: ce.msg; font.pixelSize: 40; font.weight: Font.DemiBold }
+                text: ce.hintText; font.pixelSize: root.fs(28); color: root.accent }
+        Serif { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 30; visible: ce.hintText === ""; text: ce.msg; font.pixelSize: root.fs(40); font.weight: Font.DemiBold }
     }
     Item {
         id: handBox; anchors.top: felt.bottom; anchors.topMargin: 24; width: 858; height: 260
@@ -95,5 +95,5 @@ Item {
     Btn { anchors.bottom: parent.bottom; width: 858; visible: ce.over; filled: true; label: "Deal again"; onClicked: ce.deal() }
     Btn { anchors.bottom: parent.bottom; anchors.left: parent.left; width: 200; label: "Hint"; visible: ce.hintsOn && !ce.over && !ce.choosing; dim: ce.turn !== 0; onClicked: ce.showHint() }
     Caps { anchors.bottom: parent.bottom; anchors.bottomMargin: 30; x: 220; width: 638; horizontalAlignment: Text.AlignHCenter; visible: !ce.over && !ce.choosing && ce.turn === 0 && !ce.hands[0].some(ce.ok)
-           text: "NO MOVE · TAP THE DECK TO DRAW"; color: root.accent; font.pixelSize: 20 }
+           text: "NO MOVE · TAP THE DECK TO DRAW"; color: root.accent; font.pixelSize: root.fs(20) }
 }

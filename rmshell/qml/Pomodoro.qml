@@ -23,9 +23,9 @@ Item {
         color: po.phase === 0 ? "black" : "#d3e9d8"; border.color: po.phase === 0 ? "black" : root.green; border.width: 4
         Column {
             anchors.centerIn: parent; spacing: 10
-            Caps { anchors.horizontalCenter: parent.horizontalCenter; text: po.names[po.phase].toUpperCase(); font.pixelSize: 26; color: po.phase === 0 ? "white" : "black" }
+            Caps { anchors.horizontalCenter: parent.horizontalCenter; text: po.names[po.phase].toUpperCase(); font.pixelSize: root.fs(26); color: po.phase === 0 ? "white" : "black" }
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: po.fmt(po.remaining)
-                   font.family: root.serif; font.pixelSize: 250; font.weight: Font.DemiBold; color: po.phase === 0 ? "white" : "black" }
+                   font.family: root.serif; font.pixelSize: root.fs(250); font.weight: Font.DemiBold; color: po.phase === 0 ? "white" : "black" }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter; spacing: 18
                 Repeater {
@@ -43,6 +43,6 @@ Item {
         Btn { width: 274; label: "Skip"; onClicked: po.next() }
         Btn { width: 274; label: "Reset"; onClicked: { po.running = false; po.phase = 0; po.done = 0; po.remaining = po.lengths[0] } }
     }
-    Serif { anchors.bottom: parent.bottom; width: 858; wrapMode: Text.WordWrap; color: "#555"; font.pixelSize: 30
+    Serif { anchors.bottom: parent.bottom; width: 858; wrapMode: Text.WordWrap; color: "#555"; font.pixelSize: root.fs(30)
             text: "25 minutes of focus, then a 5-minute break. Every fourth break is 15 minutes." }
 }

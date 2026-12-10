@@ -3,6 +3,13 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## 0.9.1
+
+### New
+- Text size: Smallest, Small, Normal, Large or Largest in Fonts (also under Settings › Home screen). It scales all text
+  up to 72 px across the launcher and every app; the big clock digits, chess pieces and card suits keep their size.
+  Largest can make the odd button label tight.
+
 ## 0.9.0
 
 ### New
