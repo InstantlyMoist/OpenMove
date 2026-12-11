@@ -484,14 +484,23 @@ void WebServer::upload(QTcpSocket *s, const Conn &c) {
     } else { json(s, 400, QJsonObject{{"error", "Only .epub, .pdf and .txt files."}}); return; }
     if (text.size() < 200) { json(s, 400, QJsonObject{{"error", "Could not find any text in that file."}}); return; }
     if (title.isEmpty()) title = "Untitled";
-    const QString id = "u" + QString::number(QDateTime::currentMSecsSinceEpoch());
-    m_sys->writeData("book_" + id, text);
+    // the same book again (same title and author) replaces the old copy and keeps its place, instead of a duplicate
     const QJsonArray lib = QJsonDocument::fromJson(m_sys->readData("books_lib").toUtf8()).array();
-    QJsonArray out; out << QJsonObject{{"id", id}, {"title", title}, {"author", author}, {"pages", int(text.size() / 1100) + 1}, {"page", 0}};
-    for (const QJsonValue &v : lib) out << v;
+    QString id; int page = 0;
+    for (const QJsonValue &v : lib) {
+        const QJsonObject o = v.toObject();
+        if (o.value("title").toString().compare(title, Qt::CaseInsensitive) == 0 && o.value("author").toString().compare(author, Qt::CaseInsensitive) == 0) {
+            id = o.value("id").toVariant().toString(); page = o.value("page").toInt(); break;
+        }
+    }
+    const bool again = !id.isEmpty();
+    if (!again) id = "u" + QString::number(QDateTime::currentMSecsSinceEpoch());
+    m_sys->writeData("book_" + id, text);
+    QJsonArray out; out << QJsonObject{{"id", id}, {"title", title}, {"author", author}, {"pages", int(text.size() / 1100) + 1}, {"page", page}};
+    for (const QJsonValue &v : lib) if (v.toObject().value("id").toVariant().toString() != id) out << v;
     m_sys->writeData("books_lib", QString::fromUtf8(QJsonDocument(out).toJson(QJsonDocument::Compact)));
     emit dataChanged("books_lib");
-    json(s, 200, QJsonObject{{"ok", true}, {"note", "Added to Books: " + title}});
+    json(s, 200, QJsonObject{{"ok", true}, {"note", (again ? "Already in Books, updated: " : "Added to Books: ") + title}});
 }
 
 // ── pictures (sleep screen) ──────────────────────────────────────────────────

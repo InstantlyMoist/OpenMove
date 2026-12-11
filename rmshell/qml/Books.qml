@@ -236,7 +236,7 @@ Item {
         dl = "opening"
         Qt.callLater(function() {
             var t = sys.readData("book_" + e.id)
-            if (!t) { dl = "error"; return }
+            if (!t) { lib = lib.filter(function(x) { return x.id !== e.id }); saveLib(); dl = "error"; return }
             var ps = split(t), p = e.page || 0
             if (e.v !== layoutKey || e.pages !== ps.length) {    // other text size or older pagination: keep the place
                 p = e.pages > 1 ? Math.round(p / (e.pages - 1) * (ps.length - 1)) : 0
@@ -284,6 +284,9 @@ Item {
         turn(target - pg)
         syncNote = root.t("Following the host.")
     }
+    property bool armRemove: false
+    onModeChanged: armRemove = false
+    onPgChanged: armRemove = false
     function removeBook() {
         if (!cur) return
         sys.writeData("book_" + cur.id, "")
@@ -390,7 +393,8 @@ Item {
     Item {
         anchors.fill: parent; visible: bk.mode === "reader" && bk.cur !== null
         Btn { id: rback; y: hd.height + 14; anchors.left: parent.left; anchors.leftMargin: 30; width: 230; height: 84; label: root.t("‹ Library"); onClicked: bk.mode = "lib" }
-        Btn { id: rrm; y: hd.height + 14; anchors.right: parent.right; anchors.rightMargin: 30; width: 200; height: 84; label: root.t("Remove"); dim: true; onClicked: bk.removeBook() }
+        Btn { id: rrm; y: hd.height + 14; anchors.right: parent.right; anchors.rightMargin: 30; width: 200; height: 84; label: bk.armRemove ? root.t("Sure?") : root.t("Remove"); filled: bk.armRemove
+              onClicked: { if (!bk.armRemove) { bk.armRemove = true; return } bk.armRemove = false; bk.removeBook() } }
         Column {
             anchors.left: rback.right; anchors.leftMargin: 24; anchors.right: rrm.left; anchors.rightMargin: 24
             anchors.verticalCenter: rback.verticalCenter
