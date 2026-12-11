@@ -19,6 +19,8 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
   .txt books), and EPUBs that break lines with <br class="..."> (made with Calibre) or indent with "　". Chinese
   lines wrapped in the source no longer get spaces in them. Upload the book again to get this; it replaces the old
   copy and keeps your place.
+- Books: EPUBs keep their italics, bold and headings, and links show in blue. Tap a link to a footnote, reference or
+  section to jump there; ‹ Back takes you back. Long table rows continue on the next page instead of being cut off.
 - Books: looking up a word works again (also inside tables).
 - Books: Remove in the reader works (tap twice), uploading the same book again updates it instead of adding a
   copy, and Settings › Data shows books by title (deleting one there also takes it out of the library).

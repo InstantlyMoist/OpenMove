@@ -20,12 +20,17 @@ QString webReflow(const QString &text) {
     t.replace(QChar(0x2029), "\n\n");
     t.replace(indentBreak, "\n\n");
     static const QRegularExpression cjkWrap("(" CJK_CLASS ")[ \\t]*\n[ \\t]*(?=" CJK_CLASS ")");
+    static const QRegularExpression marks("[\\x{E004}\\x{E007}][0-9]*\\x{E005}|[\\x{E000}-\\x{E007}]");
     QStringList out;
+    QString pending;                                   // marks of a paragraph with no text: go to the next one
     for (QString p : t.split(para)) {
         p.replace(cjkWrap, "\\1");
         const QString q = p.simplified();
-        if (!q.isEmpty()) out << q;
+        if (q.isEmpty()) continue;
+        if (QString(q).remove(marks).trimmed().isEmpty()) { pending += q; continue; }
+        out << pending + q; pending.clear();
     }
+    if (!pending.isEmpty() && !out.isEmpty()) out.last() += pending;
     return out.join("\n\n");
 }
 
@@ -153,22 +158,79 @@ static QString tablesToText(const QString &html) {
     out += html.mid(last);
     return out;
 }
-static QString htmlToText(const QString &html) {
+static QString attr(const QString &tag, const QString &name) {
+    const auto m = QRegularExpression("\\b" + name + "\\s*=\\s*[\"']([^\"']*)[\"']").match(tag);
+    return m.hasMatch() ? m.captured(1) : QString();
+}
+// Inline markup, kept as marks the reader turns back into styles (BooksLib.styled):
+//   U+E000/U+E001 italic on/off, U+E002/U+E003 bold on/off,
+//   U+E004 <n> U+E005 ... U+E006  a link (n: the number of its target in the book, empty for a web link),
+//   U+E007 <n> U+E005             a link target (an element's id that some link points at).
+static const QChar ITAL_ON(0xE000), ITAL_OFF(0xE001), BOLD_ON(0xE002), BOLD_OFF(0xE003), LINK_ON(0xE004), MARK_END(0xE005),
+    LINK_OFF(0xE006), ANCHOR(0xE007);
+static bool isWebLink(const QString &href) { return QRegularExpression("^[a-zA-Z][a-zA-Z0-9+.-]*:").match(href).hasMatch(); }
+// a link's target as "file#id" (file: its path in the zip), relative to the file `path` the link is in
+static QString linkKey(const QString &path, const QString &href) {
+    const QString file = href.section('#', 0, 0), frag = href.contains('#') ? href.section('#', 1) : QString();
+    const QString dir = path.contains('/') ? path.left(path.lastIndexOf('/') + 1) : QString();
+    const QString f = file.isEmpty() ? path : QDir::cleanPath(dir + QUrl::fromPercentEncoding(file.toUtf8()));
+    return frag.isEmpty() ? f : f + "#" + QUrl::fromPercentEncoding(frag.toUtf8());
+}
+static QString inlineMarks(const QString &html, const QString &path, const QHash<QString, int> &targets) {
+    static const QRegularExpression tagRe("<(/?)\\s*([A-Za-z][A-Za-z0-9]*)([^>]*)>");
+    QString out; out.reserve(html.size());
+    QList<bool> links;                                    // open <a> elements: true when it is a link
+    qsizetype last = 0;
+    auto it = tagRe.globalMatch(html);
+    while (it.hasNext()) {
+        const auto m = it.next();
+        out += html.mid(last, m.capturedStart() - last);
+        last = m.capturedEnd();
+        const bool close = !m.captured(1).isEmpty(), selfClose = m.captured(3).endsWith('/');
+        const QString name = m.captured(2).toLower(), attrs = m.captured(3), tag = m.captured(0);
+        if (!close) {
+            QString id = attr(" " + attrs, "id");
+            if (id.isEmpty() && name == "a") id = attr(" " + attrs, "name");
+            if (!id.isEmpty()) { const int n = targets.value(path + "#" + id, -1); if (n >= 0) out += ANCHOR + QString::number(n) + MARK_END; }
+        }
+        if (name == "i" || name == "em" || name == "cite" || name == "var" || name == "dfn") {
+            if (!selfClose) out += close ? ITAL_OFF : ITAL_ON;
+        } else if (name == "b" || name == "strong") {
+            if (!selfClose) out += close ? BOLD_OFF : BOLD_ON;
+        } else if (name.size() == 2 && name[0] == 'h' && name[1] >= '1' && name[1] <= '6') {
+            out += close ? BOLD_OFF + tag : tag + BOLD_ON;                  // headings in bold
+        } else if (name == "a") {
+            if (close) { if (!links.isEmpty() && links.takeLast()) out += LINK_OFF; }
+            else if (!selfClose) {
+                const QString href = attr(" " + attrs, "href");
+                links << !href.isEmpty();
+                if (!href.isEmpty()) {
+                    const int n = isWebLink(href) ? -1 : targets.value(linkKey(path, href), -1);
+                    out += LINK_ON + (n >= 0 ? QString::number(n) : QString()) + MARK_END;
+                }
+            }
+        } else out += tag;
+    }
+    out += html.mid(last);
+    return out;
+}
+static QString htmlToText(const QString &html, const QString &path, const QHash<QString, int> &targets) {
     const auto opt = QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption;
     QString t = html;
     t.remove(QRegularExpression("<head\\b.*?</head>", opt));
     t.remove(QRegularExpression("<script\\b.*?</script>", opt));
     t.remove(QRegularExpression("<style\\b.*?</style>", opt));
+    t.remove(QRegularExpression("<!--.*?-->", opt));
+    t.remove(QChar(0x1D)); t.remove(QChar(0x1E)); t.remove(QChar(0x1F));
+    t.remove(QRegularExpression("[\\x{E000}-\\x{E007}]"));                  // our marks only come from the markup
+    t = inlineMarks(t, path, targets);
+    if (targets.contains(path)) t.prepend(ANCHOR + QString::number(targets.value(path)) + MARK_END);
     t = tablesToText(t);
     // paragraph ends; <br> with attributes too (Calibre writes <br class="calibre1"/>), and <p>/<div> openings
     // (a <div> holding text and then a <p> would otherwise run together)
     t.replace(QRegularExpression("<br\\b[^>]*>|</\\s*(p|div|h[1-6]|li|tr|blockquote|section|dd|dt|pre)\\s*>|<(p|div|h[1-6]|li|blockquote|section)\\b[^>]*>", opt), "\n\n");
     t.remove(QRegularExpression("<[^>]*>", opt));
     return decodeEntities(t);
-}
-static QString attr(const QString &tag, const QString &name) {
-    const auto m = QRegularExpression("\\b" + name + "\\s*=\\s*[\"']([^\"']*)[\"']").match(tag);
-    return m.hasMatch() ? m.captured(1) : QString();
 }
 QString webEpubText(const QByteArray &zip, QString *title, QString *author) {
     const auto idx = zipIndex(zip);
@@ -186,17 +248,32 @@ QString webEpubText(const QByteArray &zip, QString *title, QString *author) {
     auto it = QRegularExpression("<item\\b[^>]*>", opt).globalMatch(opf);
     while (it.hasNext()) { const QString tag = it.next().captured(0); manifest.insert(attr(tag, "id"), attr(tag, "href")); }
     const QString dir = opfPath.contains('/') ? opfPath.left(opfPath.lastIndexOf('/') + 1) : QString();
-    QString all;
+    // the spine's files, then every link target in them (so only targets get a mark)
+    QList<QPair<QString, QString>> files;
+    qsizetype size = 0;
     it = QRegularExpression("<itemref\\b[^>]*>", opt).globalMatch(opf);
-    while (it.hasNext()) {
+    while (it.hasNext() && size < 60 * 1024 * 1024) {
         QString href = manifest.value(attr(it.next().captured(0), "idref"));
         if (href.isEmpty()) continue;
         href = QDir::cleanPath(dir + QUrl::fromPercentEncoding(href.section('#', 0, 0).toUtf8()));
         const QByteArray b = zipRead(zip, idx, href);
         if (b.isEmpty()) continue;
-        all += htmlToText(QString::fromUtf8(b)) + "\n\n";
-        if (all.size() > 60 * 1024 * 1024) break;
+        files << qMakePair(href, QString::fromUtf8(b));
+        size += b.size();
     }
+    QHash<QString, int> targets;
+    static const QRegularExpression aHref("<a\\b[^>]*>", QRegularExpression::CaseInsensitiveOption);
+    for (const auto &f : files) {
+        auto am = aHref.globalMatch(f.second);
+        while (am.hasNext()) {
+            const QString href = attr(am.next().captured(0), "href");
+            if (href.isEmpty() || isWebLink(href)) continue;
+            const QString key = linkKey(f.first, href);
+            if (!targets.contains(key)) targets.insert(key, int(targets.size()));
+        }
+    }
+    QString all;
+    for (const auto &f : files) all += htmlToText(f.second, f.first, targets) + "\n\n";
     return webReflow(all);
 }
 

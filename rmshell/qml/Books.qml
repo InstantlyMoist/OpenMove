@@ -140,10 +140,23 @@ Item {
         }
         return null
     }
+    // a tap on a link in the book jumps to its target; ‹ Back returns to the page the link was on
+    property int backPg: -1
+    function tapAt(x, y) {
+        var h = textAt(body, x, y)
+        var c = h ? B.charAt(h.t.plain, h.x, h.y, h.t.width, bk.lineH, bk.measure) : -1
+        var link = c >= 0 ? B.linkAt(h.t.marked, c) : ""
+        if (link !== "" && link !== "web") {
+            var i = B.findAnchor(pages, link)
+            if (i >= 0 && i !== pg) { var from = pg; turn(i - pg); backPg = from }
+            return true
+        }
+        return link !== ""                                  // a web link: nothing to open here
+    }
     function lookAt(x, y) {
         var h = textAt(body, x, y)
-        var i = h ? B.charAt(h.t.text, h.x, h.y, h.t.width, bk.lineH, bk.measure) : -1
-        var w = i >= 0 ? DL.wordAt(h.t.text, i) : ""
+        var i = h ? B.charAt(h.t.plain, h.x, h.y, h.t.width, bk.lineH, bk.measure) : -1
+        var w = i >= 0 ? DL.wordAt(h.t.plain, i) : ""
         if (w) lookupWord(w)
     }
     function closeCard() { lookWord = ""; lookTicket++; flashMsg = "" }
@@ -252,6 +265,7 @@ Item {
         x.open("GET", b.url); x.send()
     }
     function openBook(e) {
+        backPg = -1
         dl = "opening"
         Qt.callLater(function() {
             var t = sys.readData("book_" + e.id)
@@ -447,10 +461,13 @@ Item {
                             id: txt
                             readonly property bool bookText: true
                             visible: !parent.blk.rows; width: parent.width
-                            wrapMode: Text.WordWrap; color: "black"; textFormat: Text.PlainText   // never read as HTML
+                            readonly property string marked: parent.blk.rows ? "" : parent.blk.s
+                            readonly property string plain: B.plain(marked)
+                            wrapMode: Text.WordWrap; color: "black"
+                            textFormat: Text.StyledText                        // B.styled escapes the text: only its own tags
                             font.family: root.serif; font.pixelSize: root.fs(bk.baseSize)
                             lineHeightMode: Text.FixedHeight; lineHeight: bk.lineH
-                            text: parent.blk.rows ? "" : parent.blk.s
+                            text: B.styled(marked, root.blue)
                         }
                         Column {
                             id: tbl
@@ -477,10 +494,12 @@ Item {
                                                 id: ct
                                                 readonly property bool bookText: true
                                                 x: bk.cellPad; y: bk.lineH / 4; width: parent.width - 2 * bk.cellPad
-                                                wrapMode: Text.WordWrap; color: "black"; textFormat: Text.PlainText
+                                                readonly property string marked: modelData
+                                                readonly property string plain: B.plain(modelData)
+                                                wrapMode: Text.WordWrap; color: "black"; textFormat: Text.StyledText
                                                 font.family: root.serif; font.pixelSize: root.fs(bk.baseSize)
                                                 lineHeightMode: Text.FixedHeight; lineHeight: bk.lineH
-                                                text: modelData
+                                                text: B.styled(modelData, root.blue)
                                             }
                                         }
                                     }
@@ -495,7 +514,7 @@ Item {
         MouseArea {
             anchors.fill: body
             onPressAndHold: function(m) { if (!bk.lookOn) bk.lookAt(m.x, m.y) }
-            onClicked: function(m) { if (bk.lookOn) bk.lookAt(m.x, m.y) }
+            onClicked: function(m) { if (!bk.tapAt(m.x, m.y) && bk.lookOn) bk.lookAt(m.x, m.y) }
         }
         // Definition card, over the bottom of the page.
         Rectangle {
@@ -538,7 +557,10 @@ Item {
             Btn { width: 140; height: 84; size: 28; label: "«10"; dim: bk.pg === 0; onClicked: bk.turn(-10) }
             Btn { width: 190; height: 84; size: 28; label: root.t("‹ Prev"); dim: bk.pg === 0; onClicked: bk.turn(-1) }
             Caps { width: 150; horizontalAlignment: Text.AlignHCenter; height: 84; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: root.fs(18)
+                   visible: bk.backPg < 0
                    text: bk.pages.length ? root.t("%1% READ", Math.round((bk.pg + 1) / bk.pages.length * 100)) : "" }
+            Btn { width: 150; height: 84; size: 26; visible: bk.backPg >= 0; label: root.t("‹ Back")
+                  onClicked: { var b = bk.backPg; bk.backPg = -1; bk.turn(b - bk.pg) } }
             Btn { width: 190; height: 84; size: 28; label: root.t("Next ›"); dim: bk.pg >= bk.pages.length - 1; onClicked: bk.turn(1) }
             Btn { width: 140; height: 84; size: 28; label: "10»"; dim: bk.pg >= bk.pages.length - 1; onClicked: bk.turn(10) }
         }
