@@ -44,7 +44,31 @@ Item {
     property var cur: null               // library entry being read
     property var pages: []
     property int pg: 0
-    readonly property int pageChars: 1200
+    // the reader's own text size (books.textSize, A− / A+ in the reader); pages are measured
+    // with the real font, so they always fit, also for Chinese/Japanese text and uploaded fonts
+    readonly property var sizes: [22, 26, 30, 34, 40, 48]
+    readonly property int baseSize: root.setting("books.textSize", 0) || 30   // scaled by the system text size too
+    readonly property int textPx: root.fs(baseSize)
+    readonly property int lineH: Math.round(textPx * 1.4)
+    FontMetrics { id: bfm; font.family: root.serif; font.pixelSize: root.fs(bk.baseSize); onFontChanged: bk.widths = ({}) }
+    property var widths: ({})          // measured word widths for this font size
+    function measure(w) { var v = widths[w]; if (v === undefined) { v = bfm.advanceWidth(w); widths[w] = v } return v }
+    readonly property real maxW: body.width - 4
+    readonly property int plines: Math.max(3, Math.floor(body.height / lineH))
+    readonly property int pageChars: 4000
+    readonly property string layoutKey: B.PAGEV + ":" + Math.round(maxW) + "x" + plines + "x" + textPx + "x" + root.serif
+    function split(t) { return B.paginate(t, pageChars, maxW, plines, measure) }
+    function setSize(d) {
+        var i = 0
+        for (var k = 0; k < sizes.length; k++) if (Math.abs(sizes[k] - baseSize) < Math.abs(sizes[i] - baseSize)) i = k
+        var n = sizes[Math.max(0, Math.min(sizes.length - 1, i + d))]
+        if (n === baseSize) return
+        root.setSetting("books.textSize", n)
+        if (cur) {                     // re-split; openBook keeps the place by fraction of the book
+            var at = { id: cur.id, title: cur.title, author: cur.author, pages: pages.length, page: pg, v: "" }
+            Qt.callLater(function() { openBook(at) })
+        }
+    }
     readonly property int libPages: Math.max(1, Math.ceil(lib.length / 5))
     readonly property int rpages: Math.max(1, Math.ceil(results.length / 5))
     readonly property var libRows: lib.slice(libPage * 5, libPage * 5 + 5)
@@ -199,7 +223,7 @@ Item {
             sys.writeData("book_" + b.id, text)
             dl = "opening"
             Qt.callLater(function() {
-                var entry = { id: b.id, title: b.title, author: b.author, pages: B.paginate(text, pageChars).length, page: 0, v: B.PAGEV }
+                var entry = { id: b.id, title: b.title, author: b.author, pages: split(text).length, page: 0, v: layoutKey }
                 var rest = lib.filter(function(e) { return e.id !== b.id })
                 rest.unshift(entry)
                 lib = rest; saveLib(); dl = ""
@@ -213,10 +237,10 @@ Item {
         Qt.callLater(function() {
             var t = sys.readData("book_" + e.id)
             if (!t) { dl = "error"; return }
-            var ps = B.paginate(t, pageChars), p = e.page || 0
-            if (e.v !== B.PAGEV) {           // older pagination: map the saved page onto the new page count
+            var ps = split(t), p = e.page || 0
+            if (e.v !== layoutKey || e.pages !== ps.length) {    // other text size or older pagination: keep the place
                 p = e.pages > 1 ? Math.round(p / (e.pages - 1) * (ps.length - 1)) : 0
-                var ne = { id: e.id, title: e.title, author: e.author, pages: ps.length, page: p, v: B.PAGEV }
+                var ne = { id: e.id, title: e.title, author: e.author, pages: ps.length, page: p, v: layoutKey }
                 lib = lib.map(function(x) { return x.id === e.id ? ne : x }); saveLib(); e = ne
             }
             cur = e; pages = ps
@@ -374,12 +398,14 @@ Item {
             Caps { width: parent.width; elide: Text.ElideRight; color: "#555"; font.pixelSize: root.fs(18); font.letterSpacing: 2; text: bk.cur ? bk.cur.author.toUpperCase() : "" }
         }
         Row {
-            id: rtool; anchors.top: rback.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; spacing: 18
-            Btn { width: 274; height: 76; size: 24; filled: bk.lookOn
+            id: rtool; anchors.top: rback.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
+            Btn { width: 104; height: 76; size: 26; label: "A−"; dim: bk.baseSize <= bk.sizes[0]; onClicked: bk.setSize(-1) }
+            Btn { width: 104; height: 76; size: 32; label: "A+"; dim: bk.baseSize >= bk.sizes[bk.sizes.length - 1]; onClicked: bk.setSize(1) }
+            Btn { width: 206; height: 76; size: 24; filled: bk.lookOn
                   label: bk.lookOn ? root.t("Look up: tap") : root.t("Look up: hold")
                   onClicked: bk.lookOn = !bk.lookOn }
-            Btn { width: 274; height: 76; size: 24; label: root.t("Saved (%1)", bk.saved.length); onClicked: bk.mode = "words" }
-            Btn { width: 274; height: 76; size: 24; label: root.t("Read together"); filled: bk.following || lan.isHost
+            Btn { width: 206; height: 76; size: 24; label: root.t("Saved (%1)", bk.saved.length); onClicked: bk.mode = "words" }
+            Btn { width: 206; height: 76; size: 24; label: root.t("Read together"); filled: bk.following || lan.isHost
                   onClicked: { bk.syncNote = ""; bk.mode = "together" } }
         }
         Text {
@@ -387,8 +413,8 @@ Item {
             anchors.top: rtool.bottom; anchors.topMargin: 16; anchors.left: parent.left; anchors.leftMargin: 40
             anchors.right: parent.right; anchors.rightMargin: 40; anchors.bottom: rnav.top; anchors.bottomMargin: 18
             clip: true; wrapMode: Text.WordWrap; color: "black"
-            font.family: root.serif; font.pixelSize: root.fs(30)
-            lineHeightMode: Text.FixedHeight; lineHeight: 42
+            font.family: root.serif; font.pixelSize: root.fs(bk.baseSize)
+            lineHeightMode: Text.FixedHeight; lineHeight: bk.lineH
             text: bk.pages.length ? bk.pages[bk.pg] : ""
         }
         // Press and hold a word (or tap, in "tap a word" mode) to look it up.

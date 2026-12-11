@@ -50,30 +50,42 @@ function clean(raw) {
     }
     return out.join("\n\n");
 }
-// Split cleaned text into pages of at most n characters and about LINES rendered lines, on word boundaries.
-// Paragraph breaks ("\n\n") are kept and never start a page. A paragraph costs ceil(len/CPL) lines plus a gap line.
-var MARK = "\u0001";
-var PAGEV = 2;           // pagination version: stored with library entries so old page numbers can be migrated
+// Split cleaned text into pages of at most n characters that fit `lines` rendered lines of width `maxW`.
+// Line wrapping is simulated token by token: words wrap at spaces; CJK characters (no spaces between them) wrap
+// anywhere, with closing punctuation kept on the character before it and opening punctuation on the one after
+// (the text box does the same). `measure(s)` gives a token's width; the reader passes the real font's advance
+// widths, so pages come out exactly full. Without it, widths are columns: 1 per letter, 2 per CJK character.
+// Paragraph breaks ("\n\n") are kept, cost a gap line, and never start a page.
+var PAGEV = 4;           // pagination version: stored with library entries so old page numbers can be migrated
 var CPL = 55, LINES = 24;
-function paginate(text, n) {
-    var toks = String(text || "").replace(/\n\n/g, " " + MARK + " ").split(" ").filter(function (w) { return w.length });
-    var pages = [], cur = "", base = 0, plen = 0;
-    for (var i = 0; i < toks.length; i++) {
-        var w = toks[i];
-        if (w === MARK) {
-            if (cur.length && cur.slice(-2) !== "\n\n") {
-                var nb = base + Math.ceil(plen / CPL) + 1;
-                if (cur.length + 2 > n || nb >= LINES) { pages.push(cur); cur = ""; base = 0 } else { cur += "\n\n"; base = nb }
-                plen = 0;
+var CJK = "\u1100-\u115F\u2E80-\u303E\u3041-\u33FF\u3400-\u4DBF\u4E00-\u9FFF\uA000-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6";
+var OPEN = "「『（《〈【〔“‘", CLOSE = "」』）》〉】〕”’，。、；：！？…—";
+var WIDE = new RegExp("[" + CJK + "]");
+var TOKEN = new RegExp("[" + OPEN + "]*[" + CJK + "][" + CLOSE + "]*|[^\\s" + CJK + "]+", "g");
+function columns(s) { var w = 0; for (var i = 0; i < s.length; i++) w += WIDE.test(s.charAt(i)) ? 2 : 1; return w }
+function paginate(text, n, maxW, lines, measure) {
+    maxW = maxW || CPL; lines = lines || LINES; measure = measure || columns;
+    var space = measure === columns ? 1 : measure(" ");
+    var paras = String(text || "").split("\n\n"), pages = [], cur = "", used = 0;    // used: full lines on this page
+    for (var p = 0; p < paras.length; p++) {
+        var para = paras[p], m, lw = 0, pstart = true;
+        TOKEN.lastIndex = 0;
+        while ((m = TOKEN.exec(para)) !== null) {
+            var w = m[0], spaced = m.index > 0 && /\s/.test(para.charAt(m.index - 1));
+            var tw = measure(w), nlw = lw + (lw > 0 && spaced ? space : 0) + tw, nused = used;
+            if (lw > 0 && nlw > maxW) { nused = used + 1; nlw = tw }            // wraps onto a new line
+            // the page is full when this token's line would be line `lines + 1`, or the page has n characters
+            if (cur.length && (nused + 1 > lines || cur.length + w.length + 1 > n)) {
+                pages.push(cur.replace(/\s+$/, "")); cur = w; used = 0; lw = tw; pstart = false; continue;
             }
-            continue;
+            cur += (pstart ? (cur.length ? "\n\n" : "") : spaced ? " " : "") + w;
+            used = nused; lw = nlw; pstart = false;
         }
-        var sep = cur.length && cur.slice(-2) !== "\n\n" ? " " : "";
-        var nl = plen + (plen ? 1 : 0) + w.length;
-        if (cur.length && (cur.length + sep.length + w.length > n || base + Math.ceil(nl / CPL) > LINES)) {
-            pages.push(cur.replace(/\n+$/, "")); cur = w; base = 0; plen = w.length;
-        } else { cur += sep + w; plen = nl }
+        if (!pstart) used += 2;                                    // the paragraph's last line and the gap after it
+        if (used >= lines && cur.length) { pages.push(cur.replace(/\s+$/, "")); cur = ""; used = 0 }
     }
-    if (cur.length) pages.push(cur.replace(/\n+$/, ""));
+    if (cur.length) pages.push(cur.replace(/\s+$/, ""));
     return pages.length ? pages : [""];
 }
+
+if (typeof module !== "undefined") module.exports = { paginate: paginate, clean: clean, PAGEV: PAGEV, CPL: CPL, LINES: LINES };
