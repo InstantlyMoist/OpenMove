@@ -3,6 +3,18 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## 0.9.2
+
+### Fixed
+- "Stay on when plugged in and open" also works with a full battery: at 100% the battery stops saying "charging",
+  so the launcher now asks the charger itself whether it's plugged in.
+- Phone page: logging in from Chrome after its "this form is not secure, send anyway?" warning gave "Forbidden" and
+  downloaded a `login.txt`. Chrome resends the form without the page's origin; the PIN login now accepts that (every
+  other request still needs the page's own origin), and reloading the login address shows the PIN page again.
+- Phone page and quick settings show which Wi-Fi network the tablet is on, so you can check your phone is on the same one.
+- After waking, the home screen shows "online" as soon as Wi-Fi is back (checked every 3 s for a minute) instead of
+  saying "offline" for up to 40 s.
+
 ## 0.9.1
 
 ### New

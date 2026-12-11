@@ -22,7 +22,7 @@ Item {
                 Text { anchors.verticalCenter: parent.verticalCenter; text: root.clock(root.now); font.family: root.serif; font.pixelSize: root.fs(54); font.weight: Font.DemiBold }
                 Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                        text: root.caps((sys.battery >= 0 ? sys.battery + "%" + (sys.charging ? " charging" : "") : "")
-                                     + (sys.marker >= 0 ? "  ·  Marker " + sys.marker + "%" : "") + "  ·  " + (quick.wifi ? sys.network : "Wi-Fi off"))
+                                     + (sys.marker >= 0 ? "  ·  Marker " + sys.marker + "%" : "") + "  ·  " + (quick.wifi ? (sys.wifiName ? "Wi-Fi " + sys.wifiName : sys.network) : "Wi-Fi off"))
                        font.family: root.sans; font.pixelSize: root.fs(20); font.weight: Font.Bold; font.letterSpacing: 2 }
             }
             // front light

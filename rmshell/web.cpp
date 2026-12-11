@@ -637,14 +637,17 @@ void WebServer::handle(QTcpSocket *s, Conn &c) {
     const QByteArray body = (path == "/upload" || path == "/pictures" || path == "/fonts") ? QByteArray() : c.buf.mid(c.bodyStart, int(c.length));
     // a browser sends Origin on cross-site posts: it has to be this page
     const QString origin = c.headers.value("origin");
-    if (c.method == "POST" && !origin.isEmpty() && origin.section("//", 1) != c.headers.value("host")) { reply(s, 403, "text/plain", "Forbidden"); return; }
+    // Chrome resends a form with "Origin: null" after its "this form is not secure, send anyway?" warning, so the
+    // PIN login takes that too (the PIN guards it); everything else needs this page's own origin
+    const bool nullLogin = path == "/login" && origin == "null";
+    if (c.method == "POST" && !origin.isEmpty() && !nullLogin && origin.section("//", 1) != c.headers.value("host")) { reply(s, 403, "text/plain", "Forbidden"); return; }
 
     if (path == "/login") {
-        if (c.method != "POST") { reply(s, 405, "text/plain", "POST only"); return; }
+        if (c.method != "POST") { reply(s, 303, "text/plain", "", "Location: /\r\n"); return; }   // a reload or back: the PIN page
         if (m_lastRequest < m_lockUntil) { reply(s, 429, "text/html; charset=utf-8", QByteArray(WEB_LOGIN).replace("@ERR@", "Too many wrong PINs. Wait a bit.")); return; }
         if (sameSecret(parseForm(body).value("pin").trimmed().toLatin1(), m_pin.toLatin1())) {
             m_fails = 0;
-            reply(s, 303, "text/plain", "", "Location: /\r\nSet-Cookie: sid=" + m_token.toLatin1() + "; Path=/; HttpOnly; SameSite=Strict\r\n");
+            reply(s, 303, "text/plain", "", "Location: /\r\nSet-Cookie: sid=" + m_token.toLatin1() + "; Path=/; HttpOnly; SameSite=Lax\r\n");
         } else {
             if (++m_fails >= 5) { m_fails = 0; m_lockUntil = m_lastRequest + m_lockSecs * 1000; m_lockSecs = qMin<qint64>(m_lockSecs * 2, 3600); }
             reply(s, 403, "text/html; charset=utf-8", QByteArray(WEB_LOGIN).replace("@ERR@", "Wrong PIN."));

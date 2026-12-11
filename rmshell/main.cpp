@@ -168,6 +168,13 @@ void Sys::refresh() {
         m_charging = st == "Charging" || st == "Full";
         break;
     }
+    // plugged in: a full battery reports "Not charging" (or "Discharging") while the charger is still connected,
+    // so also ask the charger itself (type USB or Mains, online = 1)
+    for (const QString &d : QDir("/sys/class/power_supply").entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        const QString p = "/sys/class/power_supply/" + d;
+        const QByteArray t = readAll(p + "/type");
+        if ((t == "USB" || t == "Mains") && readAll(p + "/online") == "1") { m_charging = true; break; }
+    }
     // network: wlan0 address, if any
     m_network = "Wi-Fi off";
     const QNetworkInterface wl = QNetworkInterface::interfaceFromName("wlan0");
@@ -175,6 +182,18 @@ void Sys::refresh() {
         m_network = "Wi-Fi: no connection";
         for (const QNetworkAddressEntry &e : wl.addressEntries())
             if (e.ip().protocol() == QAbstractSocket::IPv4Protocol) { m_network = "Wi-Fi " + e.ip().toString(); break; }
+    }
+    // the network's name, from NetworkManager (async, ~50 ms): the connection is named after the network
+    if (!m_network.startsWith("Wi-Fi ") || m_network.startsWith("Wi-Fi off") || m_network.startsWith("Wi-Fi:")) m_wifiName.clear();
+    else {
+        auto *p = new QProcess(this);
+        connect(p, &QProcess::finished, this, [this, p]() {
+            const QString n = QString::fromUtf8(p->readAllStandardOutput()).trimmed();
+            p->deleteLater();
+            if (n != m_wifiName) { m_wifiName = n; emit statusChanged(); }
+        });
+        connect(p, &QProcess::errorOccurred, p, &QObject::deleteLater);
+        p->start("nmcli", {"-t", "-g", "GENERAL.CONNECTION", "device", "show", "wlan0"});
     }
     emit statusChanged();
     emit lightChanged();

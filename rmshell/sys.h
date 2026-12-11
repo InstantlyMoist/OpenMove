@@ -19,6 +19,7 @@ class Sys : public QObject {
     Q_PROPERTY(bool markerCharging READ markerCharging NOTIFY markerChanged)
     Q_PROPERTY(QString markerSeen READ markerSeen NOTIFY markerChanged)   // when the level was last read, e.g. "14:20" or "3 Dec"
     Q_PROPERTY(QString network READ network NOTIFY statusChanged)
+    Q_PROPERTY(QString wifiName READ wifiName NOTIFY statusChanged)   // the Wi-Fi network you're on ("" if none)
     Q_PROPERTY(int light READ light WRITE setLight NOTIFY lightChanged)
     Q_PROPERTY(QVariantList headlines READ headlines NOTIFY headlinesChanged)
     Q_PROPERTY(QString newsUpdated READ newsUpdated NOTIFY headlinesChanged)
@@ -34,6 +35,7 @@ public:
     bool markerCharging() const { return m_markerCharging; }
     QString markerSeen() const;
     QString network() const { return m_network; }
+    QString wifiName() const { return m_wifiName; }
     int light() const;                  // 0..100 %
     void setLight(int pct);
     QVariantList headlines() const { return m_headlines; }
@@ -129,6 +131,7 @@ private:
     QDateTime m_markerWhen;
     void readMarker();
     QString m_network;
+    QString m_wifiName;
     QVariantList m_headlines;
     QVariantMap m_config = loadConfig();
     QString m_newsUpdated;
