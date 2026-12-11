@@ -91,7 +91,4 @@ private:
     qint64 m_lockUntil = 0, m_lockSecs = 30;
 };
 
-// Text extraction used for uploads.
-QString webEpubText(const QByteArray &zip, QString *title, QString *author);
-QString webPdfText(const QByteArray &pdf);
-QString webReflow(const QString &text);
+#include "booktext.h"

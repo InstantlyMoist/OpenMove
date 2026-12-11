@@ -55,7 +55,7 @@ function clean(raw) {
 // anywhere, with closing punctuation kept on the character before it and opening punctuation on the one after
 // (the text box does the same). `measure(s)` gives a token's width; the reader passes the real font's advance
 // widths, so pages come out exactly full. Without it, widths are columns: 1 per letter, 2 per CJK character.
-// Paragraph breaks ("\n\n") are kept, cost a gap line, and never start a page.
+// Paragraph breaks ("\n\n") are kept, cost a gap line, and never start a page; a single "\n" stays a line break.
 var PAGEV = 4;           // pagination version: stored with library entries so old page numbers can be migrated
 var CPL = 55, LINES = 24;
 var CJK = "\u1100-\u115F\u2E80-\u303E\u3041-\u33FF\u3400-\u4DBF\u4E00-\u9FFF\uA000-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6";
@@ -68,17 +68,21 @@ function paginate(text, n, maxW, lines, measure) {
     var space = measure === columns ? 1 : measure(" ");
     var paras = String(text || "").split("\n\n"), pages = [], cur = "", used = 0;    // used: full lines on this page
     for (var p = 0; p < paras.length; p++) {
-        var para = paras[p], m, lw = 0, pstart = true;
+        var para = paras[p], m, lw = 0, pstart = true, prev = 0;
         TOKEN.lastIndex = 0;
         while ((m = TOKEN.exec(para)) !== null) {
-            var w = m[0], spaced = m.index > 0 && /\s/.test(para.charAt(m.index - 1));
-            var tw = measure(w), nlw = lw + (lw > 0 && spaced ? space : 0) + tw, nused = used;
-            if (lw > 0 && nlw > maxW) { nused = used + 1; nlw = tw }            // wraps onto a new line
+            // what stands between this token and the last one: a line break (kept), a space, or nothing (CJK).
+            // The ideographic space "　" is a token itself (a paragraph indent), not a gap.
+            var w = m[0], gapTxt = para.slice(prev, m.index);
+            prev = m.index + w.length;
+            var hard = !pstart && gapTxt.indexOf("\n") >= 0, spaced = !pstart && !hard && gapTxt.length > 0;
+            var tw = measure(w), nused = used, nlw = lw + (lw > 0 && spaced ? space : 0) + tw;
+            if (hard || (lw > 0 && nlw > maxW)) { nused = used + 1; nlw = tw }  // a new line
             // the page is full when this token's line would be line `lines + 1`, or the page has n characters
             if (cur.length && (nused + 1 > lines || cur.length + w.length + 1 > n)) {
                 pages.push(cur.replace(/\s+$/, "")); cur = w; used = 0; lw = tw; pstart = false; continue;
             }
-            cur += (pstart ? (cur.length ? "\n\n" : "") : spaced ? " " : "") + w;
+            cur += (pstart ? (cur.length ? "\n\n" : "") : hard ? "\n" : spaced ? " " : "") + w;
             used = nused; lw = nlw; pstart = false;
         }
         if (!pstart) used += 2;                                    // the paragraph's last line and the gap after it

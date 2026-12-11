@@ -8,8 +8,9 @@ function linesNeeded(page, cpl, wide) {
     let total = 0
     for (const para of page.split("\n\n")) {
         let lw = 0, n = 1
-        for (const m of para.matchAll(/[⺀-鿿＀-｠]|\S+|\s/g)) {
+        for (const m of para.matchAll(/[⺀-鿿＀-｠]|[^\s⺀-鿿＀-｠]+|\s/g)) {
             const t = m[0]
+            if (t === "\n") { n++; lw = 0; continue }
             if (/^\s$/.test(t)) { if (lw) lw += 1; continue }
             const w = /[⺀-鿿＀-｠]/.test(t) ? wide : t.length
             if (lw && lw + w > cpl) { n++; lw = w } else lw += w
@@ -31,10 +32,36 @@ test("pages never need more lines than fit (Chinese, no spaces)", () => {
     assert.ok(pages.length > 5)
     for (const p of pages) { assert.ok(linesNeeded(p, 40, 2) <= 12, p); assert.ok(!/ /.test(p), "no spaces added between CJK") }
 })
-test("mixed text keeps every character, in order", () => {
-    const text = [en.slice(0, 700), zh.slice(0, 300), "Hello 世界 again"].join("\n\n")
-    const strip = s => s.replace(/\s+/g, "")
-    assert.equal(strip(B.paginate(text, 5000, 30, 8).join("")), strip(text))
+// The pages, put back together, are exactly the text: same characters, spaces, line breaks and paragraphs.
+// A page boundary inside a paragraph stands where a space (or nothing, between CJK characters) was.
+function rejoin(pages, text) {
+    let out = pages[0]
+    for (let i = 1; i < pages.length; i++) {
+        const at = text.indexOf(pages[i], out.length)
+        assert.ok(at >= 0, "page " + i + " is not in the text")
+        const between = text.slice(out.length, at)
+        assert.ok(/^(\n\n| |\n|)$/.test(between), "unexpected gap " + JSON.stringify(between))
+        out += between + pages[i]
+    }
+    return out
+}
+test("pages put back together are the exact text (English, Chinese, mixed)", () => {
+    const texts = [
+        [en.slice(0, 700), zh.slice(0, 300), "Hello 世界 again"].join("\n\n"),
+        ["　　" + zh.slice(0, 200), "　　「你好。」他說。", "　　" + zh.slice(0, 120)].join("\n\n"),
+        "First line\nsecond line\n\n" + en.slice(0, 500) + "\nlast line",
+    ]
+    for (const text of texts)
+        for (const [w, l] of [[30, 8], [41, 12], [60, 24]])
+            assert.equal(rejoin(B.paginate(text, 5000, w, l), text), text)
+})
+test("paragraph indents (ideographic spaces) get no spaces added", () => {
+    assert.deepEqual(B.paginate("　　他說：「好。」\n\n　　她笑了。", 5000, 40, 12), ["　　他說：「好。」\n\n　　她笑了。"])
+})
+test("a single line break counts as a line", () => {
+    // 3 lines of text + 1 gap line = 4: fits in 4 lines, not in 3
+    assert.equal(B.paginate("a\nb\n\nc", 5000, 40, 4).length, 1)
+    assert.equal(B.paginate("a\nb\n\nc", 5000, 40, 3).length, 2)
 })
 test("the character cap still splits pages", () => {
     for (const p of B.paginate(en, 300, 1000, 1000)) assert.ok(p.length <= 300)

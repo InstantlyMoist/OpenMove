@@ -9,7 +9,10 @@ Item {
     // ── read together (LanLink: one tablet turns the pages, friends with the same book follow) ──
     property var hostsHere: []           // friends reading the current book: [{name, host, port}]
     property bool following: false
-    onModeChanged: if (mode !== "together" && !lan.isHost && !following && !lan.connected) lan.stop()
+    onModeChanged: {
+        armRemove = false
+        if (mode !== "together" && !lan.isHost && !following && !lan.connected) lan.stop()
+    }
     property string syncNote: ""
     LanLink {
         id: lan; game: BC.GAME
@@ -284,12 +287,11 @@ Item {
         turn(target - pg)
         syncNote = root.t("Following the host.")
     }
-    property bool armRemove: false
-    onModeChanged: armRemove = false
+    property bool armRemove: false          // Remove asks once ("Sure?") before deleting
     onPgChanged: armRemove = false
     function removeBook() {
         if (!cur) return
-        sys.writeData("book_" + cur.id, "")
+        sys.removeData("book_" + cur.id)
         lib = lib.filter(function(e) { return e.id !== cur.id })
         libPage = Math.min(libPage, Math.max(0, Math.ceil(lib.length / 5) - 1))
         saveLib(); cur = null; pages = []; mode = "lib"
@@ -416,7 +418,7 @@ Item {
             id: body
             anchors.top: rtool.bottom; anchors.topMargin: 16; anchors.left: parent.left; anchors.leftMargin: 40
             anchors.right: parent.right; anchors.rightMargin: 40; anchors.bottom: rnav.top; anchors.bottomMargin: 18
-            clip: true; wrapMode: Text.WordWrap; color: "black"
+            clip: true; wrapMode: Text.WordWrap; color: "black"; textFormat: Text.PlainText   // never read as HTML
             font.family: root.serif; font.pixelSize: root.fs(bk.baseSize)
             lineHeightMode: Text.FixedHeight; lineHeight: bk.lineH
             text: bk.pages.length ? bk.pages[bk.pg] : ""

@@ -11,6 +11,9 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 - Calendar: tap a day to see its events and add one with the keyboard (all day or a time, optionally every year). Days with events get a mark, and today's or the next event shows in the home screen's Today panel. Below the month there's a notepad for pen scribbles, one per month, with Erase, Undo and Clear.
 
 ### Changed
+- Books: uploaded .txt books keep their paragraphs when the file has one paragraph per line or indented
+  paragraphs (most Chinese .txt books), tables in EPUBs read row by row, and Chinese lines wrapped in the source no
+  longer get spaces in them. Upload the book again to get this; it replaces the old copy and keeps your place.
 - Books: Remove in the reader works (tap twice), uploading the same book again updates it instead of adding a
   copy, and Settings › Data shows books by title (deleting one there also takes it out of the library).
 - Books: pages are measured with the real font, so a page is filled to the bottom and no line is cut off, also for
