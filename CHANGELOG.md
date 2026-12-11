@@ -14,9 +14,12 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 - Sudoku: your game is saved, so a restart or an update no longer starts a new board. Handwritten digits no longer
   leave ink behind in the cell now and then (also in the other pen puzzles), and strokes that start on the board's
   edge are cleared too.
-- Books: uploaded .txt books keep their paragraphs when the file has one paragraph per line or indented
-  paragraphs (most Chinese .txt books), tables in EPUBs read row by row, and Chinese lines wrapped in the source no
-  longer get spaces in them. Upload the book again to get this; it replaces the old copy and keeps your place.
+- Books: tables in EPUBs are shown as real tables (a grid, header row shaded, rows never cut between pages).
+  Uploaded books keep their paragraphs: .txt files with one paragraph per line or indented paragraphs (most Chinese
+  .txt books), and EPUBs that break lines with <br class="..."> (made with Calibre) or indent with "　". Chinese
+  lines wrapped in the source no longer get spaces in them. Upload the book again to get this; it replaces the old
+  copy and keeps your place.
+- Books: looking up a word works again (also inside tables).
 - Books: Remove in the reader works (tap twice), uploading the same book again updates it instead of adding a
   copy, and Settings › Data shows books by title (deleting one there also takes it out of the library).
 - Books: pages are measured with the real font, so a page is filled to the bottom and no line is cut off, also for

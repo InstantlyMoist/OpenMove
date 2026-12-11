@@ -60,7 +60,8 @@ Item {
     readonly property int plines: Math.max(3, Math.floor(body.height / lineH))
     readonly property int pageChars: 4000
     readonly property string layoutKey: B.PAGEV + ":" + Math.round(maxW) + "x" + plines + "x" + textPx + "x" + root.serif
-    function split(t) { return B.paginate(t, pageChars, maxW, plines, measure) }
+    readonly property int cellPad: 10
+    function split(t) { return B.paginate(t, pageChars, maxW, plines, measure, cellPad + 3) }
     function setSize(d) {
         var i = 0
         for (var k = 0; k < sizes.length; k++) if (Math.abs(sizes[k] - baseSize) < Math.abs(sizes[i] - baseSize)) i = k
@@ -126,8 +127,23 @@ Item {
             lookState = r ? "found" : "none"
         })
     }
+    // the page text (or table cell) under a point of the page
+    function textAt(item, x, y) {
+        for (var i = item.children.length - 1; i >= 0; i--) {
+            var c = item.children[i]
+            if (!c.visible) continue
+            var q = item.mapToItem(c, x, y)
+            if (q.x < 0 || q.y < 0 || q.x >= c.width || q.y >= c.height) continue
+            if (c.bookText) return { t: c, x: q.x, y: q.y }
+            var r = textAt(c, q.x, q.y)
+            if (r) return r
+        }
+        return null
+    }
     function lookAt(x, y) {
-        var w = DL.wordAt(body.text, body.positionAt(x, y))
+        var h = textAt(body, x, y)
+        var i = h ? B.charAt(h.t.text, h.x, h.y, h.t.width, bk.lineH, bk.measure) : -1
+        var w = i >= 0 ? DL.wordAt(h.t.text, i) : ""
         if (w) lookupWord(w)
     }
     function closeCard() { lookWord = ""; lookTicket++; flashMsg = "" }
@@ -414,14 +430,66 @@ Item {
             Btn { width: 206; height: 76; size: 24; label: root.t("Read together"); filled: bk.following || lan.isHost
                   onClicked: { bk.syncNote = ""; bk.mode = "together" } }
         }
-        Text {
+        // the page: text, and tables drawn as a grid (BooksLib.blocks); pagination measured the same sizes
+        Item {
             id: body
             anchors.top: rtool.bottom; anchors.topMargin: 16; anchors.left: parent.left; anchors.leftMargin: 40
             anchors.right: parent.right; anchors.rightMargin: 40; anchors.bottom: rnav.top; anchors.bottomMargin: 18
-            clip: true; wrapMode: Text.WordWrap; color: "black"; textFormat: Text.PlainText   // never read as HTML
-            font.family: root.serif; font.pixelSize: root.fs(bk.baseSize)
-            lineHeightMode: Text.FixedHeight; lineHeight: bk.lineH
-            text: bk.pages.length ? bk.pages[bk.pg] : ""
+            clip: true
+            Column {
+                width: parent.width; spacing: bk.lineH
+                Repeater {
+                    model: B.blocks(bk.pages.length ? bk.pages[bk.pg] : "")
+                    Item {
+                        readonly property var blk: modelData
+                        width: body.width; height: blk.rows ? tbl.height : txt.implicitHeight
+                        Text {
+                            id: txt
+                            readonly property bool bookText: true
+                            visible: !parent.blk.rows; width: parent.width
+                            wrapMode: Text.WordWrap; color: "black"; textFormat: Text.PlainText   // never read as HTML
+                            font.family: root.serif; font.pixelSize: root.fs(bk.baseSize)
+                            lineHeightMode: Text.FixedHeight; lineHeight: bk.lineH
+                            text: parent.blk.rows ? "" : parent.blk.s
+                        }
+                        Column {
+                            id: tbl
+                            visible: !!parent.blk.rows; width: parent.width
+                            Repeater {
+                                model: tbl.parent.blk.rows || []
+                                Row {
+                                    id: trow
+                                    readonly property var row: modelData
+                                    readonly property real colW: tbl.width / Math.max(1, row.cells.length)
+                                    property real rowH: {
+                                        var h = bk.lineH
+                                        for (var i = 0; i < cells.count; i++) { var it = cells.itemAt(i); if (it) h = Math.max(h, it.textH) }
+                                        return h + bk.lineH / 2
+                                    }
+                                    Repeater {
+                                        id: cells
+                                        model: trow.row.cells
+                                        Rectangle {
+                                            readonly property real textH: ct.implicitHeight
+                                            width: trow.colW; height: trow.rowH
+                                            color: trow.row.head ? "#e4e4e4" : "white"; border.color: "black"; border.width: 1
+                                            Text {
+                                                id: ct
+                                                readonly property bool bookText: true
+                                                x: bk.cellPad; y: bk.lineH / 4; width: parent.width - 2 * bk.cellPad
+                                                wrapMode: Text.WordWrap; color: "black"; textFormat: Text.PlainText
+                                                font.family: root.serif; font.pixelSize: root.fs(bk.baseSize)
+                                                lineHeightMode: Text.FixedHeight; lineHeight: bk.lineH
+                                                text: modelData
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
         // Press and hold a word (or tap, in "tap a word" mode) to look it up.
         MouseArea {

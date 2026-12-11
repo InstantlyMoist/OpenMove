@@ -66,3 +66,39 @@ test("a single line break counts as a line", () => {
 test("the character cap still splits pages", () => {
     for (const p of B.paginate(en, 300, 1000, 1000)) assert.ok(p.length <= 300)
 })
+
+// Tables: rows "\x1E" + cells joined by "\x1F" ("\x1D" for a header row)
+const row = (head, ...cells) => (head ? "\x1D" : "\x1E") + cells.join("\x1F")
+test("table rows are never split, cost their tallest cell, and keep their order", () => {
+    const rows = [row(true, "In Scope", "Out of Scope")]
+    for (let i = 0; i < 20; i++) rows.push(row(false, "Implementing agile approaches at a project or team level " + i, "short"))
+    const text = ["Intro paragraph.", ...rows, "After the table."].join("\n\n")
+    const pages = B.paginate(text, 5000, 40, 12, undefined, 1)
+    assert.ok(pages.length > 2)
+    assert.equal(rejoin(pages, text), text)
+    for (const p of pages) {
+        // lines a page needs: text lines and gaps, each row its tallest cell (cell width 40/2 - 2) + 0.5
+        let used = 0
+        const parts = p.split("\n\n")
+        parts.forEach((q, i) => {
+            if (B.isRow(q)) {
+                const r = B.parseRow(q)
+                used += Math.max(...r.cells.map(c => linesNeeded(c, 18, 2))) + 0.5
+                if (!(i + 1 < parts.length && B.isRow(parts[i + 1]))) used += 1
+            } else used += linesNeeded(q, 40, 2) + 1
+        })
+        assert.ok(used - 1 <= 12, "page needs " + used + " lines: " + JSON.stringify(p))
+    }
+})
+test("blocks: text and tables apart, rows of one table together", () => {
+    const b = B.blocks(["a", "b", row(true, "h1", "h2"), row(false, "x", ""), "c"].join("\n\n"))
+    assert.deepEqual(b, [{ s: "a\n\nb" }, { rows: [{ head: true, cells: ["h1", "h2"] }, { head: false, cells: ["x", ""] }] }, { s: "c" }])
+})
+test("charAt finds the tapped character (lines, paragraphs, wrapping)", () => {
+    const t = "aaa bbb ccc\n\ndd eee"          // width 8: "aaa bbb" / "ccc" / gap / "dd eee"
+    assert.equal(B.charAt(t, 0, 0, 8, 10), 0)
+    assert.equal(B.charAt(t, 5, 5, 8, 10), 4)       // bbb
+    assert.equal(B.charAt(t, 1, 12, 8, 10), 8)      // ccc on line 2
+    assert.equal(B.charAt(t, 4, 31, 8, 10), 16)     // eee on line 4 (line 3 is the gap)
+    assert.equal(B.charAt("世界你好", 5, 1, 40, 10), 2)  // CJK: 2 columns per character
+})

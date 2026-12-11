@@ -16,6 +16,9 @@ QString webReflow(const QString &text) {
     QString t = text; t.replace("\r\n", "\n"); t.replace('\r', '\n');
     if (t.startsWith(QChar(0xFEFF))) t.remove(0, 1);
     static const QRegularExpression para("\n\\s*\n");
+    static const QRegularExpression indentBreak("[ \\t]*\n[ \\t]*(?=\\x{3000})");
+    t.replace(QChar(0x2029), "\n\n");
+    t.replace(indentBreak, "\n\n");
     static const QRegularExpression cjkWrap("(" CJK_CLASS ")[ \\t]*\n[ \\t]*(?=" CJK_CLASS ")");
     QStringList out;
     for (QString p : t.split(para)) {
@@ -118,11 +121,12 @@ static QString decodeEntities(QString t) {
        .replace("&amp;", "&");
     return out;
 }
-// Tables: one paragraph per row, the cells separated by " | " (cells that hold paragraphs stay on their row).
+// Tables: one paragraph per row: "\x1E" (or "\x1D" for a header row) and then the cells separated by "\x1F".
+// The reader draws these rows as a table (BooksLib.isRow); a cell's paragraphs are joined.
 static QString tablesToText(const QString &html) {
     const auto opt = QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption;
     static const QRegularExpression table("<table\\b.*?</table>", opt), row("<tr\\b.*?</tr>", opt),
-        cell("<t[dh]\\b[^>]*>(.*?)</t[dh]>", opt), block("<br\\s*/?>|</(p|div|li|h[1-6])>", opt), tag("<[^>]*>", opt);
+        cell("<t[dh]\\b[^>]*>(.*?)</t[dh]>", opt), block("<br\\b[^>]*>|</\\s*(p|div|li|h[1-6])\\s*>", opt), tag("<[^>]*>", opt);
     QString out; qsizetype last = 0;
     auto tm = table.globalMatch(html);
     while (tm.hasNext()) {
@@ -132,16 +136,17 @@ static QString tablesToText(const QString &html) {
         QStringList rows;
         auto rm = row.globalMatch(m.captured(0));
         while (rm.hasNext()) {
-            QStringList cells; bool any = false;
-            auto cm = cell.globalMatch(rm.next().captured(0));
+            const QString rtxt = rm.next().captured(0);
+            QStringList cells; bool any = false, head = rtxt.contains(QRegularExpression("<th\\b", opt));
+            auto cm = cell.globalMatch(rtxt);
             while (cm.hasNext()) {
                 QString c = cm.next().captured(1);
                 c.replace(block, " "); c.remove(tag);
-                c = decodeEntities(c).simplified();
+                c = decodeEntities(c).simplified().remove(QChar(0x1D)).remove(QChar(0x1E)).remove(QChar(0x1F));
                 any = any || !c.isEmpty();
                 cells << c;
             }
-            if (any) rows << cells.join(" | ");
+            if (any) rows << QString(QChar(head ? 0x1D : 0x1E)) + cells.join(QChar(0x1F));
         }
         for (const QString &r : rows) out += "<p>" + r.toHtmlEscaped() + "</p>";
     }
@@ -155,7 +160,9 @@ static QString htmlToText(const QString &html) {
     t.remove(QRegularExpression("<script\\b.*?</script>", opt));
     t.remove(QRegularExpression("<style\\b.*?</style>", opt));
     t = tablesToText(t);
-    t.replace(QRegularExpression("<br\\s*/?>|</(p|div|h[1-6]|li|tr|blockquote|section)>", opt), "\n\n");
+    // paragraph ends; <br> with attributes too (Calibre writes <br class="calibre1"/>), and <p>/<div> openings
+    // (a <div> holding text and then a <p> would otherwise run together)
+    t.replace(QRegularExpression("<br\\b[^>]*>|</\\s*(p|div|h[1-6]|li|tr|blockquote|section|dd|dt|pre)\\s*>|<(p|div|h[1-6]|li|blockquote|section)\\b[^>]*>", opt), "\n\n");
     t.remove(QRegularExpression("<[^>]*>", opt));
     return decodeEntities(t);
 }
