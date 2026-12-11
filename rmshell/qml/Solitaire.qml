@@ -47,6 +47,7 @@ Item {
     readonly property real cw: 122
     // stuck: no sequence of moves gets anywhere (bounded search in Stuck.js, run once after each change)
     property bool stuck: false
+    property bool pickDeck: false
     Timer { id: stuckT; interval: 60; running: true
         onTriggered: so.stuck = !so.won && ST.klondike({ stock: so.stock, waste: so.waste, tab: so.tab, found: so.found }, { draw: root.setting("games.klondikeDraw", 1) === 3 ? 3 : 1, anyToEmpty: so.anyToEmpty }).stuck }
     function red(c) { return c.s === 1 || c.s === 2 }
@@ -134,6 +135,8 @@ Item {
             Card { visible: so.stock.length > 0; up: false; s: 0.95 }
             Rectangle { visible: so.hm !== null && so.hm.from.k === "stock"; anchors.fill: parent; anchors.margins: -5; radius: 14; color: "transparent"; border.width: 5; border.color: root.accent }
             MouseArea { anchors.fill: parent; onClicked: so.tapStock() } }
+        // deck (card back) picker
+        Btn { x: so.cw * 2 + 6; y: 50; width: 112; height: 60; size: 22; label: root.t("Deck"); onClicked: so.pickDeck = !so.pickDeck }
         // waste
         Item { x: so.cw; width: 114; height: 160
             Card { visible: so.waste.length > 0; readonly property var c: so.waste[so.waste.length - 1]; rank: c ? c.r : 1; suit: c ? c.s : 0; s: 0.95
@@ -179,4 +182,12 @@ Item {
         Btn { width: so.hintOn ? 162 : 201; size: so.hintOn ? 24 : 28; label: root.t("Undo"); dim: !so.undoStack.length; onClicked: if (so.undoStack.length) { var u = so.undoStack.slice(); so.restore(u.pop()); so.undoStack = u; so.save() } }
         Btn { width: so.hintOn ? 162 : 201; size: so.hintOn ? 24 : 28; label: root.t("Auto home"); onClicked: so.autoAll() }
         Btn { visible: so.hintOn; width: 162; size: 24; label: root.t("Hint"); onClicked: so.showHint() } }
+    // deck picker: tap a back to use it for every card game
+    Rectangle { visible: so.pickDeck; anchors.top: top.bottom; anchors.topMargin: 4; x: 0; width: 858; height: 222; z: 5; radius: 14; color: "white"; border.width: 3; border.color: "black"
+        Caps { x: 20; y: 12; text: root.t("Card back").toUpperCase(); font.pixelSize: root.fs(18) }
+        Row { anchors.horizontalCenter: parent.horizontalCenter; y: 44; spacing: 14
+            Repeater { model: ["dots", "lattice", "stripes", "noir", "linen", "checks"]
+                Card { up: false; backId: modelData; s: 1; picked: modelData === c0.back
+                    MouseArea { anchors.fill: parent; onClicked: { root.setSetting("cards.back", modelData); so.pickDeck = false } } } } } }
+    Card { id: c0; visible: false; up: false }
 }

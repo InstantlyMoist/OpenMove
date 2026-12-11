@@ -68,6 +68,10 @@ Item {
         var c = Math.floor((x - 3) / 94), r = Math.floor((y - 3) / 94)
         return c < 0 || r < 0 || c > 8 || r > 8 ? -1 : r * 9 + c
     }
+    function nearCell(c, x, y) {                    // within 30 px of cell c
+        var ox = 3 + (c % 9) * 94, oy = 3 + Math.floor(c / 9) * 94
+        return x > ox - 30 && x < ox + 124 && y > oy - 30 && y < oy + 124
+    }
     function finishPen() {
         settle.stop()
         var cell = penCell, strokes = penStrokes
@@ -82,6 +86,7 @@ Item {
         var r = Pen.classify(rel, 94, penOpts(cell))
         root.touch()
         if (r.kind === "tap") root.sdkSel = cell
+        else if (r.kind === "digit" && root.sdkNotesOn) { root.sdkSel = cell; root.sdkNote(cell, r.v) }
         else if (r.kind === "clear") { root.sdkPut(cell, 0); learnFrom({ type: "set", cell: cell, v: 0, t: Date.now() }) }
         else if (r.kind === "digit") { root.sdkPut(cell, r.v); learnFrom({ type: "pen", cell: cell, v: r.v, t: Date.now(), strokes: rel }) }
     }
@@ -98,6 +103,7 @@ Item {
         if (t.learn) HW.teach("" + t.learn.v, t.learn.strokes)
     }
     function press(v) {
+        if (root.sdkNotesOn && v > 0) { root.sdkNote(root.sdkSel, v); return }
         learnFrom({ type: "set", cell: root.sdkSel, v: v, t: Date.now() })
         root.sdkSet(v)
     }
@@ -106,9 +112,11 @@ Item {
         if (c >= 0 && penStrokes.length) {
             var ox = 3 + (c % 9) * 94, oy = 3 + Math.floor(c / 9) * 94
             var rel = penStrokes.map(function (st) { return st.map(function (p) { return { x: p.x - ox, y: p.y - oy } }) })
-            if (Pen.settleDelay(rel, 94, penOpts(c)) === 0) { finishPen(); return }
+            var d = Pen.settleDelay(rel, 94, penOpts(c))
+            if (d === 0) { finishPen(); return }
+            settle.interval = d; settle.restart(); return
         }
-        settle.restart()
+        settle.interval = Pen.SETTLE_MS; settle.restart()
     }
     Timer { id: settle; interval: 350; onTriggered: sp.finishPen() }
     AppHeader { id: sdh; title: root.t("Sudoku"); back: "home"; note: root.sdkSolved() ? root.t("SOLVED") + (root.sdkHints ? " · " + (root.sdkHints > 1 ? root.t("%1 HINTS", root.sdkHints) : root.t("1 HINT")) : "") : root.caps(root.t(root.sdkLevels[root.sdkLevel][0])) }
@@ -123,6 +131,7 @@ Item {
             Repeater {
                 model: 81
                 Rectangle {
+                    readonly property int ci: index
                     readonly property int v: root.sdkVal[index] || 0
                     readonly property bool given: (root.sdkGiven[index] || 0) !== 0
                     readonly property bool sel: root.sdkSel === index
@@ -135,6 +144,18 @@ Item {
                         font.family: parent.given ? root.sans : root.serif; font.pixelSize: root.fs(parent.given ? 46 : 56)
                         font.weight: parent.given ? Font.Bold : Font.Normal
                         color: parent.sel ? "white" : (root.sdkWrong.indexOf(index) >= 0 || (sp.mistakes && !parent.given && parent.v !== 0 && parent.v !== root.sdkSol[index])) ? root.accent : (parent.given ? "black" : root.blue)
+                    }
+                    Grid {                                     // pencil marks: 3x3 mini grid
+                        anchors.fill: parent; anchors.margins: 6; columns: 3; visible: parent.v === 0
+                        Repeater {
+                            model: 9
+                            Text {
+                                width: (94 - 12) / 3; height: (94 - 12) / 3; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                                readonly property bool on: ((root.sdkNotes[parent.parent.ci] || 0) & (1 << (index + 1))) !== 0
+                                text: on ? index + 1 : ""; font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.DemiBold
+                                color: parent.parent.sel ? "white" : "#444"
+                            }
+                        }
                     }
                     MouseArea { anchors.fill: parent; onClicked: { root.touch(); root.sdkSel = index } }
                     Rectangle { visible: sp.hintCells.indexOf(index) >= 0; anchors.fill: parent; color: "transparent"; border.width: 6; border.color: root.accent }
@@ -154,7 +175,8 @@ Item {
                 var c = sp.cellAt(m.x, m.y)
                 if (c < 0) { m.accepted = false; return }
                 settle.stop()
-                if (sp.penCell >= 0 && c !== sp.penCell) sp.finishPen()
+                if (sp.penCell >= 0 && c !== sp.penCell && !sp.nearCell(sp.penCell, m.x, m.y)) sp.finishPen()
+                else if (sp.penCell >= 0) c = sp.penCell      // an X stroke that overshoots the cell still belongs to it
                 sp.penCell = c
                 var a = sp.penStrokes.slice(); a.push([{ x: m.x, y: m.y }]); sp.penStrokes = a
             }
@@ -164,7 +186,7 @@ Item {
                 a[a.length - 1].push({ x: m.x, y: m.y })
             }
             onReleased: sp.liftPen()
-            onCanceled: settle.restart()
+            onCanceled: { settle.interval = Pen.SETTLE_MS; settle.restart() }
         }
         Repeater {                                     // the 3×3 box lines
             model: 4
@@ -187,11 +209,12 @@ Item {
     Row {
         id: btnRow
         anchors.top: pad.bottom; anchors.topMargin: 18; spacing: 12
-        Button { width: (858 - 36) / 4; label: root.t("New · %1", root.t(root.sdkLevels[root.sdkLevel][0])); size: 24; filled: true; onClicked: { root.sdkHints = 0; root.sdkNew() } }
-        Button { width: (858 - 36) / 4; label: root.t("Level"); size: 26; onClicked: root.sdkLevel = (root.sdkLevel + 1) % 3 }
-        Button { width: (858 - 36) / 4; label: root.t("Check"); size: 26
+        Button { width: (858 - 48) / 5; label: root.t("New · %1", root.t(root.sdkLevels[root.sdkLevel][0])); size: 24; filled: true; onClicked: { root.sdkHints = 0; root.sdkNew() } }
+        Button { width: (858 - 48) / 5; label: root.t("Level"); size: 26; onClicked: root.sdkLevel = (root.sdkLevel + 1) % 3 }
+        Button { width: (858 - 48) / 5; label: root.t("Check"); size: 26
                  onClicked: { var w = []; for (var i = 0; i < 81; i++) if (root.sdkVal[i] && root.sdkVal[i] !== root.sdkSol[i]) w.push(i); root.sdkWrong = w } }
-        Button { width: (858 - 36) / 4; label: root.t("Hint"); size: 26; visible: root.setting("games.hints", true) !== false && !root.sdkSolved(); onClicked: sp.showHint() }
+        Button { width: (858 - 48) / 5; label: root.t("Notes"); size: 26; filled: root.sdkNotesOn; onClicked: root.sdkNotesOn = !root.sdkNotesOn }
+        Button { width: (858 - 48) / 5; label: root.t("Hint"); size: 26; visible: root.setting("games.hints", true) !== false && !root.sdkSolved(); onClicked: sp.showHint() }
     }
     Text {
         anchors.top: btnRow.bottom; anchors.topMargin: 22; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap

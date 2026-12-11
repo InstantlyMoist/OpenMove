@@ -580,6 +580,8 @@ Rectangle {
     property int sdkSel: -1
     property int sdkHints: 0                 // hints taken on the current board (kept when the page is left)
     property int sdkLevel: 1
+    property var sdkNotes: []                // pencil marks: one bitmask per cell
+    property bool sdkNotesOn: false          // digit input writes notes instead of numbers
     // t: "Easy"
     // t: "Medium"
     // t: "Hard"
@@ -587,10 +589,19 @@ Rectangle {
     function sdkNew() {
         var g = Sudoku.generate(sdkLevels[sdkLevel][1])
         sdkSol = g.sol; sdkGiven = g.puz; sdkVal = g.puz.slice(); sdkWrong = []; sdkSel = -1; sdkHints = 0
+        sdkNotes = new Array(81).fill(0)
     }
     function sdkPut(i, v) {                      // set cell i (pen input); preset cells can't be changed
         if (i < 0 || i > 80 || sdkGiven[i]) return
+        if (v === 0 && !sdkVal[i] && sdkNotes[i]) { var z = sdkNotes.slice(); z[i] = 0; sdkNotes = z; return }   // Del on an empty cell clears its notes
         var a = sdkVal.slice(); a[i] = v; sdkVal = a; sdkWrong = []
+        if (v > 0) sdkNotes = Sudoku.dropNotes(sdkNotes, i, v)
+        else if (sdkNotes[i]) { var n = sdkNotes.slice(); n[i] = 0; sdkNotes = n }
+    }
+    function sdkNote(i, v) {                     // toggle candidate v in empty cell i
+        if (i < 0 || i > 80 || sdkGiven[i] || sdkVal[i] || v < 1) return
+        var n = sdkNotes.length === 81 ? sdkNotes.slice() : new Array(81).fill(0)
+        n[i] ^= 1 << v; sdkNotes = n; sdkWrong = []
     }
     function sdkSet(v) { sdkPut(sdkSel, v) }
     function sdkSolved() { return Sudoku.solved(sdkVal, sdkSol) }

@@ -38,12 +38,33 @@ function legalDigits(board, i) {
     return out
 }
 
+// Two straight diagonal strokes that cross each other: an X, however it is written (any order, any size, overshooting).
+function isX(strokes, cell) {
+    if (strokes.length !== 2) return false
+    var v = strokes.map(function (s) {
+        var a = s[0], e = s[s.length - 1], dx = e.x - a.x, dy = e.y - a.y, L = pathLen(s), c = Math.hypot(dx, dy)
+        return { x: a.x, y: a.y, dx: dx, dy: dy, c: c, ok: L > 0 && c / L > 0.7 && c > 0.3 * cell && Math.abs(dy) > 0.3 * Math.abs(dx) && Math.abs(dy) < 3.5 * Math.abs(dx) }
+    })
+    var p = v[0], q = v[1]
+    if (!p.ok || !q.ok) return false
+    var den = p.dx * q.dy - p.dy * q.dx
+    if (Math.abs(den) / (p.c * q.c) < 0.3) return false                    // near parallel
+    var t = ((q.x - p.x) * q.dy - (q.y - p.y) * q.dx) / den, u = ((q.x - p.x) * p.dy - (q.y - p.y) * p.dx) / den
+    return t > -0.25 && t < 1.25 && u > -0.25 && u < 1.25                  // lines meet on (or just past) both strokes
+}
+// One long straight diagonal stroke: probably the first half of an X.
+function maybeX(s, cell) {
+    var a = s[0], e = s[s.length - 1], dx = e.x - a.x, dy = e.y - a.y, L = pathLen(s), c = Math.hypot(dx, dy)
+    return L > 0 && c / L > 0.7 && c > 0.3 * cell && Math.abs(dy) > 0.3 * Math.abs(dx) && Math.abs(dy) < 3.5 * Math.abs(dx)
+}
+
 // opts: { allowed: "1357" } (digits legal in this cell, see legalDigits); the strongest context constraint.
 function classify(strokes, cell, opts) {
     strokes = strokes.filter(function (s) { return s.length > 0 })
     if (!strokes.length) return { kind: "none" }
     var b = bbox(strokes), big = Math.max(b.w, b.h)
     if (big < 0.12 * cell) return strokes.length === 1 ? { kind: "tap" } : { kind: "none" }
+    if (isX(strokes, cell)) return { kind: "clear" }
     if (strokes.length === 1) {
         var s = strokes[0], L = pathLen(s), chord = Math.hypot(s[s.length - 1].x - s[0].x, s[s.length - 1].y - s[0].y)
         // long straight stroke that is not upright: strike-through / diagonal across the cell
@@ -64,9 +85,11 @@ function classify(strokes, cell, opts) {
 // write in one go (not 4, 5 or 7, whose first stroke may be followed by another). Otherwise a short pause for a
 // possible second stroke.
 var SETTLE_MS = 350
+var X_MS = 800
 function settleDelay(strokes, cell, opts) {
     strokes = strokes.filter(function (s) { return s.length > 0 })
     if (strokes.length !== 1) return SETTLE_MS
+    if (maybeX(strokes[0], cell)) return X_MS                                  // wait for the second stroke of an X
     var r = classify(strokes, cell, opts)
     if (r.kind === "clear") return 0
     if (r.kind !== "digit" || r.v === 4 || r.v === 5 || r.v === 7) return SETTLE_MS

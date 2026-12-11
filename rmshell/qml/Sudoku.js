@@ -43,4 +43,12 @@ function generate(target, rand) {   // -> { sol, puz }: a full grid and a puzzle
 
 function solved(val, sol) { if (val.length !== 81) return false; for (var i = 0; i < 81; i++) if (val[i] !== sol[i]) return false; return true }
 
-if (typeof module !== "undefined") module.exports = { shuffled: shuffled, count: count, generate: generate, solved: solved }
+// Notes are one bitmask per cell (bit v = candidate v). Placing v in cell i drops v from its row, column and box.
+function dropNotes(notes, i, v) {
+    var a = notes.slice(), r = Math.floor(i / 9), c = i % 9, br = r - r % 3, bc = c - c % 3, m = ~(1 << v)
+    a[i] = 0
+    for (var k = 0; k < 9; k++) { a[r * 9 + k] &= m; a[k * 9 + c] &= m; a[(br + Math.floor(k / 3)) * 9 + bc + k % 3] &= m }
+    return a
+}
+
+if (typeof module !== "undefined") module.exports = { shuffled: shuffled, count: count, generate: generate, solved: solved, dropNotes: dropNotes }

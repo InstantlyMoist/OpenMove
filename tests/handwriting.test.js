@@ -164,3 +164,13 @@ test("settleDelay: 4 and 5 wait for a possible second stroke, a clear one-stroke
     assert.equal(Pen.settleDelay(def("3"), 94), 0)
     assert.equal(Pen.settleDelay(def("1"), 94), 0)
 })
+
+test("an X (two crossing diagonals, any order, steep or overshooting) clears; its first stroke waits for the second", () => {
+    const line = (x0, y0, x1, y1) => Array.from({ length: 8 }, (_, i) => ({ x: x0 + (x1 - x0) * i / 7, y: y0 + (y1 - y0) * i / 7 }))
+    for (const [a, b] of [[line(20, 20, 74, 74), line(74, 20, 20, 74)], [line(35, 10, 60, 85), line(65, 10, 30, 85)], [line(10, 10, 84, 84), line(80, 6, 14, 90)]]) {
+        assert.equal(Pen.classify([a, b], 94, { allowed: "1234" }).kind, "clear")
+        assert.equal(Pen.classify([b, a], 94, { allowed: "1234" }).kind, "clear")
+        assert.ok(Pen.settleDelay([a], 94, { allowed: "1234" }) >= 350)
+    }
+    assert.notEqual(Pen.classify([line(47, 10, 47, 84), line(20, 47, 74, 47)], 94, {}).kind, "clear")   // a plus is not an X
+})

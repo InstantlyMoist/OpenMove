@@ -90,3 +90,11 @@ test("solved: true for the solution, false for a broken grid", () => {
     assert.equal(S.solved(puz.slice(), sol), false, "a puzzle with blanks is not solved")
     assert.equal(S.solved(sol.slice(0, 80), sol), false, "wrong length is not solved")
 })
+
+test("dropNotes clears the cell and removes the digit from its row, column and box only", () => {
+    const S = load("Sudoku")
+    const n = S.dropNotes(new Array(81).fill(0x3fe), 10, 5)
+    assert.equal(n[10], 0)
+    for (const i of [9, 11, 1, 19, 73, 0, 2, 18, 20]) assert.equal(n[i] & 32, 0)
+    for (const i of [30, 40, 22]) assert.equal(n[i] & 32, 32)
+})

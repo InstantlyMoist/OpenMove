@@ -8,6 +8,8 @@ Item {
     property bool shift: true                 // capitalise the next letter
     property bool caps: false
     property bool symbols: false
+    property bool more: false                 // second symbols page (#+=)
+    onSymbolsChanged: more = false
     signal enter
     signal hide
     // Settings › Keyboard & input: input.layout (qwerty|azerty|qwertz), input.numberRow, input.keyHeight (normal|large),
@@ -26,11 +28,13 @@ Item {
         azerty: [["a", "z", "e", "r", "t", "y", "u", "i", "o", "p"], ["q", "s", "d", "f", "g", "h", "j", "k", "l", "m"], ["w", "x", "c", "v", "b", "n"]],
         qwertz: [["q", "w", "e", "r", "t", "z", "u", "i", "o", "p"], ["a", "s", "d", "f", "g", "h", "j", "k", "l"], ["y", "x", "c", "v", "b", "n", "m"]] })
     readonly property var letters: layouts[layout] || layouts.qwerty
-    readonly property var syms: [["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"], ["-", "/", ":", ";", "(", ")", "€", "&", "\""], [".", ",", "?", "!", "'", "@", "#"]]
+    readonly property var syms: [["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"], ["-", "/", ":", ";", "(", ")", "=", "&", "\"", "€"], [".", ",", "?", "!", "'", "@", "#"]]
+    readonly property var syms2: [["[", "]", "{", "}", "#", "%", "^", "*", "+", "="], ["_", "\\", "|", "~", "<", ">", "$", "£", "¥", "•"], [".", ",", "?", "!", "'", "@", "&"]]
     function type(ch) {
         var c = (shift || caps) && !symbols ? ch.toUpperCase() : ch
         text += c; if (shift && !caps) shift = false
-        if (symbols && (ch === "." || ch === "?" || ch === "!")) { symbols = false; shift = true }
+        if (symbols && (ch === "." || ch === "?" || ch === "!")) symbols = false
+        if (ch === " " && /[.?!] $/.test(text)) shift = true      // a new sentence; not inside "site.com"
     }
     function back() { text = text.slice(0, -1); if (!text.length) shift = true }
     // a hardware keyboard (Bluetooth/USB, keys.cpp) types into the keyboard that is showing; it does its own Shift
@@ -45,12 +49,12 @@ Item {
                 Rectangle { width: 78; height: 84; radius: 14; color: nma.pressed ? "#ddd" : "white"; border.width: 3; border.color: "black"
                     Text { anchors.centerIn: parent; text: modelData; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: root.fs(36) }
                     MouseArea { id: nma; anchors.fill: parent; onClicked: kb.type(modelData) } } } }
-        Repeater { model: kb.writing ? [] : kb.symbols ? kb.syms : kb.letters
+        Repeater { model: kb.writing ? [] : kb.symbols ? (kb.more ? kb.syms2 : kb.syms) : kb.letters
             Row { readonly property int ri: index; spacing: 8; x: Math.max(0, (858 - implicitWidth) / 2)
                 Item { visible: parent.ri === 2; width: 122; height: kb.kh
                     Rectangle { anchors.fill: parent; radius: 14; color: kb.caps ? "black" : kb.shift && !kb.symbols ? "#ddd" : "white"; border.width: 3; border.color: "black"
-                        Text { anchors.centerIn: parent; text: kb.symbols ? "" : "↑"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(40); color: kb.caps ? "white" : "black" } }
-                    MouseArea { anchors.fill: parent; enabled: !kb.symbols; onClicked: { if (kb.caps) { kb.caps = false; kb.shift = false } else if (kb.shift) kb.caps = true; else kb.shift = true } } }
+                        Text { anchors.centerIn: parent; text: kb.symbols ? (kb.more ? "123" : "#+=") : "↑"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(kb.symbols ? 30 : 40); color: kb.caps ? "white" : "black" } }
+                    MouseArea { anchors.fill: parent; onClicked: { if (kb.symbols) { kb.more = !kb.more; return } if (kb.caps) { kb.caps = false; kb.shift = false } else if (kb.shift) kb.caps = true; else kb.shift = true } } }
                 Repeater { model: modelData
                     Rectangle { width: 78; height: kb.kh; radius: 14; color: ma.pressed ? "#ddd" : "white"; border.width: 3; border.color: "black"
                         Text { anchors.centerIn: parent; text: (kb.shift || kb.caps) && !kb.symbols ? modelData.toUpperCase() : modelData; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: root.fs(40) }

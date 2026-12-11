@@ -6482,5 +6482,7 @@
  "Hit##blackjack": "Carte",
  "Stand##blackjack": "Rester",
  "Double##blackjack": "Doubler",
- "Run##life": "Lancer"
+ "Run##life": "Lancer",
+ "Deck": "Cartes",
+ "Card back": "Dos des cartes"
 }

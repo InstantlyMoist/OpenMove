@@ -635,12 +635,19 @@ void WebServer::handle(QTcpSocket *s, Conn &c) {
     const QString path = c.path.section('?', 0, 0);
     // the upload routes read the raw buffer themselves: no copy of a 50 MB body here
     const QByteArray body = (path == "/upload" || path == "/pictures" || path == "/fonts") ? QByteArray() : c.buf.mid(c.bodyStart, int(c.length));
-    // a browser sends Origin on cross-site posts: it has to be this page
+    // cross-site posts are refused. The PIN login is exempt: the PIN guards it, and browsers disagree on what they
+    // send there (Chrome's "send anyway" resends with Origin: null, Chrome on iPhone sent an origin that did not
+    // match the Host). Elsewhere: the browser's own Sec-Fetch-Site wins; without it, Origin's host must be ours.
     const QString origin = c.headers.value("origin");
-    // Chrome resends a form with "Origin: null" after its "this form is not secure, send anyway?" warning, so the
-    // PIN login takes that too (the PIN guards it); everything else needs this page's own origin
-    const bool nullLogin = path == "/login" && origin == "null";
-    if (c.method == "POST" && !origin.isEmpty() && !nullLogin && origin.section("//", 1) != c.headers.value("host")) { reply(s, 403, "text/plain", "Forbidden"); return; }
+    const QString site = c.headers.value("sec-fetch-site");
+    auto hostOnly = [](QString h) { h = h.section("//", -1).section('/', 0, 0).toLower(); return h.startsWith('[') ? h.section(']', 0, 0) + "]" : h.section(':', 0, 0); };
+    const bool sameSite = site.isEmpty() ? origin.isEmpty() || hostOnly(origin) == hostOnly(c.headers.value("host"))
+                                         : site == "same-origin" || site == "none";
+    if (c.method == "POST" && path != "/login" && !sameSite) {
+        fprintf(stderr, "[web] refused POST %s: origin '%s' host '%s' sec-fetch-site '%s'\n", qPrintable(path), qPrintable(origin),
+                qPrintable(c.headers.value("host")), qPrintable(site));
+        reply(s, 403, "text/plain", "Forbidden: this page has to be opened from the tablet's own address"); return;
+    }
 
     if (path == "/login") {
         if (c.method != "POST") { reply(s, 303, "text/plain", "", "Location: /\r\n"); return; }   // a reload or back: the PIN page

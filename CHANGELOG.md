@@ -3,6 +3,19 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## 0.10.1
+
+### Added
+- Sudoku: Notes mode for pencil marks. Placing a number clears the marks it rules out.
+- Klondike: a Deck button to pick the card back (six designs). It applies to every card game.
+- Keyboard: "=" on the symbols page, and a second symbols page (#+=) with % + _ ~ [ ] { } < > $ £ \ |.
+
+### Fixed
+- Phone page: the PIN login gave "Forbidden" (and a login.txt download) in Chrome on iPhone.
+- Sudoku: erasing with an X sometimes put a digit in instead.
+- Keyboard: typing a dot no longer turns on capitals, so web addresses stay lowercase.
+- Home screen: a long weather description no longer runs into the clock.
+
 ## 0.10.0
 
 ### Added

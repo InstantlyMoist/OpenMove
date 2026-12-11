@@ -6482,5 +6482,7 @@
  "Hit##blackjack": "Kaart",
  "Stand##blackjack": "Blijven",
  "Double##blackjack": "Verdubbel",
- "Run##life": "Start"
+ "Run##life": "Start",
+ "Deck": "Kaarten",
+ "Card back": "Achterkant"
 }
