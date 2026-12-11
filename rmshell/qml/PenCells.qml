@@ -90,8 +90,7 @@ Item {
         penInfo = null; penStrokes = []
         if (!info || !strokes.length) return
         var b = inkBox(strokes)
-        wipe.x = b.x0 - 8; wipe.y = b.y0 - 8; wipe.width = b.x1 - b.x0 + 16; wipe.height = b.y1 - b.y0 + 16
-        wipe.visible = true; wipe.opacity = wipe.opacity === 1 ? 0.99 : 1   // a change in that area makes the scene graph redraw it (wipes the pen ink)
+        wipe.clear(b.x0, b.y0, b.x1, b.y1)               // redraw that area (wipes the pen ink)
         var rel = strokes.map(function (st) { return st.map(function (p) { return { x: p.x - info.x, y: p.y - info.y } }) })
         root.touch()
         if (mode === "mark") {
@@ -111,10 +110,7 @@ Item {
     }
     Timer { id: settle; interval: 600; onTriggered: pc.finishPen() }
 
-    Rectangle {                                    // repaint where the ink was (the pen layer draws it straight to the panel)
-        id: wipe
-        color: "#01ffffff"; visible: false
-    }
+    InkWipe { id: wipe }                           // repaint where the ink was (the pen layer draws it straight to the panel)
     MouseArea {
         anchors.fill: parent
         enabled: pc.on

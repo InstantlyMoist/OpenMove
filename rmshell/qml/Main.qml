@@ -593,6 +593,26 @@ Rectangle {
     // t: "Medium"
     // t: "Hard"
     readonly property var sdkLevels: [["Easy", 40], ["Medium", 32], ["Hard", 27]]
+    // the board is saved (data/sudoku.json) a moment after every change, so a restart or an update keeps the game
+    function sdkSave() {
+        if (sdkSol.length !== 81) return
+        sys.writeData("sudoku", JSON.stringify({ sol: sdkSol, given: sdkGiven, val: sdkVal, notes: sdkNotes, hints: sdkHints, level: sdkLevel }))
+    }
+    function sdkLoad() {                         // true when a saved game was restored
+        try {
+            var o = JSON.parse(sys.readData("sudoku") || "null")
+            var ok = function (a) { return Array.isArray(a) && a.length === 81 }
+            if (!o || !ok(o.sol) || !ok(o.given) || !ok(o.val)) return false
+            sdkLevel = o.level >= 0 && o.level < sdkLevels.length ? o.level : 1
+            sdkSol = o.sol; sdkGiven = o.given; sdkVal = o.val; sdkWrong = []; sdkSel = -1
+            sdkHints = o.hints || 0; sdkNotes = ok(o.notes) ? o.notes : new Array(81).fill(0)
+            return true
+        } catch (e) { return false }
+    }
+    Timer { id: sdkSaveT; interval: 800; onTriggered: root.sdkSave() }
+    onSdkValChanged: sdkSaveT.restart()
+    onSdkNotesChanged: sdkSaveT.restart()
+    onSdkHintsChanged: sdkSaveT.restart()
     function sdkNew() {
         var g = Sudoku.generate(sdkLevels[sdkLevel][1])
         sdkSol = g.sol; sdkGiven = g.puz; sdkVal = g.puz.slice(); sdkWrong = []; sdkSel = -1; sdkHints = 0

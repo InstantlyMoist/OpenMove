@@ -11,6 +11,9 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 - Calendar: tap a day to see its events and add one with the keyboard (all day or a time, optionally every year). Days with events get a mark, and today's or the next event shows in the home screen's Today panel. Below the month there's a notepad for pen scribbles, one per month, with Erase, Undo and Clear.
 
 ### Changed
+- Sudoku: your game is saved, so a restart or an update no longer starts a new board. Handwritten digits no longer
+  leave ink behind in the cell now and then (also in the other pen puzzles), and strokes that start on the board's
+  edge are cleared too.
 - Books: uploaded .txt books keep their paragraphs when the file has one paragraph per line or indented
   paragraphs (most Chinese .txt books), tables in EPUBs read row by row, and Chinese lines wrapped in the source no
   longer get spaces in them. Upload the book again to get this; it replaces the old copy and keeps your place.
