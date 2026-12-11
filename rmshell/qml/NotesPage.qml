@@ -6,13 +6,13 @@ Item {
     property string confirmDelete: ""
     readonly property int perPage: 6
     readonly property int pages: Math.max(1, Math.ceil(items.length / perPage))
-    Header { id: nh; title: "Notes" }
+    Header { id: nh; title: root.t("Notes") }
     Row {
         id: newRow
         anchors.top: nh.bottom; anchors.topMargin: 18; spacing: 16
-        Text { text: "New"; font.family: root.sans; font.pixelSize: root.fs(30); font.weight: Font.DemiBold; width: 86; anchors.verticalCenter: parent.verticalCenter }
+        Text { text: root.t("New"); font.family: root.sans; font.pixelSize: root.fs(30); font.weight: Font.DemiBold; width: 86; anchors.verticalCenter: parent.verticalCenter }
         Repeater {
-            model: [["Blank", "blank"], ["Lined", "lined"], ["Grid", "grid"], ["Dots", "dots"]]
+            model: [[root.t("Blank"), "blank"], [root.t("Lined"), "lined"], [root.t("Grid"), "grid"], [root.t("Dots"), "dots"]]
             Button { width: 168; height: 86; size: 30; filled: true; label: modelData[0]
                      onClicked: root.openNote(notes.create(modelData[1])) }
         }
@@ -20,7 +20,7 @@ Item {
     Text {
         anchors.top: newRow.bottom; anchors.topMargin: 60; width: parent.width
         visible: lib.items.length === 0; wrapMode: Text.WordWrap
-        text: "No notes yet. Pick a paper above and start writing with the pen."
+        text: root.t("No notes yet. Pick a paper above and start writing with the pen.")
         font.family: root.serif; font.pixelSize: root.fs(40); color: "#444"
     }
     Grid {
@@ -45,7 +45,7 @@ Item {
                 Column {
                     anchors.top: paper.bottom; anchors.topMargin: 12; x: 16; spacing: 2
                     Text { text: modelData.title; font.family: root.serif; font.pixelSize: root.fs(30); font.weight: Font.DemiBold; width: 240; elide: Text.ElideRight }
-                    Text { text: modelData.pages + (modelData.pages === 1 ? " page" : " pages") + " · " + root.ago(modelData.modified)
+                    Text { text: (modelData.pages === 1 ? root.t("1 page") : root.t("%1 pages", modelData.pages)) + " · " + root.ago(modelData.modified)
                            font.family: root.sans; font.pixelSize: root.fs(20); color: "#555" }
                 }
                 MouseArea {
@@ -59,10 +59,10 @@ Item {
                     visible: lib.confirmDelete === modelData.id
                     Column {
                         anchors.centerIn: parent; spacing: 20
-                        Text { text: "Delete this note?"; font.family: root.serif; font.pixelSize: root.fs(34); anchors.horizontalCenter: parent.horizontalCenter }
-                        Button { width: 220; filled: true; label: "Delete"; anchors.horizontalCenter: parent.horizontalCenter
+                        Text { text: root.t("Delete this note?"); font.family: root.serif; font.pixelSize: root.fs(34); anchors.horizontalCenter: parent.horizontalCenter }
+                        Button { width: 220; filled: true; label: root.t("Delete"); anchors.horizontalCenter: parent.horizontalCenter
                                  onClicked: { notes.remove(modelData.id); lib.confirmDelete = ""; lib.items = notes.list(); lib.pageNo = Math.min(lib.pageNo, lib.pages - 1) } }
-                        Button { width: 220; label: "Keep"; anchors.horizontalCenter: parent.horizontalCenter; onClicked: lib.confirmDelete = "" }
+                        Button { width: 220; label: root.t("Keep"); anchors.horizontalCenter: parent.horizontalCenter; onClicked: lib.confirmDelete = "" }
                     }
                 }
             }
@@ -71,13 +71,13 @@ Item {
     Row {
         anchors.bottom: parent.bottom; spacing: 22
         visible: lib.pages > 1
-        Button { label: "‹ Prev"; width: 260; onClicked: lib.pageNo = Math.max(0, lib.pageNo - 1) }
+        Button { label: root.t("‹ Prev"); width: 260; onClicked: lib.pageNo = Math.max(0, lib.pageNo - 1) }
         Text { text: (lib.pageNo + 1) + " / " + lib.pages; font.family: root.sans; font.pixelSize: root.fs(32); width: 294; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter }
-        Button { label: "Next ›"; width: 260; onClicked: lib.pageNo = Math.min(lib.pages - 1, lib.pageNo + 1) }
+        Button { label: root.t("Next ›"); width: 260; onClicked: lib.pageNo = Math.min(lib.pages - 1, lib.pageNo + 1) }
     }
     Text {
         anchors.bottom: parent.bottom; anchors.bottomMargin: lib.pages > 1 ? 110 : 0
-        text: "Hold a note to delete it"; font.family: root.sans; font.pixelSize: root.fs(22); color: "#777"
+        text: root.t("Hold a note to delete it"); font.family: root.sans; font.pixelSize: root.fs(22); color: "#777"
         visible: lib.items.length > 0
     }
 }

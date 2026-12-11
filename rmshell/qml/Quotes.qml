@@ -45,15 +45,15 @@ Item {
     Item {
         anchors.fill: parent
 
-        AppHeader { id: hd; title: "Quotes"; note: Q.QUOTES.length + " QUOTES" }
+        AppHeader { id: hd; title: root.t("Quotes"); note: root.t("%1 QUOTES", Q.QUOTES.length) }
 
         Row {
             id: tabs
             anchors.top: hd.bottom; anchors.topMargin: 12; anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
-            Btn { width: 208; height: 76; size: 26; label: "Today"; filled: qt.mode === "today"; onClicked: qt.setMode("today") }
-            Btn { width: 208; height: 76; size: 26; label: "All"; filled: qt.mode === "all"; onClicked: qt.setMode("all") }
-            Btn { width: 208; height: 76; size: 26; label: "Saved " + qt.saved.length; filled: qt.mode === "saved"; onClicked: qt.setMode("saved") }
-            Btn { width: 208; height: 76; size: 26; label: "Authors"; filled: qt.mode === "authors" || qt.mode === "author"; onClicked: qt.setMode("authors") }
+            Btn { width: 208; height: 76; size: 26; label: root.t("Today"); filled: qt.mode === "today"; onClicked: qt.setMode("today") }
+            Btn { width: 208; height: 76; size: 26; label: root.t("All"); filled: qt.mode === "all"; onClicked: qt.setMode("all") }
+            Btn { width: 208; height: 76; size: 26; label: root.t("Saved %1", qt.saved.length); filled: qt.mode === "saved"; onClicked: qt.setMode("saved") }
+            Btn { width: 208; height: 76; size: 26; label: root.t("Authors"); filled: qt.mode === "authors" || qt.mode === "author"; onClicked: qt.setMode("authors") }
         }
 
         // ── quote view ──
@@ -68,7 +68,7 @@ Item {
                 anchors.centerIn: parent; width: 740; spacing: 34
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
-                    text: qt.q ? "“" + qt.q[0] + "”" : qt.mode === "saved" ? "No saved quotes yet.\nTap Save on any quote to keep it here." : ""
+                    text: qt.q ? "“" + qt.q[0] + "”" : qt.mode === "saved" ? root.t("No saved quotes yet.\nTap Save on any quote to keep it here.") : ""
                     font.family: root.serif; color: "black"
                     font.pixelSize: root.fs(!qt.q ? 40 : qt.q[0].length > 240 ? 36 : qt.q[0].length > 130 ? 44 : 56)
                     lineHeightMode: Text.ProportionalHeight; lineHeight: 1.15
@@ -94,7 +94,7 @@ Item {
                     Rectangle { width: parent.width; height: 1; color: "#ccc" }
                     Serif { x: 40; anchors.verticalCenter: parent.verticalCenter; text: parent.a.name; font.pixelSize: root.fs(40); font.weight: Font.DemiBold; width: 600; elide: Text.ElideRight }
                     Caps { anchors.right: parent.right; anchors.rightMargin: 40; anchors.verticalCenter: parent.verticalCenter
-                           text: parent.a.count + (parent.a.count === 1 ? " QUOTE" : " QUOTES"); color: root.blue; font.pixelSize: root.fs(18) }
+                           text: parent.a.count === 1 ? root.t("1 QUOTE") : root.t("%1 QUOTES", parent.a.count); color: root.blue; font.pixelSize: root.fs(18) }
                     MouseArea { anchors.fill: parent; onClicked: qt.openAuthor(parent.a.name) }
                 }
             }
@@ -107,17 +107,17 @@ Item {
             color: "#777"; font.pixelSize: root.fs(18)
             text: qt.quoteMode
                   ? (qt.list.length ? (qt.pos + 1) + " / " + qt.list.length : "0 / 0") + (qt.mode === "author" ? "  ·  " + qt.who.toUpperCase() : "")
-                  : "PAGE " + (qt.apage + 1) + " / " + qt.apages
+                  : root.t("PAGE %1 / %2", qt.apage + 1, qt.apages)
         }
         Row {
             id: nav
             anchors.bottom: parent.bottom; anchors.bottomMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; spacing: 18
-            Btn { width: 240; label: "‹ Prev"
+            Btn { width: 240; label: root.t("‹ Prev")
                   dim: qt.quoteMode ? qt.pos === 0 : qt.apage === 0
                   onClicked: qt.step(-1) }
-            Btn { width: 200; label: qt.isSaved ? "Saved" : "Save"; filled: qt.isSaved; visible: qt.quoteMode && qt.q !== null
+            Btn { width: 200; label: qt.isSaved ? root.t("Saved") : root.t("Save"); filled: qt.isSaved; visible: qt.quoteMode && qt.q !== null
                   onClicked: qt.toggleSaved() }
-            Btn { width: 240; label: "Next ›"
+            Btn { width: 240; label: root.t("Next ›")
                   dim: qt.quoteMode ? qt.pos >= qt.list.length - 1 : qt.apage >= qt.apages - 1
                   onClicked: qt.step(1) }
         }

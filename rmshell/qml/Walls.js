@@ -174,6 +174,7 @@ function choose(st, side, level, rnd) {
 function hint(st) {
     var m = choose(st, "a", 2, Math.random); if (!m) return null
     var ns = apply(st, m, "a"), why
+    // t: "Reaches the top row and wins"  // t: "Steps along your shortest route (%1 to go)"  // t: "Slows the tablet by 1 step"  // t: "Slows the tablet by %1 steps"
     if (m.type === "move") {
         var d1 = dist(ns, ns.pa, "a")
         why = d1 === 0 ? "Reaches the top row and wins" : "Steps along your shortest route (" + d1 + " to go)"

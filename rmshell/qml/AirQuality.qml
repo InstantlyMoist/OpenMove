@@ -33,15 +33,15 @@ Item {
     onMiChanged: chart.requestPaint()
     onValsChanged: chart.requestPaint()
 
-    AppHeader { id: hd; title: "Air Quality"; note: (feed.status === "cached" ? "OFFLINE · " : "") + (aq.loc.name || "SET LOCATION IN SETTINGS").toUpperCase() }
-    Serif { visible: !aq.hasLoc; x: 0; y: 300; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Set your location in Settings"; font.pixelSize: root.fs(40) }
+    AppHeader { id: hd; title: root.t("Air Quality"); note: (feed.status === "cached" ? root.t("OFFLINE · ") : "") + (aq.loc.name || root.t("SET LOCATION IN SETTINGS")).toUpperCase() }
+    Serif { visible: !aq.hasLoc; x: 0; y: 300; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.t("Set your location in Settings"); font.pixelSize: root.fs(40) }
 
     Row {
         id: mrow
         anchors.top: hd.bottom; anchors.topMargin: 12; anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
         Repeater {
             model: AQ.METRICS.length
-            Btn { width: 156; height: 74; size: 26; label: AQ.METRICS[index].label; filled: aq.mi === index
+            Btn { width: 156; height: 74; size: 26; label: root.t(AQ.METRICS[index].label); filled: aq.mi === index
                   onClicked: aq.mi = index }
         }
     }
@@ -58,10 +58,10 @@ Item {
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter; spacing: 6; width: 520
-            Caps { text: aq.metric.label + " NOW"; color: "#666"; font.pixelSize: root.fs(20) }
-            Serif { visible: aq.nowBand !== null; text: aq.nowBand ? aq.nowBand.name : ""; font.pixelSize: root.fs(44); font.weight: Font.DemiBold
+            Caps { text: root.t("%1 NOW", root.t(aq.metric.label)); color: "#666"; font.pixelSize: root.fs(20) }
+            Serif { visible: aq.nowBand !== null; text: aq.nowBand ? root.t(aq.nowBand.name) : ""; font.pixelSize: root.fs(44); font.weight: Font.DemiBold
                     color: aq.nowBand ? aq.nowBand.color : "black" }
-            Caps { text: aq.metric.unit.toUpperCase(); color: "#777"; font.pixelSize: root.fs(18); width: 500; elide: Text.ElideRight }
+            Caps { text: root.t(aq.metric.unit).toUpperCase(); color: "#777"; font.pixelSize: root.fs(18); width: 500; elide: Text.ElideRight }
         }
     }
 
@@ -70,7 +70,7 @@ Item {
         visible: aq.hasLoc
         anchors.top: nowRow.bottom; anchors.topMargin: 18; anchors.left: parent.left; anchors.leftMargin: 40
         color: "#333"; font.pixelSize: root.fs(20)
-        text: aq.start < 0 ? "NO FORECAST FOR NOW" : "NEXT 24 HOURS  ·  PEAK " + AQ.fmt(aq.peak) + (aq.metric.aqi && aq.peak > 0 ? " (" + AQ.band(aq.peak).name.toUpperCase() + ")" : "")
+        text: aq.start < 0 ? root.t("NO FORECAST FOR NOW") : root.t("NEXT 24 HOURS  ·  PEAK %1", AQ.fmt(aq.peak)) + (aq.metric.aqi && aq.peak > 0 ? " (" + root.t(AQ.band(aq.peak).name).toUpperCase() + ")" : "")
     }
 
     Canvas {
@@ -123,7 +123,7 @@ Item {
                 var t = aq.start >= 0 && aq.start + i < aq.times.length ? new Date(AQ.utcMs(aq.times[aq.start + i])) : null
                 c.fillText(t ? (root.clock24 ? (t.getHours() < 10 ? "0" : "") + t.getHours() + "h" : (t.getHours() % 12 || 12) + (t.getHours() < 12 ? "a" : "p")) : "", L + i * bw + bw / 2, B + 12)
             }
-            if (aq.start < 0) { c.fillStyle = "#666"; c.textAlign = "center"; c.fillText("No forecast available right now", (L + R) / 2, (T + B) / 2) }
+            if (aq.start < 0) { c.fillStyle = "#666"; c.textAlign = "center"; c.fillText(root.t("No forecast available right now"), (L + R) / 2, (T + B) / 2) }
         }
     }
 
@@ -136,7 +136,7 @@ Item {
             Item {
                 height: 30; width: 30 + lbl.implicitWidth
                 Rectangle { x: 0; y: 4; width: 22; height: 22; color: modelData.color }
-                Caps { id: lbl; x: 30; height: 30; verticalAlignment: Text.AlignVCenter; text: modelData.name === "Extremely poor" ? "X. poor" : modelData.name; color: "#333"; font.pixelSize: root.fs(18); font.letterSpacing: 0.5 }
+                Caps { id: lbl; x: 30; height: 30; verticalAlignment: Text.AlignVCenter; text: modelData.name === "Extremely poor" ? root.t("X. poor") : root.t(modelData.name); color: "#333"; font.pixelSize: root.fs(18); font.letterSpacing: 0.5 }
             }
         }
     }
@@ -144,6 +144,6 @@ Item {
     Caps {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 34; anchors.horizontalCenter: parent.horizontalCenter
         color: "#999"; font.pixelSize: root.fs(18)
-        text: feed.status === "error" ? "COULD NOT REACH OPEN-METEO. NO SAVED FORECAST." : "HOURLY FORECAST · OPEN-METEO · TIMES IN LOCAL HOURS"
+        text: feed.status === "error" ? root.t("COULD NOT REACH OPEN-METEO. NO SAVED FORECAST.") : root.t("HOURLY FORECAST · OPEN-METEO · TIMES IN LOCAL HOURS")
     }
 }

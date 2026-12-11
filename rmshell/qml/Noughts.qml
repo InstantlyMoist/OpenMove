@@ -15,7 +15,9 @@ Item {
         if (result) return
         var h = GH.tttHint(b); if (!h) return
         if (hintCell < 0) hints++
-        hintCell = h.cell; hintText = "Hint: " + h.why; hintT.restart()
+        // t: "The strongest square"  // t: "Completes three in a row"  // t: "Blocks the tablet's three in a row"  // t: "Forces a win"
+        // t: "The centre is the strongest square"   (why strings from GameHints.tttHint)
+        hintCell = h.cell; hintText = root.t("Hint: %1", root.t(h.why)); hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: ox.clearHint() }
     Component.onCompleted: if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
@@ -42,10 +44,10 @@ Item {
         b = g; if (w) finish(w)
     }
     function reset() { b = ["", "", "", "", "", "", "", "", ""]; result = ""; hints = 0; clearHint() }
-    AppHeader { id: hd; title: "Noughts & Crosses"; note: ox.hints > 0 && ox.result === "X" ? ox.hints + (ox.hints === 1 ? " HINT" : " HINTS") : "" }
+    AppHeader { id: hd; title: root.t("Noughts & Crosses"); note: ox.hints > 0 && ox.result === "X" ? (ox.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", ox.hints)) : "" }
     Row {
         id: sc; anchors.top: hd.bottom; anchors.topMargin: 20; spacing: 0
-        Repeater { model: [["YOU", 0], ["DRAWS", 1], ["TABLET", 2]]
+        Repeater { model: [[root.t("YOU"), 0], [root.t("DRAWS"), 1], [root.t("TABLET"), 2]]
             Column { width: 286
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; color: "#777" }
                 Serif { anchors.horizontalCenter: parent.horizontalCenter; text: ox.score[modelData[1]]; font.pixelSize: root.fs(70); font.weight: Font.DemiBold } } }
@@ -62,11 +64,11 @@ Item {
     }
     Serif { anchors.top: grid.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(ox.hintText && !ox.result ? 38 : 56); font.weight: Font.DemiBold
-            text: ox.result === "X" ? "You win!" : ox.result === "O" ? "Tablet wins" : ox.result === "draw" ? "Draw" : ox.hintText || "You are ×" }
+            text: ox.result === "X" ? root.t("You win!") : ox.result === "O" ? root.t("Tablet wins") : ox.result === "draw" ? root.t("Draw") : ox.hintText || root.t("You are ×") }
     Row {
         anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: ox.hintOn ? 274 : 420; label: ox.hard ? "Unbeatable" : "Easy"; size: 28; onClicked: { ox.hard = !ox.hard; ox.reset() } }
-        Btn { width: 274; visible: ox.hintOn; label: "Hint"; dim: ox.result !== ""; onClicked: ox.showHint() }
-        Btn { width: ox.hintOn ? 274 : 420; label: "New game"; filled: ox.result !== ""; onClicked: ox.reset() }
+        Btn { width: ox.hintOn ? 274 : 420; label: ox.hard ? root.t("Unbeatable") : root.t("Easy"); size: 28; onClicked: { ox.hard = !ox.hard; ox.reset() } }
+        Btn { width: 274; visible: ox.hintOn; label: root.t("Hint"); dim: ox.result !== ""; onClicked: ox.showHint() }
+        Btn { width: ox.hintOn ? 274 : 420; label: root.t("New game"); filled: ox.result !== ""; onClicked: ox.reset() }
     }
 }

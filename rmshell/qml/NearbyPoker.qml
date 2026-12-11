@@ -16,7 +16,7 @@ Item {
     Serif {
         id: head; x: 0; y: 0; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
         font.pixelSize: root.fs(40); font.weight: Font.DemiBold
-        text: v ? v.msg : "Waiting for the table…"
+        text: v ? root.t(v.msg) : root.t("Waiting for the table…")
     }
     // board
     Row {
@@ -32,7 +32,7 @@ Item {
         }
     }
     Serif { id: potText; anchors.top: boardRow.bottom; anchors.topMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: root.fs(38); text: pk.v ? "Pot " + pk.v.pot : "" }
+            font.pixelSize: root.fs(38); text: pk.v ? root.t("Pot %1", pk.v.pot) : "" }
 
     // seats
     Column {
@@ -45,12 +45,13 @@ Item {
                 color: modelData.folded || modelData.away || modelData.out ? "#f1f1f1" : "white"
                 Serif { x: 22; anchors.verticalCenter: parent.verticalCenter; width: 300; font.pixelSize: root.fs(34); font.weight: Font.DemiBold; elide: Text.ElideRight
                         color: modelData.folded || modelData.out ? "#999" : "black"
-                        text: modelData.name + (index === pk.v.you ? " (you)" : "") }
+                        text: index === pk.v.you ? root.t("%1 (you)", modelData.name) : modelData.name }
                 Text { x: 330; anchors.verticalCenter: parent.verticalCenter; width: 200; font.family: root.sans; font.pixelSize: root.fs(28)
-                       text: modelData.away ? "left" : modelData.out ? "out" : "chips " + modelData.stack }
+                       text: modelData.away ? root.t("left") : modelData.out ? root.t("out") : root.t("chips %1", modelData.stack) }
                 Text { x: 540; anchors.verticalCenter: parent.verticalCenter; width: 300; font.family: root.sans; font.pixelSize: root.fs(28); color: "#444"
                        horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
-                       text: (modelData.dealer ? "Dealer" + (modelData.last || modelData.bet ? " · " : "") : "") + (modelData.last ? modelData.last : (modelData.bet ? "bet " + modelData.bet : "")) }
+                       text: { var what = modelData.last ? root.t(modelData.last) : (modelData.bet ? root.t("bet %1", modelData.bet) : "")
+                               return modelData.dealer ? (what ? root.t("Dealer · %1", what) : root.t("Dealer")) : what } }
             }
         }
     }
@@ -65,7 +66,7 @@ Item {
         }
         Serif { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(30); color: "#444"
                 visible: !!pk.v && !pk.v.holes[pk.v.you]
-                text: pk.v && pk.v.seats[pk.v.you].folded ? "You folded." : "" }
+                text: pk.v && pk.v.seats[pk.v.you].folded ? root.t("You folded.") : "" }
     }
 
     // betting controls
@@ -73,24 +74,24 @@ Item {
         id: controls; anchors.top: myCards.bottom; anchors.topMargin: 22; x: 0; width: 858; spacing: 16
         Text {
             width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: root.fs(28); color: "#444"
-            text: pk.v ? pk.v.notice : ""
+            text: pk.v ? root.t(pk.v.notice) : ""
         }
         Row {
             spacing: 18; visible: !!pk.v && pk.v.yourTurn
-            Btn { width: 260; height: 110; size: 34; label: "Fold"; onClicked: pk.act({ type: "fold" }) }
-            Btn { width: 300; height: 110; size: 34; filled: true; label: pk.v && pk.v.toCall > 0 ? "Call " + pk.v.toCall : "Check"
+            Btn { width: 260; height: 110; size: 34; label: root.t("Fold##poker"); onClicked: pk.act({ type: "fold" }) }
+            Btn { width: 300; height: 110; size: 34; filled: true; label: pk.v && pk.v.toCall > 0 ? root.t("Call %1##poker", pk.v.toCall) : root.t("Check##poker")
                   onClicked: pk.act({ type: "call" }) }
         }
         Row {
             spacing: 14; visible: !!pk.v && pk.v.yourTurn && pk.maxTo > pk.minTo
             Btn { width: 120; height: 110; size: 44; label: "−"; onClicked: pk.raiseBy = Math.max(pk.minTo, pk.raiseTo - pk.step) }
             Rectangle { width: 230; height: 110; border.width: 2; border.color: "#777"; radius: 12
-                Serif { anchors.centerIn: parent; font.pixelSize: root.fs(40); text: "Raise to " + pk.raiseTo } }
+                Serif { anchors.centerIn: parent; font.pixelSize: root.fs(40); text: root.t("Raise to %1", pk.raiseTo) } }
             Btn { width: 120; height: 110; size: 44; label: "+"; onClicked: pk.raiseBy = Math.min(pk.maxTo, pk.raiseTo + pk.step) }
-            Btn { width: 230; height: 110; size: 32; filled: true; label: "Raise"; onClicked: pk.act({ type: "raise", to: pk.raiseTo }) }
+            Btn { width: 230; height: 110; size: 32; filled: true; label: root.t("Raise##poker"); onClicked: pk.act({ type: "raise", to: pk.raiseTo }) }
         }
         Btn {
-            width: 858; height: 110; size: 38; filled: true; label: "Deal the next hand"
+            width: 858; height: 110; size: 38; filled: true; label: root.t("Deal the next hand")
             visible: !!pk.v && !pk.v.over && pk.v.phase === "wait"
             onClicked: pk.act({ type: "deal" })
         }

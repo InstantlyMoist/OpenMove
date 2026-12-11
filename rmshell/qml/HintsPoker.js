@@ -133,6 +133,10 @@ function exactEV(hand, mask, royal) {
 // words for the hold
 function describe(hand, mask) {
     var h = hand.filter(function(_, i) { return mask[i] }), k = h.length
+    // hint sentences, shown via root.t in VideoPoker.qml (the reason gets " Expected return … per coin bet." added below):
+    // t: "Draw five new cards: nothing here is worth keeping. Expected return %1 per coin bet."
+    // t: "Hold all five: it is already %1. Expected return %2 per coin bet."
+    // t: "Hold %1: %2. Expected return %3 per coin bet."
     if (!k) return "Draw five new cards: nothing here is worth keeping."
     var cnt = {}
     h.forEach(function(c) { cnt[rk(c)] = (cnt[rk(c)] || 0) + 1 })

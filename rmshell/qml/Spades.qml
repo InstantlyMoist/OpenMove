@@ -4,7 +4,7 @@ Item {
     id: sp
     width: 858; height: 1600
     // seats: 0 you (bottom), 1 Ada (left), 2 Bram (across, your partner), 3 Cees (right)
-    readonly property var names: ["You", "Ada", "Bram", "Cees"]
+    readonly property var names: ["You", "Ada", "Bram", "Cees"]   // t: "You"
     property var hands: [[], [], [], []]
     property var trick: []                    // [{p, c}]
     property var bids: [-1, -1, -1, -1]       // -1 = not bid yet
@@ -28,14 +28,14 @@ Item {
     readonly property var ok: phase === 1 && turn === 0 ? S.legalPlays(hands[0], trick, spadesBroken) : []
 
     function seatLine(p) {
-        var b = bids[p] < 0 ? "" : (nils[p] ? " · NIL" : " · BID " + bids[p])
-        return names[p].toUpperCase() + b + (phase > 0 ? " · " + tricks[p] + " TAKEN" : "")
+        var b = bids[p] < 0 ? "" : (nils[p] ? " · " + root.t("NIL") : " · " + root.t("BID %1", bids[p]))
+        return root.t(names[p]).toUpperCase() + b + (phase > 0 ? " · " + root.t("%1 TAKEN", tricks[p]) : "")
     }
     function teamLine(t) {
         if (phase === 0) return ""
         var a = t, b = t + 2
         var contract = (nils[a] ? 0 : bids[a]) + (nils[b] ? 0 : bids[b])
-        return "BID " + contract + " · TOOK " + (tricks[a] + tricks[b])
+        return root.t("BID %1 · TOOK %2", contract, tricks[a] + tricks[b])
     }
     function save() { sys.writeData("spades", JSON.stringify({ scores: scores, bags: bags, handNo: handNo, wins: wins, losses: losses })) }
     function deal() {
@@ -92,11 +92,11 @@ Item {
         scores = sc; bags = r.bags
         var w = S.winner(sc)
         var c0 = (nils[0] ? 0 : bids[0]) + (nils[2] ? 0 : bids[2]), c1 = (nils[1] ? 0 : bids[1]) + (nils[3] ? 0 : bids[3])
-        var line = "You and Bram: bid " + c0 + ", took " + mine + ".\nAda and Cees: bid " + c1 + ", took " + theirs + "."
+        var line = root.t("You and Bram: bid %1, took %2.", c0, mine) + "\n" + root.t("Ada and Cees: bid %1, took %2.", c1, theirs)
         if (w >= 0) {
             phase = 3
             if (w === 0) wins++; else losses++
-            msg = (w === 0 ? "You win the game!" : "Ada and Cees win the game") + "\n" + line
+            msg = (w === 0 ? root.t("You win the game!") : root.t("Ada and Cees win the game")) + "\n" + line
         } else { phase = 2; msg = line }
         save()
     }
@@ -112,14 +112,14 @@ Item {
         deal()
     }
 
-    AppHeader { id: hd; title: "Spades"; note: "TO 500 · BIDS & BAGS" + (sp.wins + sp.losses > 0 ? " · " + sp.wins + "-" + sp.losses : "") }
+    AppHeader { id: hd; title: root.t("Spades"); note: root.t("TO 500 · BIDS & BAGS") + (sp.wins + sp.losses > 0 ? " · " + sp.wins + "-" + sp.losses : "") }
     Row { id: board; anchors.top: hd.bottom; anchors.topMargin: 6; spacing: 0
         Repeater { model: 2
             Column { width: 429
-                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: index === 0 ? "YOU & BRAM" : "ADA & CEES"
+                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: index === 0 ? root.t("YOU & BRAM") : root.t("ADA & CEES")
                        color: sp.phase === 1 && sp.turn >= 0 && sp.turn % 2 === index ? root.accent : "#777" }
                 Serif { anchors.horizontalCenter: parent.horizontalCenter; text: sp.scores[index]; font.pixelSize: root.fs(54); font.weight: Font.DemiBold }
-                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "BAGS " + sp.bags[index] + " OF 10"; color: "#555"; font.pixelSize: root.fs(20) }
+                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: root.t("BAGS %1 OF 10", sp.bags[index]); color: "#555"; font.pixelSize: root.fs(20) }
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: sp.phase === 0 ? " " : sp.teamLine(index); color: "#555"; font.pixelSize: root.fs(20) } } } }
 
     Rectangle {
@@ -133,22 +133,22 @@ Item {
         Caps { x: 229; y: 600; width: 400; horizontalAlignment: Text.AlignHCenter; text: sp.seatLine(0); color: sp.turn === 0 && sp.phase === 1 ? root.accent : "#333" }
 
         // computer is bidding
-        Caps { visible: sp.phase === 0 && sp.bidSeat !== 0; anchors.horizontalCenter: parent.horizontalCenter; y: 300; text: sp.names[sp.bidSeat] + " is thinking about a bid…"; color: "#555" }
+        Caps { visible: sp.phase === 0 && sp.bidSeat !== 0; anchors.horizontalCenter: parent.horizontalCenter; y: 300; text: root.t("%1 is thinking about a bid…", sp.names[sp.bidSeat]); color: "#555" }
 
         // your bid
         Item {
             visible: sp.phase === 0 && sp.bidSeat === 0
             anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom
-            Caps { anchors.horizontalCenter: parent.horizontalCenter; y: 150; text: "Your bid: how many tricks will you and Bram take?"; font.pixelSize: root.fs(20) }
+            Caps { anchors.horizontalCenter: parent.horizontalCenter; y: 150; text: root.t("Your bid: how many tricks will you and Bram take?"); font.pixelSize: root.fs(20) }
             Row { anchors.horizontalCenter: parent.horizontalCenter; y: 200; spacing: 16
                 Btn { width: 120; size: 48; label: "−"; dim: sp.myBid <= 1 && !sp.myNil; onClicked: { sp.myNil = false; sp.myBid = Math.max(1, sp.myBid - 1) } }
-                Serif { width: 170; horizontalAlignment: Text.AlignHCenter; text: sp.myNil ? "Nil" : sp.myBid; font.pixelSize: root.fs(84); font.weight: Font.DemiBold }
+                Serif { width: 170; horizontalAlignment: Text.AlignHCenter; text: sp.myNil ? root.t("Nil") : sp.myBid; font.pixelSize: root.fs(84); font.weight: Font.DemiBold }
                 Btn { width: 120; size: 48; label: "+"; dim: sp.myBid >= 13 || sp.myNil; onClicked: { sp.myNil = false; sp.myBid = Math.min(13, sp.myBid + 1) } } }
             Row { anchors.horizontalCenter: parent.horizontalCenter; y: 320; spacing: 16
-                Btn { width: 240; label: "Nil"; filled: sp.myNil; onClicked: sp.myNil = !sp.myNil }
-                Btn { width: 400; filled: true; label: sp.myNil ? "Bid nil" : "Bid " + sp.myBid; onClicked: sp.placeBid(0, sp.myNil ? 0 : sp.myBid, sp.myNil) } }
+                Btn { width: 240; label: root.t("Nil"); filled: sp.myNil; onClicked: sp.myNil = !sp.myNil }
+                Btn { width: 400; filled: true; label: sp.myNil ? root.t("Bid nil") : root.t("Bid %1", sp.myBid); onClicked: sp.placeBid(0, sp.myNil ? 0 : sp.myBid, sp.myNil) } }
             Caps { anchors.horizontalCenter: parent.horizontalCenter; y: 440; width: 380; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; color: "#555"
-                   text: "Nil means you take no tricks at all: +100 if you succeed, −100 if you take one." }
+                   text: root.t("Nil means you take no tricks at all: +100 if you succeed, −100 if you take one.") }
         }
 
         // end of a hand or game
@@ -163,6 +163,6 @@ Item {
                    opacity: sp.phase === 1 && sp.turn === 0 && sp.ok.indexOf(modelData) < 0 ? 0.4 : 1
                    MouseArea { anchors.fill: parent; onClicked: { if (sp.phase === 1 && sp.turn === 0 && sp.ok.indexOf(modelData) >= 0) sp.play(0, modelData) } } } }
     }
-    NewBtn { anchors.top: handBox.bottom; anchors.topMargin: 30; anchors.left: parent.left; width: 300; caption: "New game"; busy: sp.handNo > 0 && sp.phase < 3; onConfirmed: sp.newGame() }
-    Btn { anchors.top: handBox.bottom; anchors.topMargin: 30; anchors.right: parent.right; width: 400; filled: true; visible: sp.phase === 2; label: "Next hand"; onClicked: sp.nextHand() }
+    NewBtn { anchors.top: handBox.bottom; anchors.topMargin: 30; anchors.left: parent.left; width: 300; caption: root.t("New game"); busy: sp.handNo > 0 && sp.phase < 3; onConfirmed: sp.newGame() }
+    Btn { anchors.top: handBox.bottom; anchors.topMargin: 30; anchors.right: parent.right; width: 400; filled: true; visible: sp.phase === 2; label: root.t("Next hand"); onClicked: sp.nextHand() }
 }

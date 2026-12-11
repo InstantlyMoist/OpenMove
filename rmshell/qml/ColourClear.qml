@@ -10,7 +10,7 @@ Item {
     property int score: 0
     property int best: 0
     property bool over: false
-    property string msg: "Tap a group of two or more blocks"
+    property string msg: root.t("Tap a group of two or more blocks")
     property int hints: 0
     property var hintCells: []           // block cells of the hinted group
     readonly property bool hintsOn: root.setting("games.hints", true) !== false
@@ -19,28 +19,28 @@ Item {
     function newGame() {
         g = L.newBoard(cols, rows, Math.random, pal.length)
         score = 0; over = false; hints = 0; hintCells = []
-        msg = "Tap a group of two or more blocks"
+        msg = root.t("Tap a group of two or more blocks")
         save()
     }
     function giveHint() {
         if (over) return
         var h = L.hint(g, cols, rows)
-        if (!h) { hintCells = []; msg = "No hint: no group of two or more blocks is left"; return }
+        if (!h) { hintCells = []; msg = root.t("No hint: no group of two or more blocks is left"); return }
         hintCells = h; hints++; hintTimer.restart()
-        msg = "Clear the ringed group of " + h.length + " blocks"
+        msg = root.t("Clear the ringed group of %1 blocks", h.length)
     }
     function tap(i) {
         if (over || !g[i]) return
         hintCells = []
         var grp = L.group(g, cols, rows, i)
-        if (grp.length < 2) { msg = "Single blocks cannot be removed. Find a bigger group."; return }
+        if (grp.length < 2) { msg = root.t("Single blocks cannot be removed. Find a bigger group."); return }
         var pts = L.scoreFor(grp.length)
         g = L.removeGroup(g, cols, rows, grp)
         score += pts
         var left = L.count(g)
-        if (left === 0) { score += 1000; over = true; msg = "Board cleared! Bonus 1,000" + (hints > 0 ? " · " + hints + (hints === 1 ? " hint" : " hints") : "") }
-        else if (!L.hasMoves(g, cols, rows)) { over = true; msg = left + " blocks left and no groups remain" }
-        else msg = "+" + pts + " for " + grp.length + " blocks"
+        if (left === 0) { score += 1000; over = true; msg = hints > 0 ? (hints === 1 ? root.t("Board cleared! Bonus 1,000 · 1 hint") : root.t("Board cleared! Bonus 1,000 · %1 hints", hints)) : root.t("Board cleared! Bonus 1,000") }
+        else if (!L.hasMoves(g, cols, rows)) { over = true; msg = root.t("%1 blocks left and no groups remain", left) }
+        else msg = root.t("+%1 for %2 blocks", pts, grp.length)
         if (score > best) best = score
         save()
     }
@@ -54,13 +54,13 @@ Item {
         else newGame()
     }
 
-    AppHeader { id: hd; title: "Colour Clear"; note: cc.over && L.count(cc.g) > 0 ? "NO MOVES LEFT" : "BEST " + cc.best + (cc.over && cc.hints > 0 ? " · " + cc.hints + (cc.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Colour Clear"); note: cc.over && L.count(cc.g) > 0 ? root.t("NO MOVES LEFT") : cc.over && cc.hints > 0 ? (cc.hints === 1 ? root.t("BEST %1 · 1 HINT", cc.best) : root.t("BEST %1 · %2 HINTS", cc.best, cc.hints)) : root.t("BEST %1", cc.best) }
     Serif { id: sc; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: root.fs(56); font.weight: Font.DemiBold; color: cc.over ? root.accent : "black"
-            text: "Score " + cc.score }
+            text: root.t("Score %1", cc.score) }
     Serif { id: st; anchors.top: sc.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(30); color: "#555"
-            text: cc.over ? (L.count(cc.g) > 0 ? "No moves left. " + cc.msg + ". Start again." : cc.msg) : cc.msg }
+            text: cc.over ? (L.count(cc.g) > 0 ? root.t("No moves left. %1. Start again.", cc.msg) : cc.msg) : cc.msg }
     Item {
         id: board; anchors.top: st.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter
         width: cc.cols * cc.pitch - 3; height: cc.rows * cc.pitch - 3
@@ -78,7 +78,7 @@ Item {
         }
     }
     Row { anchors.bottom: parent.bottom; spacing: 24
-        Btn { visible: cc.hintsOn; width: 417; label: "Hint"; dim: cc.over; onClicked: cc.giveHint() }
-        Btn { width: cc.hintsOn ? 417 : 858; label: cc.over ? "New game" : "Restart board"
+        Btn { visible: cc.hintsOn; width: 417; label: root.t("Hint"); dim: cc.over; onClicked: cc.giveHint() }
+        Btn { width: cc.hintsOn ? 417 : 858; label: cc.over ? root.t("New game") : root.t("Restart board")
               filled: cc.over; onClicked: cc.newGame() } }
 }

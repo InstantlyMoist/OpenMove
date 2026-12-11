@@ -4,6 +4,35 @@ import "HintsCards.js" as HC
 Item {
     id: pk
     readonly property var names: ["You", "Ada", "Bram", "Cees"]
+    // t: "You"
+    // what a player did last (lastAct, also read by the code: shown through root.t)
+    // t: "SB %1"
+    // t: "BB %1"
+    // t: "Fold"
+    // t: "Check"
+    // t: "Call %1"
+    // t: "Raise %1"
+    // t: "All-in %1"
+    // hand names (Cards.js NAMES, a shared library)
+    // t: "High card"
+    // t: "Pair"
+    // t: "Two pair"
+    // t: "Three of a kind"
+    // t: "Straight"
+    // t: "Flush"
+    // t: "Full house"
+    // t: "Four of a kind"
+    // t: "Straight flush"
+    // t: "Royal flush"
+    // hint reasons (HintsCards.holdem, a shared library)
+    // t: "About %1% to win: raise."
+    // t: "%1. About %2% to win: raise."
+    // t: "About %1% to win: check, it costs nothing to see more."
+    // t: "%1. About %2% to win: check, it costs nothing to see more."
+    // t: "About %1% to win and the call needs %2% (%3 to win %4): call."
+    // t: "%1. About %2% to win and the call needs %3% (%4 to win %5): call."
+    // t: "About %1% to win, but the call needs %2% (%3 to win %4): fold."
+    // t: "%1. About %2% to win, but the call needs %3% (%4 to win %5): fold."
     readonly property int sb: 10
     readonly property int bb: 20
     property var stack: [1000, 1000, 1000, 1000]
@@ -22,7 +51,7 @@ Item {
     property int raises: 0
     property int street: 0             // 0 preflop … 3 river, 4 hand over
     property bool showdown: false
-    property string msg: "Tap Deal to start"
+    property string msg: root.t("Tap Deal to start")
     property var winners: []
     readonly property int pot: contrib.reduce(function(a, b) { return a + b }, 0)
     readonly property bool myTurn: toAct === 0 && street < 4
@@ -34,7 +63,7 @@ Item {
     function clearHint() { hintAct = ""; hintText = ""; hintT.stop() }
     function showHint() {
         if (hintText !== "") { hintT.restart(); return }
-        if (!myTurn) { hintText = "No hint: wait for your turn."; hintT.restart(); return }
+        if (!myTurn) { hintText = root.t("No hint: wait for your turn."); hintT.restart(); return }
         var opp = [1, 2, 3].filter(function(j) { return inHand(j) }).length
         var r = HC.holdem(C, { hole: hole[0], board: board, opp: opp, toCall: Math.min(toCall, stack[0]), pot: pot, canRaise: stack[0] > toCall, sims: 300 })
         hintAct = r.act === "check" ? "call" : r.act; hintText = r.reason; hints++; hintT.restart()
@@ -126,19 +155,20 @@ Item {
         stack = st
         winners = [0, 1, 2, 3].filter(function(i) { return won[i] > 0 })
         var w0 = winners[0]
-        msg = (winners.length > 1 ? winners.map(function(i) { return names[i] }).join(" & ") + " split " + won[w0]
-                                 : names[w0] + (w0 === 0 ? " win " : " wins ") + won[w0]) + " · " + C.NAMES[C.category(score[w0])]
+        var hand = root.t(C.NAMES[C.category(score[w0])])
+        msg = winners.length > 1 ? root.t("%1 split %2 · %3", winners.map(function(i) { return i === 0 ? root.t("You") : names[i] }).join(" & "), won[w0], hand)
+                                 : w0 === 0 ? root.t("You win %1 · %2", won[w0], hand) : root.t("%1 wins %2 · %3", names[w0], won[w0], hand)
         endHand()
     }
     function award(arr) {
         var st = stack.slice(); st[arr[0][0]] += arr[1]; stack = st; winners = arr[0]
-        msg = names[arr[0][0]] + (arr[0][0] === 0 ? " win " : " wins ") + arr[1]
+        msg = arr[0][0] === 0 ? root.t("You win %1", arr[1]) : root.t("%1 wins %2", names[arr[0][0]], arr[1])
         endHand()
     }
     function endHand() {
         street = 4; toAct = -1
-        if (stack[0] <= 0) msg += " · you're out"
-        else if ([1, 2, 3].every(function(i) { return stack[i] <= 0 })) msg = "You cleaned out the table!"
+        if (stack[0] <= 0) msg = root.t("%1 · you're out", msg)
+        else if ([1, 2, 3].every(function(i) { return stack[i] <= 0 })) msg = root.t("You cleaned out the table!")
     }
     function botMove(i) {
         var opp = [0, 1, 2, 3].filter(function(j) { return j !== i && inHand(j) }).length
@@ -167,7 +197,7 @@ Item {
         }
     }
 
-    AppHeader { id: hd; title: "Texas Hold'em"; note: "BLINDS " + pk.sb + "/" + pk.bb }
+    AppHeader { id: hd; title: root.t("Texas Hold'em"); note: root.t("BLINDS %1/%2", pk.sb, pk.bb) }
     Row {
         id: bots; anchors.top: hd.bottom; anchors.topMargin: 6; spacing: 15
         Repeater {
@@ -179,27 +209,27 @@ Item {
                 color: pk.folded[i] ? "#eee" : "white"
                 Column { x: 16; y: 12; spacing: 2
                     Row { spacing: 10
-                        Serif { text: pk.names[parent.parent.parent.i]; font.pixelSize: root.fs(40); font.weight: Font.DemiBold }
-                        Caps { anchors.verticalCenter: parent.verticalCenter; visible: pk.button === parent.parent.parent.i; text: "D"; color: root.accent } }
-                    Caps { text: pk.stack[parent.parent.i] > 0 || pk.contrib[parent.parent.i] > 0 ? pk.stack[parent.parent.i] + " CHIPS" : "OUT"; color: "#666"; font.pixelSize: root.fs(18) } }
+                        Serif { text: root.t(pk.names[parent.parent.parent.i]); font.pixelSize: root.fs(40); font.weight: Font.DemiBold }
+                        Caps { anchors.verticalCenter: parent.verticalCenter; visible: pk.button === parent.parent.parent.i; text: root.t("D"); color: root.accent } }
+                    Caps { text: pk.stack[parent.parent.i] > 0 || pk.contrib[parent.parent.i] > 0 ? root.t("%1 CHIPS", pk.stack[parent.parent.i]) : root.t("OUT"); color: "#666"; font.pixelSize: root.fs(18) } }
                 Row { x: 16; y: 100; spacing: -50
                     Repeater { model: pk.hole[parent.parent.i]
                         Card { rank: modelData.r; suit: modelData.s; s: 0.95; up: pk.showdown && !pk.folded[parent.parent.i] } } }
-                Caps { x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; text: pk.lastAct[parent.i].toUpperCase(); font.pixelSize: root.fs(18)
+                Caps { x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; text: root.t(pk.lastAct[parent.i]).toUpperCase(); font.pixelSize: root.fs(18)
                        color: pk.lastAct[parent.i].indexOf("Raise") === 0 || pk.lastAct[parent.i].indexOf("All") === 0 ? root.accent : "black" }
             }
         }
     }
     Item {
         id: mid; anchors.top: bots.bottom; anchors.topMargin: 20; width: 858; height: 330
-        Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "POT " + pk.pot; font.pixelSize: root.fs(24) }
+        Caps { anchors.horizontalCenter: parent.horizontalCenter; text: root.t("POT %1", pk.pot); font.pixelSize: root.fs(24) }
         Row { anchors.horizontalCenter: parent.horizontalCenter; y: 44; spacing: 12
             Repeater { model: 5
                 Item { width: 150; height: 210
                     Rectangle { anchors.fill: parent; radius: 14; color: "transparent"; border.color: "#ccc"; border.width: 2; visible: index >= pk.board.length }
                     Card { visible: index < pk.board.length; rank: visible ? pk.board[index].r : 1; suit: visible ? pk.board[index].s : 0; s: 1.25 } } } }
         Serif { x: 0; y: 256; width: 858; height: 74; visible: pk.hintText !== ""; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap
-                text: pk.hintText; font.pixelSize: root.fs(28); color: root.accent }
+                text: root.t(pk.hintText); font.pixelSize: root.fs(28); color: root.accent }
         Serif { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; text: pk.msg; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
                 color: pk.winners.indexOf(0) >= 0 ? "#178a3c" : "black" }
     }
@@ -209,29 +239,29 @@ Item {
             Repeater { model: pk.hole[0]; Card { rank: modelData.r; suit: modelData.s; s: 1.7; picked: pk.myTurn } } }
         Column { anchors.right: parent.right; y: 20; spacing: 8
             Serif { anchors.right: parent.right; text: pk.stack[0]; font.pixelSize: root.fs(80); font.weight: Font.DemiBold }
-            Caps { anchors.right: parent.right; text: "YOUR CHIPS" + (pk.button === 0 ? " · DEALER" : ""); color: "#777" }
-            Caps { anchors.right: parent.right; text: pk.lastAct[0].toUpperCase(); color: root.accent }
+            Caps { anchors.right: parent.right; text: pk.button === 0 ? root.t("YOUR CHIPS · DEALER") : root.t("YOUR CHIPS"); color: "#777" }
+            Caps { anchors.right: parent.right; text: root.t(pk.lastAct[0]).toUpperCase(); color: root.accent }
             Caps { anchors.right: parent.right; visible: pk.hole[0].length === 2 && pk.board.length >= 3 && !pk.folded[0]
-                   text: visible ? C.NAMES[C.category(C.best(pk.hole[0].concat(pk.board)))].toUpperCase() : ""; color: "#178a3c" }
-            Btn { anchors.right: parent.right; width: 240; height: 80; size: 30; label: "Hint"; visible: pk.hintsOn && pk.myTurn; onClicked: pk.showHint() } }
+                   text: visible ? root.t(C.NAMES[C.category(C.best(pk.hole[0].concat(pk.board)))]).toUpperCase() : ""; color: "#178a3c" }
+            Btn { anchors.right: parent.right; width: 240; height: 80; size: 30; label: root.t("Hint"); visible: pk.hintsOn && pk.myTurn; onClicked: pk.showHint() } }
     }
     Grid {
         anchors.bottom: parent.bottom; columns: 2; spacing: 14; visible: pk.myTurn
-        Btn { width: 422; height: 90; label: "Fold"; onClicked: pk.act(0, "fold")
+        Btn { width: 422; height: 90; label: root.t("Fold##poker"); onClicked: pk.act(0, "fold")
               Rectangle { visible: pk.hintAct === "fold"; anchors.fill: parent; anchors.margins: -7; radius: 20; color: "transparent"; border.width: 6; border.color: root.accent } }
-        Btn { width: 422; height: 90; filled: true; label: pk.toCall === 0 ? "Check" : "Call " + Math.min(pk.toCall, pk.stack[0]); onClicked: pk.act(0, "call")
+        Btn { width: 422; height: 90; filled: true; label: pk.toCall === 0 ? root.t("Check##poker") : root.t("Call %1##poker", Math.min(pk.toCall, pk.stack[0])); onClicked: pk.act(0, "call")
               Rectangle { visible: pk.hintAct === "call"; anchors.fill: parent; anchors.margins: -7; radius: 20; color: "transparent"; border.width: 6; border.color: root.accent } }
-        Btn { width: 422; height: 90; size: 28; label: "Raise to " + Math.min(pk.curBet + Math.max(pk.minRaise, Math.round(pk.pot / 20) * 10), pk.bet[0] + pk.stack[0])
+        Btn { width: 422; height: 90; size: 28; label: root.t("Raise to %1", Math.min(pk.curBet + Math.max(pk.minRaise, Math.round(pk.pot / 20) * 10), pk.bet[0] + pk.stack[0]))
               dim: pk.stack[0] <= pk.toCall; onClicked: if (pk.stack[0] > pk.toCall) pk.act(0, "raise", pk.curBet + Math.max(pk.minRaise, Math.round(pk.pot / 20) * 10))
               Rectangle { visible: pk.hintAct === "raise"; anchors.fill: parent; anchors.margins: -7; radius: 20; color: "transparent"; border.width: 6; border.color: root.accent } }
-        Btn { width: 422; height: 90; size: 28; label: "All-in " + (pk.bet[0] + pk.stack[0]); onClicked: pk.act(0, "raise", pk.bet[0] + pk.stack[0]) }
+        Btn { width: 422; height: 90; size: 28; label: root.t("All-in %1", pk.bet[0] + pk.stack[0]); onClicked: pk.act(0, "raise", pk.bet[0] + pk.stack[0]) }
     }
     Row {
         anchors.bottom: parent.bottom; spacing: 14; visible: !pk.myTurn && (pk.street === 4 || pk.hole[0].length === 0)
-        Btn { width: 560; height: 120; filled: true; size: 36; label: "Deal"; visible: pk.stack[0] > 0 && [1, 2, 3].some(function(i) { return pk.stack[i] > 0 }); onClicked: pk.deal() }
-        Btn { width: 284; height: 120; size: 32; label: "New table"
-              onClicked: { pk.stack = [1000, 1000, 1000, 1000]; pk.hole = [[], [], [], []]; pk.board = []; pk.contrib = [0, 0, 0, 0]; pk.bet = [0, 0, 0, 0]; pk.street = 4; pk.msg = "Fresh table · 1000 chips each"; pk.winners = []; pk.lastAct = ["", "", "", ""]; pk.hints = 0 } }
+        Btn { width: 560; height: 120; filled: true; size: 36; label: root.t("Deal"); visible: pk.stack[0] > 0 && [1, 2, 3].some(function(i) { return pk.stack[i] > 0 }); onClicked: pk.deal() }
+        Btn { width: 284; height: 120; size: 32; label: root.t("New table")
+              onClicked: { pk.stack = [1000, 1000, 1000, 1000]; pk.hole = [[], [], [], []]; pk.board = []; pk.contrib = [0, 0, 0, 0]; pk.bet = [0, 0, 0, 0]; pk.street = 4; pk.msg = root.t("Fresh table · 1000 chips each"); pk.winners = []; pk.lastAct = ["", "", "", ""]; pk.hints = 0 } }
     }
     Caps { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; visible: !pk.myTurn && pk.street < 4 && pk.hole[0].length > 0
-           text: pk.toAct > 0 ? pk.names[pk.toAct].toUpperCase() + " IS THINKING…" : ""; color: "#777"; font.pixelSize: root.fs(22) }
+           text: pk.toAct > 0 ? root.t("%1 IS THINKING…", pk.names[pk.toAct].toUpperCase()) : ""; color: "#777"; font.pixelSize: root.fs(22) }
 }

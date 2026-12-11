@@ -11,6 +11,13 @@ Item {
     property bool thinking: false
     property string status: ""
     // [name, depth, ms] for the built-in engine; [name, elo, ms, "sf"] for Stockfish (elo 0 = full strength)
+    // t: "Easy"
+    // t: "Medium"
+    // t: "Hard"
+    // t: "Club 1400"
+    // t: "Strong 1900"
+    // t: "Master 2400"
+    // t: "Stockfish"
     readonly property var levels: engine.available
         ? [["Easy", 1, 400], ["Medium", 3, 2500], ["Hard", 5, 6000], ["Club 1400", 1400, 800, "sf"], ["Strong 1900", 1900, 1200, "sf"],
            ["Master 2400", 2400, 2000, "sf"], ["Stockfish", 0, 4000, "sf"]]
@@ -45,12 +52,21 @@ Item {
     property string hintText: ""
     property string hintAsked: ""      // FEN of an outstanding hint request; moves and new games wait for the answer
     function clearHint() { hintMv = null; hintText = ""; hintT.stop() }
-    function setHint(m) { if (!hintMv) hints++; hintMv = m; hintText = "Hint: " + Ch.whyMove(st, m); hintT.restart() }
+    // Ch.whyMove (Chess.js) reasons:
+    // t: "Checkmate"
+    // t: "Promotes the pawn"
+    // t: "Castles to protect your king"
+    // t: "Takes the %1"
+    // t: "Takes the %1 and gives check"
+    // t: "Takes the pawn en passant"
+    // t: "Gives check"
+    // t: "The engine's best move"
+    function setHint(m) { if (!hintMv) hints++; hintMv = m; hintText = root.t("Hint: %1", root.t(Ch.whyMove(st, m))); hintT.restart() }
     function fallbackHint() { var m = Ch.bestMove(st, 3, 300); if (m) setHint(m); else hintText = "" }
     function showHint() {
         if (thinking || hintAsked !== "" || st.w !== meWhite || status === "mate" || status === "stalemate") return
         if (hintMv) { hintT.restart(); return }
-        if (engine.available) { hintAsked = fen(st); hintText = "Hint: asking Stockfish…"; hintGuard.restart(); engine.go(hintAsked, 300, 0) }
+        if (engine.available) { hintAsked = fen(st); hintText = root.t("Hint: asking Stockfish…"); hintGuard.restart(); engine.go(hintAsked, 300, 0) }
         else fallbackHint()
     }
     function finishHint(uci) {
@@ -149,12 +165,12 @@ Item {
         return full
     }
     function material(w) { var v = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }, s = 0; captured.forEach(function(p) { if ((p === p.toUpperCase()) !== w) s += v[p.toLowerCase()] }); return s }
-    AppHeader { id: hd; title: "Chess"; note: cg.ftf ? "FACE TO FACE" : cg.levels[cg.level][0].toUpperCase() + (cg.hints > 0 && cg.status === "mate" && cg.st.w !== cg.meWhite ? " · " + cg.hints + (cg.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Chess"); note: cg.ftf ? root.t("FACE TO FACE") : cg.hints > 0 && cg.status === "mate" && cg.st.w !== cg.meWhite ? (cg.hints === 1 ? root.t("%1 · 1 HINT", root.t(cg.levels[cg.level][0]).toUpperCase()) : root.t("%1 · %2 HINTS", root.t(cg.levels[cg.level][0]).toUpperCase(), cg.hints)) : root.t(cg.levels[cg.level][0]).toUpperCase() }
     // Face to face: the message for the player at the top, turned round so they can read it.
     Text { id: topMsg; visible: cg.ftf; anchors.top: hd.bottom; anchors.topMargin: 8; width: 858; height: cg.ftf ? 50 : 0; rotation: 180
            horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: root.fs(34); font.weight: Font.DemiBold; color: root.accent
-           text: cg.status === "mate" ? "Checkmate · " + (cg.st.w ? "black" : "white") + " wins!" : cg.status === "stalemate" ? "Stalemate"
-                 : !cg.st.w ? (cg.status === "check" ? "Check! Black, your move" : "Black, your move") : "" }
+           text: cg.status === "mate" ? (cg.st.w ? root.t("Checkmate · black wins!") : root.t("Checkmate · white wins!")) : cg.status === "stalemate" ? root.t("Stalemate")
+                 : !cg.st.w ? (cg.status === "check" ? root.t("Check! Black, your move") : root.t("Black, your move")) : "" }
     Row { id: capTop; anchors.top: cg.ftf ? topMsg.bottom : hd.bottom; anchors.topMargin: 4; height: 54; spacing: 0; rotation: cg.ftf ? 180 : 0
         Repeater { model: cg.capTopList
             Text { text: cg.glyph[modelData]; font.family: "DejaVu Sans"; font.pixelSize: 42 } }
@@ -193,19 +209,19 @@ Item {
     Serif { id: stat; anchors.top: capBot.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(cg.ftf ? 46 : cg.hintText && !cg.thinking && cg.status !== "mate" && cg.status !== "stalemate" ? 36 : 54); font.weight: Font.DemiBold
             color: cg.status === "mate" ? root.accent : "black"
-            text: cg.ftf ? (cg.status === "mate" ? "Checkmate · " + (cg.st.w ? "white" : "black") + " wins!" : cg.status === "stalemate" ? "Stalemate"
-                             : cg.st.w ? (cg.status === "check" ? "Check! White, your move" : "White, your move") : "")
-            : cg.status === "mate" ? (cg.st.w === cg.meWhite ? "Checkmate · computer wins" : "Checkmate · you win!") : cg.status === "stalemate" ? "Stalemate"
-                  : cg.hintText && !cg.thinking ? cg.hintText + (cg.hintMv ? " (dark ring: from, red ring: to)" : "")
-                  : cg.thinking ? (cg.sfLevel ? "Stockfish is thinking…" : "Thinking…") : cg.status === "check" ? "Check!" : cg.st.w === cg.meWhite ? "Your move" : "" }
+            text: cg.ftf ? (cg.status === "mate" ? (cg.st.w ? root.t("Checkmate · white wins!") : root.t("Checkmate · black wins!")) : cg.status === "stalemate" ? root.t("Stalemate")
+                             : cg.st.w ? (cg.status === "check" ? root.t("Check! White, your move") : root.t("White, your move")) : "")
+            : cg.status === "mate" ? (cg.st.w === cg.meWhite ? root.t("Checkmate · computer wins") : root.t("Checkmate · you win!")) : cg.status === "stalemate" ? root.t("Stalemate")
+                  : cg.hintText && !cg.thinking ? (cg.hintMv ? root.t("%1 (dark ring: from, red ring: to)", cg.hintText) : cg.hintText)
+                  : cg.thinking ? (cg.sfLevel ? root.t("Stockfish is thinking…") : root.t("Thinking…")) : cg.status === "check" ? root.t("Check!") : cg.st.w === cg.meWhite ? root.t("Your move") : "" }
     Row {
         anchors.bottom: parent.bottom; spacing: 12
-        NewBtn { width: cg.ftf ? 200 : cg.hintOn ? 170 : 210; size: cg.hintOn || cg.ftf ? 26 : 32; caption: "New game"; busy: cg.history.length > (cg.meWhite ? 0 : 1) && cg.status !== "mate" && cg.status !== "stalemate"; onConfirmed: cg.newGame() }
-        Btn { width: cg.ftf ? 160 : cg.hintOn ? 120 : 150; size: cg.hintOn || cg.ftf ? 28 : 32; label: "Undo"; dim: !cg.canUndo(); onClicked: cg.undo() }
-        Btn { width: 120; visible: cg.hintOn && !cg.ftf; label: "Hint"; dim: cg.thinking || cg.st.w !== cg.meWhite || cg.status === "mate" || cg.status === "stalemate"; onClicked: cg.showHint() }
-        Btn { width: cg.hintOn ? 170 : 190; visible: !cg.ftf; size: cg.hintOn ? 22 : 26; label: cg.sideSet === "white" ? "As White" : cg.sideSet === "black" ? "As Black" : "Random side"; onClicked: cg.nextSide() }
-        Btn { width: cg.hintOn ? 200 : 254; visible: !cg.ftf; label: cg.levels[cg.level][0]; size: 26; onClicked: { cg.level = (cg.level + 1) % cg.levels.length; cg.save() } }
+        NewBtn { width: cg.ftf ? 200 : cg.hintOn ? 170 : 210; size: cg.hintOn || cg.ftf ? 26 : 32; caption: root.t("New game"); busy: cg.history.length > (cg.meWhite ? 0 : 1) && cg.status !== "mate" && cg.status !== "stalemate"; onConfirmed: cg.newGame() }
+        Btn { width: cg.ftf ? 160 : cg.hintOn ? 120 : 150; size: cg.hintOn || cg.ftf ? 28 : 32; label: root.t("Undo"); dim: !cg.canUndo(); onClicked: cg.undo() }
+        Btn { width: 120; visible: cg.hintOn && !cg.ftf; label: root.t("Hint"); dim: cg.thinking || cg.st.w !== cg.meWhite || cg.status === "mate" || cg.status === "stalemate"; onClicked: cg.showHint() }
+        Btn { width: cg.hintOn ? 170 : 190; visible: !cg.ftf; size: cg.hintOn ? 22 : 26; label: cg.sideSet === "white" ? root.t("As White") : cg.sideSet === "black" ? root.t("As Black") : root.t("Random side"); onClicked: cg.nextSide() }
+        Btn { width: cg.hintOn ? 200 : 254; visible: !cg.ftf; label: root.t(cg.levels[cg.level][0]); size: 26; onClicked: { cg.level = (cg.level + 1) % cg.levels.length; cg.save() } }
     }
     Btn { anchors.bottom: parent.bottom; anchors.bottomMargin: 110; anchors.horizontalCenter: parent.horizontalCenter; width: 420; height: 84; size: 28
-          label: cg.ftf ? "‹ Play the computer" : "Face to face"; onClicked: cg.toggleFtf() }
+          label: cg.ftf ? root.t("‹ Play the computer") : root.t("Face to face"); onClicked: cg.toggleFtf() }
 }

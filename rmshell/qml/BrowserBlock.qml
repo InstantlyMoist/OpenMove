@@ -61,7 +61,7 @@ Item {
     Text {
         visible: bl.ty === "img" && !bl.imgOk && (b.text || "").length >= 6
         y: 6; width: 858; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
-        text: "[Image: " + (b.text || "") + "]"; font.family: root.sans; font.pixelSize: root.fs(Math.round(bl.fs * 0.72)); color: "#666"
+        text: root.t("[Image: %1]", b.text || ""); font.family: root.sans; font.pixelSize: root.fs(Math.round(bl.fs * 0.72)); color: "#666"
         lineHeightMode: Text.FixedHeight; lineHeight: Math.round(bl.fs * 1.0)
     }
     // search result
@@ -88,7 +88,7 @@ Item {
             color: shown !== "" ? "black" : "#999"
         }
         Text { visible: bl.kind === "select"; anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter
-               text: "Change ›"; font.family: root.sans; font.pixelSize: root.fs(22); font.weight: Font.Bold; color: "#555" }
+               text: root.t("Change ›"); font.family: root.sans; font.pixelSize: root.fs(22); font.weight: Font.Bold; color: "#555" }
     }
     Rectangle {          // checkbox / radio
         visible: bl.kind === "checkbox" || bl.kind === "radio"
@@ -101,7 +101,7 @@ Item {
         visible: bl.kind === "submit"
         y: bl.sp.gap; width: 858; height: 84; radius: 14; color: "black"
         Text { anchors.centerIn: parent; width: parent.width - 40; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; textFormat: Text.PlainText
-               text: b.label || "Submit"; font.family: root.sans; font.pixelSize: root.fs(32); font.weight: Font.DemiBold; color: "white" }
+               text: b.label || root.t("Submit"); font.family: root.sans; font.pixelSize: root.fs(32); font.weight: Font.DemiBold; color: "white" }
     }
 
     readonly property int fieldH: kind === "submit" ? 84 : (kind === "checkbox" || kind === "radio") ? Math.max(56, Math.ceil(cl.height) + 6) : 80 + fieldLabelH

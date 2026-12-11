@@ -18,7 +18,7 @@ Item {
         if (thinking || result) return
         var r = D.hint(b); if (!r) return
         if (!hintMv) hints++
-        hintMv = r.m; hintText = "Hint: move the dark-ringed piece to the red-ringed square. " + r.why; hintT.restart()
+        hintMv = r.m; hintText = root.t("Hint: move the dark-ringed piece to the red-ringed square. %1", root.t(r.why)); hintT.restart()
     }
     onBChanged: clearHint()
     onSelChanged: clearHint()
@@ -47,9 +47,9 @@ Item {
         try { var o = JSON.parse(sys.readData("draughts") || "null"); if (o && o.b) { b = o.b; level = o.level
             if (!D.moves(b, "w").length) result = "Computer wins"; else if (!D.moves(b, "b").length) result = "You win!"
             else if (o.turn === "b") { thinking = true; ai.start() } } } catch (e) {} }
-    AppHeader { id: hd; title: "Draughts"; note: dr.hints > 0 && dr.result === "You win!" ? dr.hints + (dr.hints === 1 ? " HINT" : " HINTS") : "DAMMEN · 10×10" }
+    AppHeader { id: hd; title: root.t("Draughts"); note: dr.hints > 0 && dr.result === "You win!" ? (dr.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", dr.hints)) : root.t("DAMMEN · 10×10") }
     Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 4
-        Repeater { model: [["YOU · WHITE", "w"], ["TABLET · BLACK", "b"]]
+        Repeater { model: [[root.t("YOU · WHITE"), "w"], [root.t("TABLET · BLACK"), "b"]]
             Row { width: 429; spacing: 14
                 Caps { anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; color: "#777" }
                 Serif { text: dr.count(modelData[1]); font.pixelSize: root.fs(48); font.weight: Font.DemiBold } } } }
@@ -74,11 +74,13 @@ Item {
     }
     Serif { anchors.top: board.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(48); font.weight: Font.DemiBold
             color: dr.result === "You win!" ? root.green : dr.mustCapture && !dr.thinking ? root.accent : "black"
-            text: dr.result || (dr.thinking ? "Thinking…" : dr.mustCapture ? "You must capture" + (dr.legal[0].caps.length > 1 ? " " + dr.legal[0].caps.length : "") : "Your move") }
+            text: root.t(dr.result) || (dr.thinking ? root.t("Thinking…") : dr.mustCapture ? (dr.legal[0].caps.length > 1 ? root.t("You must capture %1", dr.legal[0].caps.length) : root.t("You must capture")) : root.t("Your move")) }
+        // t: "You win!"
+        // t: "Computer wins"
     Serif { anchors.top: board.bottom; anchors.topMargin: 90; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(dr.hintText ? 32 : 26); color: dr.hintText ? "black" : "#777"
-            text: dr.hintText ? dr.hintText : "Men capture forwards and backwards · take the most pieces possible · kings fly" }
+            text: dr.hintText ? dr.hintText : root.t("Men capture forwards and backwards · take the most pieces possible · kings fly") }
     Row { anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: dr.hintOn ? 274 : 420; size: dr.hintOn ? 28 : 32; label: "Level: " + ["Easy", "Medium", "Hard"][dr.level]; onClicked: { dr.level = (dr.level + 1) % 3; dr.save() } }
-        Btn { width: 274; visible: dr.hintOn; label: "Hint"; dim: dr.thinking || dr.result !== ""; onClicked: dr.showHint() }
-        Btn { width: dr.hintOn ? 274 : 420; label: "New game"; filled: dr.result !== ""; onClicked: { dr.hints = 0; dr.b = D.start(); dr.last = null; dr.sel = -1; dr.result = ""; dr.save() } } }
+        Btn { width: dr.hintOn ? 274 : 420; size: dr.hintOn ? 28 : 32; label: root.t("Level: %1", [root.t("Easy"), root.t("Medium"), root.t("Hard")][dr.level]); onClicked: { dr.level = (dr.level + 1) % 3; dr.save() } }
+        Btn { width: 274; visible: dr.hintOn; label: root.t("Hint"); dim: dr.thinking || dr.result !== ""; onClicked: dr.showHint() }
+        Btn { width: dr.hintOn ? 274 : 420; label: root.t("New game"); filled: dr.result !== ""; onClicked: { dr.hints = 0; dr.b = D.start(); dr.last = null; dr.sel = -1; dr.result = ""; dr.save() } } }
 }

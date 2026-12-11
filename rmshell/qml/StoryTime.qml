@@ -5,6 +5,24 @@ Item {
     readonly property var heroes: ["a little fox", "a sleepy dragon", "a girl named Mila", "a boy named Sam", "a tiny robot", "a wise old owl"]
     readonly property var places: ["a moonlit forest", "a cloud castle", "the deep sea", "a cosy village", "a faraway island", "a snowy mountain"]
     readonly property var moods: ["cosy", "magical", "funny", "brave", "dreamy"]
+    // the choices are shown through root.t (the AI gets the English):
+    // t: "a little fox"
+    // t: "a sleepy dragon"
+    // t: "a girl named Mila"
+    // t: "a boy named Sam"
+    // t: "a tiny robot"
+    // t: "a wise old owl"
+    // t: "a moonlit forest"
+    // t: "a cloud castle"
+    // t: "the deep sea"
+    // t: "a cosy village"
+    // t: "a faraway island"
+    // t: "a snowy mountain"
+    // t: "cosy"
+    // t: "magical"
+    // t: "funny"
+    // t: "brave"
+    // t: "dreamy"
     property int hi: 0
     property int pi: 0
     property int mi: 0
@@ -66,16 +84,16 @@ Item {
             } else if (st.job === "opts") { st.opts = S.parseOptions(t); st.job = ""; st.live = "" }
         }
         function onFailed(e) { if (!st.job) return; var j = st.job; st.job = ""; st.live = ""; st.pendingDone = false; if (st.pageIdx >= st.story.pages.length) st.pageIdx = Math.max(0, st.story.pages.length - 1)
-            if (j === "opts" || st.story.pages.length) st.opts = S.parseOptions(""); if (j !== "opts") st.err = "The storyteller lost the thread (" + e + "). Try again." } }
+            if (j === "opts" || st.story.pages.length) st.opts = S.parseOptions(""); if (j !== "opts") st.err = root.t("The storyteller lost the thread (%1). Try again.", e) } }
     Component.onCompleted: { try { saved = JSON.parse(sys.readData("storytime") || "[]") } catch (e) { saved = [] } llm.warm() }
 
-    AppHeader { id: hd; title: "Story Time"; note: st.view === "read" ? (st.busy ? (llm.status === "loading" ? "WAKING UP…" : "WRITING…") : "PAGE " + (st.pageIdx + 1) + " / " + Math.max(1, st.story.pages.length)) : "BEDTIME STORIES" }
+    AppHeader { id: hd; title: root.t("Story Time"); note: st.view === "read" ? (st.busy ? (llm.status === "loading" ? root.t("WAKING UP…") : root.t("WRITING…")) : root.t("PAGE %1 / %2", st.pageIdx + 1, Math.max(1, st.story.pages.length))) : root.t("BEDTIME STORIES") }
 
     // ── menu ──
     Flickable { visible: st.view === "menu"; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.bottom: parent.bottom; width: 858; clip: true
         contentHeight: mcol.height + 20; boundsBehavior: Flickable.StopAtBounds; flickDeceleration: 100000
         Column { id: mcol; width: 858; spacing: 14
-            Repeater { model: [["WHO IS IT ABOUT?", st.heroes, "hi"], ["WHERE DOES IT HAPPEN?", st.places, "pi"], ["WHAT MOOD?", st.moods, "mi"]]
+            Repeater { model: [[root.t("WHO IS IT ABOUT?"), st.heroes, "hi"], [root.t("WHERE DOES IT HAPPEN?"), st.places, "pi"], [root.t("WHAT MOOD?"), st.moods, "mi"]]
                 Column { width: 858; spacing: 10
                     readonly property var cfg: modelData
                     Caps { text: parent.cfg[0]; color: "#666"; font.pixelSize: root.fs(18) }
@@ -84,16 +102,16 @@ Item {
                             Rectangle { readonly property string key: parent.parent.cfg[2]
                                 readonly property bool on: key === "hi" ? st.hi === index : key === "pi" ? st.pi === index : st.mi === index
                                 width: lb.implicitWidth + 40; height: 72; radius: 36; border.width: 3; color: on ? "black" : "white"
-                                Text { id: lb; anchors.centerIn: parent; text: modelData; font.family: root.sans; font.pixelSize: root.fs(27); color: parent.on ? "white" : "black" }
+                                Text { id: lb; anchors.centerIn: parent; text: root.t(modelData); font.family: root.sans; font.pixelSize: root.fs(27); color: parent.on ? "white" : "black" }
                                 MouseArea { anchors.fill: parent; onClicked: { if (parent.key === "hi") st.hi = index; else if (parent.key === "pi") st.pi = index; else st.mi = index } } } } } } }
-            Btn { width: 858; height: 110; filled: true; size: 38; label: "Tell me a story"; onClicked: st.startStory() }
-            Caps { visible: st.saved.length > 0; text: "SAVED STORIES"; color: "#666"; font.pixelSize: root.fs(18) }
+            Btn { width: 858; height: 110; filled: true; size: 38; label: root.t("Tell me a story"); onClicked: st.startStory() }
+            Caps { visible: st.saved.length > 0; text: root.t("SAVED STORIES"); color: "#666"; font.pixelSize: root.fs(18) }
             Repeater { model: st.saved
                 Rectangle { width: 858; height: 90; radius: 14; border.width: 3
                     Text { x: 24; anchors.verticalCenter: parent.verticalCenter; width: 700; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: root.fs(36); text: modelData.title }
-                    Caps { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(18); color: modelData.done ? root.green : root.amber; text: modelData.done ? "THE END" : modelData.pages.length + " PAGES" }
+                    Caps { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(18); color: modelData.done ? root.green : root.amber; text: modelData.done ? root.t("THE END") : root.t("%1 PAGES", modelData.pages.length) }
                     MouseArea { anchors.fill: parent; onClicked: { st.story = modelData; st.pendingDone = false; st.pageIdx = 0; st.opts = []; st.err = ""; st.view = "read"; if (!modelData.done) st.askOptions() } } } }
-            Serif { visible: st.saved.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: "#666"; text: "Stories you read are saved here. The AI writes slowly, so each page takes a little while." } } }
+            Serif { visible: st.saved.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: "#666"; text: root.t("Stories you read are saved here. The AI writes slowly, so each page takes a little while.") } } }
 
     // ── read ──
     Item { visible: st.view === "read"; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.bottom: parent.bottom; width: 858
@@ -101,21 +119,21 @@ Item {
         Rectangle { id: rl; anchors.top: ttl.bottom; anchors.topMargin: 8; width: 858; height: 3 }
         Serif { id: body; anchors.top: rl.bottom; anchors.topMargin: 24; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(42); lineHeight: 1.2
                 color: st.job === "page" && st.pageIdx >= st.story.pages.length ? "#555" : "black"
-                text: st.job === "page" && st.pageIdx >= st.story.pages.length ? "Once upon a time…" : (st.story.pages[st.pageIdx] || "") }
-        Caps { visible: st.busy; anchors.top: body.bottom; anchors.topMargin: 14; color: root.blue; text: st.job === "opts" ? "THINKING OF WHAT COMES NEXT…" : st.live ? "WRITING…" : "THINKING…" }
+                text: st.job === "page" && st.pageIdx >= st.story.pages.length ? root.t("Once upon a time…") : (st.story.pages[st.pageIdx] || "") }
+        Caps { visible: st.busy; anchors.top: body.bottom; anchors.topMargin: 14; color: root.blue; text: st.job === "opts" ? root.t("THINKING OF WHAT COMES NEXT…") : st.live ? root.t("WRITING…") : root.t("THINKING…") }
         Serif { visible: st.err !== ""; anchors.top: body.bottom; anchors.topMargin: 14; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: root.accent; text: st.err }
         Column { anchors.bottom: parent.bottom; spacing: 14; width: 858
-            Caps { visible: !st.busy && st.pageIdx === st.story.pages.length - 1 && !st.story.done && st.opts.length > 0; text: "WHAT HAPPENS NEXT?"; color: "#666"; font.pixelSize: root.fs(18) }
+            Caps { visible: !st.busy && st.pageIdx === st.story.pages.length - 1 && !st.story.done && st.opts.length > 0; text: root.t("WHAT HAPPENS NEXT?"); color: "#666"; font.pixelSize: root.fs(18) }
             Repeater { model: !st.busy && st.pageIdx === st.story.pages.length - 1 && !st.story.done ? st.opts : []
                 Rectangle { width: 858; height: 100; radius: 14; border.width: 3; color: "#fbe8bf"
                     Text { anchors.fill: parent; anchors.margins: 18; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(28); font.weight: Font.DemiBold; text: modelData }
                     MouseArea { anchors.fill: parent; onClicked: st.pick(index) } } }
             Rectangle { visible: st.story.done && st.pageIdx === st.story.pages.length - 1 && !st.busy; width: 858; height: 70; radius: 14; color: "#d6eedc"; border.width: 3
-                Caps { anchors.centerIn: parent; text: "THE END · SAVED" } }
+                Caps { anchors.centerIn: parent; text: root.t("THE END · SAVED") } }
             Row { spacing: 14
-                Btn { width: 274; label: "‹ Prev"; dim: st.pageIdx === 0; onClicked: if (st.pageIdx > 0) st.pageIdx-- }
-                Btn { width: 274; label: "Next ›"; dim: st.pageIdx >= st.story.pages.length - 1; onClicked: if (st.pageIdx < st.story.pages.length - 1) st.pageIdx++ }
-                Btn { width: 274; label: st.busy ? "Stop" : st.err && st.story.pages.length === 0 ? "Retry" : "Menu"; filled: st.busy
+                Btn { width: 274; label: root.t("‹ Prev"); dim: st.pageIdx === 0; onClicked: if (st.pageIdx > 0) st.pageIdx-- }
+                Btn { width: 274; label: root.t("Next ›"); dim: st.pageIdx >= st.story.pages.length - 1; onClicked: if (st.pageIdx < st.story.pages.length - 1) st.pageIdx++ }
+                Btn { width: 274; label: st.busy ? root.t("Stop") : st.err && st.story.pages.length === 0 ? root.t("Retry") : root.t("Menu"); filled: st.busy
                       onClicked: { if (st.busy) { var j = st.job; st.job = ""; llm.stop(); st.live = ""; st.pendingDone = false; if (st.pageIdx >= st.story.pages.length) st.pageIdx = Math.max(0, st.story.pages.length - 1); if (j === "opts" || st.story.pages.length) st.opts = S.parseOptions(""); else st.view = "menu" }
                                    else if (st.err && st.story.pages.length === 0) st.startStory(); else st.view = "menu" } } } }
     }

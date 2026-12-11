@@ -9,7 +9,7 @@ Item {
     id: dt
     width: 858; height: 1600
 
-    readonly property string modeLabel: ({ board: "Shared whiteboard", guess: "Guess the doodle", phone: "Telephone drawing", notes: "Handwritten notes" })[mode] || ""
+    readonly property string modeLabel: ({ board: root.t("Shared whiteboard"), guess: root.t("Guess the doodle"), phone: root.t("Telephone drawing"), notes: root.t("Handwritten notes") })[mode] || ""
     readonly property int roundSecs: 60
     readonly property var colours: [["#000000", "Black"], ["#d4141c", "Red"], ["#1f5fbf", "Blue"], ["#178a3c", "Green"]]
 
@@ -117,16 +117,17 @@ Item {
         }
         if (t === "secret") { secret = m.word; return }
         if (t === "guessed") { logLine(m.name + ": " + m.text); return }
-        if (t === "correct") { logLine(m.name + " got it! +" + m.pts); return }
+        if (t === "correct") { logLine(m.name + " got it! +" + m.pts); return }     // English: shown through root.t, tested for "got it"
+            // t: "%1 got it! +%2"
         if (t === "roundEnd") { kb.visible = false; kb.text = ""; roundOpen = false; endPhase = "round"; endWord = m.word; endScores = m.scores; return }
         if (t === "gameOver") { kb.visible = false; kb.text = ""; roundOpen = false; endPhase = "over"; endScores = m.scores; return }
         if (t === "task") { ph = m; phText = ""; kb.text = ""; kb.visible = false; phStrokes = []; phSent = false; screen = "play"; return }
         if (t === "reveal") { kb.visible = false; kb.text = ""; revealList = DT.revealPages(m.chains || []); inboxPage = 0; screen = "reveal"; return }
         if (t === "note") {
             if ((m.to === "all" || m.to === myId) && m.from !== myId) {
-                inbox = DT.inboxAdd(inbox, { from: m.fromName || "Someone", strokes: cleanList(m.strokes), at: Date.now() }, 20)
+                inbox = DT.inboxAdd(inbox, { from: m.fromName || root.t("Someone"), strokes: cleanList(m.strokes), at: Date.now() }, 20)
                 saveData()
-                status = "New note from " + (m.fromName || "someone") + "."
+                status = root.t("New note from %1.", m.fromName || root.t("someone"))
             }
             return
         }
@@ -156,19 +157,19 @@ Item {
     function hostGame(pick) {
         pickMode = pick
         lan.info = modeLabelOf(pick)
-        if (!lan.host(myName + "'s table", 8)) { status = "Could not open a table. Check the Wi-Fi is on."; return }
+        if (!lan.host(root.t("%1's table", myName), 8)) { status = root.t("Could not open a table. Check the Wi-Fi is on."); return }
         players = [{ id: "host", name: myName }]
         screen = "lobby"
         status = ""
     }
-    function modeLabelOf(k) { return ({ board: "Shared whiteboard", guess: "Guess the doodle", phone: "Telephone drawing", notes: "Handwritten notes" })[k] || "" }
+    function modeLabelOf(k) { return ({ board: root.t("Shared whiteboard"), guess: root.t("Guess the doodle"), phone: root.t("Telephone drawing"), notes: root.t("Handwritten notes") })[k] || "" }
     function needs() { return pickMode === "guess" || pickMode === "phone" ? 2 : 1 }
     function startGame() {
         if (!isHost) return
-        if (players.length < needs()) { status = "This game needs at least " + needs() + " tablets."; return }
+        if (players.length < needs()) { status = root.t("This game needs at least %1 tablets.", needs()); return }
         var order = playersOrder()
         mode = pickMode
-        lan.info = modeLabelOf(mode) + " · " + order.length + " playing"
+        lan.info = root.t("%1 · %2 playing", modeLabelOf(mode), order.length)
         strokes = []
         broadcast({ t: "start", mode: mode, level: level })
         if (mode === "guess") { gRound = 0; gUsed = []; gScores = ({}); startRound() }
@@ -266,7 +267,7 @@ Item {
         if (!isHost || mode !== "phone") return
         var s = pStep, kind = DT.kindAt(pStep)
         DT.missing(pOrder, pSubmitted).forEach(function (id) {
-            takeEntry(id, { kind: kind, text: "(no answer)", strokes: [] }, s)
+            takeEntry(id, { kind: kind, text: root.t("(no answer)"), strokes: [] }, s)
         })
     }
     function advance() {
@@ -290,16 +291,16 @@ Item {
         else if (note.to !== from && note.to !== "host") lan.sendTo(note.to, note)
     }
     function recipients() {
-        var r = [{ id: "all", name: "Everyone" }]
+        var r = [{ id: "all", name: root.t("Everyone") }]
         players.forEach(function (p) { if (p.id !== myId) r.push(p) })
         return r
     }
     function sendNote() {
         var r = recipients()
         var to = r[noteTo % r.length]
-        if (noteStrokes.length === 0) { status = "Write something first."; return }
+        if (noteStrokes.length === 0) { status = root.t("Write something first."); return }
         act({ t: "note", to: to.id, strokes: noteStrokes })
-        status = "Sent to " + to.name + "."
+        status = root.t("Sent to %1.", to.name)
         noteStrokes = []
     }
 
@@ -324,14 +325,14 @@ Item {
         onMessage: (from, data) => dt.onMsg(from, data)
         onJoined: (id, name) => { if (dt.isHost) dt.onJoinedHost(id, name) }
         onLeft: (id) => { if (dt.isHost) dt.refreshPlayers() }
-        onStateChanged: { if (lan.connected && !lan.isHost) { dt.screen = "joining"; dt.status = "Joined. Waiting for the host to start." } }
-        onDisconnected: (why) => { kb.visible = false; kb.text = ""; dt.status = why ? "Disconnected: " + why : "Disconnected."; dt.screen = "menu"; dt.mode = ""; dt.players = [] }
+        onStateChanged: { if (lan.connected && !lan.isHost) { dt.screen = "joining"; dt.status = root.t("Joined. Waiting for the host to start.") } }
+        onDisconnected: (why) => { kb.visible = false; kb.text = ""; dt.status = why ? root.t("Disconnected: %1", why) : root.t("Disconnected."); dt.screen = "menu"; dt.mode = ""; dt.players = [] }
     }
 
     Component.onCompleted: {
         var d = {}
         try { d = JSON.parse(sys.readData("drawtogether") || "{}") } catch (e) { d = {} }
-        myName = d.name || ("Tablet " + (10 + Math.floor(Math.random() * 90)))
+        myName = d.name || root.t("Tablet %1", 10 + Math.floor(Math.random() * 90))
         inbox = d.inbox || []
         saveData()
     }
@@ -339,8 +340,8 @@ Item {
     // ============ header ============
     AppHeader {
         id: hd
-        title: "Draw Together"
-        note: dt.screen === "play" ? dt.modeLabel.toUpperCase() : dt.screen === "inbox" ? dt.inbox.length + " NOTES" : ""
+        title: root.t("Draw Together")
+        note: dt.screen === "play" ? dt.modeLabel.toUpperCase() : dt.screen === "inbox" ? root.t("%1 NOTES", dt.inbox.length) : ""
     }
     Text {
         id: statusLine
@@ -356,14 +357,14 @@ Item {
         visible: dt.screen === "menu"
         Text {
             x: 20; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(34)
-            text: "Draw on one page with friends on other tablets on the same Wi-Fi. One tablet hosts, the others join."
+            text: root.t("Draw on one page with friends on other tablets on the same Wi-Fi. One tablet hosts, the others join.")
         }
-        Btn { x: 20; y: 180; width: 818; height: 96; size: 34; label: "Host a game"; filled: true; onClicked: { dt.status = ""; dt.screen = "pick" } }
-        Btn { x: 20; y: 300; width: 818; height: 96; size: 34; label: "Join a game"; onClicked: { dt.status = ""; lan.browse(); dt.screen = "browse" } }
-        Btn { x: 20; y: 420; width: 818; height: 96; size: 34; label: "My notes (" + dt.inbox.length + ")"; onClicked: { dt.inboxPage = 0; dt.screen = "inbox" } }
+        Btn { x: 20; y: 180; width: 818; height: 96; size: 34; label: root.t("Host a game"); filled: true; onClicked: { dt.status = ""; dt.screen = "pick" } }
+        Btn { x: 20; y: 300; width: 818; height: 96; size: 34; label: root.t("Join a game"); onClicked: { dt.status = ""; lan.browse(); dt.screen = "browse" } }
+        Btn { x: 20; y: 420; width: 818; height: 96; size: 34; label: root.t("My notes (%1)", dt.inbox.length); onClicked: { dt.inboxPage = 0; dt.screen = "inbox" } }
         Text {
             x: 20; y: 560; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"
-            text: "You are shown as “" + dt.myName + "” to the others. Every tablet needs the same version of this app."
+            text: root.t("You are shown as “%1” to the others. Every tablet needs the same version of this app.", dt.myName)
         }
     }
 
@@ -372,12 +373,12 @@ Item {
         id: pickView
         anchors.top: statusLine.bottom; anchors.topMargin: 16; anchors.left: parent.left; width: parent.width
         visible: dt.screen === "pick"
-        Text { x: 20; width: 818; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold; text: "Pick a game" }
+        Text { x: 20; width: 818; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold; text: root.t("Pick a game") }
         Repeater {
-            model: [["board", "Shared whiteboard", "Everyone draws on one page at the same time. Strokes show on every tablet. Undo your own."],
-                    ["guess", "Guess the doodle", "One player draws a secret word, the others guess it. Quick guesses score more. Needs 2 or more tablets."],
-                    ["phone", "Telephone drawing", "Write a sentence, the next tablet draws it, the next writes what it sees. Needs 2 or more tablets."],
-                    ["notes", "Handwritten notes", "Write a short note by hand and send it to everyone, or to one tablet. Notes arrive in your inbox."]]
+            model: [["board", root.t("Shared whiteboard"), root.t("Everyone draws on one page at the same time. Strokes show on every tablet. Undo your own.")],
+                    ["guess", root.t("Guess the doodle"), root.t("One player draws a secret word, the others guess it. Quick guesses score more. Needs 2 or more tablets.")],
+                    ["phone", root.t("Telephone drawing"), root.t("Write a sentence, the next tablet draws it, the next writes what it sees. Needs 2 or more tablets.")],
+                    ["notes", root.t("Handwritten notes"), root.t("Write a short note by hand and send it to everyone, or to one tablet. Notes arrive in your inbox.")]]
             Rectangle {
                 x: 20; y: 80 + index * 250; width: 818; height: 226; radius: 14; color: "white"; border.width: 3; border.color: "black"
                 Text { x: 28; y: 20; width: 802; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold; text: modelData[1] }
@@ -385,7 +386,7 @@ Item {
                 MouseArea { anchors.fill: parent; onClicked: dt.hostGame(modelData[0]) }
             }
         }
-        Btn { x: 20; y: 1090; width: 818; height: 96; size: 30; label: "‹ Back"; dim: false; onClicked: dt.screen = "menu" }
+        Btn { x: 20; y: 1090; width: 818; height: 96; size: 30; label: root.t("‹ Back"); dim: false; onClicked: dt.screen = "menu" }
     }
 
     // ============ browse and join ============
@@ -398,21 +399,21 @@ Item {
         readonly property int pages: DT.pageCount(found.length, 5)
         onPagesChanged: if (pg > pages - 1) pg = Math.max(0, pages - 1)
         Text { x: 20; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(36); font.weight: Font.DemiBold
-               text: browseView.found.length ? "Tables nearby" : "Looking for tables nearby..." }
+               text: browseView.found.length ? root.t("Tables nearby") : root.t("Looking for tables nearby...") }
         Text { x: 20; y: 56; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"
-               text: browseView.found.length ? "Tap a table to join it." : "Ask the host to start a game on the same Wi-Fi. This list refreshes by itself." }
+               text: browseView.found.length ? root.t("Tap a table to join it.") : root.t("Ask the host to start a game on the same Wi-Fi. This list refreshes by itself.") }
         Repeater {
             model: browseView.found.slice(browseView.pg * 5, browseView.pg * 5 + 5)
             Btn {
                 x: 20; y: 140 + index * 112; width: 818; height: 100; size: 28
-                label: modelData.name + "  ·  " + (modelData.info || "") + "  ·  " + modelData.players + " here"
-                onClicked: { lan.join(modelData.host, modelData.port, dt.myName); dt.status = "Joining..."; dt.screen = "joining" }
+                label: modelData.name + "  ·  " + root.t(modelData.info || "") + "  ·  " + root.t("%1 here", modelData.players)
+                onClicked: { lan.join(modelData.host, modelData.port, dt.myName); dt.status = root.t("Joining..."); dt.screen = "joining" }
             }
         }
-        Btn { x: 20; y: 1000; width: 260; height: 90; size: 28; label: "‹ Prev"; dim: browseView.pg === 0; onClicked: if (browseView.pg > 0) browseView.pg-- }
-        Btn { x: 299; y: 1000; width: 260; height: 90; size: 28; label: "Refresh"; onClicked: lan.browse() }
-        Btn { x: 578; y: 1000; width: 260; height: 90; size: 28; label: "Next ›"; dim: browseView.pg >= browseView.pages - 1; onClicked: if (browseView.pg < browseView.pages - 1) browseView.pg++ }
-        Btn { x: 20; y: 1120; width: 818; height: 96; size: 30; label: "‹ Back"; onClicked: { lan.stop(); dt.screen = "menu" } }
+        Btn { x: 20; y: 1000; width: 260; height: 90; size: 28; label: root.t("‹ Prev"); dim: browseView.pg === 0; onClicked: if (browseView.pg > 0) browseView.pg-- }
+        Btn { x: 299; y: 1000; width: 260; height: 90; size: 28; label: root.t("Refresh"); onClicked: lan.browse() }
+        Btn { x: 578; y: 1000; width: 260; height: 90; size: 28; label: root.t("Next ›"); dim: browseView.pg >= browseView.pages - 1; onClicked: if (browseView.pg < browseView.pages - 1) browseView.pg++ }
+        Btn { x: 20; y: 1120; width: 818; height: 96; size: 30; label: root.t("‹ Back"); onClicked: { lan.stop(); dt.screen = "menu" } }
     }
 
     // ============ host lobby ============
@@ -423,21 +424,21 @@ Item {
         Text { x: 20; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
                text: dt.modeLabelOf(dt.pickMode) }
         Text { x: 20; y: 60; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#555"
-               text: "Waiting for the others to join. Tablets on this Wi-Fi can see your table in Join a game." }
+               text: root.t("Waiting for the others to join. Tablets on this Wi-Fi can see your table in Join a game.") }
         Column {
             x: 20; y: 180; width: 818; spacing: 12
             Repeater {
                 model: dt.players
                 Text { font.family: root.sans; font.pixelSize: root.fs(32); color: "black"
-                       text: (index + 1) + ".  " + modelData.name + (modelData.id === "host" ? "  (host)" : "") }
+                       text: (index + 1) + ".  " + modelData.name + (modelData.id === "host" ? "  " + root.t("(host)") : "") }
             }
         }
         Btn { visible: dt.pickMode === "guess"; x: 20; y: 760; width: 818; height: 96; size: 30
-              label: "Words: " + (dt.level === "hard" ? "Hard (long words)" : "Easy"); onClicked: dt.level = dt.level === "hard" ? "easy" : "hard" }
-        Btn { x: 20; y: 880; width: 818; height: 120; size: 38; filled: true; label: "Start"; onClicked: dt.startGame() }
+              label: dt.level === "hard" ? root.t("Words: Hard (long words)") : root.t("Words: Easy"); onClicked: dt.level = dt.level === "hard" ? "easy" : "hard" }
+        Btn { x: 20; y: 880; width: 818; height: 120; size: 38; filled: true; label: root.t("Start"); onClicked: dt.startGame() }
         Text { x: 20; y: 1020; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: dt.status ? "#d4141c" : "#555"
-               text: dt.status || ("Needs " + dt.needs() + " or more tablets to start.") }
-        Btn { x: 20; y: 1140; width: 818; height: 96; size: 30; label: "Close the table"; onClicked: dt.stopGame() }
+               text: dt.status || root.t("Needs %1 or more tablets to start.", dt.needs()) }
+        Btn { x: 20; y: 1140; width: 818; height: 96; size: 30; label: root.t("Close the table"); onClicked: dt.stopGame() }
     }
 
     // ============ joined, waiting ============
@@ -446,14 +447,14 @@ Item {
         anchors.top: statusLine.bottom; anchors.topMargin: 16; anchors.left: parent.left; width: parent.width
         visible: dt.screen === "joining"
         Text { x: 20; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
-               text: "Joining " + (lan.connected ? "the table" : "...") }
+               text: lan.connected ? root.t("Joining the table") : root.t("Joining ...") }
         Text { x: 20; y: 80; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(28); color: "#555"
-               text: "When the host starts a game, it opens here. Nothing to do until then." }
+               text: root.t("When the host starts a game, it opens here. Nothing to do until then.") }
         Column {
             x: 20; y: 220; width: 818; spacing: 12
             Repeater { model: dt.players; Text { font.family: root.sans; font.pixelSize: root.fs(30); text: "•  " + modelData.name } }
         }
-        Btn { x: 20; y: 1140; width: 818; height: 96; size: 30; label: "Leave"; onClicked: dt.stopGame() }
+        Btn { x: 20; y: 1140; width: 818; height: 96; size: 30; label: root.t("Leave"); onClicked: dt.stopGame() }
     }
 
     // ============ playing ============
@@ -477,18 +478,18 @@ Item {
             id: guessInfo
             visible: dt.mode === "guess"
             x: 20; y: 16; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#333"
-            text: "Round " + dt.roundN + " of " + dt.roundOf + "  ·  " + (dt.gDrawer === dt.myId ? "you are drawing" : dt.drawerName + " is drawing")
-                  + (dt.roundOpen ? "  ·  " + dt.clock(dt.secsLeft()) + " left" : "")
+            text: root.t("Round %1 of %2", dt.roundN, dt.roundOf) + "  ·  " + (dt.gDrawer === dt.myId ? root.t("you are drawing") : root.t("%1 is drawing", dt.drawerName))
+                  + (dt.roundOpen ? "  ·  " + root.t("%1 left", dt.clock(dt.secsLeft())) : "")
         }
         Text {
             visible: dt.mode === "guess" && dt.gDrawer === dt.myId && dt.roundOpen
             x: 20; y: 80; width: 818; font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.DemiBold
-            text: "Draw: " + dt.secret
+            text: root.t("Draw: %1", dt.secret)
         }
         Text {
             visible: dt.mode === "guess" && dt.gDrawer !== dt.myId && dt.roundOpen
             x: 20; y: 80; width: 818; font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.DemiBold; wrapMode: Text.WordWrap
-            text: "Guess the word: " + Array(dt.roundLen + 1).join("_ ")
+            text: root.t("Guess the word: %1", Array(dt.roundLen + 1).join("_ "))
         }
         DrawTogetherPad {
             id: guessPad
@@ -502,36 +503,36 @@ Item {
         Text {
             visible: dt.mode === "guess" && dt.endPhase !== ""
             x: 20; y: 880; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(36)
-            text: dt.endPhase === "round" ? "The word was " + dt.endWord + ".  Scores:" : "Game over. Final scores:"
+            text: dt.endPhase === "round" ? root.t("The word was %1.  Scores:", dt.endWord) : root.t("Game over. Final scores:")
         }
         Column {
             visible: dt.mode === "guess" && dt.endPhase !== ""
             x: 20; y: 940; width: 818; spacing: 8
-            Repeater { model: dt.endScores; Text { font.family: root.sans; font.pixelSize: root.fs(28); text: modelData.name + "  " + modelData.pts + " points" } }
+            Repeater { model: dt.endScores; Text { font.family: root.sans; font.pixelSize: root.fs(28); text: modelData.name + "  " + root.t("%1 points", modelData.pts) } }
         }
         Column {
             visible: dt.mode === "guess" && dt.endPhase === "" && dt.roundOpen && dt.gDrawer !== dt.myId
             x: 20; y: 880; width: 818; spacing: 6
             Repeater {
                 model: dt.guessLog
-                Text { font.family: root.sans; font.pixelSize: root.fs(26); color: modelData.indexOf("got it") >= 0 ? "#178a3c" : "#333"; text: modelData }
+                Text { font.family: root.sans; font.pixelSize: root.fs(26); color: modelData.indexOf("got it") >= 0 ? "#178a3c" : "#333"; text: modelData.indexOf("got it") >= 0 ? root.t(modelData) : modelData }
             }
         }
         Btn {
             visible: dt.mode === "guess" && dt.gDrawer !== dt.myId && dt.roundOpen && !kb.visible
-            x: 20; y: 1040; width: 818; height: 96; size: 30; filled: true; label: "Type a guess"
+            x: 20; y: 1040; width: 818; height: 96; size: 30; filled: true; label: root.t("Type a guess")
             onClicked: kb.visible = true
         }
         Btn {
             visible: dt.mode === "guess" && dt.isHost && dt.endPhase === "round"
             x: 20; y: 1300; width: 818; height: 96; size: 30; filled: true
-            label: dt.gRound + 1 >= dt.playersOrder().length ? "Finish the game" : "Next round"
+            label: dt.gRound + 1 >= dt.playersOrder().length ? root.t("Finish the game") : root.t("Next round")
             onClicked: dt.nextRound()
         }
         Text {
             visible: dt.mode === "guess" && dt.isHost && dt.endPhase === "round"
             x: 20; y: 1220; width: 818; font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"; wrapMode: Text.WordWrap
-            text: "Tap Next round when everyone is ready."
+            text: root.t("Tap Next round when everyone is ready.")
         }
 
         // --- telephone drawing ---
@@ -539,14 +540,14 @@ Item {
             id: phPrompt
             visible: dt.mode === "phone" && !dt.phSent
             x: 20; y: 16; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
-            text: dt.ph.kind === "draw" ? "Draw this:  “" + ((dt.ph.prev && dt.ph.prev.text) || "") + "”"
-                  : dt.ph.step === 0 ? "Write a sentence. Anything you like." : "Write what this picture shows."
+            text: dt.ph.kind === "draw" ? root.t("Draw this:  “%1”", (dt.ph.prev && dt.ph.prev.text) || "")
+                  : dt.ph.step === 0 ? root.t("Write a sentence. Anything you like.") : root.t("Write what this picture shows.")
         }
         Text {
             visible: dt.mode === "phone" && !dt.phSent
             anchors.top: phPrompt.bottom; anchors.topMargin: 4; anchors.left: phPrompt.left; width: 818
             font.family: root.sans; font.pixelSize: root.fs(22); color: "#777"
-            text: "Step " + ((dt.ph.step || 0) + 1) + " of " + (dt.ph.total || 0)
+            text: root.t("Step %1 of %2", (dt.ph.step || 0) + 1, dt.ph.total || 0)
         }
         DrawTogetherPad {
             id: phDrawPad
@@ -568,13 +569,13 @@ Item {
             x: 20; y: dt.ph.step > 0 ? 960 : 170; width: 818; height: 120; radius: 14; border.width: 3
             border.color: kb.visible ? "black" : "#bbb"
             Text { x: 20; y: 30; width: 778; wrapMode: Text.Wrap; font.family: root.sans; font.pixelSize: root.fs(32)
-                   text: dt.phText.length ? dt.phText + (kb.visible ? "▏" : "") : "Tap here to type"; color: dt.phText.length ? "black" : "#999" }
+                   text: dt.phText.length ? dt.phText + (kb.visible ? "▏" : "") : root.t("Tap here to type"); color: dt.phText.length ? "black" : "#999" }
             MouseArea { anchors.fill: parent; onClicked: kb.visible = true }
         }
         Btn {
             visible: dt.mode === "phone" && !dt.phSent && !kb.visible
             x: 20; y: 1110; width: 818; height: 96; size: 30; filled: true
-            label: "Send"; dim: (dt.ph.kind === "draw" ? dt.phStrokes.length === 0 : dt.phText.trim() === "")
+            label: root.t("Send"); dim: (dt.ph.kind === "draw" ? dt.phStrokes.length === 0 : dt.phText.trim() === "")
             onClicked: {
                 var m
                 if (dt.ph.kind === "draw") { if (dt.phStrokes.length === 0) return; m = { t: "submit", step: dt.ph.step, kind: "draw", strokes: dt.phStrokes } }
@@ -585,16 +586,16 @@ Item {
         }
         Text {
             visible: dt.mode === "phone" && dt.phSent
-            x: 20; y: 300; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(44); text: "Sent!"
+            x: 20; y: 300; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(44); text: root.t("Sent!")
         }
         Text {
             visible: dt.mode === "phone" && dt.phSent
             x: 20; y: 380; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(28); color: "#555"
-            text: "Waiting for the others to finish this step. The host can move on without them."
+            text: root.t("Waiting for the others to finish this step. The host can move on without them.")
         }
         Btn {
             visible: dt.mode === "phone" && dt.isHost && !kb.visible
-            x: 20; y: 1260; width: 818; height: 90; size: 28; label: "Move on without the others"; onClicked: dt.moveOn()
+            x: 20; y: 1260; width: 818; height: 90; size: 28; label: root.t("Move on without the others"); onClicked: dt.moveOn()
         }
 
         // --- handwritten notes ---
@@ -602,7 +603,7 @@ Item {
             visible: dt.mode === "notes"
             anchors.fill: parent
             Text { x: 20; y: 16; width: 818; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#333"
-                   text: "Write a note. Send it to everyone, or to one tablet." }
+                   text: root.t("Write a note. Send it to everyone, or to one tablet.") }
             DrawTogetherPad {
                 id: notePad
                 x: 20; y: 90; width: 818; height: 640
@@ -612,14 +613,14 @@ Item {
             }
             Btn {
                 x: 20; y: 760; width: 818; height: 96; size: 30
-                label: "Send to: " + (dt.recipients()[dt.noteTo % dt.recipients().length].name)
+                label: root.t("Send to: %1", dt.recipients()[dt.noteTo % dt.recipients().length].name)
                 onClicked: dt.noteTo = dt.noteTo + 1
             }
-            Btn { x: 20; y: 880; width: 400; height: 96; size: 30; filled: true; label: "Send note"; onClicked: dt.sendNote() }
-            Btn { x: 438; y: 880; width: 400; height: 96; size: 30; label: "Clear"; onClicked: dt.noteStrokes = [] }
-            Btn { x: 20; y: 1000; width: 400; height: 96; size: 30; label: "Undo"
+            Btn { x: 20; y: 880; width: 400; height: 96; size: 30; filled: true; label: root.t("Send note"); onClicked: dt.sendNote() }
+            Btn { x: 438; y: 880; width: 400; height: 96; size: 30; label: root.t("Clear"); onClicked: dt.noteStrokes = [] }
+            Btn { x: 20; y: 1000; width: 400; height: 96; size: 30; label: root.t("Undo")
                   onClicked: { var a = dt.noteStrokes.slice(); a.pop(); dt.noteStrokes = a } }
-            Btn { x: 438; y: 1000; width: 400; height: 96; size: 30; label: "Inbox (" + dt.inbox.length + ")"; onClicked: { dt.inboxPage = 0; dt.screen = "inbox" } }
+            Btn { x: 438; y: 1000; width: 400; height: 96; size: 30; label: root.t("Inbox (%1)", dt.inbox.length); onClicked: { dt.inboxPage = 0; dt.screen = "inbox" } }
         }
 
         // --- shared colour and tools (board, guess drawer, telephone drawing) ---
@@ -636,16 +637,16 @@ Item {
                     MouseArea { anchors.fill: parent; onClicked: dt.colour = modelData[0] }
                 }
             }
-            Btn { width: 150; height: 88; size: 26; label: "Undo"
+            Btn { width: 150; height: 88; size: 26; label: root.t("Undo")
                   onClicked: {
                       if (dt.mode === "phone") { var a = dt.phStrokes.slice(); a.pop(); dt.phStrokes = a; return }
                       for (var i = dt.strokes.length - 1; i >= 0; i--) if (dt.strokes[i].by === dt.myId) { dt.act({ t: "undo", id: dt.strokes[i].id }); return }
                   } }
-            Btn { width: 150; height: 88; size: 26; label: "Clear mine"
+            Btn { width: 150; height: 88; size: 26; label: root.t("Clear mine")
                   onClicked: { if (dt.mode === "phone") dt.phStrokes = []; else dt.act({ t: "wipe", by: dt.myId }) } }
         }
         Btn {
-            x: 20; y: 1400; width: 818; height: 90; size: 28; label: "Leave the game"
+            x: 20; y: 1400; width: 818; height: 90; size: 28; label: root.t("Leave the game")
             onClicked: dt.stopGame()
         }
     }
@@ -657,9 +658,9 @@ Item {
         visible: dt.screen === "reveal"
         readonly property var page: dt.revealList.length ? dt.revealList[dt.inboxPage % dt.revealList.length] : null
         Text { x: 20; y: 16; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
-               text: revealView.page ? "Chain by " + revealView.page.owner : "" }
+               text: revealView.page ? root.t("Chain by %1", revealView.page.owner) : "" }
         Text { x: 20; y: 70; width: 818; font.family: root.sans; font.pixelSize: root.fs(26); color: "#555"
-               text: revealView.page ? "Step " + (revealView.page.step + 1) + " of " + revealView.page.of + (revealView.page.entry ? "  ·  by " + revealView.page.entry.by : "") : "Nothing to show." }
+               text: revealView.page ? root.t("Step %1 of %2", revealView.page.step + 1, revealView.page.of) + (revealView.page.entry ? "  ·  " + root.t("by %1", revealView.page.entry.by) : "") : root.t("Nothing to show.") }
         Text {
             visible: revealView.page && revealView.page.entry && revealView.page.entry.kind !== "draw"
             x: 20; y: 200; width: 818; height: 800; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(56)
@@ -671,14 +672,14 @@ Item {
             x: 20; y: 150; width: 818; height: 860
             strokes: revealView.page && revealView.page.entry ? dt.cleanList(revealView.page.entry.strokes) : []; live: false
         }
-        Btn { x: 20; y: 1060; width: 260; height: 90; size: 28; label: "‹ Prev"; dim: dt.inboxPage === 0; onClicked: if (dt.inboxPage > 0) dt.inboxPage-- }
-        Btn { x: 299; y: 1060; width: 260; height: 90; size: 28; label: "Next ›"; dim: dt.inboxPage >= dt.revealList.length - 1
+        Btn { x: 20; y: 1060; width: 260; height: 90; size: 28; label: root.t("‹ Prev"); dim: dt.inboxPage === 0; onClicked: if (dt.inboxPage > 0) dt.inboxPage-- }
+        Btn { x: 299; y: 1060; width: 260; height: 90; size: 28; label: root.t("Next ›"); dim: dt.inboxPage >= dt.revealList.length - 1
               onClicked: if (dt.inboxPage < dt.revealList.length - 1) dt.inboxPage++ }
         Text { x: 20; y: 1170; width: 818; font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"; wrapMode: Text.WordWrap
-               text: (dt.inboxPage + 1) + " of " + dt.revealList.length + "  ·  Each chain starts with a sentence, then a picture, then a guess at the picture." }
-        Btn { x: 20; y: 1300; width: 818; height: 96; size: 30; filled: true; label: "Back to the table"
+               text: root.t("%1 of %2", dt.inboxPage + 1, dt.revealList.length) + "  ·  " + root.t("Each chain starts with a sentence, then a picture, then a guess at the picture.") }
+        Btn { x: 20; y: 1300; width: 818; height: 96; size: 30; filled: true; label: root.t("Back to the table")
               onClicked: dt.screen = dt.isHost || lan.connected ? "play" : "menu" }
-        Btn { x: 20; y: 1420; width: 818; height: 90; size: 28; label: "Leave the game"; onClicked: dt.stopGame() }
+        Btn { x: 20; y: 1420; width: 818; height: 90; size: 28; label: root.t("Leave the game"); onClicked: dt.stopGame() }
     }
 
     // ============ notes inbox ============
@@ -688,20 +689,20 @@ Item {
         visible: dt.screen === "inbox"
         readonly property var note: dt.inbox.length ? dt.inbox[dt.inboxPage % dt.inbox.length] : null
         Text { x: 20; y: 16; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
-               text: inboxView.note ? "From " + inboxView.note.from : "Your inbox is empty" }
+               text: inboxView.note ? root.t("From %1", inboxView.note.from) : root.t("Your inbox is empty") }
         Text { x: 20; y: 70; width: 818; font.family: root.sans; font.pixelSize: root.fs(26); color: "#555"
-               text: inboxView.note ? (dt.inboxPage + 1) + " of " + dt.inbox.length : "Notes sent to you appear here." }
+               text: inboxView.note ? root.t("%1 of %2", dt.inboxPage + 1, dt.inbox.length) : root.t("Notes sent to you appear here.") }
         DrawTogetherPad {
             visible: !!inboxView.note
             x: 20; y: 130; width: 818; height: 860
             strokes: inboxView.note ? inboxView.note.strokes : []; live: false
         }
-        Btn { x: 20; y: 1020; width: 260; height: 90; size: 28; label: "‹ Prev"; dim: dt.inboxPage === 0; onClicked: if (dt.inboxPage > 0) dt.inboxPage-- }
-        Btn { x: 299; y: 1020; width: 260; height: 90; size: 28; label: "Next ›"; dim: dt.inboxPage >= dt.inbox.length - 1
+        Btn { x: 20; y: 1020; width: 260; height: 90; size: 28; label: root.t("‹ Prev"); dim: dt.inboxPage === 0; onClicked: if (dt.inboxPage > 0) dt.inboxPage-- }
+        Btn { x: 299; y: 1020; width: 260; height: 90; size: 28; label: root.t("Next ›"); dim: dt.inboxPage >= dt.inbox.length - 1
               onClicked: if (dt.inboxPage < dt.inbox.length - 1) dt.inboxPage++ }
-        Btn { x: 578; y: 1020; width: 260; height: 90; size: 28; label: "Delete"; visible: !!inboxView.note
+        Btn { x: 578; y: 1020; width: 260; height: 90; size: 28; label: root.t("Delete"); visible: !!inboxView.note
               onClicked: { var a = dt.inbox.slice(); a.splice(dt.inboxPage, 1); dt.inbox = a; dt.saveData(); if (dt.inboxPage >= a.length) dt.inboxPage = Math.max(0, a.length - 1) } }
-        Btn { x: 20; y: 1160; width: 818; height: 96; size: 30; filled: true; label: "‹ Back"; onClicked: dt.screen = lan.connected || dt.isHost ? "play" : "menu" }
+        Btn { x: 20; y: 1160; width: 818; height: 96; size: 30; filled: true; label: root.t("‹ Back"); onClicked: dt.screen = lan.connected || dt.isHost ? "play" : "menu" }
     }
 
     Keyboard {

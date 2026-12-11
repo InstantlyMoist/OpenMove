@@ -23,7 +23,7 @@ Item {
         var r = F.hint(s, meFox); if (!r) return
         if (!hintMv) hints++
         hintMv = { from: meFox ? s.f : r.m.from, to: r.m.to }
-        hintText = meFox ? "Hint: move the fox to the ringed point. " + r.why : "Hint: move the dark-ringed goose to the red-ringed point. " + r.why
+        hintText = meFox ? root.t("Hint: move the fox to the ringed point. %1", root.t(r.why)) : root.t("Hint: move the dark-ringed goose to the red-ringed point. %1", root.t(r.why))
         hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: fg.clearHint() }
@@ -59,7 +59,7 @@ Item {
         }
     }
     function doFox(m) {
-        snap(); last = [s.f, m.to]; s = F.applyFox(s, m); foxTurn = false; moves++; sel = -1; msg = m.caps.length ? "Fox captured " + m.caps.length + (m.caps.length > 1 ? " geese!" : " goose.") : ""
+        snap(); last = [s.f, m.to]; s = F.applyFox(s, m); foxTurn = false; moves++; sel = -1; msg = m.caps.length ? (m.caps.length > 1 ? root.t("Fox captured %1 geese!", m.caps.length) : root.t("Fox captured 1 goose.")) : ""
         endCheck(); save()
     }
     function doGoose(m) {
@@ -102,9 +102,9 @@ Item {
         } catch (e) {}
     }
 
-    AppHeader { id: hd; title: "Fox & Geese"; note: "G " + fg.rec.gw + "–" + fg.rec.gl + " · F " + fg.rec.fw + "–" + fg.rec.fl + (fg.hints > 0 && fg.result !== 0 && (fg.result === 2) === fg.meFox ? " · " + fg.hints + (fg.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Fox & Geese"); note: root.t("G %1–%2 · F %3–%4", fg.rec.gw, fg.rec.gl, fg.rec.fw, fg.rec.fl) + (fg.hints > 0 && fg.result !== 0 && (fg.result === 2) === fg.meFox ? " · " + (fg.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", fg.hints)) : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(30); color: "#777"
-            text: "You play the " + (fg.meFox ? "fox" : "geese") + " · " + (fg.level === 2 ? "hard" : "easy") }
+            text: fg.meFox ? (fg.level === 2 ? root.t("You play the fox · hard") : root.t("You play the fox · easy")) : (fg.level === 2 ? root.t("You play the geese · hard") : root.t("You play the geese · easy")) }
     Rectangle {
         id: board; anchors.top: sub.bottom; anchors.topMargin: 12; width: 858; height: 858; color: "white"
         Repeater { model: 49
@@ -142,19 +142,19 @@ Item {
     }
     Serif { id: st; anchors.top: board.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(46); font.weight: Font.DemiBold
             color: fg.result ? ((fg.result === 2) === fg.meFox ? root.green : root.accent) : "black"
-            text: fg.result === 1 ? (fg.meFox ? "The fox is trapped. Geese win." : "Fox trapped. You win!") : fg.result === 2 ? (fg.meFox ? "The geese are broken. You win!" : "The fox wins.")
-                  : fg.myTurn ? (fg.meFox ? "Your move, fox" : (fg.sel >= 0 ? "Tap where to move" : "Tap a goose, then a point")) : "Tablet is thinking…" }
+            text: fg.result === 1 ? (fg.meFox ? root.t("The fox is trapped. Geese win.") : root.t("Fox trapped. You win!")) : fg.result === 2 ? (fg.meFox ? root.t("The geese are broken. You win!") : root.t("The fox wins."))
+                  : fg.myTurn ? (fg.meFox ? root.t("Your move, fox") : (fg.sel >= 0 ? root.t("Tap where to move") : root.t("Tap a goose, then a point"))) : root.t("Tablet is thinking…") }
     Serif { anchors.top: st.bottom; anchors.topMargin: 2; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(30); color: fg.msg ? root.accent : "#555"; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            text: fg.hintText ? fg.hintText : fg.msg ? fg.msg : "Geese left " + fg.s.n + " · fox needs " + Math.max(0, fg.s.n - F.MINGEESE + 1) + " more captures" }
+            text: fg.hintText ? fg.hintText : fg.msg ? fg.msg : root.t("Geese left %1 · fox needs %2 more captures", fg.s.n, Math.max(0, fg.s.n - F.MINGEESE + 1)) }
     Column {
         anchors.bottom: parent.bottom; spacing: 14
         Row { spacing: fg.hintOn ? 12 : 18
-            Btn { width: fg.hintOn ? 205 : 274; label: "Undo"; dim: fg.hist.length === 0 || fg.result !== 0; onClicked: fg.undo() }
-            Btn { width: 205; visible: fg.hintOn; label: "Hint"; dim: !fg.myTurn; onClicked: fg.showHint() }
-            Btn { width: fg.hintOn ? 205 : 274; label: fg.hintOn ? (fg.level === 2 ? "Hard" : "Easy") : "Level: " + (fg.level === 2 ? "hard" : "easy"); size: fg.hintOn ? 32 : 30; onClicked: { fg.level = fg.level === 2 ? 1 : 2; fg.save() } }
-            Btn { width: fg.hintOn ? 205 : 274; label: "Resign"; dim: fg.result !== 0; onClicked: fg.resign() } }
+            Btn { width: fg.hintOn ? 205 : 274; label: root.t("Undo"); dim: fg.hist.length === 0 || fg.result !== 0; onClicked: fg.undo() }
+            Btn { width: 205; visible: fg.hintOn; label: root.t("Hint"); dim: !fg.myTurn; onClicked: fg.showHint() }
+            Btn { width: fg.hintOn ? 205 : 274; label: fg.hintOn ? (fg.level === 2 ? root.t("Hard") : root.t("Easy")) : (fg.level === 2 ? root.t("Level: hard") : root.t("Level: easy")); size: fg.hintOn ? 32 : 30; onClicked: { fg.level = fg.level === 2 ? 1 : 2; fg.save() } }
+            Btn { width: fg.hintOn ? 205 : 274; label: root.t("Resign"); dim: fg.result !== 0; onClicked: fg.resign() } }
         Row { spacing: 18
-            Btn { width: 420; label: "New: I am Geese"; filled: fg.result !== 0 && fg.meFox; onClicked: fg.reset(false) }
-            Btn { width: 420; label: "New: I am Fox"; filled: fg.result !== 0 && !fg.meFox; onClicked: fg.reset(true) } }
+            Btn { width: 420; label: root.t("New: I am Geese"); filled: fg.result !== 0 && fg.meFox; onClicked: fg.reset(false) }
+            Btn { width: 420; label: root.t("New: I am Fox"); filled: fg.result !== 0 && !fg.meFox; onClicked: fg.reset(true) } }
     }
 }

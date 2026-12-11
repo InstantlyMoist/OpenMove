@@ -1,5 +1,10 @@
 .pragma library
 // Trivia helpers: offline question bank [category, question, correct, wrong, wrong, wrong] and entity decoding.
+// t: "Mixed"
+// t: "Science"
+// t: "Geography"
+// t: "History"
+// t: "Culture"
 var cats = ["Mixed", "Science", "Geography", "History", "Culture"]
 var apiCat = { Science: 17, Geography: 22, History: 23, Culture: 25 }
 var bank = [

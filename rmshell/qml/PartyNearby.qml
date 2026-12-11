@@ -191,26 +191,26 @@ Item {
         var out = []
         if (ww.lastNight) {
             var n = ww.lastNight
-            if (!n.victim) out.push("Night " + (ww.day) + ": nobody was taken in the night.")
-            else if (n.saved) out.push("Night " + ww.day + ": the wolves attacked, but the healer kept them safe.")
-            else out.push(P.nameOf(roster, n.victim) + " was taken in the night. They were " + roleWord(n.victim) + ".")
+            if (!n.victim) out.push(root.t("Night %1: nobody was taken in the night.", ww.day))
+            else if (n.saved) out.push(root.t("Night %1: the wolves attacked, but the healer kept them safe.", ww.day))
+            else out.push(root.t("%1 was taken in the night. They were %2.", P.nameOf(roster, n.victim), roleWord(n.victim)))
         }
         if (ww.lastDay && ww.phase === "night") {
             var d = ww.lastDay
-            out.push(d.out ? P.nameOf(roster, d.out) + " was voted out. They were " + roleWord(d.out) + "." : "The vote was tied. Nobody leaves the village.")
+            out.push(d.out ? root.t("%1 was voted out. They were %2.", P.nameOf(roster, d.out), roleWord(d.out)) : root.t("The vote was tied. Nobody leaves the village."))
         }
-        if (ww.winner) out.push(ww.winner === "wolves" ? "The wolves have taken the village. Wolves win!" : "No wolves are left. The villagers win!")
+        if (ww.winner) out.push(ww.winner === "wolves" ? root.t("The wolves have taken the village. Wolves win!") : root.t("No wolves are left. The villagers win!"))
         return out.join("\n")
     }
     function roleWord(id) {
         var p = ww.players.filter(function (x) { return x.id === id })[0]
-        return p && p.role ? W.ROLES[p.role].toLowerCase() : "a mystery"
+        return p && p.role ? root.t(W.ROLES[p.role]).toLowerCase() : root.t("a mystery")
     }
     function roleText(r) {
-        return ({ villager: "Find the wolves. Vote one out each day.",
-            wolf: "Each night, pick a villager to take. Keep your pack secret.",
-            seer: "Each night, look at one player and learn if they are a wolf.",
-            healer: "Each night, protect one player from the wolves." })[r] || ""
+        return ({ villager: root.t("Find the wolves. Vote one out each day."),
+            wolf: root.t("Each night, pick a villager to take. Keep your pack secret."),
+            seer: root.t("Each night, look at one player and learn if they are a wolf."),
+            healer: root.t("Each night, protect one player from the wolves.") })[r] || ""
     }
     function wwTargets() {
         if (!ww || ww.winner) return []
@@ -263,9 +263,9 @@ Item {
 
     function wordsNote() {
         if (!wv) return ""
-        if (wv.over) return wv.winner === "tie" ? "The game is over. It is a tie!" : "The game is over. " + P.nameOf(roster, wv.winner) + " wins!"
-        if (wv.turn === meId) return "Your turn. Tap a letter, then an empty square. Press Play when done."
-        return P.nameOf(roster, wv.turn) + " is playing."
+        if (wv.over) return wv.winner === "tie" ? root.t("The game is over. It is a tie!") : root.t("The game is over. %1 wins!", P.nameOf(roster, wv.winner))
+        if (wv.turn === meId) return root.t("Your turn. Tap a letter, then an empty square. Press Play when done.")
+        return root.t("%1 is playing.", P.nameOf(roster, wv.turn))
     }
     function tileAt(r, c) {
         for (var i = 0; i < pendingTiles.length; i++) if (pendingTiles[i].r === r && pendingTiles[i].c === c) return i
@@ -352,8 +352,8 @@ Item {
 
     AppHeader {
         id: hd
-        title: "Party nearby"
-        note: pn.stage === "hub" ? "" : pn.stage === "lobby" ? (pn.isHost ? "HOST" : "AT THE TABLE") : pn.stage === "name" ? "" : pn.stage === "browse" ? "FIND A TABLE" : ""
+        title: root.t("Party nearby")
+        note: pn.stage === "hub" ? "" : pn.stage === "lobby" ? (pn.isHost ? root.t("HOST") : root.t("AT THE TABLE")) : pn.stage === "name" ? "" : pn.stage === "browse" ? root.t("FIND A TABLE") : ""
     }
 
     Text {
@@ -361,7 +361,15 @@ Item {
         anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
         width: 800; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
         font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.DemiBold; color: pn.notice.indexOf("Solved") === 0 ? root.green : "black"
-        text: pn.notice
+        // notice stays English (it also arrives from other tablets, and "Solved" picks the colour); translated here.
+        // t: "Moonfall needs at least 4 players."  // t: "Tessera needs at least 2 players."
+        // t: "The word list is still loading. Try again in a moment."  // t: "The word list is still loading."
+        // t: "Could not open a table. Check the Wi-Fi."  // t: "Joining…"  // t: "Wait for your turn."
+        // t: "Tap one of your letters first."  // t: "Place a letter on the board first."  // t: "Solved! Well done, everyone."
+        // lan.cpp disconnect reasons:
+        // t: "The host closed the game."  // t: "Couldn't connect: %1"  // t: "That game is full."
+        // t: "That's a different game."  // t: "The host removed you from the game."
+        text: root.t(pn.notice)
         visible: pn.notice !== ""
     }
 
@@ -370,9 +378,9 @@ Item {
         visible: pn.stage === "name"
         anchors.top: hd.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; spacing: 26
         Text { width: 800; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40)
-               text: "What should the other tablets call you?" }
+               text: root.t("What should the other tablets call you?") }
         Text { width: 800; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#555"
-               text: "Type a name, then press Enter. Each tablet is one player. Everyone must be on the same Wi-Fi." }
+               text: root.t("Type a name, then press Enter. Each tablet is one player. Everyone must be on the same Wi-Fi.") }
     }
     Rectangle {
         visible: pn.stage === "name"
@@ -401,19 +409,19 @@ Item {
         visible: pn.stage === "hub"
         anchors.top: hd.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; spacing: 30
         Text { width: 800; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.DemiBold
-               text: "Play together on several tablets" }
+               text: root.t("Play together on several tablets") }
         Text { width: 800; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(28)
-               text: "Tablets on the same Wi-Fi find each other. One tablet hosts a table; the others join it." }
-        Btn { width: 800; height: 110; label: "Host a table"; filled: true; size: 36
+               text: root.t("Tablets on the same Wi-Fi find each other. One tablet hosts a table; the others join it.") }
+        Btn { width: 800; height: 110; label: root.t("Host a table"); filled: true; size: 36
               onClicked: { if (!pn.meName) { pn.nextStage = "hub"; pn.stage = "name"; return }
                            if (!lan.host(pn.meName, 8)) { pn.notice = "Could not open a table. Check the Wi-Fi."; return }
                            pn.game = ""; pn.roster = P.roster(pn.meName, []); pn.stage = "lobby"; pn.notice = "" } }
-        Btn { width: 800; height: 110; label: "Join a table"; size: 36
+        Btn { width: 800; height: 110; label: root.t("Join a table"); size: 36
               onClicked: { if (!pn.meName) { pn.nextStage = "browse"; pn.stage = "name"; return }
                            pn.peerPage = 0; pn.stage = "browse"; lan.browse() } }
         Text { width: 800; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"
-               text: "Your name: " + (pn.meName || "not set") + "   (tap to change it below)" }
-        Btn { width: 400; height: 80; label: "Change name"; dim: true; size: 28
+               text: root.t("Your name: %1   (tap to change it below)", pn.meName || root.t("not set")) }
+        Btn { width: 400; height: 80; label: root.t("Change name"); dim: true; size: 28
               onClicked: { pn.nextStage = "hub"; pn.stage = "name" } }
     }
 
@@ -422,23 +430,23 @@ Item {
         visible: pn.stage === "browse"
         anchors.top: hd.bottom; anchors.topMargin: 36; anchors.horizontalCenter: parent.horizontalCenter; spacing: 20
         Text { width: 800; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(28)
-               text: pn.peers.length ? "Tap a table to join it." : "No tables found yet. Ask the host to press “Host a table”, then search again." }
+               text: pn.peers.length ? root.t("Tap a table to join it.") : root.t("No tables found yet. Ask the host to press “Host a table”, then search again.") }
         Repeater {
             model: pn.peers.slice(pn.peerPage * 5, pn.peerPage * 5 + 5)
             Btn {
                 width: 800; height: 96; size: 30
-                label: modelData.name + " · " + modelData.players + (modelData.players === 1 ? " player" : " players")
+                label: modelData.players === 1 ? root.t("%1 · 1 player", modelData.name) : root.t("%1 · %2 players", modelData.name, modelData.players)
                 onClicked: { pn.notice = "Joining…"; lan.join(modelData.host, modelData.port, pn.meName); pn.stage = "lobby" }
             }
         }
         Row {
             spacing: 20
-            Btn { width: 260; label: "‹ Prev"; dim: pn.peerPage === 0; size: 30; onClicked: pn.peerPage = Math.max(0, pn.peerPage - 1) }
-            Btn { width: 260; label: "Search again"; size: 30; onClicked: lan.browse() }
-            Btn { width: 260; label: "Next ›"; dim: (pn.peerPage + 1) * 5 >= pn.peers.length; size: 30
+            Btn { width: 260; label: root.t("‹ Prev"); dim: pn.peerPage === 0; size: 30; onClicked: pn.peerPage = Math.max(0, pn.peerPage - 1) }
+            Btn { width: 260; label: root.t("Search again"); size: 30; onClicked: lan.browse() }
+            Btn { width: 260; label: root.t("Next ›"); dim: (pn.peerPage + 1) * 5 >= pn.peers.length; size: 30
                   onClicked: if ((pn.peerPage + 1) * 5 < pn.peers.length) pn.peerPage += 1 }
         }
-        Btn { width: 800; height: 90; label: "‹ Back"; dim: true; size: 30; onClicked: pn.stage = "hub" }
+        Btn { width: 800; height: 90; label: root.t("‹ Back"); dim: true; size: 30; onClicked: pn.stage = "hub" }
     }
 
     // Lobby
@@ -451,33 +459,33 @@ Item {
             id: lobbyCol
             width: 820; spacing: 22
             Text { width: 820; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#555"
-                   text: pn.isHost ? "Players at your table. Pick a game to start it." : (lan.connected ? "You have joined. Waiting for the host to pick a game." : "Joining the table…") }
-            Text { font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"; text: "PLAYERS" }
+                   text: pn.isHost ? root.t("Players at your table. Pick a game to start it.") : (lan.connected ? root.t("You have joined. Waiting for the host to pick a game.") : root.t("Joining the table…")) }
+            Text { font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"; text: root.t("PLAYERS") }
             Repeater {
                 model: pn.roster
-                Text { width: 820; font.family: root.serif; font.pixelSize: root.fs(40); text: "• " + modelData.name + (modelData.id === pn.meId ? "  (you)" : "") }
+                Text { width: 820; font.family: root.serif; font.pixelSize: root.fs(40); text: modelData.id === pn.meId ? root.t("• %1  (you)", modelData.name) : "• " + modelData.name }
             }
             Item { width: 1; height: 14 }
             Column {
                 visible: pn.isHost; width: 820; spacing: 18
-                Btn { width: 820; height: 120; label: "Moonfall · hidden roles (4+ players)"; size: 30; onClicked: pn.startGame("ww") }
+                Btn { width: 820; height: 120; label: root.t("Moonfall · hidden roles (4+ players)"); size: 30; onClicked: pn.startGame("ww") }
                 Text { width: 820; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(22); color: "#555"
-                       text: "Villagers find the wolves by voting each day. The Seer looks at one player each night, the Healer protects one." }
-                Btn { width: 820; height: 120; label: "Tessera · word tiles (2+ players)"; size: 30; onClicked: pn.startGame("words") }
+                       text: root.t("Villagers find the wolves by voting each day. The Seer looks at one player each night, the Healer protects one.") }
+                Btn { width: 820; height: 120; label: root.t("Tessera · word tiles (2+ players)"); size: 30; onClicked: pn.startGame("words") }
                 Text { width: 820; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(22); color: "#555"
-                       text: "A shared board and a private rack of letters for each tablet. Words are checked against a word list." }
-                Btn { width: 820; height: 120; label: "Co-op sudoku (any number)"; size: 30; onClicked: pn.startGame("sudoku") }
+                       text: root.t("A shared board and a private rack of letters for each tablet. Words are checked against a word list.") }
+                Btn { width: 820; height: 120; label: root.t("Co-op sudoku (any number)"); size: 30; onClicked: pn.startGame("sudoku") }
                 Text { width: 820; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(22); color: "#555"
-                       text: "Everyone fills in one puzzle together. Every correct square counts for the tablet that placed it." }
-                Btn { width: 820; height: 120; label: "Quiz night (any number)"; size: 30; onClicked: pn.startGame("quiz") }
+                       text: root.t("Everyone fills in one puzzle together. Every correct square counts for the tablet that placed it.") }
+                Btn { width: 820; height: 120; label: root.t("Quiz night (any number)"); size: 30; onClicked: pn.startGame("quiz") }
                 Btn { width: 820; height: 90; dim: true; size: 28
-                      label: pn.quizMode === "answer" ? "Quiz style: everyone answers (tap to change)" : "Quiz style: first to buzz answers (tap to change)"
+                      label: pn.quizMode === "answer" ? root.t("Quiz style: everyone answers (tap to change)") : root.t("Quiz style: first to buzz answers (tap to change)")
                       onClicked: pn.quizMode = pn.quizMode === "answer" ? "buzz" : "answer" }
-                Btn { width: 820; height: 100; label: "Close the table"; dim: true; size: 30; onClicked: pn.closeTable() }
+                Btn { width: 820; height: 100; label: root.t("Close the table"); dim: true; size: 30; onClicked: pn.closeTable() }
             }
             Column {
                 visible: !pn.isHost; width: 820; spacing: 18
-                Btn { width: 820; height: 100; label: "Leave the table"; dim: true; size: 30; onClicked: pn.closeTable() }
+                Btn { width: 820; height: 100; label: root.t("Leave the table"); dim: true; size: 30; onClicked: pn.closeTable() }
             }
         }
     }
@@ -492,47 +500,48 @@ Item {
             id: wwCol
             width: 820; spacing: 20
             Text { width: 820; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
-                   text: pn.ww ? (pn.ww.phase === "night" ? "Night " + pn.ww.day : "Day " + pn.ww.day) : "" }
+                   text: pn.ww ? (pn.ww.phase === "night" ? root.t("Night %1", pn.ww.day) : root.t("Day %1", pn.ww.day)) : "" }
             Text { width: 820; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(28); text: pn.wwAnnounce() }
             Text { visible: pn.ww && !pn.ww.winner; width: 820; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#444"
-                   text: !pn.ww ? "" : pn.ww.phase === "night" ? (pn.ww.waiting ? "Waiting for " + pn.ww.waiting + " secret choice" + (pn.ww.waiting === 1 ? "" : "s") + " in the dark…" : "Everyone has chosen.") : (pn.ww.waiting ? "Vote for who should leave: " + pn.ww.waiting + " still to vote." : "Votes are in.") }
+                   text: !pn.ww ? "" : pn.ww.phase === "night" ? (pn.ww.waiting ? (pn.ww.waiting === 1 ? root.t("Waiting for 1 secret choice in the dark…") : root.t("Waiting for %1 secret choices in the dark…", pn.ww.waiting)) : root.t("Everyone has chosen.")) : (pn.ww.waiting ? root.t("Vote for who should leave: %1 still to vote.", pn.ww.waiting) : root.t("Votes are in.")) }
             // my card
             Rectangle {
                 visible: pn.myRole !== null
                 width: 820; height: cardCol.height + 36; radius: 14; border.width: 3; border.color: "black"
                 Column {
                     id: cardCol; x: 18; y: 18; width: 784; spacing: 14
-                    Caps { text: "YOUR CARD" }
-                    Text { visible: !pn.showRole; font.family: root.sans; font.pixelSize: root.fs(28); text: "Only you should look at this." }
-                    Btn { visible: !pn.showRole; width: 360; height: 90; size: 30; label: "Show my card"; onClicked: pn.showRole = true }
+                    Caps { text: root.t("YOUR CARD") }
+                    Text { visible: !pn.showRole; font.family: root.sans; font.pixelSize: root.fs(28); text: root.t("Only you should look at this.") }
+                    Btn { visible: !pn.showRole; width: 360; height: 90; size: 30; label: root.t("Show my card"); onClicked: pn.showRole = true }
                     Text { visible: pn.showRole; width: 784; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.DemiBold
-                           text: pn.myRole ? "You are a " + W.ROLES[pn.myRole] + "." : "" }
+                           text: pn.myRole ? root.t("You are a %1.", root.t(W.ROLES[pn.myRole])) : "" }
                     Text { visible: pn.showRole; width: 784; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); text: pn.roleText(pn.myRole) }
                     Text { visible: pn.showRole && pn.myMates.length > 0; width: 784; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: root.accent
-                           text: "The other wolves: " + pn.wwNames(pn.myMates) }
+                           text: root.t("The other wolves: %1", pn.wwNames(pn.myMates)) }
                     Text { visible: pn.showRole && pn.myPeek !== ""; width: 784; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: root.blue
-                           text: "You looked: " + pn.myPeek }
-                    Btn { visible: pn.showRole; width: 360; height: 90; size: 30; dim: true; label: "Hide my card"; onClicked: pn.showRole = false }
+                           // t: "%1 is a WOLF."  // t: "%1 is not a wolf."
+                           text: root.t("You looked: %1", root.t(pn.myPeek)) }
+                    Btn { visible: pn.showRole; width: 360; height: 90; size: 30; dim: true; label: root.t("Hide my card"); onClicked: pn.showRole = false }
                 }
             }
             // choices
             Text { visible: pn.wwTargets().length > 0; width: 820; font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.Bold
-                   text: pn.ww && pn.ww.phase === "night" ? "Choose someone:" : "Vote for someone to leave:" }
+                   text: pn.ww && pn.ww.phase === "night" ? root.t("Choose someone:") : root.t("Vote for someone to leave:") }
             Repeater {
                 model: pn.ww ? pn.wwTargets() : []
                 Btn { width: 820; height: 96; size: 32; label: P.nameOf(pn.roster, modelData); onClicked: pn.wwChoose(modelData) }
             }
-            Text { font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"; text: "AT THE TABLE" }
+            Text { font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"; text: root.t("AT THE TABLE") }
             Repeater {
                 model: pn.ww ? pn.ww.players : []
                 Text { width: 820; font.family: root.sans; font.pixelSize: root.fs(30); color: modelData.alive ? "black" : "#888"
-                       text: P.nameOf(pn.roster, modelData.id) + (modelData.alive ? "" : "  — out, was a " + W.ROLES[modelData.role].toLowerCase()) }
+                       text: modelData.alive ? P.nameOf(pn.roster, modelData.id) : root.t("%1  — out, was a %2", P.nameOf(pn.roster, modelData.id), root.t(W.ROLES[modelData.role]).toLowerCase()) }
             }
             Btn { visible: pn.isHost && pn.ww && !pn.ww.winner; width: 820; height: 96; size: 30; dim: true
-                  label: pn.ww && pn.ww.phase === "night" ? "Dawn now (the rest choose nothing)" : "Count the votes now"
+                  label: pn.ww && pn.ww.phase === "night" ? root.t("Dawn now (the rest choose nothing)") : root.t("Count the votes now")
                   onClicked: submit({ k: "force" }) }
-            Btn { visible: pn.isHost && pn.ww && pn.ww.winner; width: 820; height: 100; label: "Back to the lobby"; onClicked: pn.backToLobby() }
-            Btn { visible: pn.ww && pn.ww.winner && !pn.isHost; width: 820; height: 100; dim: true; label: "Stay at the table"; onClicked: pn.stage = "lobby" }
+            Btn { visible: pn.isHost && pn.ww && pn.ww.winner; width: 820; height: 100; label: root.t("Back to the lobby"); onClicked: pn.backToLobby() }
+            Btn { visible: pn.ww && pn.ww.winner && !pn.isHost; width: 820; height: 100; dim: true; label: root.t("Stay at the table"); onClicked: pn.stage = "lobby" }
         }
     }
 
@@ -543,7 +552,7 @@ Item {
         anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; height: 1500
         Text { id: wScore; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.DemiBold
-               text: pn.wv ? pn.wv.order.map(function (id) { return P.nameOf(pn.roster, id) + " " + pn.wv.scores[id] }).join("   ·   ") + "   ·   bag " + pn.wv.bagLeft : "" }
+               text: pn.wv ? pn.wv.order.map(function (id) { return P.nameOf(pn.roster, id) + " " + pn.wv.scores[id] }).join("   ·   ") + "   ·   " + root.t("bag %1", pn.wv.bagLeft) : "" }
         Text { id: wNote; anchors.top: wScore.bottom; anchors.topMargin: 8; width: 800; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                font.family: root.sans; font.pixelSize: root.fs(26); color: pn.wv && pn.wv.turn === pn.meId ? root.blue : "black"; text: pn.wordsNote() }
         Item {
@@ -589,14 +598,14 @@ Item {
         }
         Row {
             anchors.top: rackRow.bottom; anchors.topMargin: 26; anchors.horizontalCenter: parent.horizontalCenter; spacing: 18
-            Btn { width: 260; height: 96; label: "Play"; filled: true; size: 34; onClicked: pn.playTiles() }
-            Btn { width: 220; height: 96; label: "Recall"; size: 30; onClicked: pn.recall() }
-            Btn { width: 220; height: 96; label: "Pass"; dim: true; size: 30; onClicked: pn.submit({ k: "pass" }) }
+            Btn { width: 260; height: 96; label: root.t("Play"); filled: true; size: 34; onClicked: pn.playTiles() }
+            Btn { width: 220; height: 96; label: root.t("Recall"); size: 30; onClicked: pn.recall() }
+            Btn { width: 220; height: 96; label: root.t("Pass"); dim: true; size: 30; onClicked: pn.submit({ k: "pass" }) }
         }
         Text { anchors.top: rackRow.bottom; anchors.topMargin: 150; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"
-               text: pn.wv && pn.wv.lastPlay && pn.wv.lastPlay.words ? (pn.wv.lastPlay.passed ? "The last player passed." : "Last play: " + pn.wv.lastPlay.words.join(", ").toUpperCase() + " for " + pn.wv.lastPlay.score) : "" }
-        Btn { visible: pn.isHost && pn.wv && pn.wv.over; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; width: 820; height: 96; label: "Back to the lobby"; onClicked: pn.backToLobby() }
+               text: pn.wv && pn.wv.lastPlay && pn.wv.lastPlay.words ? (pn.wv.lastPlay.passed ? root.t("The last player passed.") : root.t("Last play: %1 for %2", pn.wv.lastPlay.words.join(", ").toUpperCase(), pn.wv.lastPlay.score)) : "" }
+        Btn { visible: pn.isHost && pn.wv && pn.wv.over; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; width: 820; height: 96; label: root.t("Back to the lobby"); onClicked: pn.backToLobby() }
     }
 
     // Co-op sudoku screen
@@ -606,10 +615,10 @@ Item {
         anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; height: 1500
         Text { id: sScore; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.DemiBold
-               text: pn.sv ? (pn.sv.done ? "Solved! " : "") + pn.sv.order.map(function (id) { return P.nameOf(pn.roster, id) + " " + pn.sv.scores[id] }).join("   ·   ") : "" }
+               text: pn.sv ? (pn.sv.done ? root.t("Solved!") + " " : "") + pn.sv.order.map(function (id) { return P.nameOf(pn.roster, id) + " " + pn.sv.scores[id] }).join("   ·   ") : "" }
         Text { id: sNote; anchors.top: sScore.bottom; anchors.topMargin: 6; width: 800; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"
-               text: pn.sudokuSel >= 0 ? "Square " + (Math.floor(pn.sudokuSel / 9) + 1) + ", " + (pn.sudokuSel % 9 + 1) + ": tap a number below." : "Tap an empty square, then a number. Blue numbers are yours." }
+               text: pn.sudokuSel >= 0 ? root.t("Square %1, %2: tap a number below.", Math.floor(pn.sudokuSel / 9) + 1, pn.sudokuSel % 9 + 1) : root.t("Tap an empty square, then a number. Blue numbers are yours.") }
         Grid {
             id: sGrid
             anchors.top: sNote.bottom; anchors.topMargin: 14; x: 24; columns: 9; spacing: 0
@@ -641,7 +650,7 @@ Item {
                 model: 9
                 Btn { width: 150; height: 96; size: 44; label: String(index + 1); onClicked: pn.sudokuPut(index + 1) }
             }
-            Btn { width: 150; height: 96; size: 30; dim: true; label: "Back"; onClicked: pn.stage = "lobby" }
+            Btn { width: 150; height: 96; size: 30; dim: true; label: root.t("Back"); onClicked: pn.stage = "lobby" }
         }
     }
 
@@ -655,12 +664,12 @@ Item {
             id: quizCol
             width: 820; spacing: 22
             Text { width: 820; font.family: root.sans; font.pixelSize: root.fs(22); font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"
-                   text: pn.qv ? (pn.qv.over ? "QUIZ OVER" : "QUESTION " + (pn.qv.n + 1) + " OF " + pn.qv.total + (pn.qv.mode === "buzz" ? " · BUZZ IN" : "")) : "" }
+                   text: pn.qv ? (pn.qv.over ? root.t("QUIZ OVER") : pn.qv.mode === "buzz" ? root.t("QUESTION %1 OF %2 · BUZZ IN", pn.qv.n + 1, pn.qv.total) : root.t("QUESTION %1 OF %2", pn.qv.n + 1, pn.qv.total)) : "" }
             Text { width: 820; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.DemiBold
-                   text: pn.qv && pn.qv.question ? pn.qv.question.q : (pn.qv && pn.qv.over ? "Thanks for playing!" : "") }
+                   text: pn.qv && pn.qv.question ? pn.qv.question.q : (pn.qv && pn.qv.over ? root.t("Thanks for playing!") : "") }
             Text { width: 820; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#444"
-                   text: !pn.qv ? "" : pn.qv.phase === "revealed" && pn.qv.last ? "Right answer: " + pn.qv.question.opts[pn.qv.last.answer] + ". " + pn.qvGainText()
-                         : pn.qv.mode === "buzz" && pn.qv.buzzed ? P.nameOf(pn.roster, pn.qv.buzzed) + " buzzed in first." : "" }
+                   text: !pn.qv ? "" : pn.qv.phase === "revealed" && pn.qv.last ? root.t("Right answer: %1.", pn.qv.question.opts[pn.qv.last.answer]) + " " + pn.qvGainText()
+                         : pn.qv.mode === "buzz" && pn.qv.buzzed ? root.t("%1 buzzed in first.", P.nameOf(pn.roster, pn.qv.buzzed)) : "" }
             Repeater {
                 model: pn.qv && pn.qv.question && !pn.qv.over ? pn.qv.question.opts : []
                 Btn {
@@ -676,17 +685,17 @@ Item {
                 }
             }
             Btn { visible: pn.qv && !pn.qv.over && pn.qv.mode === "buzz" && pn.qv.phase === "asking" && !pn.qv.buzzed
-                  width: 820; height: 130; filled: true; size: 42; label: "BUZZ IN"; onClicked: pn.submit({ k: "buzz" }) }
+                  width: 820; height: 130; filled: true; size: 42; label: root.t("BUZZ IN"); onClicked: pn.submit({ k: "buzz" }) }
             Text { visible: pn.qv && pn.qv.phase === "asking"; width: 820; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"
-                   text: pn.qv ? "Answered so far: " + pn.qv.answered.length + " of " + pn.roster.length : "" }
-            Text { font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"; text: "SCOREBOARD" }
+                   text: pn.qv ? root.t("Answered so far: %1 of %2", pn.qv.answered.length, pn.roster.length) : "" }
+            Text { font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"; text: root.t("SCOREBOARD") }
             Repeater {
                 model: pn.qv ? Object.keys(pn.qv.scores).map(function (id) { return { id: id, score: pn.qv.scores[id] } }).sort(function (a, b) { return b.score - a.score }) : []
                 Text { width: 820; font.family: root.sans; font.pixelSize: root.fs(30); text: P.nameOf(pn.roster, modelData.id) + "   " + modelData.score }
             }
-            Btn { visible: pn.isHost && pn.qv && pn.qv.phase === "asking" && !pn.qv.over; width: 820; height: 100; dim: true; size: 30; label: "Reveal the answer now"; onClicked: pn.submit({ k: "reveal" }) }
-            Btn { visible: pn.isHost && pn.qv && pn.qv.phase === "revealed" && !pn.qv.over; width: 820; height: 100; label: "Next question"; filled: true; size: 32; onClicked: pn.submit({ k: "next" }) }
-            Btn { visible: pn.isHost && pn.qv && pn.qv.over; width: 820; height: 100; label: "Back to the lobby"; onClicked: pn.backToLobby() }
+            Btn { visible: pn.isHost && pn.qv && pn.qv.phase === "asking" && !pn.qv.over; width: 820; height: 100; dim: true; size: 30; label: root.t("Reveal the answer now"); onClicked: pn.submit({ k: "reveal" }) }
+            Btn { visible: pn.isHost && pn.qv && pn.qv.phase === "revealed" && !pn.qv.over; width: 820; height: 100; label: root.t("Next question"); filled: true; size: 32; onClicked: pn.submit({ k: "next" }) }
+            Btn { visible: pn.isHost && pn.qv && pn.qv.over; width: 820; height: 100; label: root.t("Back to the lobby"); onClicked: pn.backToLobby() }
         }
     }
 
@@ -694,6 +703,6 @@ Item {
         if (!qv || !qv.last) return ""
         var gain = qv.last.gain, parts = []
         Object.keys(gain).forEach(function (id) { parts.push(P.nameOf(roster, id) + " " + (gain[id] > 0 ? "+" : "") + gain[id]) })
-        return parts.length ? parts.join(", ") + "." : "No points this time."
+        return parts.length ? parts.join(", ") + "." : root.t("No points this time.")
     }
 }

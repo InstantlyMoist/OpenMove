@@ -67,7 +67,7 @@ Item {
         bad = b; solved = vals.indexOf(0) < 0 && !b.length
     }
     Component.onCompleted: { newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
-    AppHeader { id: hd; title: "Killer Sudoku"; note: ks.solved ? "SOLVED" + (ks.hints ? " · " + ks.hints + " HINT" + (ks.hints > 1 ? "S" : "") : "") : "" }
+    AppHeader { id: hd; title: root.t("Killer Sudoku"); note: ks.solved ? (ks.hints ? (ks.hints > 1 ? root.t("SOLVED · %1 HINTS", ks.hints) : root.t("SOLVED · 1 HINT")) : root.t("SOLVED")) : "" }
     Item {
         id: board; anchors.top: hd.bottom; anchors.topMargin: 14; width: 858; height: 858
         Grid { x: 3; y: 3; columns: 9
@@ -99,11 +99,24 @@ Item {
         Repeater { model: 4; Rectangle { y: index * 282; height: 6; width: 852; color: "black" } }
     }
     Serif { anchors.top: board.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); color: ks.solved ? root.green : ks.hintText ? "black" : "#777"
-            text: ks.solved ? "Solved!" : ks.hintText ? ks.hintText : "Sudoku rules · each coloured cage adds up to its number · no repeats in a cage" }
+            text: ks.solved ? root.t("Solved!") : ks.hintText ? root.t(ks.hintText) : root.t("Sudoku rules · each coloured cage adds up to its number · no repeats in a cage") }
+    // hint texts from HintsGrid.killer (a shared library):
+    // t: "The cage adds up to %1 and the rest of it makes %2, so this square is %3"
+    // t: "Only %1 fits here: %2"
+    // t: "This %1 is wrong. Only %2 fits here: %3"
+    // t: "its row, column, box and cage rule out the rest"
+    // t: "Only this square in its %1 can be %2: the others are blocked"
+    // t: "This %1 is wrong. Only this square in its %2 can be %3: the others are blocked"
+    // t: "row"
+    // t: "column"
+    // t: "box"
+    // t: "This %1 is wrong. Clear it and try again"
+    // t: "Reveal: this square is %1"
+    // t: "No hint: nothing is left to fill"
     Row { id: pad; anchors.bottom: ctl.top; anchors.bottomMargin: 14; spacing: 8
         Repeater { model: 9; Btn { width: 78; height: 100; size: 40; label: index + 1; onClicked: ks.setVal(index + 1) } }
-        Btn { width: 78; height: 100; size: 24; label: "Del"; onClicked: ks.setVal(0) } }
+        Btn { width: 78; height: 100; size: 24; label: root.t("Del"); onClicked: ks.setVal(0) } }
     Row { id: ctl; anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: 570; label: "New puzzle"; filled: ks.solved; onClicked: ks.newGame() }
-        Btn { width: 270; label: "Hint"; visible: ks.hintOn && !ks.solved; onClicked: ks.showHint() } }
+        Btn { width: 570; label: root.t("New puzzle"); filled: ks.solved; onClicked: ks.newGame() }
+        Btn { width: 270; label: root.t("Hint"); visible: ks.hintOn && !ks.solved; onClicked: ks.showHint() } }
 }

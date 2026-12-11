@@ -33,10 +33,10 @@ Item {
     function hint() {
         if (!running) return
         var h = HT.gridWord(tiles, wordArr, found)
-        if (!h) { msg = "No hint: no more words on this grid"; path = []; return }
+        if (!h) { msg = root.t("No hint: no more words on this grid"); path = []; return }
         if (hintWord !== h.word) { hintWord = h.word; hints++ }
         path = []; hintPath = h.path.slice(0, 2); hintT.restart()
-        msg = h.word.length + " letters, starts at the ringed tiles"
+        msg = root.t("%1 letters, starts at the ringed tiles", h.word.length)
     }
     Timer { id: hintT; interval: 8000; onTriggered: { wg.hintPath = []; if (wg.path.length === 0) wg.msg = "" } }
     function canMake(w) {                     // is w traceable on the grid?
@@ -55,13 +55,13 @@ Item {
         for (var wi = 0; wi < wordArr.length; wi++) { var w = wordArr[wi], ok = true; for (var k = 0; k < w.length; k++) if (!letters[w[k]]) { ok = false; break }
             if (ok && found.indexOf(w) < 0 && canMake(w)) m.push(w) }
         m.sort(function(a, b) { return b.length - a.length || (a < b ? -1 : 1) }); missed = m
-        var best = parseInt(sys.readData("wordgrid") || "0"); if (score > best) { sys.writeData("wordgrid", String(score)); msg = "New best: " + score } else msg = "Best: " + best
+        var best = parseInt(sys.readData("wordgrid") || "0"); if (score > best) { sys.writeData("wordgrid", String(score)); msg = root.t("New best: %1", score) } else msg = root.t("Best: %1", best)
     }
     function submit() {
         var w = word(); path = []; clearHint()
-        if (w.length < 3) msg = "Too short"
-        else if (found.indexOf(w) >= 0) msg = "Already found"
-        else if (!dict[w]) msg = "Not in the word list"
+        if (w.length < 3) msg = root.t("Too short")
+        else if (found.indexOf(w) >= 0) msg = root.t("Already found")
+        else if (!dict[w]) msg = root.t("Not in the word list")
         else { found = [w].concat(found); msg = "+" + points(w) + "  " + w.toUpperCase() }
     }
     function tap(i) {
@@ -74,9 +74,9 @@ Item {
     }
     Timer { interval: 1000; repeat: true; running: wg.running; onTriggered: { wg.secs--; if (wg.secs <= 0) wg.finish() } }
     Component.onCompleted: { newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
-    AppHeader { id: hd; title: "Word Grid"; note: wg.running ? Math.floor(wg.secs / 60) + ":" + ("0" + wg.secs % 60).slice(-2) + " · " + wg.score + " PTS" : "TIME · " + wg.score + " PTS" + (wg.hints > 0 ? " · " + wg.hints + (wg.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Word Grid"); note: wg.running ? Math.floor(wg.secs / 60) + ":" + ("0" + wg.secs % 60).slice(-2) + " · " + root.t("%1 PTS", wg.score) : root.t("TIME · %1 PTS", wg.score) + (wg.hints > 0 ? " · " + (wg.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", wg.hints)) : "") }
     Serif { id: cur; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(wg.path.length ? 64 : 40); font.weight: Font.DemiBold; height: 80; verticalAlignment: Text.AlignVCenter
-            text: wg.path.length ? wg.word().toUpperCase() : (wg.msg || "Trace words through touching letters"); color: wg.path.length ? root.blue : "#777"
+            text: wg.path.length ? wg.word().toUpperCase() : (wg.msg || root.t("Trace words through touching letters")); color: wg.path.length ? root.blue : "#777"
             font.letterSpacing: wg.path.length ? 6 : 0 }
     Grid { id: board; anchors.top: cur.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; columns: 4; spacing: 14
         Repeater { model: 16
@@ -88,14 +88,14 @@ Item {
                        color: parent.at === wg.path.length - 1 && parent.at >= 0 ? "white" : "black" }
                 MouseArea { anchors.fill: parent; onClicked: wg.tap(index) } } } }
     Row { id: act; anchors.top: board.bottom; anchors.topMargin: 18; spacing: 18; visible: wg.running
-        Btn { width: wg.hintsOn ? 300 : 420; label: "Enter word"; filled: wg.path.length >= 3; dim: wg.path.length < 3; onClicked: wg.submit() }
-        Btn { width: wg.hintsOn ? 240 : 420; label: "Clear"; onClicked: { wg.path = []; wg.clearHint() } }
-        Btn { width: 240; label: "Hint"; visible: wg.hintsOn; onClicked: wg.hint() } }
-    Caps { id: fl; anchors.top: act.bottom; anchors.topMargin: 18; text: wg.running ? "FOUND " + wg.found.length : "YOU " + wg.found.length + " · MISSED " + wg.missed.length + (wg.msg ? " · " + wg.msg.toUpperCase() : ""); color: "#777" }
+        Btn { width: wg.hintsOn ? 300 : 420; label: root.t("Enter word"); filled: wg.path.length >= 3; dim: wg.path.length < 3; onClicked: wg.submit() }
+        Btn { width: wg.hintsOn ? 240 : 420; label: root.t("Clear"); onClicked: { wg.path = []; wg.clearHint() } }
+        Btn { width: 240; label: root.t("Hint"); visible: wg.hintsOn; onClicked: wg.hint() } }
+    Caps { id: fl; anchors.top: act.bottom; anchors.topMargin: 18; text: wg.running ? root.t("FOUND %1", wg.found.length) : root.t("YOU %1 · MISSED %2", wg.found.length, wg.missed.length) + (wg.msg ? " · " + wg.msg.toUpperCase() : ""); color: "#777" }
     Flow { anchors.top: fl.bottom; anchors.topMargin: 10; anchors.bottom: btns.top; anchors.bottomMargin: 10; width: 858; spacing: 18; clip: true
         Repeater { model: wg.found; Text { text: modelData; font.family: root.sans; font.pixelSize: root.fs(30); font.weight: Font.DemiBold; color: root.green } }
         Repeater { model: wg.running ? [] : wg.missed.slice(0, 60); Text { text: modelData; font.family: root.sans; font.pixelSize: root.fs(30); color: "#666" } } }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: 420; label: "End round"; dim: !wg.running; onClicked: if (wg.running) wg.finish() }
-        Btn { width: 420; label: "New grid"; filled: !wg.running; onClicked: wg.newGame() } }
+        Btn { width: 420; label: root.t("End round"); dim: !wg.running; onClicked: if (wg.running) wg.finish() }
+        Btn { width: 420; label: root.t("New grid"); filled: !wg.running; onClicked: wg.newGame() } }
 }

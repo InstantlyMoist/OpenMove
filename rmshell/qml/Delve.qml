@@ -10,6 +10,14 @@ Item {
     readonly property int cs: 50          // cell size on the map
     readonly property var vw: st ? D.view(st) : null
 
+    // item and monster names that Delve.js puts into its log lines and pack list (the filled-in parts are looked up too):
+    // t: "cave rat"  // t: "dusk bat"  // t: "mud grub"  // t: "bone warden"  // t: "ember wisp"  // t: "shade hound"  // t: "stone ogre"  // t: "gloom drake"
+    // t: "dagger"  // t: "sabre"  // t: "mace"  // t: "leather jerkin"  // t: "chain mail"  // t: "plate armour"  // t: "bread"  // t: "the Heartstone"
+    // t: "bare hands"  // t: "bare skin"  // t: "scroll titled %1"  // t: "%1 potion"
+    // t: "potion of healing"  // t: "potion of poison"  // t: "potion of vigour"  // t: "potion of second sight"
+    // t: "scroll of blinking"  // t: "scroll of lamplight"  // t: "scroll of sharpening"  // t: "scroll of thunderclap"
+    // t: "healing"  // t: "poison"  // t: "vigour"  // t: "second sight"  // t: "blinking"  // t: "lamplight"  // t: "sharpening"  // t: "thunderclap"
+    // t: "ochre"  // t: "murky"  // t: "pale blue"  // t: "clear"  // t: "rose"  // t: "green"  // t: "black"  // t: "amber"
     Component.onCompleted: st = D.restore(sys.readData("delve") || "")
 
     function save() { sys.writeData("delve", st && !st.over ? D.dump(st) : "") }
@@ -57,15 +65,15 @@ Item {
         anchors.top: hd.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter
         width: 760; spacing: 28
         Serif { width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: root.fs(40); lineHeight: 1.2
-                text: "Go down ten depths and take the Heartstone from the bottom of the Delve.\n\nEach move is a turn. Monsters act between your turns. Death is permanent: when your run ends, it is gone." }
-        Btn { visible: dv.st !== null; width: 760; filled: true; size: 36; label: "Continue run"; onClicked: dv.scr = "play" }
-        Btn { width: 760; size: 36; label: "New run"; onClicked: dv.newRun(false) }
-        Btn { width: 760; size: 36; label: "Daily dungeon"; onClicked: dv.newRun(true) }
+                text: root.t("Go down ten depths and take the Heartstone from the bottom of the Delve.\n\nEach move is a turn. Monsters act between your turns. Death is permanent: when your run ends, it is gone.") }
+        Btn { visible: dv.st !== null; width: 760; filled: true; size: 36; label: root.t("Continue run"); onClicked: dv.scr = "play" }
+        Btn { width: 760; size: 36; label: root.t("New run"); onClicked: dv.newRun(false) }
+        Btn { width: 760; size: 36; label: root.t("Daily dungeon"); onClicked: dv.newRun(true) }
         Caps { width: parent.width; wrapMode: Text.WordWrap; color: "#666"
-               text: "THE DAILY DUNGEON IS THE SAME FOR EVERYONE ON THE SAME DAY. TODAY: " + dv.todayText() }
+               text: root.t("THE DAILY DUNGEON IS THE SAME FOR EVERYONE ON THE SAME DAY. TODAY: %1", dv.todayText()) }
     }
 
-    AppHeader { id: hd; title: "Delve"; note: dv.st && dv.scr === "play" ? "DEPTH " + dv.st.depth + " OF " + D.MAX_DEPTH : "" }
+    AppHeader { id: hd; title: root.t("Delve"); note: dv.st && dv.scr === "play" ? root.t("DEPTH %1 OF %2", dv.st.depth, D.MAX_DEPTH) : "" }
 
     // ---- dungeon ----
     Item {
@@ -74,7 +82,7 @@ Item {
 
         Text { id: stat; anchors.top: parent.top; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
                font.family: root.sans; font.pixelSize: root.fs(28); font.weight: Font.DemiBold
-               text: dv.st ? D.status(dv.st) : "" }
+               text: dv.st ? root.t("Depth %1 of %2  ·  Level %3  ·  HP %4/%5  ·  %6", dv.st.depth, D.MAX_DEPTH, dv.st.lvl, dv.st.hp, dv.st.maxHp, root.t(D.hungerWord(dv.st))) : "" }
 
         Item {
             id: map; x: 4; y: 56; width: 17 * dv.cs; height: 17 * dv.cs
@@ -105,16 +113,16 @@ Item {
                 anchors.fill: parent; anchors.margins: 14; spacing: 6
                 Repeater {
                     model: dv.st ? D.recent(dv.st, 3) : []
-                    Text { width: logBox.width - 28; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(28); text: modelData }
+                    Text { width: logBox.width - 28; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(28); text: root.t(modelData) }
                 }
             }
         }
 
-        Btn { x: 14; y: logBox.y + logBox.height + 16; width: 200; size: 30; label: "Wait"; onClicked: dv.apply({ type: "wait" }) }
-        Btn { x: 224; y: logBox.y + logBox.height + 16; width: 200; size: 30; label: "Pick up"; onClicked: dv.apply({ type: "pickup" }) }
-        Btn { x: 434; y: logBox.y + logBox.height + 16; width: 200; size: 30; label: "Pack"; onClicked: { dv.invSel = -1; dv.scr = "pack" } }
-        Btn { x: 644; y: logBox.y + logBox.height + 16; width: 200; size: 30; label: "Stairs"; filled: true; onClicked: dv.apply({ type: "stairs" }) }
-        Btn { x: 14; y: logBox.y + logBox.height + 132; width: 420; size: 30; label: "Walk to stairs"
+        Btn { x: 14; y: logBox.y + logBox.height + 16; width: 200; size: 30; label: root.t("Wait"); onClicked: dv.apply({ type: "wait" }) }
+        Btn { x: 224; y: logBox.y + logBox.height + 16; width: 200; size: 30; label: root.t("Pick up"); onClicked: dv.apply({ type: "pickup" }) }
+        Btn { x: 434; y: logBox.y + logBox.height + 16; width: 200; size: 30; label: root.t("Pack"); onClicked: { dv.invSel = -1; dv.scr = "pack" } }
+        Btn { x: 644; y: logBox.y + logBox.height + 16; width: 200; size: 30; label: root.t("Stairs"); filled: true; onClicked: dv.apply({ type: "stairs" }) }
+        Btn { x: 14; y: logBox.y + logBox.height + 132; width: 420; size: 30; label: root.t("Walk to stairs")
               onClicked: {
                   if (!dv.st) return
                   var at = -1
@@ -122,9 +130,9 @@ Item {
                   if (at < 0) dv.apply({ type: "walk", x: -1, y: -1 })
                   else dv.apply({ type: "walk", x: at % D.W, y: Math.floor(at / D.W) })
               } }
-        Btn { x: 452; y: logBox.y + logBox.height + 132; width: 392; size: 30; label: "Main menu"; onClicked: dv.scr = "title" }
+        Btn { x: 452; y: logBox.y + logBox.height + 132; width: 392; size: 30; label: root.t("Main menu"); onClicked: dv.scr = "title" }
         Caps { x: 14; y: logBox.y + logBox.height + 260; width: 830; wrapMode: Text.WordWrap; color: "#666"
-               text: "TAP NEXT TO YOU TO FIGHT OR STEP. TAP FURTHER AWAY TO WALK THERE." }
+               text: root.t("TAP NEXT TO YOU TO FIGHT OR STEP. TAP FURTHER AWAY TO WALK THERE.") }
     }
 
     // ---- pack ----
@@ -133,31 +141,31 @@ Item {
         anchors.top: hd.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
 
         Caps { id: worn; x: 14; y: 8; width: 830; wrapMode: Text.WordWrap
-               text: dv.st ? "WIELDING: " + D.itemName(dv.st, dv.st.weapon).toUpperCase() + "\nWEARING: " + (dv.st.armour ? D.itemName(dv.st, dv.st.armour).toUpperCase() : "NOTHING") : "" }
+               text: dv.st ? root.t("WIELDING: %1", root.t(D.itemName(dv.st, dv.st.weapon)).toUpperCase()) + "\n" + root.t("WEARING: %1", dv.st.armour ? root.t(D.itemName(dv.st, dv.st.armour)).toUpperCase() : root.t("NOTHING")) : "" }
         Text { id: packHead; anchors.top: worn.bottom; anchors.topMargin: 14; x: 14; font.family: root.sans; font.pixelSize: root.fs(28); font.weight: Font.DemiBold
-               text: dv.st ? "Pack: " + dv.st.pack.length + " of " + D.PACK_MAX + ". Tap an item to see it." : "" }
+               text: dv.st ? root.t("Pack: %1 of %2. Tap an item to see it.", dv.st.pack.length, D.PACK_MAX) : "" }
         Column {
             id: packList
             anchors.top: packHead.bottom; anchors.topMargin: 14; x: 14; spacing: 6
             Repeater {
                 model: dv.st ? D.inventoryLines(dv.st) : []
-                Btn { width: 830; height: 80; size: 30; label: modelData; filled: dv.invSel === index; onClicked: dv.invSel = index }
+                Btn { width: 830; height: 80; size: 30; label: modelData.slice(0, 4) + root.t(modelData.slice(4)); filled: dv.invSel === index; onClicked: dv.invSel = index }
             }
         }
         Text { id: none; visible: dv.st !== null && dv.st.pack.length === 0; anchors.top: packHead.bottom; anchors.topMargin: 30; x: 14
-               font.family: root.serif; font.pixelSize: root.fs(40); text: "Your pack is empty." }
+               font.family: root.serif; font.pixelSize: root.fs(40); text: root.t("Your pack is empty.") }
 
         Rectangle {
             visible: dv.invSel >= 0 && dv.st !== null && dv.invSel < (dv.st ? dv.st.pack.length : 0)
             x: 0; y: 1096; width: 858; height: 260; color: "white"; border.width: 3; border.color: "black"
             Text { x: 20; y: 20; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(38)
-                   text: dv.st && dv.invSel >= 0 && dv.invSel < dv.st.pack.length ? D.describe(dv.st, dv.st.pack[dv.invSel]) : "" }
+                   text: dv.st && dv.invSel >= 0 && dv.invSel < dv.st.pack.length ? root.t(D.describe(dv.st, dv.st.pack[dv.invSel])) : "" }
             Btn { x: 20; y: 150; width: 400; size: 34; filled: true
-                  label: dv.st && dv.invSel >= 0 && dv.invSel < dv.st.pack.length ? D.useWord(dv.st.pack[dv.invSel]) : ""
+                  label: dv.st && dv.invSel >= 0 && dv.invSel < dv.st.pack.length ? root.t(D.useWord(dv.st.pack[dv.invSel])) : ""
                   onClicked: dv.apply({ type: "use", i: dv.invSel }) }
-            Btn { x: 438; y: 150; width: 400; size: 34; label: "Close"; onClicked: dv.invSel = -1 }
+            Btn { x: 438; y: 150; width: 400; size: 34; label: root.t("Close"); onClicked: dv.invSel = -1 }
         }
-        Btn { x: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; width: 830; height: 96; size: 34; label: "‹ Back to the Delve"; onClicked: dv.scr = "play" }
+        Btn { x: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; width: 830; height: 96; size: 34; label: root.t("‹ Back to the Delve"); onClicked: dv.scr = "play" }
     }
 
     // ---- run over ----
@@ -165,12 +173,12 @@ Item {
         visible: dv.scr === "over" && dv.st !== null
         anchors.top: hd.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         Serif { id: overHead; x: 40; y: 40; width: 778; wrapMode: Text.WordWrap; font.pixelSize: root.fs(56); font.weight: Font.DemiBold
-                text: dv.st && dv.st.won ? "You climbed out with the Heartstone" : "The Delve has claimed you" }
+                text: dv.st && dv.st.won ? root.t("You climbed out with the Heartstone") : root.t("The Delve has claimed you") }
         Text { anchors.top: overHead.bottom; anchors.topMargin: 36; x: 40; width: 778; wrapMode: Text.WordWrap
                font.family: root.sans; font.pixelSize: root.fs(34); lineHeight: 1.35
-               text: dv.st ? D.summary(dv.st).join("\n") : "" }
-        Btn { x: 14; y: 1100; width: 830; size: 36; filled: true; label: "New run"; onClicked: dv.newRun(false) }
-        Btn { x: 14; y: 1220; width: 830; size: 36; label: "Daily dungeon"; onClicked: dv.newRun(true) }
-        Btn { x: 14; y: 1340; width: 830; size: 36; label: "Main menu"; onClicked: dv.scr = "title" }
+               text: dv.st ? D.summary(dv.st).map(function (l) { return root.t(l) }).join("\n") : "" }
+        Btn { x: 14; y: 1100; width: 830; size: 36; filled: true; label: root.t("New run"); onClicked: dv.newRun(false) }
+        Btn { x: 14; y: 1220; width: 830; size: 36; label: root.t("Daily dungeon"); onClicked: dv.newRun(true) }
+        Btn { x: 14; y: 1340; width: 830; size: 36; label: root.t("Main menu"); onClicked: dv.scr = "title" }
     }
 }

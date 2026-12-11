@@ -63,25 +63,25 @@ Item {
     Connections { target: llm
         function onToken(t) { if (aw.explaining) aw.simple += t }
         function onFinished(t) { if (aw.explaining) { aw.explaining = false; aw.simple = t.trim() } }
-        function onFailed(e) { if (aw.explaining) { aw.explaining = false; aw.err = "The AI could not answer (" + e + ")." } } }
+        function onFailed(e) { if (aw.explaining) { aw.explaining = false; aw.err = root.t("The AI could not answer (%1).", e) } } }
 
-    AppHeader { id: hd; title: "Ask Wiki"; note: aw.view === "article" && aw.pages.length ? "PAGE " + (aw.pg + 1) + " / " + aw.pages.length : aw.view === "simple" ? "EXPLAINED SIMPLY" : "WIKIPEDIA · " + aw.lang.toUpperCase() }
+    AppHeader { id: hd; title: root.t("Ask Wiki"); note: aw.view === "article" && aw.pages.length ? root.t("PAGE %1 / %2", aw.pg + 1, aw.pages.length) : aw.view === "simple" ? root.t("EXPLAINED SIMPLY") : root.t("WIKIPEDIA · %1", aw.lang.toUpperCase()) }
 
     // ── search ──
     Item { visible: aw.view === "search"; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.bottom: parent.bottom; width: 858
         Row { id: top; spacing: 12; width: 858
             Rectangle { width: 628; height: 90; radius: 16; border.width: 3; border.color: aw.typing ? "black" : "#bbb"
                 Text { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 588; elide: Text.ElideLeft; font.family: root.sans; font.pixelSize: root.fs(32)
-                       text: kb.text.length ? kb.text + (aw.typing ? "▏" : "") : "Search Wikipedia…"; color: kb.text.length ? "black" : "#999" }
+                       text: kb.text.length ? kb.text + (aw.typing ? "▏" : "") : root.t("Search Wikipedia…"); color: kb.text.length ? "black" : "#999" }
                 MouseArea { anchors.fill: parent; onClicked: aw.typing = true } }
             Repeater { model: ["en", "nl"]
                 Btn { width: 100; height: 90; size: 28; label: modelData.toUpperCase(); filled: aw.lang === modelData
                       onClicked: { aw.lang = modelData; if (kb.text.trim()) aw.search() } } } }
         Column { anchors.top: top.bottom; anchors.topMargin: 14; width: 858; spacing: 10
-            Serif { visible: aw.sstatus === "loading"; font.pixelSize: root.fs(34); color: "#777"; text: "Searching…" }
-            Serif { visible: aw.sstatus === "empty"; font.pixelSize: root.fs(34); color: "#777"; text: "Nothing found. Try other words." }
-            Serif { visible: aw.sstatus === "error"; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(32); color: root.accent; text: "No connection to Wikipedia." }
-            Serif { visible: aw.sstatus === "" && aw.results.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(32); color: "#999"; text: "Type a topic, then tap Search. Read the summary page by page, or ask the offline AI to explain it simply." }
+            Serif { visible: aw.sstatus === "loading"; font.pixelSize: root.fs(34); color: "#777"; text: root.t("Searching…") }
+            Serif { visible: aw.sstatus === "empty"; font.pixelSize: root.fs(34); color: "#777"; text: root.t("Nothing found. Try other words.") }
+            Serif { visible: aw.sstatus === "error"; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(32); color: root.accent; text: root.t("No connection to Wikipedia.") }
+            Serif { visible: aw.sstatus === "" && aw.results.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(32); color: "#999"; text: root.t("Type a topic, then tap Search. Read the summary page by page, or ask the offline AI to explain it simply.") }
             Repeater { model: aw.typing ? [] : aw.results
                 Rectangle { width: 858; height: 128; radius: 14; border.width: 3
                     Serif { x: 22; y: 8; width: 814; elide: Text.ElideRight; font.pixelSize: root.fs(38); font.weight: Font.DemiBold; text: modelData.title }
@@ -89,7 +89,7 @@ Item {
                     MouseArea { anchors.fill: parent; onClicked: aw.open(modelData.title) } } } }
         Column { anchors.bottom: parent.bottom; spacing: 10; width: 858
             Keyboard { id: kb; visible: aw.typing; onEnter: aw.search(); onHide: aw.typing = false }
-            Btn { visible: !aw.typing; width: 858; label: "Type a new search"; onClicked: aw.typing = true } }
+            Btn { visible: !aw.typing; width: 858; label: root.t("Type a new search"); onClicked: aw.typing = true } }
     }
 
     // ── article ──
@@ -99,16 +99,16 @@ Item {
         Rectangle { id: rl; anchors.top: ds.visible ? ds.bottom : ttl.bottom; anchors.topMargin: 10; width: 858; height: 3 }
         Serif { anchors.top: rl.bottom; anchors.topMargin: 24; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(40); lineHeight: 1.18
                 color: aw.view === "article" && aw.astatus !== "ok" || aw.view === "simple" && aw.explaining ? "#777" : "black"
-                text: aw.view === "article" ? (aw.astatus === "ok" ? aw.pages[aw.pg] : aw.astatus === "error" ? "No summary available for this page." : "Loading…")
-                                            : (aw.err ? aw.err : aw.simple || (llm.status === "loading" ? "Waking the AI…" : "Thinking…")) }
+                text: aw.view === "article" ? (aw.astatus === "ok" ? aw.pages[aw.pg] : aw.astatus === "error" ? root.t("No summary available for this page.") : root.t("Loading…"))
+                                            : (aw.err ? aw.err : aw.simple || (llm.status === "loading" ? root.t("Waking the AI…") : root.t("Thinking…"))) }
         Row { anchors.bottom: parent.bottom; spacing: 14
-            Btn { visible: aw.view === "article"; width: 274; label: "‹ Prev"; dim: aw.pg === 0; onClicked: if (aw.pg > 0) aw.pg-- }
-            Btn { visible: aw.view === "article"; width: 274; label: "Next ›"; dim: aw.pg >= aw.pages.length - 1; onClicked: if (aw.pg < aw.pages.length - 1) aw.pg++ }
-            Btn { visible: aw.view === "article"; width: 274; label: "Explain simply"; size: 26; dim: aw.astatus !== "ok"; filled: aw.astatus === "ok"; onClicked: aw.explain() }
-            Btn { visible: aw.view === "simple"; width: 420; label: aw.explaining ? "Stop" : "‹ Original"; filled: aw.explaining
+            Btn { visible: aw.view === "article"; width: 274; label: root.t("‹ Prev"); dim: aw.pg === 0; onClicked: if (aw.pg > 0) aw.pg-- }
+            Btn { visible: aw.view === "article"; width: 274; label: root.t("Next ›"); dim: aw.pg >= aw.pages.length - 1; onClicked: if (aw.pg < aw.pages.length - 1) aw.pg++ }
+            Btn { visible: aw.view === "article"; width: 274; label: root.t("Explain simply"); size: 26; dim: aw.astatus !== "ok"; filled: aw.astatus === "ok"; onClicked: aw.explain() }
+            Btn { visible: aw.view === "simple"; width: 420; label: aw.explaining ? root.t("Stop") : root.t("‹ Original"); filled: aw.explaining
                   onClicked: { if (aw.explaining) { aw.explaining = false; llm.stop() } else aw.view = "article" } }
-            Btn { width: aw.view === "simple" ? 424 : 858 - 3 * 288 + 0; visible: aw.view === "simple"; label: "Results"; onClicked: { aw.explaining = false; llm.stop(); aw.view = "search" } } }
-        Btn { visible: aw.view === "article"; anchors.bottom: parent.bottom; anchors.bottomMargin: 110; width: 858; height: 80; size: 28; label: "‹ Back to results"; onClicked: aw.view = "search" }
+            Btn { width: aw.view === "simple" ? 424 : 858 - 3 * 288 + 0; visible: aw.view === "simple"; label: root.t("Results"); onClicked: { aw.explaining = false; llm.stop(); aw.view = "search" } } }
+        Btn { visible: aw.view === "article"; anchors.bottom: parent.bottom; anchors.bottomMargin: 110; width: 858; height: 80; size: 28; label: root.t("‹ Back to results"); onClicked: aw.view = "search" }
     }
     // "app:AskWiki#demo" (README screenshots): open an article and explain it
     Timer { interval: 300; running: String(root.page).indexOf("#demo") >= 0; onTriggered: aw.open("Octopus") }

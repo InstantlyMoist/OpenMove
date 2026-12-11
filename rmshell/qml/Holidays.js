@@ -62,6 +62,7 @@ function holidays(region, y) {
     return common
 }
 function nextHoliday(region, d) {           // [date, name, "today" | "in N days"] within 60 days, or null
+    // t: "today"  // t: "tomorrow"  // t: "in %1 days"
     var t0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()), best = null
     var hs = holidays(region, d.getFullYear()).concat(holidays(region, d.getFullYear() + 1))
     for (var i = 0; i < hs.length; i++) { var n = Math.round((hs[i][0] - t0) / 86400000); if (n >= 0 && n <= 60 && (!best || n < best[3])) best = [hs[i][0], hs[i][1], n === 0 ? "today" : n === 1 ? "tomorrow" : "in " + n + " days", n] }

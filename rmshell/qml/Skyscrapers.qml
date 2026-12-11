@@ -16,7 +16,12 @@ Item {
         if (building) return
         var h = HG.skyscrapers(kw.n, kw.clues, kw.vals, kw.solV, kw.sel)
         if (!hintText && h.kind !== "none") hints++
-        hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text
+        hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text      // English, shown through root.t
+        // HintsGrid.js latinHint / skyscrapers:
+        // t: "Only %1 fits here: %2"  // t: "This %1 is wrong. Only %2 fits here: %3"  // t: "its row, column and the clues rule out the rest"
+        // t: "Only this square in its %1 can be %2: the others are blocked"  // t: "This %1 is wrong. Only this square in its %2 can be %3: the others are blocked"
+        // t: "row"  // t: "column"  // t: "This %1 is wrong. Clear it and try again"  // t: "Reveal: this square is %1"  // t: "No hint: nothing is left to fill"
+        // t: "A clue of 1 means the tallest tower, %1, stands first: it goes here"  // t: "This %1 is wrong. A clue of 1 means the tallest tower, %2, stands first: it goes here"
         hintTimer.restart()
     }
     Timer { id: hintTimer; interval: 8000; onTriggered: kw.clearHint() }
@@ -41,6 +46,7 @@ Item {
         var r = L.check(n, clues, vals)
         bad = r.bad
         if (r.ok && !solved) finish()
+        // t: "Solved in %1!"  // t: "Keep going"  // t: "Building…"  // t: "A height repeats in a row or column"  // t: "A full row or column breaks its clue"  // t: "Fill every block"
         msg = solved ? "Solved in " + secText(Math.round((Date.now() - startT) / 1000)) + "!" : (r.msg || "Keep going")
     }
     function finish() {
@@ -92,19 +98,19 @@ Item {
     }
 
     AppHeader {
-        id: hd; title: "Skyscrapers"
-        note: (kw.solved && kw.hints ? kw.hints + " HINT" + (kw.hints > 1 ? "S" : "") + " · " : "") + "SOLVED " + (rec[kw.n] ? rec[kw.n].solved : 0)
+        id: hd; title: root.t("Skyscrapers")
+        note: (kw.solved && kw.hints ? (kw.hints > 1 ? root.t("%1 HINTS", kw.hints) : root.t("1 HINT")) + " · " : "") + root.t("SOLVED %1", rec[kw.n] ? rec[kw.n].solved : 0)
     }
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
         font.pixelSize: root.fs(34); color: kw.solved ? root.green : kw.hintText ? "black" : (kw.msg === "Keep going" || kw.msg === "Building…" || kw.msg === "Fill every block" ? "#777" : root.accent)
-        text: kw.hintText ? kw.hintText : kw.msg
+        text: kw.hintText ? root.t(kw.hintText) : root.t(kw.msg)
     }
     Serif {
         anchors.top: sub.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
         font.pixelSize: root.fs(26); color: "#777"
-        text: "Heights 1–" + kw.n + " in each row and column. Clues count visible towers."
+        text: root.t("Heights 1–%1 in each row and column. Clues count visible towers.", kw.n)
     }
     // clues on the top edge (top to bottom visibility) and bottom edge
     Repeater {
@@ -171,7 +177,7 @@ Item {
                 readonly property int digit: index + 1 <= kw.n ? index + 1 : 0
                 Text {
                     anchors.centerIn: parent
-                    text: parent.digit > 0 ? parent.digit : "clear"
+                    text: parent.digit > 0 ? parent.digit : root.t("clear")
                     font.family: root.sans; font.pixelSize: root.fs(parent.digit > 0 ? 56 : 30); font.weight: Font.DemiBold
                     color: kw.sel >= 0 ? "black" : "#aaa"
                 }
@@ -181,9 +187,9 @@ Item {
     }
     Row {
         anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
-        Btn { width: 207; label: "New puzzle"; size: 24; filled: kw.solved; onClicked: kw.newPuzzle() }
+        Btn { width: 207; label: root.t("New puzzle"); size: 24; filled: kw.solved; onClicked: kw.newPuzzle() }
         Btn { width: 207; label: kw.n + " × " + kw.n; size: 24; onClicked: kw.setSize() }
-        Btn { width: 207; label: kw.showErr ? "Mistakes: on" : "Mistakes: off"; size: 24; onClicked: kw.showErr = !kw.showErr }
-        Btn { width: 207; label: "Hint"; size: 24; visible: kw.hintOn && !kw.solved; onClicked: kw.showHint() }
+        Btn { width: 207; label: kw.showErr ? root.t("Mistakes: on") : root.t("Mistakes: off"); size: 24; onClicked: kw.showErr = !kw.showErr }
+        Btn { width: 207; label: root.t("Hint"); size: 24; visible: kw.hintOn && !kw.solved; onClicked: kw.showHint() }
     }
 }

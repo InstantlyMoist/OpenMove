@@ -15,7 +15,7 @@ Item {
     property var hm: null                    // hinted move (see Stuck.js hint()), marked on the board
     property string hmText: ""
     property int hints: 0
-    readonly property string hintNote: hints > 0 ? " \u00b7 " + hints + (hints === 1 ? " HINT" : " HINTS") : ""
+    readonly property string hintNote: hints > 0 ? " \u00b7 " + (hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", hints)) : ""
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     Timer { id: hmT; interval: 8000; onTriggered: yk.clearHm() }
     function clearHm() { hm = null; hmText = "" }
@@ -24,7 +24,13 @@ Item {
         if (isWon()) return
         var h = ST.hint("yukon", { tab: tab, found: found }, {})
         if (h.mv && !hmText) hints++
-        hm = h.mv; hmText = h.text; hmT.restart()
+        // hint lines from Stuck.js describe():
+        // t: "Move the %1"  // t: "Move the %1 and turn up a card"
+        // t: "Move the %1 to the foundation"  // t: "Move the %1 to the foundation and turn up a card"
+        // t: "Move the %1 onto the %2"  // t: "Move the %1 onto the %2 and turn up a card"
+        // t: "Move the %1 to an empty column"  // t: "Move the %1 to an empty column and turn up a card"
+        // t: "No hint: no clear next step. Try Undo or a different order."  // t: "No moves left that get you anywhere. Undo or deal again."
+        hm = h.mv; hmText = root.t(h.text); hmT.restart()
     }
     function hmCard(c, i) { return hm !== null && ((hm.from.k === "tab" && hm.from.c === c && i >= hm.from.i) || (hm.to && hm.to.k === "tab" && hm.to.c === c && i === tab[c].length - 1)) }
     function hmEmpty(c) { return hm !== null && hm.to && hm.to.k === "tab" && hm.to.c === c && tab[c].length === 0 }
@@ -61,28 +67,28 @@ Item {
             }
             if (sel.col !== c) {
                 var t = Y.moveToCol(tab, sel.col, sel.idx, c)
-                if (t) commit(t, found); else { say("That card can't go there"); sel = null }
+                if (t) commit(t, found); else { say(root.t("That card can't go there")); sel = null }
                 return
             }
             sel = null
         }
         if (i >= 0) {
             if (col[i].up) sel = { col: c, idx: i }
-            else say("Face-down cards can't move")
+            else say(root.t("Face-down cards can't move"))
         }
     }
     function tapFound(f) {
         if (!sel) return
         var col = tab[sel.col]
-        if (sel.idx !== col.length - 1) { say("Only a single top card can go to a foundation"); sel = null; return }
-        if (col[col.length - 1].s !== f) { say("That foundation is for another suit"); sel = null; return }
+        if (sel.idx !== col.length - 1) { say(root.t("Only a single top card can go to a foundation")); sel = null; return }
+        if (col[col.length - 1].s !== f) { say(root.t("That foundation is for another suit")); sel = null; return }
         var r = Y.moveToFound(tab, found, sel.col)
-        if (r) commit(r.tab, r.found); else { say("That card needs to be the next rank up"); sel = null }
+        if (r) commit(r.tab, r.found); else { say(root.t("That card needs to be the next rank up")); sel = null }
     }
     Timer { id: hintT; interval: 3500; onTriggered: yk.hint = "" }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("yukon") || "null"); if (o && o.tab) { tab = o.tab; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0 } else newGame() } catch (e) { newGame() }
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
-    AppHeader { id: hd; title: "Yukon"; note: yk.isWon() ? "SOLVED IN " + yk.moves + yk.hintNote : yk.stuck ? "NO MOVES LEFT" : yk.moves + " MOVES · BEST " + (yk.best || "-") }
+    AppHeader { id: hd; title: root.t("Yukon"); note: yk.isWon() ? root.t("SOLVED IN %1", yk.moves) + yk.hintNote : yk.stuck ? root.t("NO MOVES LEFT") : root.t("%1 MOVES · BEST %2", yk.moves, yk.best || "-") }
     // foundations, one per suit (spades, hearts, diamonds, clubs)
     Row { id: fRow; anchors.top: hd.bottom; anchors.topMargin: 12; x: 8; spacing: 11
         Repeater { model: 4
@@ -94,7 +100,7 @@ Item {
                 Rectangle { visible: yk.hm !== null && yk.hm.to !== null && yk.hm.to.k === "found" && yk.hm.to.f === index; anchors.fill: parent; anchors.margins: -5; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: yk.tapFound(index) } } } }
     Text { anchors.left: fRow.right; anchors.leftMargin: 14; anchors.verticalCenter: fRow.verticalCenter; width: 858 - fRow.width - 30
-           text: "Build each suit up from Ace to King"; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(26); color: "#666" }
+           text: root.t("Build each suit up from Ace to King"); wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(26); color: "#666" }
     // seven tableau columns
     Item { id: tabl; anchors.top: fRow.bottom; anchors.topMargin: 26; width: 858; height: 640
         Repeater { model: 7
@@ -106,9 +112,9 @@ Item {
                            picked: yk.sel !== null && yk.sel.col === colBox.c && index >= yk.sel.idx
                            Rectangle { visible: yk.hmCard(colBox.c, index); anchors.fill: parent; anchors.margins: -5; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
                            MouseArea { anchors.fill: parent; onClicked: yk.tapCol(colBox.c, index) } } } } } }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (yk.hmText || yk.hint || (yk.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: root.fs(18) }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (yk.hmText || yk.hint || (yk.stuck ? root.t("No moves left that get you anywhere. Undo or deal again.") : "")).toUpperCase(); color: root.accent; font.pixelSize: root.fs(18) }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
-        NewBtn { width: 274; caption: "New deal"; filledWhen: yk.isWon() || yk.stuck; busy: yk.moves > 0 && !yk.isWon(); onConfirmed: yk.newGame() }
-        Btn { width: 274; label: "Undo"; dim: !yk.undoStack.length; onClicked: yk.undo() }
-        Btn { visible: yk.hintOn; width: 274; label: "Hint"; onClicked: yk.showHint() } }
+        NewBtn { width: 274; caption: root.t("New deal"); filledWhen: yk.isWon() || yk.stuck; busy: yk.moves > 0 && !yk.isWon(); onConfirmed: yk.newGame() }
+        Btn { width: 274; label: root.t("Undo"); dim: !yk.undoStack.length; onClicked: yk.undo() }
+        Btn { visible: yk.hintOn; width: 274; label: root.t("Hint"); onClicked: yk.showHint() } }
 }

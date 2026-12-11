@@ -21,9 +21,9 @@ Item {
     function giveHint() {
         if (won || lost) return
         var c = HG.codeHint(guesses, dupes)
-        if (!c) { hintText = "No hint: no code fits all the clues. Check the rows above."; return }
+        if (!c) { hintText = root.t("No hint: no code fits all the clues. Check the rows above."); return }
         cur = c; hintShown = true; hints++; hintTimer.restart()
-        hintText = guesses.length ? "The ringed row fits every clue so far. Press Check" : "A good opening guess is in the ringed row. Press Check"
+        hintText = guesses.length ? root.t("The ringed row fits every clue so far. Press Check") : root.t("A good opening guess is in the ringed row. Press Check")
     }
     function score(g) { var bl = 0, wh = 0, sc = [0, 0, 0, 0, 0, 0], gc = [0, 0, 0, 0, 0, 0]
         for (var i = 0; i < 4; i++) { if (g[i] === secret[i]) bl++; else { sc[secret[i]]++; gc[g[i]]++ } }
@@ -31,9 +31,9 @@ Item {
     function submit() { if (cur.length !== 4) return; clearHint(); var s = score(cur); guesses = guesses.concat([{ g: cur.slice(), black: s[0], white: s[1] }]); cur = [] }
     Timer { id: hintTimer; interval: 8000; onTriggered: cb.hintShown = false }
     Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint) }
-    AppHeader { id: hd; title: "Code Breaker"; note: cb.won && cb.hints > 0 ? "CRACKED · " + cb.hints + (cb.hints === 1 ? " HINT" : " HINTS") : (10 - cb.guesses.length) + " TRIES LEFT" }
+    AppHeader { id: hd; title: root.t("Code Breaker"); note: cb.won && cb.hints > 0 ? (cb.hints === 1 ? root.t("CRACKED · 1 HINT") : root.t("CRACKED · %1 HINTS", cb.hints)) : root.t("%1 TRIES LEFT", 10 - cb.guesses.length) }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 2; width: 858; font.pixelSize: root.fs(27); color: cb.hintText !== "" ? "black" : "#777"; wrapMode: Text.WordWrap
-            text: cb.hintText !== "" ? cb.hintText : "Crack the 4-colour code · ● right colour, right place · ○ right colour, wrong place" }
+            text: cb.hintText !== "" ? cb.hintText : root.t("Crack the 4-colour code · ● right colour, right place · ○ right colour, wrong place") }
     Column {
         id: rows; anchors.top: sub.bottom; anchors.topMargin: 14; spacing: 8
         Repeater { model: 10
@@ -55,7 +55,7 @@ Item {
             } }
     }
     Row { id: secretRow; anchors.top: rows.bottom; anchors.topMargin: 14; spacing: 18; visible: cb.won || cb.lost
-        Caps { anchors.verticalCenter: parent.verticalCenter; text: cb.won ? "CRACKED IN " + cb.guesses.length : "THE CODE WAS"; color: cb.won ? root.green : root.accent; width: 280 }
+        Caps { anchors.verticalCenter: parent.verticalCenter; text: cb.won ? root.t("CRACKED IN %1", cb.guesses.length) : root.t("THE CODE WAS"); color: cb.won ? root.green : root.accent; width: 280 }
         Repeater { model: cb.secret; Rectangle { width: 60; height: 60; radius: 30; color: cb.colors[modelData]
             Text { anchors.centerIn: parent; text: cb.letters[modelData]; color: "white"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(26) } } } }
     Row { anchors.bottom: ctl.top; anchors.bottomMargin: 14; spacing: 12; visible: !cb.won && !cb.lost
@@ -64,9 +64,9 @@ Item {
                 Text { anchors.centerIn: parent; text: cb.letters[index]; color: "white"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(40) }
                 MouseArea { anchors.fill: parent; onClicked: if (cb.cur.length < 4) { cb.clearHint(); cb.cur = cb.cur.concat([index]) } } } } }
     Row { id: ctl; anchors.bottom: parent.bottom; spacing: cb.hintsOn ? 14 : 18
-        Btn { width: cb.hintsOn ? 204 : 274; size: 28; label: "Dupes: " + (cb.dupes ? "on" : "off"); onClicked: { cb.dupes = !cb.dupes; cb.reset() } }
-        Btn { visible: cb.hintsOn; width: 204; label: "Hint"; dim: cb.won || cb.lost; onClicked: cb.giveHint() }
-        Btn { width: cb.hintsOn ? 204 : 274; label: (cb.won || cb.lost) ? "New code" : "Check"; filled: cb.cur.length === 4 || cb.won || cb.lost; dim: !(cb.won || cb.lost) && cb.cur.length !== 4
+        Btn { width: cb.hintsOn ? 204 : 274; size: 28; label: cb.dupes ? root.t("Dupes: on") : root.t("Dupes: off"); onClicked: { cb.dupes = !cb.dupes; cb.reset() } }
+        Btn { visible: cb.hintsOn; width: 204; label: root.t("Hint"); dim: cb.won || cb.lost; onClicked: cb.giveHint() }
+        Btn { width: cb.hintsOn ? 204 : 274; label: (cb.won || cb.lost) ? root.t("New code") : root.t("Check"); filled: cb.cur.length === 4 || cb.won || cb.lost; dim: !(cb.won || cb.lost) && cb.cur.length !== 4
               onClicked: { if (cb.won || cb.lost) cb.reset(); else cb.submit() } }
-        Btn { width: cb.hintsOn ? 204 : 274; label: "Clear"; onClicked: { cb.clearHint(); cb.cur = [] } } }
+        Btn { width: cb.hintsOn ? 204 : 274; label: root.t("Clear"); onClicked: { cb.clearHint(); cb.cur = [] } } }
 }

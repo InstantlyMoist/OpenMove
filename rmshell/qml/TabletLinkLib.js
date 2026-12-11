@@ -10,6 +10,7 @@ var WARN_BYTES = 200 * 1024 * 1024       // above this the sender is warned it w
 var MIN_FREE = 64 * 1024 * 1024          // keep this much free space when receiving
 
 var CATS = [
+    // t: "Game Boy games"  // t: "Music"  // t: "Pictures"  // t: "Books"  // t: "Comics"  // t: "Slides for presenter mode"
     { id: "games", label: "Game Boy games", rel: "gb/roms", exts: ["gb", "gbc"] },
     { id: "music", label: "Music", rel: "music", exts: ["mp3", "ogg", "m4a", "flac", "wav", "opus"] },
     { id: "pictures", label: "Pictures", rel: "pictures", exts: ["jpg", "jpeg", "png"] },
@@ -82,7 +83,7 @@ function formatSize(bytes) {
 
 function sizeWarning(bytes) {
     if (!(bytes > WARN_BYTES)) return ""
-    return "This file is big (" + formatSize(bytes) + "). It can take many minutes over Wi-Fi."
+    return "This file is big (" + formatSize(bytes) + "). It can take many minutes over Wi-Fi."   // t: "This file is big (%1). It can take many minutes over Wi-Fi."
 }
 
 function chunkCount(size) {

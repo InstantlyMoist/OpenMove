@@ -124,6 +124,9 @@ function check(n, reg, stars) {
     }
     var ok = !touch && !over && total === n;
     var msg = "";
+    // t: "Stars cannot touch, even diagonally"
+    // t: "Two stars share a row, column or region"
+    // t: "Stars placed: %1 of %2"
     if (touch) msg = "Stars cannot touch, even diagonally";
     else if (over) msg = "Two stars share a row, column or region";
     else if (!ok) msg = "Stars placed: " + total + " of " + n;

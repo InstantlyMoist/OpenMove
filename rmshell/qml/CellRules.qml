@@ -10,6 +10,7 @@ Item {
     property var page: []                 // rows of the current page, top to bottom
     property int pages: 1
     readonly property var presets: [[30, "chaotic, a common random source"], [90, "Sierpinski triangle"], [110, "complex, can compute"], [184, "traffic jams"]]
+    // t: "chaotic, a common random source"  // t: "Sierpinski triangle"  // t: "complex, can compute"  // t: "traffic jams"
     readonly property string note: {
         for (var i = 0; i < presets.length; i++) if (presets[i][0] === rule) return presets[i][1]
         return ""
@@ -47,11 +48,11 @@ Item {
         restart()
     }
 
-    AppHeader { id: hd; title: "Cell Rules"; note: "RULE " + cr.rule }
+    AppHeader { id: hd; title: root.t("Cell Rules"); note: root.t("RULE %1", cr.rule) }
     Serif { id: info; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(32); color: "#444"
             fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
-            text: "Rule " + cr.rule + "  " + C.bits(cr.rule) + (cr.note ? "  ·  " + cr.note : "") }
+            text: root.t("Rule %1", cr.rule) + "  " + C.bits(cr.rule) + (cr.note ? "  ·  " + root.t(cr.note) : "") }
     Rectangle {
         id: frame; anchors.top: info.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
         width: cr.w * cr.cs + 4; height: cr.h * cr.cs + 4; color: "white"; border.width: 2; border.color: "#bbb"
@@ -71,14 +72,14 @@ Item {
     }
     Serif { id: pg; anchors.top: frame.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: root.fs(28); color: "#666"
-            text: "Each row is one generation. Page " + cr.pages + ", red row is the start." }
+            text: root.t("Each row is one generation. Page %1, red row is the start.", cr.pages) }
     Row {
         id: r1; anchors.top: pg.bottom; anchors.topMargin: 22; anchors.horizontalCenter: parent.horizontalCenter
         spacing: 16
         Btn { width: 200; label: "- 1"; size: 36; onClicked: cr.setRule(cr.rule - 1) }
         Btn { width: 200; label: "+ 1"; size: 36; onClicked: cr.setRule(cr.rule + 1) }
-        Btn { width: 200; label: "Random"; size: 36; onClicked: cr.setRule(Math.floor(Math.random() * 256)) }
-        Btn { width: 200; label: cr.seedMode === 0 ? "1 cell" : "Random"; size: 36
+        Btn { width: 200; label: root.t("Random"); size: 36; onClicked: cr.setRule(Math.floor(Math.random() * 256)) }
+        Btn { width: 200; label: cr.seedMode === 0 ? root.t("1 cell") : root.t("Random"); size: 36
               onClicked: { cr.seedMode = 1 - cr.seedMode; cr.save(); cr.restart() } }
     }
     Row {
@@ -86,9 +87,9 @@ Item {
         spacing: 16
         Repeater {
             model: cr.presets.length
-            Btn { width: 200; label: "Rule " + cr.presets[index][0]; size: 36; filled: cr.rule === cr.presets[index][0]
+            Btn { width: 200; label: root.t("Rule %1", cr.presets[index][0]); size: 36; filled: cr.rule === cr.presets[index][0]
                   onClicked: cr.setRule(cr.presets[index][0]) }
         }
     }
-    Btn { anchors.bottom: parent.bottom; width: 858; label: "Next page ›"; size: 36; onClicked: cr.nextPage() }
+    Btn { anchors.bottom: parent.bottom; width: 858; label: root.t("Next page ›"); size: 36; onClicked: cr.nextPage() }
 }

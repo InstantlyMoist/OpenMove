@@ -21,7 +21,11 @@ Item {
     function showHint() {
         var h = HG.futoshiki(fw.n, fw.givens, fw.hRel, fw.vRel, fw.vals, fw.solV, fw.sel)
         if (!hintText && h.kind !== "none") hints++
-        hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text
+        hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text      // English, shown through root.t
+        // HintsGrid.js latinHint / futoshiki:
+        // t: "Only %1 fits here: %2"  // t: "This %1 is wrong. Only %2 fits here: %3"  // t: "its row, column and the signs next to it rule out the rest"
+        // t: "Only this square in its %1 can be %2: the others are blocked"  // t: "This %1 is wrong. Only this square in its %2 can be %3: the others are blocked"
+        // t: "row"  // t: "column"  // t: "This %1 is wrong. Clear it and try again"  // t: "Reveal: this square is %1"  // t: "No hint: nothing is left to fill"
         hintTimer.restart()
     }
     Timer { id: hintTimer; interval: 8000; onTriggered: fw.clearHint() }
@@ -44,6 +48,7 @@ Item {
         var r = L.check(n, givens, hRel, vRel, vals)
         bad = r.bad
         if (r.ok && !solved) finish()
+        // t: "Solved in %1!"  // t: "Keep going"  // t: "A number repeats in a row or column"  // t: "A < or > sign is broken"  // t: "Fill every square"
         msg = solved ? "Solved in " + secText(Math.round((Date.now() - startT) / 1000)) + "!" : (r.msg || "Keep going")
     }
     function finish() {
@@ -86,19 +91,19 @@ Item {
     }
 
     AppHeader {
-        id: hd; title: "Futoshiki"
-        note: (fw.solved && fw.hints ? fw.hints + " HINT" + (fw.hints > 1 ? "S" : "") + " · " : "") + "SOLVED " + (rec[fw.n] ? rec[fw.n].solved : 0)
+        id: hd; title: root.t("Futoshiki")
+        note: (fw.solved && fw.hints ? (fw.hints > 1 ? root.t("%1 HINTS", fw.hints) : root.t("1 HINT")) + " · " : "") + root.t("SOLVED %1", rec[fw.n] ? rec[fw.n].solved : 0)
     }
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
         font.pixelSize: root.fs(34); color: fw.solved ? root.green : fw.hintText ? "black" : (fw.msgProgress || fw.shownMsg === "Keep going" ? "#777" : root.accent)
-        text: fw.hintText ? fw.hintText : fw.shownMsg
+        text: fw.hintText ? root.t(fw.hintText) : root.t(fw.shownMsg)
     }
     Serif {
         anchors.top: sub.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
         font.pixelSize: root.fs(26); color: "#777"
-        text: "Each row and column holds 1–5 once. Signs point to the smaller square."
+        text: root.t("Each row and column holds 1–5 once. Signs point to the smaller square.")
     }
     // squares
     Repeater {
@@ -166,7 +171,7 @@ Item {
                 readonly property int digit: index + 1 <= fw.n ? index + 1 : 0
                 Text {
                     anchors.centerIn: parent
-                    text: parent.digit > 0 ? parent.digit : "clear"
+                    text: parent.digit > 0 ? parent.digit : root.t("clear")
                     font.family: root.sans; font.pixelSize: root.fs(parent.digit > 0 ? 56 : 30); font.weight: Font.DemiBold
                     color: fw.sel >= 0 ? "black" : "#aaa"
                 }
@@ -176,8 +181,8 @@ Item {
     }
     Row {
         anchors.bottom: parent.bottom; width: 858; spacing: 12
-        Btn { width: 280; label: "New puzzle"; filled: fw.solved; onClicked: fw.newPuzzle() }
-        Btn { width: 280; label: fw.showErr ? "Mistakes: on" : "Mistakes: off"; size: 28; onClicked: fw.showErr = !fw.showErr }
-        Btn { width: 262; label: "Hint"; visible: fw.hintOn && !fw.solved; onClicked: fw.showHint() }
+        Btn { width: 280; label: root.t("New puzzle"); filled: fw.solved; onClicked: fw.newPuzzle() }
+        Btn { width: 280; label: fw.showErr ? root.t("Mistakes: on") : root.t("Mistakes: off"); size: 28; onClicked: fw.showErr = !fw.showErr }
+        Btn { width: 262; label: root.t("Hint"); visible: fw.hintOn && !fw.solved; onClicked: fw.showHint() }
     }
 }

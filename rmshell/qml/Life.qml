@@ -17,7 +17,7 @@ Item {
     }
     function setCell(i, v) { if (i < 0 || g[i] === v) return; var a = g.slice(); a[i] = v; g = a }
     Timer { interval: 1000; repeat: true; running: lf.running; onTriggered: lf.doStep() }
-    AppHeader { id: hd; title: "Life"; note: "GEN " + lf.gen + " · " + lf.alive + " ALIVE" }
+    AppHeader { id: hd; title: root.t("Life"); note: root.t("GEN %1 · %2 ALIVE", lf.gen, lf.alive) }
     Rectangle {
         id: board; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
         width: lf.cs * Core.COLS; height: lf.cs * Core.ROWS; color: "white"; border.width: 2; border.color: "black"
@@ -43,15 +43,15 @@ Item {
     Column {
         anchors.top: board.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
         Row { spacing: 8
-            Btn { width: 207; label: lf.running ? "Pause" : "Run"; filled: lf.running; onClicked: lf.running = !lf.running }
-            Btn { width: 207; label: "Step"; dim: lf.running; onClicked: if (!lf.running) lf.doStep() }
-            Btn { width: 207; label: "Clear"; onClicked: lf.load(Core.empty()) }
-            Btn { width: 207; label: "Random"; onClicked: lf.load(Core.random()) }
+            Btn { width: 207; label: lf.running ? root.t("Pause") : root.t("Run##life"); filled: lf.running; onClicked: lf.running = !lf.running }
+            Btn { width: 207; label: root.t("Step"); dim: lf.running; onClicked: if (!lf.running) lf.doStep() }
+            Btn { width: 207; label: root.t("Clear"); onClicked: lf.load(Core.empty()) }
+            Btn { width: 207; label: root.t("Random"); onClicked: lf.load(Core.random()) }
         }
         Row { spacing: 8
-            Btn { width: 274; label: "Glider"; onClicked: lf.load(Core.glider()) }
-            Btn { width: 274; label: "Pulsar"; onClicked: lf.load(Core.pulsar()) }
-            Btn { width: 274; label: "Gosper gun"; onClicked: lf.load(Core.gun()) }
+            Btn { width: 274; label: root.t("Glider"); onClicked: lf.load(Core.glider()) }
+            Btn { width: 274; label: root.t("Pulsar"); onClicked: lf.load(Core.pulsar()) }
+            Btn { width: 274; label: root.t("Gosper gun"); onClicked: lf.load(Core.gun()) }
         }
     }
 }

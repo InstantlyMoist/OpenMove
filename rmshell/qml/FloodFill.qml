@@ -7,7 +7,7 @@ Item {
     readonly property int limit: 25
     readonly property int cell: 56
     readonly property var pal: ["#d4141c", "#1f5fbf", "#178a3c", "#e09a00", "#7a3fb0", "#0f9ec2"]
-    readonly property var names: ["Red", "Blue", "Green", "Amber", "Purple", "Teal"]
+    readonly property var names: [root.t("Red"), root.t("Blue"), root.t("Green"), root.t("Amber"), root.t("Purple"), root.t("Teal")]
     property var g: []
     property int moves: 0
     property int best: 0          // fewest moves ever used to win (0 = none yet)
@@ -49,14 +49,14 @@ Item {
         else newPuzzle()
     }
 
-    AppHeader { id: hd; title: "Flood Fill"; note: "WINS " + ff.wins + (ff.best ? " · BEST " + ff.best : "") + (ff.state === "won" && ff.hints > 0 ? " · " + ff.hints + (ff.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Flood Fill"); note: root.t("WINS %1", ff.wins) + (ff.best ? " · " + root.t("BEST %1", ff.best) : "") + (ff.state === "won" && ff.hints > 0 ? " · " + (ff.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", ff.hints)) : "") }
     Serif { id: mv; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: root.fs(52); font.weight: Font.DemiBold
             color: ff.state === "won" ? root.green : ff.state === "lost" ? root.accent : "black"
-            text: ff.state === "won" ? "Solved in " + ff.moves + (ff.hints > 0 ? " · " + ff.hints + (ff.hints === 1 ? " hint" : " hints") : "") + "!" : ff.state === "lost" ? "Out of moves" : "Moves " + ff.moves + " / " + ff.limit }
+            text: ff.state === "won" ? (ff.hints === 0 ? root.t("Solved in %1!", ff.moves) : ff.hints === 1 ? root.t("Solved in %1 · 1 hint!", ff.moves) : root.t("Solved in %1 · %2 hints!", ff.moves, ff.hints)) : ff.state === "lost" ? root.t("Out of moves") : root.t("Moves %1 / %2", ff.moves, ff.limit) }
     Serif { id: sub; anchors.top: mv.bottom; anchors.topMargin: 2; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: root.fs(28); color: "#555"
-            text: ff.state === "playing" ? "Fill the whole board with one colour" : ff.state === "won" ? "Tap New puzzle to keep going" : "Tap New puzzle to try again" }
+            text: ff.state === "playing" ? root.t("Fill the whole board with one colour") : ff.state === "won" ? root.t("Tap New puzzle to keep going") : root.t("Tap New puzzle to try again") }
     Item {
         id: board; anchors.top: sub.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter
         width: ff.cols * ff.cell; height: ff.rows * ff.cell
@@ -89,10 +89,10 @@ Item {
     }
     Text { anchors.top: sw.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
            font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"
-           text: ff.hint >= 0 ? "Pick the ringed colour: " + ff.names[ff.hint] + " grows your region most" : "Start cell has the black outline" }
+           text: ff.hint >= 0 ? root.t("Pick the ringed colour: %1 grows your region most", ff.names[ff.hint]) : root.t("Start cell has the black outline") }
     Row {
         anchors.bottom: parent.bottom; spacing: 12
-        Btn { visible: ff.hintsOn; width: 423; label: "Hint"; dim: ff.state !== "playing"; onClicked: ff.showHint() }
-        Btn { width: ff.hintsOn ? 423 : 858; label: "New puzzle"; filled: ff.state !== "playing"; onClicked: ff.newPuzzle() }
+        Btn { visible: ff.hintsOn; width: 423; label: root.t("Hint"); dim: ff.state !== "playing"; onClicked: ff.showHint() }
+        Btn { width: ff.hintsOn ? 423 : 858; label: root.t("New puzzle"); filled: ff.state !== "playing"; onClicked: ff.newPuzzle() }
     }
 }

@@ -25,7 +25,22 @@ Item {
     function showHint() {
         var h = HL.hitori(hw.n, hw.nums, hw.st, hw.solShade)
         if (!hintText && h.kind !== "none") hints++
-        hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text
+        hintCells = h.cells; hintRefs = h.refs || []; hintText = root.t(h.text)
+        // t: "Shaded squares can't touch. Clear one of these"
+        // t: "This shaded %1 has to stay white. Clear it"
+        // t: "This circled %1 has to be shaded. Clear the circle"
+        // t: "Three %1s in a row: the middle one stays white, so circle it"
+        // t: "Three %1s in a row: shade the ends"
+        // t: "Squeezed between two %1s: shading it would leave both %2s, so it stays white. Circle it"
+        // t: "Two %1s sit side by side, so every other %2 in that line must be shaded"
+        // t: "Next to a shaded square, so it stays white. Circle it"
+        // t: "A white %1 is already in this line, so this %2 must be shaded"
+        // t: "Shading this would cut the white squares in two, so it stays white. Circle it"
+        // t: "Working through the numbers, this %1 must be shaded"
+        // t: "Working through the numbers, this %1 stays white. Circle it"
+        // t: "No sure move. Some marks may not belong: try undoing the last one"
+        // t: "Reveal: shade this square"
+        // t: "No hint: nothing is left to mark"
         hintTimer.restart()
     }
     Timer { id: hintTimer; interval: 8000; onTriggered: hw.clearHint() }
@@ -102,19 +117,24 @@ Item {
     }
 
     AppHeader {
-        id: hd; title: "Hitori"
-        note: (hw.solved && hw.hints ? hw.hints + " HINT" + (hw.hints > 1 ? "S" : "") + " · " : "") + "BEST " + (rec[hw.n] ? hw.secText(rec[hw.n].best) : "–")
+        id: hd; title: root.t("Hitori")
+        note: (hw.solved && hw.hints ? (hw.hints > 1 ? root.t("%1 HINTS", hw.hints) : root.t("1 HINT")) + " · " : "") + root.t("BEST %1", rec[hw.n] ? hw.secText(rec[hw.n].best) : "–")
     }
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
         font.pixelSize: root.fs(34); color: hw.solved ? root.green : hw.hintText ? "black" : (hw.msg === "Keep going" ? "#777" : root.accent)
-        text: hw.hintText ? hw.hintText : hw.msg
+        text: hw.hintText ? hw.hintText : root.t(hw.msg)
+        // t: "Solved in %1!"
+        // t: "Keep going"
+        // t: "Shaded cells cannot touch"
+        // t: "A number repeats among unshaded cells"
+        // t: "Unshaded cells must join into one group"
     }
     Serif {
         id: hint; anchors.top: sub.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
         font.pixelSize: root.fs(26); color: "#777"
-        text: "Tap: shade → circle → blank"
+        text: root.t("Tap: shade → circle → blank")
     }
     Item {
         id: board
@@ -154,9 +174,9 @@ Item {
     }
     Row {
         anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
-        Btn { width: 207; label: "New puzzle"; size: 24; filled: hw.solved; onClicked: hw.newPuzzle() }
+        Btn { width: 207; label: root.t("New puzzle"); size: 24; filled: hw.solved; onClicked: hw.newPuzzle() }
         Btn { width: 207; label: hw.n + " × " + hw.n; size: 24; onClicked: hw.setSize() }
-        Btn { width: 207; label: hw.showErr ? "Mistakes: on" : "Mistakes: off"; size: 24; onClicked: hw.showErr = !hw.showErr }
-        Btn { width: 207; label: "Hint"; size: 24; visible: hw.hintOn && !hw.solved; onClicked: hw.showHint() }
+        Btn { width: 207; label: hw.showErr ? root.t("Mistakes: on") : root.t("Mistakes: off"); size: 24; onClicked: hw.showErr = !hw.showErr }
+        Btn { width: 207; label: root.t("Hint"); size: 24; visible: hw.hintOn && !hw.solved; onClicked: hw.showHint() }
     }
 }

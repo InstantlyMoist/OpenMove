@@ -20,7 +20,7 @@ Item {
         var h = HG.slideHint(t, n)
         if (!h) return
         hintPos = h.pos; hintBlank = h.blank; hints++; hintTimer.restart()
-        hintText = "Slide the " + h.tile + " into the gap" + (h.left > 0 ? " (" + h.left + (h.left === 1 ? " move" : " moves") + " to finish)" : "")
+        hintText = h.left > 0 ? (h.left === 1 ? root.t("Slide the %1 into the gap (1 move to finish)", h.tile) : root.t("Slide the %1 into the gap (%2 moves to finish)", h.tile, h.left)) : root.t("Slide the %1 into the gap", h.tile)
     }
     function shuffle() {
         clearHint(); hints = 0
@@ -49,7 +49,7 @@ Item {
     Timer { interval: 1000; repeat: true; running: sp.started > 0 && !sp.solved && root.setting("games.liveTimer", true) !== false; onTriggered: sp.secs = Math.round((Date.now() - sp.started) / 1000) }
     Timer { id: hintTimer; interval: 8000; onTriggered: sp.clearHint() }
     Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint); try { best = JSON.parse(sys.readData("slide") || "{}") } catch (e) {} shuffle() }
-    AppHeader { id: hd; title: "Slide Puzzle"; note: sp.moves + " MOVES" + ((sp.solved || root.setting("games.liveTimer", true) !== false) ? " · " + sp.secs + " S" : "") + (sp.best[String(sp.n)] ? " · BEST " + sp.best[String(sp.n)] : "") + (sp.solved && sp.hints > 0 ? " · " + sp.hints + (sp.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Slide Puzzle"); note: root.t("%1 MOVES", sp.moves) + ((sp.solved || root.setting("games.liveTimer", true) !== false) ? root.t(" · %1 S", sp.secs) : "") + (sp.best[String(sp.n)] ? root.t(" · BEST %1", sp.best[String(sp.n)]) : "") + (sp.solved && sp.hints > 0 ? " · " + (sp.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", sp.hints)) : "") }
     Rectangle {
         id: box; anchors.top: hd.bottom; anchors.topMargin: 40; width: 858; height: 858; radius: 20; color: "black"
         Repeater { model: sp.t
@@ -67,10 +67,10 @@ Item {
     }
     Serif { anchors.top: box.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; font.weight: Font.DemiBold
             color: sp.solved ? "#178a3c" : "black"; font.pixelSize: root.fs(sp.hintText !== "" ? 34 : 54)
-            text: sp.solved ? "Solved in " + sp.moves + " moves" : sp.hintText !== "" ? sp.hintText : "Slide the tiles into order" }
+            text: sp.solved ? root.t("Solved in %1 moves", sp.moves) : sp.hintText !== "" ? sp.hintText : root.t("Slide the tiles into order") }
     Row { anchors.bottom: parent.bottom; spacing: sp.hintsOn ? 12 : 18
         Repeater { model: [3, 4, 5]
             Btn { width: sp.hintsOn ? 140 : 180; label: modelData + "×" + modelData; filled: sp.n === modelData; onClicked: { sp.n = modelData; sp.shuffle() } } }
-        Btn { visible: sp.hintsOn; width: 160; label: "Hint"; dim: sp.solved; onClicked: sp.giveHint() }
-        Btn { width: sp.hintsOn ? 190 : 264; label: "Shuffle"; onClicked: sp.shuffle() } }
+        Btn { visible: sp.hintsOn; width: 160; label: root.t("Hint"); dim: sp.solved; onClicked: sp.giveHint() }
+        Btn { width: sp.hintsOn ? 190 : 264; label: root.t("Shuffle"); onClicked: sp.shuffle() } }
 }

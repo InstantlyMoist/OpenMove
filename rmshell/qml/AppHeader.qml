@@ -19,6 +19,7 @@ Item {
     readonly property real titleRoom: (h.hasRules ? 528 : 610) - (h.note ? Math.min(tmNote.width + 40, 380) : 0)
     Text { id: ttl; anchors.left: bk.right; anchors.leftMargin: 28; anchors.verticalCenter: parent.verticalCenter
            width: Math.min(implicitWidth, Math.max(300, h.titleRoom)); elide: Text.ElideRight
+           fontSizeMode: Text.HorizontalFit; minimumPixelSize: root.fs(30)   // long (translated) titles shrink before they're cut
            text: h.title; font.family: root.serif; font.pixelSize: root.fs(tmBig.width <= h.titleRoom ? 62 : tmBig.width * 0.74 <= h.titleRoom ? 46 : 40); font.weight: Font.DemiBold }
     Btn { id: rb; visible: h.hasRules; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 70; height: 70; radius: 35; size: 36; label: "?"
           onClicked: { rp.pageNo = 0; h.rulesOpen = true } }
@@ -38,8 +39,8 @@ Item {
         Rectangle { z: -1; x: h.mapFromItem(null, 0, 0).x; y: h.mapFromItem(null, 0, 0).y; width: root.width; height: root.height; color: "white"
                     MouseArea { anchors.fill: parent } }
         MouseArea { anchors.fill: parent }                     // swallow taps meant for the game underneath
-        Btn { id: cl; label: "‹ Back to game"; width: 300; y: 12; onClicked: h.rulesOpen = false }
-        Caps { anchors.right: parent.right; anchors.verticalCenter: cl.verticalCenter; text: "HOW TO PLAY"; color: root.blue }
+        Btn { id: cl; label: root.t("‹ Back to game"); width: 300; y: 12; onClicked: h.rulesOpen = false }
+        Caps { anchors.right: parent.right; anchors.verticalCenter: cl.verticalCenter; text: root.t("HOW TO PLAY"); color: root.blue }
         Text { id: rt; anchors.top: cl.bottom; anchors.topMargin: 26; width: 858; text: h.title; font.family: root.serif; font.pixelSize: root.fs(58); font.weight: Font.DemiBold
                visible: rp.pageNo === 0; height: rp.pageNo === 0 ? 76 : 0 }
         Item {
@@ -51,8 +52,8 @@ Item {
             }
         }
         Row { id: nav; anchors.bottom: parent.bottom; spacing: 22
-            Btn { label: "‹ Prev"; width: 260; dim: rp.pageNo === 0; onClicked: rp.pageNo = Math.max(0, rp.pageNo - 1) }
+            Btn { label: root.t("‹ Prev"); width: 260; dim: rp.pageNo === 0; onClicked: rp.pageNo = Math.max(0, rp.pageNo - 1) }
             Text { text: (rp.pageNo + 1) + " / " + rp.pages; font.family: root.sans; font.pixelSize: root.fs(32); width: 294; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter }
-            Btn { label: "Next ›"; width: 260; dim: rp.pageNo >= rp.pages - 1; onClicked: rp.pageNo = Math.min(rp.pages - 1, rp.pageNo + 1) } }
+            Btn { label: root.t("Next ›"); width: 260; dim: rp.pageNo >= rp.pages - 1; onClicked: rp.pageNo = Math.min(rp.pages - 1, rp.pageNo + 1) } }
     }
 }

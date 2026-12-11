@@ -29,11 +29,27 @@ Item {
     property int hintCardId: -1
     property int hints: 0
     function clearHint() { hintText = ""; hintTarget = ""; hintBtn = 0; hintCardId = -1; hintT.stop() }
+    // hint reasons from HintsCards.js ginHint(), shown via root.t(r.reason):
+    // t: "The discard pile is not available: draw from the stock."
+    // t: "Take the %1: it fits a meld and lets you discard the %2, so your deadwood drops from %3 to %4."
+    // t: "Take the %1: it is low enough to swap for the %2, so your deadwood drops from %3 to %4."
+    // t: "Pass: the %1 doesn't fit a meld, so taking it would not lower your deadwood (%2)."
+    // t: "Draw from the stock: the %1 doesn't fit a meld, so it would not lower your deadwood (%2)."
+    // t: "Discard the %1 and go GIN: it is not in a meld and is worth %2, leaving 0 deadwood. Tap it, then press GIN."
+    // t: "Discard the %1 and go GIN: it keeps your melds and your deadwood lowest, leaving 0 deadwood. Tap it, then press GIN."
+    // t: "Discard the %1 and knock with %2: it is not in a meld and is worth %3. That is low enough that the bot will rarely undercut you. Tap the card, then press Knock."
+    // t: "Discard the %1 and knock with %2: it is not in a meld and is worth %3. The stock is nearly out, so end the hand now. Tap the card, then press Knock."
+    // t: "Discard the %1 and knock with %2: it keeps your melds and your deadwood lowest. That is low enough that the bot will rarely undercut you. Tap the card, then press Knock."
+    // t: "Discard the %1 and knock with %2: it keeps your melds and your deadwood lowest. The stock is nearly out, so end the hand now. Tap the card, then press Knock."
+    // t: "Discard the %1: it is not in a meld and is worth %2, leaving %3 deadwood."
+    // t: "Discard the %1: it is not in a meld and is worth %2, leaving %3 deadwood. You could knock, but waiting should lower it."
+    // t: "Discard the %1: it keeps your melds and your deadwood lowest, leaving %2 deadwood."
+    // t: "Discard the %1: it keeps your melds and your deadwood lowest, leaving %2 deadwood. You could knock, but waiting should lower it."
     function showHint() {
         if (hintText !== "") { hintT.restart(); return }
-        if (phase !== "offer" && phase !== "draw" && phase !== "discard") { hintText = "No hint: the hand is over."; hintT.restart(); return }
+        if (phase !== "offer" && phase !== "draw" && phase !== "discard") { hintText = root.t("No hint: the hand is over."); hintT.restart(); return }
         var r = HC.ginHint(GR, { phase: phase, hand: ph, up: upc, takenId: takenId, stockLeft: stock.length, stockOnly: stockOnly })
-        hintTarget = r.target; hintText = r.reason; hintCardId = r.cardId !== undefined ? r.cardId : -1
+        hintTarget = r.target; hintText = root.t(r.reason); hintCardId = r.cardId !== undefined ? r.cardId : -1
         hintBtn = phase === "offer" ? (r.target === "up" ? 1 : 2) : phase === "draw" ? (r.target === "stock" ? 1 : 2) : (r.knock ? 2 : 1)
         hints++; hintT.restart()
     }
@@ -55,8 +71,8 @@ Item {
         handNo++; dealer = dealer === "p" ? "b" : "p"
         sel = -1; takenId = -1; res = null; stockOnly = false; botPassed = false; log = ""
         if (dealer === "p") {                  // bot is non-dealer: it acts first on the upcard
-            if (GR.wantsUpcard(bh, upc)) { var u = popDisc(); bh = bh.concat([u]); log = "Bot took the " + nm(u) + ". "; botDiscard(u.id, false); phase = "draw" }
-            else { botPassed = true; log = "Bot passed on the " + nm(upc) + ". "; phase = "offer" }
+            if (GR.wantsUpcard(bh, upc)) { var u = popDisc(); bh = bh.concat([u]); log = root.t("Bot took the %1.", nm(u)) + " "; botDiscard(u.id, false); phase = "draw" }
+            else { botPassed = true; log = root.t("Bot passed on the %1.", nm(upc)) + " "; phase = "offer" }
         } else phase = "offer"
         save()
     }
@@ -73,12 +89,12 @@ Item {
     }
     function pass() {
         clearHint()
-        if (botPassed) { stockOnly = false; botPassed = false; log = "You passed too. "; botTurn(true); return }
+        if (botPassed) { stockOnly = false; botPassed = false; log = root.t("You passed too.") + " "; botTurn(true); return }
         // you are non-dealer and pass: bot may take
-        if (GR.wantsUpcard(bh, upc)) { var u = popDisc(); bh = bh.concat([u]); log = "You passed. Bot took the " + nm(u) + ". "; botDiscard(u.id, false); phase = "draw" }
-        else { log = "Both passed: draw from the stock. "; stockOnly = true; phase = "draw" }
+        if (GR.wantsUpcard(bh, upc)) { var u = popDisc(); bh = bh.concat([u]); log = root.t("You passed. Bot took the %1.", nm(u)) + " "; botDiscard(u.id, false); phase = "draw" }
+        else { log = root.t("Both passed: draw from the stock.") + " "; stockOnly = true; phase = "draw" }
     }
-    function drawn() { if (stock.length <= 2) { endHand({ kind: "draw", title: "Stock ran out: hand drawn", lines: ["Nobody scores. The next hand is dealt by the other player."] }); return true } return false }
+    function drawn() { if (stock.length <= 2) { endHand({ kind: "draw", title: root.t("Stock ran out: hand drawn"), lines: [root.t("Nobody scores. The next hand is dealt by the other player.")] }); return true } return false }
     // bot discards from its 11 cards (never the card just taken from the pile); returns true if bot knocked
     function botDiscard(notId, mayKnock) {
         var pd = GR.pickDiscard(bh, notId), c = bh[pd.i]
@@ -90,13 +106,13 @@ Item {
             return true
         }
         bh = rest; disc = disc.concat([c])
-        log += "Bot discarded the " + nm(c) + "."
+        log += root.t("Bot discarded the %1.", nm(c))
         return false
     }
     function botTurn(onlyStock) {
         var took = false
-        if (!onlyStock && GR.wantsUpcard(bh, upc)) { var u = popDisc(); bh = bh.concat([u]); took = true; log += "Bot took the " + nm(u) + ". "; if (botDiscard(u.id, true)) return }
-        else { var s = stock.slice(), c = s.pop(); stock = s; bh = bh.concat([c]); log += "Bot drew from the stock. "; if (botDiscard(-1, true)) return }
+        if (!onlyStock && GR.wantsUpcard(bh, upc)) { var u = popDisc(); bh = bh.concat([u]); took = true; log += root.t("Bot took the %1.", nm(u)) + " "; if (botDiscard(u.id, true)) return }
+        else { var s = stock.slice(), c = s.pop(); stock = s; bh = bh.concat([c]); log += root.t("Bot drew from the stock.") + " "; if (botDiscard(-1, true)) return }
         if (drawn()) return
         phase = "draw"
     }
@@ -105,7 +121,7 @@ Item {
         if (sel < 0 || sel === takenId) return
         var c = ph.filter(function(x) { return x.id === sel })[0]
         ph = ph.filter(function(x) { return x.id !== sel }); disc = disc.concat([c]); sel = -1; takenId = -1
-        log = "You discarded the " + nm(c) + ". "
+        log = root.t("You discarded the %1.", nm(c)) + " "
         if (drawn()) return
         botTurn(false)
     }
@@ -117,20 +133,22 @@ Item {
         resolve(GR.showdown(ph, bh), "p")
     }
     function resolve(r, knocker) {
-        var kName = knocker === "p" ? "You" : "Bot", oName = knocker === "p" ? "Bot" : "You"
+        var me = knocker === "p", nl = r.laid.length
         var lines = [], title, pPts = 0, bPts = 0
-        var laid = r.laid.length ? (oName + " laid off " + r.laid.length + (r.laid.length === 1 ? " card" : " cards") + " onto the melds. ") : ""
+        var laid = nl ? (me ? (nl === 1 ? root.t("Bot laid off 1 card onto the melds.") : root.t("Bot laid off %1 cards onto the melds.", nl))
+                            : (nl === 1 ? root.t("You laid off 1 card onto the melds.") : root.t("You laid off %1 cards onto the melds.", nl))) + " " : ""
         if (r.kind === "gin") {
-            title = kName + (knocker === "p" ? " go" : " goes") + " GIN!"
-            lines = [kName + " " + (knocker === "p" ? "have" : "has") + " 0 deadwood; " + oName + " is left with " + r.odw + ".", "Gin bonus 20 + " + r.odw + " = " + r.pts + " points."]
+            title = me ? root.t("You go GIN!") : root.t("Bot goes GIN!")
+            lines = [me ? root.t("You have 0 deadwood; Bot is left with %1.", r.odw) : root.t("Bot has 0 deadwood; you are left with %1.", r.odw), root.t("Gin bonus 20 + %1 = %2 points.", r.odw, r.pts)]
             if (knocker === "p") pPts = r.pts; else bPts = r.pts
         } else if (r.kind === "knock") {
-            title = kName + (knocker === "p" ? " knock" : " knocks") + " with " + r.kdw
-            lines = [laid + oName + " ends with " + r.odw + " deadwood.", kName + " win" + (knocker === "p" ? "" : "s") + " the difference: " + r.pts + " points."]
+            title = me ? root.t("You knock with %1", r.kdw) : root.t("Bot knocks with %1", r.kdw)
+            lines = [laid + (me ? root.t("Bot ends with %1 deadwood.", r.odw) : root.t("You end with %1 deadwood.", r.odw)), me ? root.t("You win the difference: %1 points.", r.pts) : root.t("Bot wins the difference: %1 points.", r.pts)]
             if (knocker === "p") pPts = r.pts; else bPts = r.pts
         } else {
-            title = "UNDERCUT!"
-            lines = [kName + " knocked with " + r.kdw + " but " + oName + " has only " + r.odw + " after laying off.", oName + " scores 25 + " + (r.kdw - r.odw) + " = " + r.pts + " points."]
+            title = root.t("UNDERCUT!")
+            lines = [me ? root.t("You knocked with %1 but Bot has only %2 after laying off.", r.kdw, r.odw) : root.t("Bot knocked with %1 but you have only %2 after laying off.", r.kdw, r.odw),
+                     me ? root.t("Bot scores 25 + %1 = %2 points.", r.kdw - r.odw, r.pts) : root.t("You score 25 + %1 = %2 points.", r.kdw - r.odw, r.pts)]
             if (knocker === "p") bPts = r.pts; else pPts = r.pts
         }
         if (pPts > 0) hwYou++
@@ -147,8 +165,8 @@ Item {
             // game bonus 100 to the winner (higher score), plus 20 per hand won
             var yt = you + yb + (you >= bot ? 100 : 0), bt = bot + bb + (bot > you ? 100 : 0)
             youWon = yt >= bt
-            lines.push("Game over · bonus 20 per hand won, 100 for the game. Final: you " + yt + " · bot " + bt)
-            res = { kind: o.kind, title: (youWon ? "You win the game! " : "Bot wins the game. ") + o.title, lines: lines, p: o.p, b: o.b, good: youWon }
+            lines.push(root.t("Game over · bonus 20 per hand won, 100 for the game. Final: you %1 · bot %2", yt, bt))
+            res = { kind: o.kind, title: (youWon ? root.t("You win the game!") : root.t("Bot wins the game.")) + " " + o.title, lines: lines, p: o.p, b: o.b, good: youWon }
             if (youWon) wins++; else losses++
             phase = "over"; save(); return
         }
@@ -160,11 +178,11 @@ Item {
                      if (you >= 100 || bot >= 100) { you = 0; bot = 0; hwYou = 0; hwBot = 0; handNo = 0 } } } catch (e) {}
         newHand()
     }
-    AppHeader { id: hd; title: "Gin Rummy"; note: "YOU " + gr.you + " · BOT " + gr.bot + (gr.phase === "over" && gr.hints > 0 ? " · " + gr.hints + (gr.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Gin Rummy"); note: root.t("YOU %1 · BOT %2", gr.you, gr.bot) + (gr.phase === "over" && gr.hints > 0 ? " · " + (gr.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", gr.hints)) : "") }
 
     // bot hand
     Caps { x: 24; y: 134; font.pixelSize: root.fs(18); color: "#777"
-           text: "BOT · " + gr.bh.length + " CARDS" + (gr.phase === "result" || gr.phase === "over" ? " · REVEALED" : "") }
+           text: root.t("BOT · %1 CARDS", gr.bh.length) + (gr.phase === "result" || gr.phase === "over" ? " · " + root.t("REVEALED") : "") }
     Repeater { model: gr.bh.length
         Item { readonly property bool shown: gr.phase === "result" || gr.phase === "over"
                readonly property int grp: shown && gr.barr.group[index] !== undefined ? gr.barr.group[index] : -1
@@ -180,20 +198,20 @@ Item {
             Card { visible: gr.stock.length > 0; up: false; s: 1.1 }
             Rectangle { visible: gr.stock.length === 0; anchors.fill: parent; radius: 12; color: "transparent"; border.color: "#bbb"; border.width: 3 }
             Rectangle { visible: gr.hintTarget === "stock"; anchors.fill: parent; anchors.margins: -8; radius: 18; color: "transparent"; border.width: 6; border.color: "black" }
-            Caps { anchors.top: parent.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; text: "STOCK " + gr.stock.length; font.pixelSize: root.fs(18); color: "#777" } }
+            Caps { anchors.top: parent.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; text: root.t("STOCK %1", gr.stock.length); font.pixelSize: root.fs(18); color: "#777" } }
         Item { x: 190; y: 0; width: 132; height: 185
             Rectangle { anchors.fill: parent; radius: 12; color: "transparent"; border.color: "#ccc"; border.width: 3 }
             Card { visible: gr.upc !== null; rank: gr.upc ? gr.upc.r : 1; suit: gr.upc ? gr.upc.s : 0; s: 1.1 }
             Rectangle { visible: gr.hintTarget === "up"; anchors.fill: parent; anchors.margins: -8; radius: 18; color: "transparent"; border.width: 6; border.color: "black" }
-            Caps { anchors.top: parent.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; text: "DISCARD"; font.pixelSize: root.fs(18); color: "#777" } }
+            Caps { anchors.top: parent.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; text: root.t("DISCARD"); font.pixelSize: root.fs(18); color: "#777" } }
         Serif { x: 350; y: 0; width: 480; height: 190; wrapMode: Text.WordWrap; font.pixelSize: root.fs(29); color: gr.hintText !== "" ? root.accent : "#333"; elide: Text.ElideRight
-                text: gr.hintText !== "" ? gr.hintText : gr.log !== "" ? gr.log : (gr.phase === "offer" ? "Opening: take the upcard or pass." : "") }
+                text: gr.hintText !== "" ? gr.hintText : gr.log !== "" ? gr.log : (gr.phase === "offer" ? root.t("Opening: take the upcard or pass.") : "") }
         Serif { x: 24; y: 246; width: 810; font.pixelSize: root.fs(30); horizontalAlignment: Text.AlignHCenter
-                text: gr.phase === "offer" ? "Hand " + gr.handNo + " · your move: take the " + (gr.upc ? gr.nm(gr.upc) : "") + " or pass"
-                    : gr.phase === "draw" ? (gr.stockOnly ? "Draw from the stock" : "Draw from stock or discard pile")
-                    : gr.sel < 0 ? "Tap a card to discard. Deadwood after best discard: " + gr.curDw
-                    : gr.sel === gr.takenId ? "You can't discard the card you just took"
-                    : gr.selDw === 0 ? "Discarding that is GIN (0 deadwood)" : "Discarding that leaves " + gr.selDw + " deadwood" + (gr.selDw <= 10 ? " · you may knock" : "") }
+                text: gr.phase === "offer" ? root.t("Hand %1 · your move: take the %2 or pass", gr.handNo, gr.upc ? gr.nm(gr.upc) : "")
+                    : gr.phase === "draw" ? (gr.stockOnly ? root.t("Draw from the stock") : root.t("Draw from stock or discard pile"))
+                    : gr.sel < 0 ? root.t("Tap a card to discard. Deadwood after best discard: %1", gr.curDw)
+                    : gr.sel === gr.takenId ? root.t("You can't discard the card you just took")
+                    : gr.selDw === 0 ? root.t("Discarding that is GIN (0 deadwood)") : (gr.selDw <= 10 ? root.t("Discarding that leaves %1 deadwood · you may knock", gr.selDw) : root.t("Discarding that leaves %1 deadwood", gr.selDw)) }
     }
     // result panel
     Rectangle { x: 24; y: 290; width: 810; height: Math.max(280, rcol.height + 32); radius: 14; visible: !pile.visible
@@ -206,7 +224,7 @@ Item {
                 Serif { width: 762; text: modelData; font.pixelSize: root.fs(27); wrapMode: Text.WordWrap; color: "#222" } } } }
 
     // your hand
-    Caps { visible: gr.phase !== "over"; x: 24; y: 588; font.pixelSize: root.fs(18); font.letterSpacing: 2; color: "#777"; text: "YOUR HAND · TINTS MARK MELDS · UNTINTED = DEADWOOD (" + gr.arr.dw + ")" }
+    Caps { visible: gr.phase !== "over"; x: 24; y: 588; font.pixelSize: root.fs(18); font.letterSpacing: 2; color: "#777"; text: root.t("YOUR HAND · TINTS MARK MELDS · UNTINTED = DEADWOOD (%1)", gr.arr.dw) }
     Repeater { model: gr.phase === "over" ? 0 : gr.ph.length
         Item { readonly property int grp: gr.arr.group[index] !== undefined ? gr.arr.group[index] : -1
                readonly property var c: gr.arr.cards[index]
@@ -214,27 +232,27 @@ Item {
                Rectangle { x: -6; y: -6; width: 132; height: 180; radius: 14; color: parent.grp >= 0 ? gr.tints[parent.grp % 4] : "transparent" }
                Card { rank: parent.c ? parent.c.r : 1; suit: parent.c ? parent.c.s : 0; picked: parent.c !== undefined && gr.sel === parent.c.id
                       Rectangle { visible: parent.parent.c !== undefined && gr.hintCardId === parent.parent.c.id; anchors.fill: parent; anchors.margins: -8; radius: 16; color: "transparent"; border.width: 6; border.color: "black" } }
-               Caps { visible: parent.c !== undefined && parent.c.id === gr.takenId; anchors.top: parent.bottom; anchors.topMargin: 2; anchors.horizontalCenter: parent.horizontalCenter; text: "NEW"; font.pixelSize: root.fs(18); color: root.blue }
+               Caps { visible: parent.c !== undefined && parent.c.id === gr.takenId; anchors.top: parent.bottom; anchors.topMargin: 2; anchors.horizontalCenter: parent.horizontalCenter; text: root.t("NEW"); font.pixelSize: root.fs(18); color: root.blue }
                MouseArea { anchors.fill: parent; enabled: gr.phase === "discard" && parent.c !== undefined
                            onClicked: { gr.sel = gr.sel === parent.c.id ? -1 : parent.c.id; gr.clearHint() } } } }
 
     // actions
     Row { x: 24; y: 1030; spacing: 12; visible: gr.phase === "offer" || gr.phase === "draw" || gr.phase === "discard"
-        Btn { width: 399; label: gr.phase === "offer" ? "Take upcard" : (gr.phase === "draw" ? "Draw stock" : "Discard")
+        Btn { width: 399; label: gr.phase === "offer" ? root.t("Take upcard") : (gr.phase === "draw" ? root.t("Draw stock") : root.t("Discard"))
               filled: true; dim: gr.phase === "discard" && (gr.sel < 0 || gr.sel === gr.takenId)
               Rectangle { visible: gr.hintBtn === 1; anchors.fill: parent; anchors.margins: -7; radius: 20; color: "transparent"; border.width: 6; border.color: root.accent }
               onClicked: { if (gr.phase === "offer") gr.takeUp(); else if (gr.phase === "draw") gr.drawStock(); else gr.discardSel() } }
         Btn { width: 399
-              label: gr.phase === "offer" ? "Pass" : (gr.phase === "draw" ? "Take discard" : (gr.selDw === 0 ? "GIN!" : "Knock"))
+              label: gr.phase === "offer" ? root.t("Pass") : (gr.phase === "draw" ? root.t("Take discard") : (gr.selDw === 0 ? root.t("GIN!") : root.t("Knock")))
               dim: (gr.phase === "draw" && (gr.stockOnly || gr.upc === null)) || (gr.phase === "discard" && (gr.selDw < 0 || gr.selDw > 10 || gr.sel === gr.takenId))
               Rectangle { visible: gr.hintBtn === 2; anchors.fill: parent; anchors.margins: -7; radius: 20; color: "transparent"; border.width: 6; border.color: root.accent }
               onClicked: { if (gr.phase === "offer") gr.pass(); else if (gr.phase === "draw") { if (!gr.stockOnly && gr.upc) gr.takeUp() } else gr.knock() } }
     }
-    Btn { x: 24; y: 1030; width: 810; visible: gr.phase === "result"; label: "Next hand"; filled: true; onClicked: gr.newHand() }
-    Btn { x: 24; y: 1030; width: 810; visible: gr.phase === "over"; label: "New game"; filled: true; onClicked: gr.newGame() }
+    Btn { x: 24; y: 1030; width: 810; visible: gr.phase === "result"; label: root.t("Next hand"); filled: true; onClicked: gr.newHand() }
+    Btn { x: 24; y: 1030; width: 810; visible: gr.phase === "over"; label: root.t("New game"); filled: true; onClicked: gr.newGame() }
     Row { x: 24; y: 1150; spacing: 12
-        Btn { width: 200; label: "Restart"; size: 28; onClicked: gr.newGame() }
-        Btn { width: 200; label: "Hint"; size: 28; visible: gr.hintsOn; dim: gr.phase !== "offer" && gr.phase !== "draw" && gr.phase !== "discard"; onClicked: gr.showHint() }
+        Btn { width: 200; label: root.t("Restart"); size: 28; onClicked: gr.newGame() }
+        Btn { width: 200; label: root.t("Hint"); size: 28; visible: gr.hintsOn; dim: gr.phase !== "offer" && gr.phase !== "draw" && gr.phase !== "discard"; onClicked: gr.showHint() }
         Serif { width: gr.hintsOn ? 382 : 594; height: 96; verticalAlignment: Text.AlignVCenter; font.pixelSize: root.fs(28); color: "#555"
-                text: "Hand " + gr.handNo + " · hands won " + gr.hwYou + "–" + gr.hwBot + "\nGames: " + gr.wins + " won, " + gr.losses + " lost" } }
+                text: root.t("Hand %1 · hands won %2–%3", gr.handNo, gr.hwYou, gr.hwBot) + "\n" + root.t("Games: %1 won, %2 lost", gr.wins, gr.losses) } }
 }

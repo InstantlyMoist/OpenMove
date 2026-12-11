@@ -6,12 +6,12 @@ var FILES = "abcdefgh"
 var START_RATING = 1200
 var K = 32
 var LABEL = {
-    mateIn1: "Mate in 1", mateIn2: "Mate in 2", mateIn3: "Mate in 3", mateIn4: "Mate in 4", mateIn5: "Mate in 5",
-    backRankMate: "Back-rank mate", smotheredMate: "Smothered mate", fork: "Fork", pin: "Pin", skewer: "Skewer",
-    discoveredAttack: "Discovered attack", doubleCheck: "Double check", hangingPiece: "Hanging piece",
-    sacrifice: "Sacrifice", deflection: "Deflection", attraction: "Attraction", trappedPiece: "Trapped piece",
-    promotion: "Promotion", endgame: "Endgame", castling: "Castling", enPassant: "En passant",
-    quietMove: "Quiet move", advantage: "Advantage", crushing: "Crushing", short: "Short", long: "Long"
+    mateIn1: "Mate in 1", mateIn2: "Mate in 2", mateIn3: "Mate in 3", mateIn4: "Mate in 4", mateIn5: "Mate in 5",   // t: "Mate in 1"  // t: "Mate in 2"  // t: "Mate in 3"  // t: "Mate in 4"  // t: "Mate in 5"
+    backRankMate: "Back-rank mate", smotheredMate: "Smothered mate", fork: "Fork", pin: "Pin", skewer: "Skewer",   // t: "Back-rank mate"  // t: "Smothered mate"  // t: "Fork"  // t: "Pin"  // t: "Skewer"
+    discoveredAttack: "Discovered attack", doubleCheck: "Double check", hangingPiece: "Hanging piece",   // t: "Discovered attack"  // t: "Double check"  // t: "Hanging piece"
+    sacrifice: "Sacrifice", deflection: "Deflection", attraction: "Attraction", trappedPiece: "Trapped piece",   // t: "Sacrifice"  // t: "Deflection"  // t: "Attraction"  // t: "Trapped piece"
+    promotion: "Promotion", endgame: "Endgame", castling: "Castling", enPassant: "En passant",   // t: "Promotion"  // t: "Endgame"  // t: "Castling"  // t: "En passant"
+    quietMove: "Quiet move", advantage: "Advantage", crushing: "Crushing", short: "Short", long: "Long"   // t: "Quiet move"  // t: "Advantage"  // t: "Crushing"  // t: "Short"  // t: "Long"
 }
 // Order of the theme list on the picker (keep in step with the selection in scripts/build-chess-puzzles.sh).
 var THEME_ORDER = ["mateIn1", "mateIn2", "mateIn3", "backRankMate", "smotheredMate", "fork", "pin", "skewer",

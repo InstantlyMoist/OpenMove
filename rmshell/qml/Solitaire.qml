@@ -19,11 +19,29 @@ Item {
     Timer { id: hmT; interval: 8000; onTriggered: so.clearHm() }
     function clearHm() { hm = null; hmText = "" }
     onSelChanged: clearHm()
+    // hint texts from Stuck.js (klondike):
+    // t: "Deal a new row from the stock"
+    // t: "Turn over the stock: then the %1 can be played"
+    // t: "Draw from the stock"
+    // t: "No hint: no clear next step. Try Undo or a different order."
+    // t: "No moves left that get you anywhere. Undo or deal again."
+    // t: "Move the %1 to the foundation"
+    // t: "Move the %1 to the foundation and turn up a card"
+    // t: "Move the %1 onto the %2"
+    // t: "Move the %1 onto the %2 and turn up a card"
+    // t: "Move the %1 to an empty column"
+    // t: "Move the %1 to an empty column and turn up a card"
+    // t: "Move the %1 from the waste to the foundation"
+    // t: "Move the %1 from the waste to the foundation and turn up a card"
+    // t: "Move the %1 from the waste onto the %2"
+    // t: "Move the %1 from the waste onto the %2 and turn up a card"
+    // t: "Move the %1 from the waste to an empty column"
+    // t: "Move the %1 from the waste to an empty column and turn up a card"
     function showHint() {
         if (won) return
         var h = ST.hint("klondike", { stock: stock, waste: waste, tab: tab, found: found }, { draw: root.setting("games.klondikeDraw", 1) === 3 ? 3 : 1, anyToEmpty: anyToEmpty })
         if (h.mv && !hmText) hints++
-        hm = h.mv; hmText = h.text; hmT.restart()
+        hm = h.mv; hmText = root.t(h.text); hmT.restart()
     }
     readonly property bool won: found.every(function(f) { return f.length === 13 })
     readonly property real cw: 122
@@ -64,8 +82,9 @@ Item {
         else { if (sel.src === "tab" && sel.col === col) return false
             if (!canTab(cards[0], col)) {
                 var top = tab[col][tab[col].length - 1]
-                hint = !top ? "Only a King can go in an empty column (switch Rule to allow any)"
-                     : "Needs a " + (red(top) ? "black " : "red ") + ["", "", "", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q"][top.r] + " on that column"
+                hint = !top ? root.t("Only a King can go in an empty column (switch Rule to allow any)")
+                     : red(top) ? root.t("Needs a black %1 on that column", ["", "", "", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q"][top.r])
+                     : root.t("Needs a red %1 on that column", ["", "", "", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q"][top.r])
                 hintTimer.restart(); return false }
             snapMove(); removeSel(); var t = clone(tab); t[col] = t[col].concat(cards); tab = t }
         moves++; sel = null
@@ -105,7 +124,7 @@ Item {
     }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("solitaire") || "null"); if (o && o.tab) { stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; moves = o.moves; if (o.anyToEmpty !== undefined) anyToEmpty = o.anyToEmpty } else newGame() } catch (e) { newGame() }
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
-    AppHeader { id: hd; title: "Solitaire"; note: so.won ? "SOLVED IN " + so.moves + (so.hints > 0 ? " · " + so.hints + (so.hints === 1 ? " HINT" : " HINTS") : "") : so.stuck ? "NO MOVES LEFT" : so.moves + " MOVES" }
+    AppHeader { id: hd; title: root.t("Solitaire"); note: so.won ? root.t("SOLVED IN %1", so.moves) + (so.hints > 0 ? " · " + (so.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", so.hints)) : "") : so.stuck ? root.t("NO MOVES LEFT") : root.t("%1 MOVES", so.moves) }
     Item {
         id: top; anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: 172
         // stock
@@ -153,11 +172,11 @@ Item {
             }
         }
     }
-    Caps { anchors.bottom: btnRow.top; anchors.bottomMargin: 16; width: 858; horizontalAlignment: Text.AlignHCenter; text: (so.hmText || so.hint || (so.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: root.fs(18) }
+    Caps { anchors.bottom: btnRow.top; anchors.bottomMargin: 16; width: 858; horizontalAlignment: Text.AlignHCenter; text: (so.hmText || so.hint || (so.stuck ? root.t("No moves left that get you anywhere. Undo or deal again.") : "")).toUpperCase(); color: root.accent; font.pixelSize: root.fs(18) }
     Row { id: btnRow; anchors.bottom: parent.bottom; spacing: so.hintOn ? 12 : 18
-        NewBtn { width: so.hintOn ? 162 : 201; size: so.hintOn ? 24 : 28; caption: "New deal"; filledWhen: so.won || so.stuck; busy: so.moves > 0 && !so.won; onConfirmed: { var keep = so.anyToEmpty; so.newGame(); so.anyToEmpty = keep; so.save() } }
-        Btn { width: so.hintOn ? 162 : 201; size: so.hintOn ? 24 : 28; label: "Rule: " + (so.anyToEmpty ? "any" : "Kings"); onClicked: { so.anyToEmpty = !so.anyToEmpty; so.save() } }
-        Btn { width: so.hintOn ? 162 : 201; size: so.hintOn ? 24 : 28; label: "Undo"; dim: !so.undoStack.length; onClicked: if (so.undoStack.length) { var u = so.undoStack.slice(); so.restore(u.pop()); so.undoStack = u; so.save() } }
-        Btn { width: so.hintOn ? 162 : 201; size: so.hintOn ? 24 : 28; label: "Auto home"; onClicked: so.autoAll() }
-        Btn { visible: so.hintOn; width: 162; size: 24; label: "Hint"; onClicked: so.showHint() } }
+        NewBtn { width: so.hintOn ? 162 : 201; size: so.hintOn ? 24 : 28; caption: root.t("New deal"); filledWhen: so.won || so.stuck; busy: so.moves > 0 && !so.won; onConfirmed: { var keep = so.anyToEmpty; so.newGame(); so.anyToEmpty = keep; so.save() } }
+        Btn { width: so.hintOn ? 162 : 201; size: so.hintOn ? 24 : 28; label: so.anyToEmpty ? root.t("Rule: any") : root.t("Rule: Kings"); onClicked: { so.anyToEmpty = !so.anyToEmpty; so.save() } }
+        Btn { width: so.hintOn ? 162 : 201; size: so.hintOn ? 24 : 28; label: root.t("Undo"); dim: !so.undoStack.length; onClicked: if (so.undoStack.length) { var u = so.undoStack.slice(); so.restore(u.pop()); so.undoStack = u; so.save() } }
+        Btn { width: so.hintOn ? 162 : 201; size: so.hintOn ? 24 : 28; label: root.t("Auto home"); onClicked: so.autoAll() }
+        Btn { visible: so.hintOn; width: 162; size: 24; label: root.t("Hint"); onClicked: so.showHint() } }
 }

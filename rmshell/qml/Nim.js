@@ -52,6 +52,8 @@ function total(h) {
 // ---- Hint: { m: {heap, take} | null, why } ----
 function hint(h, misere) {
     var m = perfectMove(h, misere)
+    // t: "No hint: every move loses against perfect play"
+    // t: "Leaves the tablet in a losing position"
     if (!m) return { m: null, why: "No hint: every move loses against perfect play" }
     return { m: m, why: "Leaves the tablet in a losing position" }
 }

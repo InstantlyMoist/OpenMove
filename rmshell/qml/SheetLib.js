@@ -48,7 +48,7 @@ function removeSet(sets, setName) {
 // View modes: "page" (whole page on screen), "width" (page at screen width, turned in screen-high pieces),
 // "two" (two facing pages side by side, a turn moves on by one page).
 var MODES = ["page", "width", "two"]
-var MODE_LABEL = { page: "Whole page", width: "Fit width", two: "Two pages" }
+var MODE_LABEL = { page: "Whole page", width: "Fit width", two: "Two pages" }   // t: "Whole page"  // t: "Fit width"  // t: "Two pages"
 
 // Position: { page, part } where part counts screen-high pieces of a page in "width" mode.
 // pages: page count; partsOf(page) gives the number of screen-high pieces of that page (>= 1).

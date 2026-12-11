@@ -17,9 +17,9 @@ Item {
     function giveHint() {
         if (over || (won && !keepGoing)) return
         var d = G.hint(b)
-        if (d < 0) { hintDir = -1; hintText = "No hint: no tile can move"; return }
+        if (d < 0) { hintDir = -1; hintText = root.t("No hint: no tile can move"); return }
         hintDir = d; hints++; hintTimer.restart()
-        hintText = "Swipe " + ["left", "up", "right", "down"][d] + " (the ringed arrow)"
+        hintText = [root.t("Swipe left (the ringed arrow)"), root.t("Swipe up (the ringed arrow)"), root.t("Swipe right (the ringed arrow)"), root.t("Swipe down (the ringed arrow)")][d]
     }
     function fresh() { clearHint(); hints = 0; b = G.fresh(); score = 0; won = false; keepGoing = false; save() }
     function mv(d) {
@@ -42,7 +42,7 @@ Item {
     }
     function tileColor(v) { return v === 0 ? "#e4e4e4" : v === 2 ? "#ffffff" : v === 4 ? "#eeeeee" : v === 8 ? "#fbe8bf" : v === 16 ? "#f6d58a"
         : v === 32 ? "#f7d0d2" : v === 64 ? "#ee9a9e" : v === 128 ? "#cfe0f7" : v === 256 ? "#9fc2ee" : v === 512 ? "#d6eedc" : v === 1024 ? "#9fd8ae" : "#f2c230" }
-    AppHeader { id: hd; title: "Merge 2048"; note: g.over ? "NO MOVES LEFT · " + g.score : "SCORE " + g.score + " · BEST " + g.best + (g.won && g.hints > 0 ? " · " + g.hints + (g.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Merge 2048"); note: g.over ? root.t("NO MOVES LEFT · %1", g.score) : root.t("SCORE %1 · BEST %2", g.score, g.best) + (g.won && g.hints > 0 ? " · " + (g.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", g.hints)) : "") }
     Rectangle {
         id: box; anchors.top: hd.bottom; anchors.topMargin: 30; width: 858; height: 858; radius: 20; color: "black"
         Repeater { model: g.b
@@ -65,8 +65,8 @@ Item {
         Rectangle { anchors.fill: parent; radius: 20; color: "#ccffffff"; visible: g.over || (g.won && !g.keepGoing)
             Column { anchors.centerIn: parent; spacing: 24
                 Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(80); font.weight: Font.DemiBold
-                        color: g.over ? root.accent : root.green; text: g.over ? "No moves left" : "You made 2048!" }
-                Btn { anchors.horizontalCenter: parent.horizontalCenter; width: 340; filled: true; label: g.over ? "New game" : "Keep going"
+                        color: g.over ? root.accent : root.green; text: g.over ? root.t("No moves left") : root.t("You made 2048!") }
+                Btn { anchors.horizontalCenter: parent.horizontalCenter; width: 340; filled: true; label: g.over ? root.t("New game") : root.t("Keep going")
                       onClicked: { if (g.over) g.fresh(); else { g.keepGoing = true; g.save() } } } } }
     }
     // arrow pad
@@ -75,8 +75,8 @@ Item {
         Btn { x: 0; y: 102; width: 280; height: 96; label: "←"; size: 52; border.width: g.hintDir === 0 ? 8 : 3; onClicked: g.mv(0) }
         Btn { x: 578; y: 102; width: 280; height: 96; label: "→"; size: 52; border.width: g.hintDir === 2 ? 8 : 3; onClicked: g.mv(2) }
         Btn { x: 289; y: 204; width: 280; height: 96; label: "↓"; size: 52; border.width: g.hintDir === 3 ? 8 : 3; onClicked: g.mv(3) }
-        Btn { visible: g.hintsOn; x: 578; y: 0; width: 280; height: 96; label: "Hint"; size: 32; dim: g.over || (g.won && !g.keepGoing); onClicked: g.giveHint() }
-        Btn { x: 289; y: 102; width: 280; height: 96; label: "New"; size: 32; filled: g.over; onClicked: g.fresh() }
+        Btn { visible: g.hintsOn; x: 578; y: 0; width: 280; height: 96; label: root.t("Hint"); size: 32; dim: g.over || (g.won && !g.keepGoing); onClicked: g.giveHint() }
+        Btn { x: 289; y: 102; width: 280; height: 96; label: root.t("New"); size: 32; filled: g.over; onClicked: g.fresh() }
     }
     Serif { anchors.top: pad.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
             visible: g.hintText !== ""; text: g.hintText }

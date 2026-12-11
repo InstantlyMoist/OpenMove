@@ -32,7 +32,7 @@ Item {
     property bool hasSaved: false
     property int strength: 1             // 0 easy, 1 normal, 2 strong (kept in config.json)
     property bool youBlack: true
-    readonly property var strengthNames: ["Easy", "Normal", "Strong"]
+    readonly property var strengthNames: ["Easy", "Normal", "Strong"]   // t: "Easy"  // t: "Normal"  // t: "Strong"
     readonly property var strengthMs: [600, 1500, 2600]
 
     // problems
@@ -89,7 +89,7 @@ Item {
     function play(i) {
         var t = b.slice(), r = G.place(cx(), t, i, turn, ko)
         if (!r) {
-            msg = i === ko ? "Not allowed: that is the ko. Play somewhere else first." : "Not allowed: a stone with no liberties."
+            msg = i === ko ? root.t("Not allowed: that is the ko. Play somewhere else first.") : root.t("Not allowed: a stone with no liberties.")
             touch(); return false
         }
         snap()
@@ -105,7 +105,7 @@ Item {
         passes++; ko = -1; last = -1; est = null; moveNo++
         var who = turn
         turn = 3 - turn
-        msg = (vsAI ? (who === me ? "You passed." : "The tablet passed.") : (who === 1 ? "Black passed." : "White passed."))
+        msg = (vsAI ? (who === me ? root.t("You passed.") : root.t("The tablet passed.")) : (who === 1 ? root.t("Black passed.") : root.t("White passed.")))
         if (passes >= 2) finish()
         else { save(); touch(); if (vsAI && turn !== me) aiTimer.restart() }
     }
@@ -120,7 +120,7 @@ Item {
             rec = { w: rec.w + (iWin ? 1 : 0), l: rec.l + (iWin ? 0 : 1) }
             counted = iWin ? 1 : -1
         }
-        msg = "Tap a stone group to mark it dead or alive, then count."
+        msg = root.t("Tap a stone group to mark it dead or alive, then count.")
         save(); touch()
     }
     function resign() {
@@ -169,7 +169,7 @@ Item {
             return
         }
         preview = i; est = null
-        msg = "Tap the same point again to place the stone."
+        msg = root.t("Tap the same point again to place the stone.")
         touch()
     }
     function aiTurn() {
@@ -200,28 +200,28 @@ Item {
         sys.writeData("goprob", JSON.stringify({ done: done }))
     }
     function probRule(p) {
-        return p.goal === "capture" ? "Black to play. Capture all the white stones."
-                                    : "Black to play. Make the black stones live (two eyes)."
+        return p.goal === "capture" ? root.t("Black to play. Capture all the white stones.")
+                                    : root.t("Black to play. Make the black stones live (two eyes).")
     }
     function tapProblem(i) {
         if (pStage !== 0 || turn !== me || b[i] !== 0) return
         if (preview !== i) {
-            preview = i; msg = "Tap the same point again to place the stone."; touch(); return
+            preview = i; msg = root.t("Tap the same point again to place the stone."); touch(); return
         }
         preview = -1
         var p = P.PROBLEMS[pIdx]
         var ok = G.isWinningMove(cx(), b, me, p.goal, p.depth, pRegion, ko, i)
         if (!ok) {
             play(i)
-            pStage = 2; msg = "Wrong. That move does not solve it. Tap Retry to try again."; touch(); return
+            pStage = 2; msg = root.t("Wrong. That move does not solve it. Tap Retry to try again."); touch(); return
         }
         play(i)
         if (G.terminal(cx(), b, me, p.goal) > 0) { solved(); return }
-        msg = "Correct. The tablet answers…"; touch()
+        msg = root.t("Correct. The tablet answers…"); touch()
         replyTimer.restart()
     }
     function solved() {
-        pStage = 1; msg = "Correct! Problem solved."; markDone(); touch()
+        pStage = 1; msg = root.t("Correct! Problem solved."); markDone(); touch()
     }
     function probReply() {
         if (!probMode) return                  // left the problem before the reply came
@@ -231,8 +231,8 @@ Item {
         if (r) play(r.mv)
         else { turn = me; touch() }
         if (G.terminal(cx(), b, me, p.goal) > 0) { solved(); return }
-        if (G.terminal(cx(), b, me, p.goal) < 0) { pStage = 2; msg = "Wrong. Tap Retry to try again."; touch(); return }
-        msg = "Your move."
+        if (G.terminal(cx(), b, me, p.goal) < 0) { pStage = 2; msg = root.t("Wrong. Tap Retry to try again."); touch(); return }
+        msg = root.t("Your move.")
         touch()
     }
     function probRetry() { probStart(pIdx) }
@@ -257,10 +257,10 @@ Item {
 
     AppHeader {
         id: hd
-        title: go.view === "problems" || go.view === "problem" ? "Go problems" : "Go"
-        note: go.view === "game" ? (go.vsAI ? "WON " + go.rec.w + " · LOST " + go.rec.l : "TWO PLAYERS") + " · " + go.n + "×" + go.n
-             : go.view === "problem" ? "PROBLEM " + (go.pIdx + 1) + " OF " + P.PROBLEMS.length
-             : go.view === "problems" ? "SOLVED " + go.done.length + " OF " + P.PROBLEMS.length : ""
+        title: go.view === "problems" || go.view === "problem" ? root.t("Go problems") : root.t("Go")
+        note: go.view === "game" ? (go.vsAI ? root.t("WON %1 · LOST %2", go.rec.w, go.rec.l) : root.t("TWO PLAYERS")) + " · " + go.n + "×" + go.n
+             : go.view === "problem" ? root.t("PROBLEM %1 OF %2", go.pIdx + 1, P.PROBLEMS.length)
+             : go.view === "problems" ? root.t("SOLVED %1 OF %2", go.done.length, P.PROBLEMS.length) : ""
     }
 
     // ---- menu ----
@@ -270,28 +270,28 @@ Item {
         anchors.top: hd.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         Column {
             x: 0; y: 20; spacing: 16; width: 858
-            Serif { text: "Play the tablet"; font.pixelSize: root.fs(40); font.weight: Font.DemiBold }
+            Serif { text: root.t("Play the tablet"); font.pixelSize: root.fs(40); font.weight: Font.DemiBold }
             Row { spacing: 18
                 Btn { width: 274; label: "9 × 9"; onClicked: go.newGame(9, true, go.youBlack) }
                 Btn { width: 274; label: "13 × 13"; onClicked: go.newGame(13, true, go.youBlack) }
                 Btn { width: 274; label: "19 × 19"; onClicked: go.newGame(19, true, go.youBlack) } }
             Row { spacing: 18
-                Btn { width: 420; label: "Strength: " + go.strengthNames[go.strength]
+                Btn { width: 420; label: root.t("Strength: %1", root.t(go.strengthNames[go.strength]))
                       onClicked: { go.strength = (go.strength + 1) % 3; root.setSetting("games.go.strength", go.strength) } }
-                Btn { width: 420; label: "You play " + (go.youBlack ? "Black" : "White")
+                Btn { width: 420; label: go.youBlack ? root.t("You play Black") : root.t("You play White")
                       onClicked: { go.youBlack = !go.youBlack; root.setSetting("games.go.youBlack", go.youBlack) } } }
             Item { width: 1; height: 14 }
-            Serif { text: "Two players on this tablet"; font.pixelSize: root.fs(40); font.weight: Font.DemiBold }
+            Serif { text: root.t("Two players on this tablet"); font.pixelSize: root.fs(40); font.weight: Font.DemiBold }
             Row { spacing: 18
                 Btn { width: 274; label: "9 × 9"; onClicked: go.newGame(9, false, true) }
                 Btn { width: 274; label: "13 × 13"; onClicked: go.newGame(13, false, true) }
                 Btn { width: 274; label: "19 × 19"; onClicked: go.newGame(19, false, true) } }
             Item { width: 1; height: 14 }
             Row { spacing: 18
-                Btn { width: 420; label: "Continue game"; filled: go.hasSaved; dim: !go.hasSaved; onClicked: if (go.hasSaved) go.resume() }
-                Btn { width: 420; label: "Go problems"; onClicked: { go.view = "problems"; go.pPage = 0; go.touch() } } }
+                Btn { width: 420; label: root.t("Continue game"); filled: go.hasSaved; dim: !go.hasSaved; onClicked: if (go.hasSaved) go.resume() }
+                Btn { width: 420; label: root.t("Go problems"); onClicked: { go.view = "problems"; go.pPage = 0; go.touch() } } }
             Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: "#444"
-                text: "Place stones on the grid to surround the other colour. Surrounded stones are captured. Stones with no empty point next to them can't be placed. Two passes end the game: groups are counted as territory, with 6.5 added for White." }
+                text: root.t("Place stones on the grid to surround the other colour. Surrounded stones are captured. Stones with no empty point next to them can't be placed. Two passes end the game: groups are counted as territory, with 6.5 added for White.") }
         }
     }
 
@@ -301,7 +301,7 @@ Item {
         visible: go.view === "problems"
         anchors.top: hd.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         Serif { id: plTop; x: 0; y: 6; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); color: "#444"
-                text: "Each problem shows a position and the rule. Tap a point once to preview, then tap it again to play. The tablet answers." }
+                text: root.t("Each problem shows a position and the rule. Tap a point once to preview, then tap it again to play. The tablet answers.") }
         Column {
             x: 0; y: 110; spacing: 12
             Repeater {
@@ -311,7 +311,7 @@ Item {
                     visible: idx < P.PROBLEMS.length
                     width: 858; height: 96; radius: 12; border.width: 3; border.color: "black"; color: "white"
                     Serif { anchors.verticalCenter: parent.verticalCenter; x: 28; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
-                            text: (idx + 1) + ".  " + (P.PROBLEMS[idx] ? (P.PROBLEMS[idx].goal === "capture" ? "Capture the white stones" : "Make the stones live") : "")
+                            text: (idx + 1) + ".  " + (P.PROBLEMS[idx] ? (P.PROBLEMS[idx].goal === "capture" ? root.t("Capture the white stones") : root.t("Make the stones live")) : "")
                                   + "  (" + (P.PROBLEMS[idx] ? P.PROBLEMS[idx].n : 0) + "×" + (P.PROBLEMS[idx] ? P.PROBLEMS[idx].n : 0) + ")" }
                     Text { anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right; anchors.rightMargin: 28
                            visible: go.done.indexOf(idx) >= 0; text: "✓"; font.family: "DejaVu Sans"; font.pixelSize: 44; color: root.green }
@@ -320,10 +320,10 @@ Item {
             }
         }
         Row { anchors.bottom: parent.bottom; anchors.bottomMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; spacing: 18
-            Btn { width: 260; label: "‹ Prev"; dim: go.pPage === 0; onClicked: if (go.pPage > 0) { go.pPage--; go.touch() } }
-            Btn { width: 260; label: "Next ›"; dim: (go.pPage + 1) * go.pPerPage >= P.PROBLEMS.length
+            Btn { width: 260; label: root.t("‹ Prev"); dim: go.pPage === 0; onClicked: if (go.pPage > 0) { go.pPage--; go.touch() } }
+            Btn { width: 260; label: root.t("Next ›"); dim: (go.pPage + 1) * go.pPerPage >= P.PROBLEMS.length
                   onClicked: if ((go.pPage + 1) * go.pPerPage < P.PROBLEMS.length) { go.pPage++; go.touch() } }
-            Btn { width: 260; label: "‹ Menu"; onClicked: go.view = "menu" } }
+            Btn { width: 260; label: root.t("‹ Menu"); onClicked: go.view = "menu" } }
     }
 
     // ---- board, shared by the game and the problems ----
@@ -400,18 +400,18 @@ Item {
         id: sub; visible: go.view === "game" || go.view === "problem"
         x: 0; y: 128; width: go.side; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(30); color: "#555"
         text: go.view === "problem" ? go.probRule(P.PROBLEMS[go.pIdx])
-            : go.vsAI ? "You are " + (go.me === 1 ? "Black" : "White") + " · " + go.strengthNames[go.strength] + " tablet · komi 6.5 to White"
-            : "Two players · komi 6.5 to White"
+            : go.vsAI ? (go.me === 1 ? root.t("You are Black · %1 tablet · komi 6.5 to White", root.t(go.strengthNames[go.strength])) : root.t("You are White · %1 tablet · komi 6.5 to White", root.t(go.strengthNames[go.strength])))
+            : root.t("Two players · komi 6.5 to White")
     }
     Serif {
         id: st; visible: go.view === "game" || go.view === "problem"
         x: 0; y: 1050; width: go.side; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(46); font.weight: Font.DemiBold
         color: go.over ? (go.resigned ? root.accent : root.green) : go.pStage === 2 ? root.accent : go.pStage === 1 ? root.green : "black"
-        text: go.view === "problem" ? (go.pStage === 1 ? "Solved!" : go.pStage === 2 ? "Wrong" : "Your move")
-            : go.resigned ? "You resigned"
-            : go.over ? (go.score ? (go.score.margin > 0 ? "Black wins by " + go.score.margin.toFixed(1) : "White wins by " + (-go.score.margin).toFixed(1)) : "Counting…")
-            : go.vsAI ? (go.turn === go.me ? "Your move" : "The tablet is thinking…")
-            : (go.turn === 1 ? "Black to play" : "White to play")
+        text: go.view === "problem" ? (go.pStage === 1 ? root.t("Solved!") : go.pStage === 2 ? root.t("Wrong") : root.t("Your move"))
+            : go.resigned ? root.t("You resigned")
+            : go.over ? (go.score ? (go.score.margin > 0 ? root.t("Black wins by %1", go.score.margin.toFixed(1)) : root.t("White wins by %1", (-go.score.margin).toFixed(1))) : root.t("Counting…"))
+            : go.vsAI ? (go.turn === go.me ? root.t("Your move") : root.t("The tablet is thinking…"))
+            : (go.turn === 1 ? root.t("Black to play") : root.t("White to play"))
     }
     Serif {
         id: st2; visible: go.view === "game" || go.view === "problem"
@@ -419,8 +419,8 @@ Item {
         color: go.msg !== "" ? root.accent : "#555"
         text: go.view === "problem" ? go.msg
             : go.msg !== "" ? go.msg
-            : go.over && go.score ? "Black " + go.score.b + " · White " + go.score.w + " + 6.5 · tap a group to mark it dead or alive"
-            : "Captured: by Black " + go.caps[0] + " · by White " + go.caps[1] + (go.est ? " · faint squares = likely territory" : "")
+            : go.over && go.score ? root.t("Black %1 · White %2 + 6.5 · tap a group to mark it dead or alive", go.score.b, go.score.w)
+            : go.est ? root.t("Captured: by Black %1 · by White %2 · faint squares = likely territory", go.caps[0], go.caps[1]) : root.t("Captured: by Black %1 · by White %2", go.caps[0], go.caps[1])
     }
 
     // ---- game buttons ----
@@ -428,22 +428,22 @@ Item {
         visible: go.view === "game"
         x: 0; y: 1190; spacing: 14; width: go.side
         Row { spacing: 18; visible: !go.over
-            Btn { width: 274; label: "Pass"; dim: go.vsAI && go.turn !== go.me; onClicked: { if (!(go.vsAI && go.turn !== go.me)) { go.preview = -1; go.doPass() } } }
-            Btn { width: 274; label: "Undo"; dim: !go.canUndo; onClicked: go.undo() }
-            Btn { width: 274; label: "Territory"; size: 30; onClicked: go.estimate() } }
+            Btn { width: 274; label: root.t("Pass"); dim: go.vsAI && go.turn !== go.me; onClicked: { if (!(go.vsAI && go.turn !== go.me)) { go.preview = -1; go.doPass() } } }
+            Btn { width: 274; label: root.t("Undo"); dim: !go.canUndo; onClicked: go.undo() }
+            Btn { width: 274; label: root.t("Territory"); size: 30; onClicked: go.estimate() } }
         Row { spacing: 18; visible: !go.over
-            Btn { width: 274; label: "‹ Menu"; onClicked: { go.preview = -1; go.view = "menu"; go.touch() } }
-            Btn { width: 274; label: "Resign"; visible: go.vsAI; onClicked: go.resign() } }
+            Btn { width: 274; label: root.t("‹ Menu"); onClicked: { go.preview = -1; go.view = "menu"; go.touch() } }
+            Btn { width: 274; label: root.t("Resign"); visible: go.vsAI; onClicked: go.resign() } }
         Row { spacing: 18; visible: go.over
-            Btn { width: 274; label: "‹ Menu"; onClicked: { go.view = "menu"; go.touch() } }
-            Btn { width: 274; label: "New game"; filled: true; onClicked: go.newGame(go.n, go.vsAI, go.me === 1) } }
+            Btn { width: 274; label: root.t("‹ Menu"); onClicked: { go.view = "menu"; go.touch() } }
+            Btn { width: 274; label: root.t("New game"); filled: true; onClicked: go.newGame(go.n, go.vsAI, go.me === 1) } }
     }
     // problem buttons
     Row {
         visible: go.view === "problem"
         x: 0; y: 1190; spacing: 18
-        Btn { width: 274; label: "Retry"; onClicked: go.probRetry() }
-        Btn { width: 274; label: "Next ›"; filled: go.pStage === 1; dim: go.pStage !== 1; onClicked: if (go.pStage === 1) go.probNext() }
-        Btn { width: 274; label: "‹ List"; onClicked: { replyTimer.stop(); go.probMode = false; go.view = "problems"; go.pPage = Math.floor(go.pIdx / go.pPerPage); go.touch() } }
+        Btn { width: 274; label: root.t("Retry"); onClicked: go.probRetry() }
+        Btn { width: 274; label: root.t("Next ›"); filled: go.pStage === 1; dim: go.pStage !== 1; onClicked: if (go.pStage === 1) go.probNext() }
+        Btn { width: 274; label: root.t("‹ List"); onClicked: { replyTimer.stop(); go.probMode = false; go.view = "problems"; go.pPage = Math.floor(go.pIdx / go.pPerPage); go.touch() } }
     }
 }

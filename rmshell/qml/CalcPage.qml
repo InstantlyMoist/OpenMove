@@ -21,7 +21,7 @@ Item {
         } catch (e) { result = "error" }
         expr = ""
     }
-    Header { id: ch; title: "Calculator" }
+    Header { id: ch; title: root.t("Calculator") }
     Rectangle {
         id: display
         anchors.top: ch.bottom; anchors.topMargin: 30
@@ -30,7 +30,7 @@ Item {
                text: cp.expr === "" && cp.result !== "" ? "=" : cp.expr; font.family: root.sans; font.pixelSize: root.fs(44); color: "#444"
                width: parent.width - 60; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft }
         Text { anchors.right: parent.right; anchors.rightMargin: 30; anchors.bottom: parent.bottom; anchors.bottomMargin: 18
-               text: cp.result === "" ? "0" : cp.result; font.family: root.serif; font.pixelSize: root.fs(110); font.weight: Font.DemiBold
+               text: cp.result === "" ? "0" : cp.result === "error" ? root.t("error") : cp.result; font.family: root.serif; font.pixelSize: root.fs(110); font.weight: Font.DemiBold
                width: parent.width - 60; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft }
     }
     Grid {
@@ -38,7 +38,7 @@ Item {
         columns: 4; spacing: 20
         Repeater {
             model: ["C", "(", ")", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "Del", "="]
-            Button { width: (858 - 60) / 4; height: 150; size: 56; label: modelData; filled: modelData === "="
+            Button { width: (858 - 60) / 4; height: 150; size: 56; label: modelData === "Del" ? root.t("Del") : modelData; filled: modelData === "="
                      onClicked: cp.press(modelData) }
         }
     }

@@ -16,13 +16,14 @@ Item {
     property int hints: 0
     property var hintMv: null
     property string hintText: ""
+    // t: "Takes one piece"  // t: "Takes %1 pieces"  // t: "Becomes a king"  // t: "The best move after looking ahead"   (Checkers.js hint)
     function clearHint() { hintMv = null; hintText = ""; hintT.stop() }
     Timer { id: hintT; interval: 8000; onTriggered: ck.clearHint() }
     function showHint() {
         if (thinking || result !== "" || turn !== "w") return
         var r = C.hint(b); if (!r) return
         if (!hintMv) hints++
-        hintMv = r.m; hintText = "Hint: move the dark-ringed piece to the red-ringed square. " + r.why; hintT.restart()
+        hintMv = r.m; hintText = root.t("Hint: move the dark-ringed piece to the red-ringed square. %1", root.t(r.why)); hintT.restart()
     }
     onBChanged: clearHint()
     onSelChanged: clearHint()
@@ -37,6 +38,7 @@ Item {
     function save() {
         sys.writeData("checkers", JSON.stringify({ b: b, turn: turn, level: level, rec: rec, quiet: quiet, last: last, result: result }))
     }
+    // t: "Draw: 40 moves without a capture"  // t: "You win!"  // t: "Tablet wins"   (shown via root.t(ck.result))
     function finish(text, idx) {
         result = text
         var r = rec.slice(); r[idx]++; rec = r
@@ -102,10 +104,10 @@ Item {
     }
     Component.onDestruction: ai.stop()
 
-    AppHeader { id: hd; title: "Checkers"; note: "W " + ck.rec[0] + " · L " + ck.rec[1] + " · D " + ck.rec[2] + (ck.hints > 0 && ck.result === "You win!" ? " · " + ck.hints + (ck.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Checkers"); note: root.t("W %1 · L %2 · D %3", ck.rec[0], ck.rec[1], ck.rec[2]) + (ck.hints > 0 && ck.result === "You win!" ? " · " + (ck.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", ck.hints)) : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
             width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: root.fs(28); color: "#777"; text: "You are white · captures are mandatory" }
+            font.pixelSize: root.fs(28); color: "#777"; text: root.t("You are white · captures are mandatory") }
     Item {
         id: board
         y: hd.y + hd.height + 70; width: 858; height: 858
@@ -140,15 +142,15 @@ Item {
     Serif { id: st; anchors.top: board.bottom; anchors.topMargin: 16; width: 858; horizontalAlignment: Text.AlignHCenter
             font.pixelSize: root.fs(46); font.weight: Font.DemiBold
             color: ck.result === "You win!" ? root.green : ck.result !== "" ? root.accent : ck.mustCapture ? root.accent : "black"
-            text: ck.result !== "" ? ck.result : ck.thinking ? "Tablet is thinking…" : ck.mustCapture ? "You must capture" : "Your move" }
+            text: ck.result !== "" ? root.t(ck.result) : ck.thinking ? root.t("Tablet is thinking…") : ck.mustCapture ? root.t("You must capture") : root.t("Your move") }
     Serif { anchors.top: st.bottom; anchors.topMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(ck.hintText ? 32 : 26); color: ck.hintText ? "black" : "#777"
-            text: ck.hintText ? ck.hintText : ck.sel >= 0 ? "Tap a green dot to move there. Multi-jumps: tap each landing square in turn." : "Tap a piece of yours to select it." }
+            text: ck.hintText ? ck.hintText : ck.sel >= 0 ? root.t("Tap a green dot to move there. Multi-jumps: tap each landing square in turn.") : root.t("Tap a piece of yours to select it.") }
     Row {
         anchors.bottom: parent.bottom; width: 858; spacing: ck.hintOn ? 9 : 12
-        Btn { width: ck.hintOn ? 280 : 423; label: "New game"; filled: ck.result !== ""; onClicked: ck.reset() }
-        Btn { width: 280; visible: ck.hintOn; label: "Hint"; dim: ck.thinking || ck.result !== "" || ck.turn !== "w"; onClicked: ck.showHint() }
-        Btn { width: ck.hintOn ? 280 : 423; size: ck.hintOn ? 28 : 32; label: "Level: " + ["Easy", "Medium", "Hard"][ck.level]
+        Btn { width: ck.hintOn ? 280 : 423; label: root.t("New game"); filled: ck.result !== ""; onClicked: ck.reset() }
+        Btn { width: 280; visible: ck.hintOn; label: root.t("Hint"); dim: ck.thinking || ck.result !== "" || ck.turn !== "w"; onClicked: ck.showHint() }
+        Btn { width: ck.hintOn ? 280 : 423; size: ck.hintOn ? 28 : 32; label: root.t("Level: %1", [root.t("Easy"), root.t("Medium"), root.t("Hard")][ck.level])
               onClicked: { ck.level = (ck.level + 1) % 3; ck.save() } }
     }
 }

@@ -10,7 +10,19 @@ Item {
     property var found: []
     property bool revealed: false
     property string cur: ""
-    property string msg: ""
+    property string msg: ""                // English (colour logic reads it); shown through root.t
+    // t: "Word list unavailable"
+    // t: "Loading words…"
+    // t: "No hint: the puzzle is revealed"
+    // t: "No hint: you have found every word"
+    // t: "%1 letters, starts with %2"
+    // t: "Puzzle revealed"
+    // t: "Too short"
+    // t: "Missing centre letter"
+    // t: "Bad letter"
+    // t: "Already found"
+    // t: "Not in the word list"
+    // t: "Pangram! +%1  %2"
     property int pageNo: 0
     property int solved: 0
     property int hints: 0                  // hints used on this hive (not saved)
@@ -89,21 +101,21 @@ Item {
     }
     Component.onCompleted: { load(); if (startPage.indexOf("#hint") >= 0) pendingHint = true }
 
-    AppHeader { id: hd; title: "Word Hive"; note: wh.found.length + " / " + wh.list.length + " WORDS" + (wh.rk >= 7 && wh.hints > 0 ? " · " + wh.hints + (wh.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Word Hive"); note: root.t("%1 / %2 WORDS", wh.found.length, wh.list.length) + (wh.rk >= 7 && wh.hints > 0 ? " · " + (wh.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", wh.hints)) : "") }
 
     Item {
         id: rankBox; anchors.top: hd.bottom; anchors.topMargin: 4; width: 858; height: 74
-        Serif { id: rankTxt; x: 8; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(44); font.weight: Font.DemiBold; color: wh.rk >= 7 ? root.green : "black"; text: H.ranks[wh.rk][0] }
+        Serif { id: rankTxt; x: 8; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(44); font.weight: Font.DemiBold; color: wh.rk >= 7 ? root.green : "black"; text: root.t(H.ranks[wh.rk][0]) }
         Row { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
             Repeater { model: 8
                 Rectangle { width: 34; height: 34; radius: 17; color: index <= wh.rk ? (index === 7 ? root.green : "black") : "white"; border.width: 3; border.color: "black"
                     Text { anchors.centerIn: parent; visible: index === 7; text: "★"; font.family: "DejaVu Sans"; font.pixelSize: 24; color: index <= wh.rk ? "white" : "black" } } } }
-        Caps { anchors.horizontalCenter: parent.horizontalCenter; anchors.verticalCenter: parent.verticalCenter; anchors.horizontalCenterOffset: -50; text: wh.score + " PTS"; color: "#777" }
+        Caps { anchors.horizontalCenter: parent.horizontalCenter; anchors.verticalCenter: parent.verticalCenter; anchors.horizontalCenterOffset: -50; text: root.t("%1 PTS", wh.score); color: "#777" }
     }
     Rectangle { id: entry; anchors.top: rankBox.bottom; width: 858; height: 96; color: "transparent"
         Text { anchors.centerIn: parent; font.family: root.serif; font.weight: Font.DemiBold; font.letterSpacing: 4
                color: wh.msg !== "" && wh.cur === "" ? (wh.msg.charAt(0) === "+" || wh.msg.charAt(0) === "P" ? root.green : root.accent) : "black"
-               text: wh.cur !== "" ? wh.cur.toUpperCase() : (wh.msg !== "" ? wh.msg : "Tap letters") ; font.pixelSize: root.fs(wh.cur === "" ? 40 : 64) }
+               text: wh.cur !== "" ? wh.cur.toUpperCase() : (wh.msg !== "" ? root.t(wh.msg) : root.t("Tap letters")) ; font.pixelSize: root.fs(wh.cur === "" ? 40 : 64) }
         Rectangle { anchors.bottom: parent.bottom; width: parent.width - 120; x: 60; height: 3; color: "#bbb" } }
 
     Item {
@@ -131,9 +143,9 @@ Item {
             } }
     }
     Row { id: acts; anchors.top: hive.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; spacing: 14
-        Btn { width: 200; label: "Delete"; onClicked: wh.back() }
+        Btn { width: 200; label: root.t("Delete"); onClicked: wh.back() }
         Btn { width: 200; label: "↻"; size: 44; onClicked: wh.shuffle() }
-        Btn { width: 200; label: "Enter"; filled: wh.cur.length > 0; onClicked: wh.enter() } }
+        Btn { width: 200; label: root.t("Enter"); filled: wh.cur.length > 0; onClicked: wh.enter() } }
 
     Item { id: listBox; anchors.top: acts.bottom; anchors.topMargin: 14; anchors.bottom: foot.top; anchors.bottomMargin: 6; width: 858; clip: true
         Flow { x: 8; width: 842; spacing: 22
@@ -146,7 +158,7 @@ Item {
     Row { id: foot; anchors.bottom: parent.bottom; spacing: 8
         Btn { width: 90; height: 80; size: 34; label: "‹"; dim: wh.pageNo === 0; onClicked: if (wh.pageNo > 0) wh.pageNo-- }
         Btn { width: 90; height: 80; size: 34; label: "›"; dim: wh.pageNo >= wh.pages - 1; onClicked: if (wh.pageNo < wh.pages - 1) wh.pageNo++ }
-        Btn { width: 130; height: 80; size: 28; label: "Hint"; visible: wh.hintsOn; dim: wh.revealed; onClicked: wh.hint() }
-        Btn { width: 230; height: 80; size: 28; label: wh.revealed ? "Back to mine" : "Give up"; onClicked: { wh.revealed = !wh.revealed; wh.pageNo = 0; wh.clearHint(); wh.save() } }
-        Btn { width: 230; height: 80; size: 28; label: "New hive"; filled: wh.revealed; onClicked: wh.newGame() } }
+        Btn { width: 130; height: 80; size: 28; label: root.t("Hint"); visible: wh.hintsOn; dim: wh.revealed; onClicked: wh.hint() }
+        Btn { width: 230; height: 80; size: 28; label: wh.revealed ? root.t("Back to mine") : root.t("Give up"); onClicked: { wh.revealed = !wh.revealed; wh.pageNo = 0; wh.clearHint(); wh.save() } }
+        Btn { width: 230; height: 80; size: 28; label: root.t("New hive"); filled: wh.revealed; onClicked: wh.newGame() } }
 }

@@ -9,6 +9,7 @@ Item {
         ["Weather", ["THUNDER", "CLOUD", "STORM", "DRIZZLE", "SLEET", "BREEZE", "FROST", "HAIL", "SUNNY", "FOGGY", "MONSOON", "RAINBOW", "TORNADO", "GUST", "SNOW", "MIST"]],
         ["Music", ["PIANO", "GUITAR", "VIOLIN", "DRUMS", "FLUTE", "CELLO", "TEMPO", "CHORD", "MELODY", "RHYTHM", "OBOE", "HARP", "TUBA", "BANJO", "OPERA", "SONG"]],
         ["Sports", ["TENNIS", "SOCCER", "HOCKEY", "ROWING", "GOLF", "RUGBY", "CYCLING", "BOXING", "KARATE", "SKIING", "SAILING", "DARTS", "POLO", "JUDO", "SURFING", "CHESS"]],
+        // t: "Animals"  // t: "Fruit"  // t: "Space"  // t: "Kitchen"  // t: "Weather"  // t: "Music"  // t: "Sports"  // t: "Holland"
         ["Holland", ["TULIP", "WINDMILL", "CANAL", "BICYCLE", "CHEESE", "DIKE", "POLDER", "CLOGS", "HERRING", "DUNES", "BRIDGE", "BARGE", "STROOP", "GOUDA", "DELFT", "SLUICE"]]]
     readonly property int n: 12
     property int theme: 0
@@ -49,9 +50,9 @@ Item {
     function hint() {
         var w = null
         for (var k = 0; k < words.length; k++) if (!words[k].found) { w = words[k]; break }
-        if (!w) { hintText = "No hint: every word is found"; return }
+        if (!w) { hintText = root.t("No hint: every word is found"); return }
         if (hintWord !== w.w) { hintWord = w.w; hints++ }
-        first = -1; hintCell = w.cells[0]; hintText = w.w + " (" + w.w.length + " letters) starts at the ringed letter"; hintT.restart()
+        first = -1; hintCell = w.cells[0]; hintText = root.t("%1 (%2 letters) starts at the ringed letter", w.w, w.w.length); hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: ws.clearHint() }
     function tap(i) {
@@ -66,8 +67,8 @@ Item {
     readonly property var foundCells: { var o = {}; words.forEach(function(x, k) { if (x.found) x.cells.forEach(function(c) { o[c] = k }) }); return o }
     readonly property var hues: ["#f7d0d2", "#cfe0f7", "#d6eedc", "#fbe8bf", "#e6d6f2", "#d3eeee"]
     Component.onCompleted: { newGame(Math.floor(Math.random() * themes.length)); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
-    AppHeader { id: hd; title: "Word Search"; note: ws.found === ws.words.length && ws.hints > 0 ? ws.found + "/" + ws.words.length + " · " + ws.hints + (ws.hints === 1 ? " HINT" : " HINTS")
-                                                                                          : ws.themes[ws.theme][0].toUpperCase() + " · " + ws.found + "/" + ws.words.length }
+    AppHeader { id: hd; title: root.t("Word Search"); note: ws.found === ws.words.length && ws.hints > 0 ? ws.found + "/" + ws.words.length + " · " + (ws.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", ws.hints))
+                                                                                          : root.t(ws.themes[ws.theme][0]).toUpperCase() + " · " + ws.found + "/" + ws.words.length }
     Grid { id: board; anchors.top: hd.bottom; anchors.topMargin: 10; columns: ws.n
         Repeater { model: ws.n * ws.n
             Rectangle { width: 71.5; height: 71.5; radius: 10
@@ -77,13 +78,13 @@ Item {
                 Text { anchors.centerIn: parent; text: ws.grid[index] || ""; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: root.fs(40)
                        color: parent.fk !== undefined ? "black" : "#333" }
                 MouseArea { anchors.fill: parent; onClicked: ws.tap(index) } } } }
-    Caps { id: tip; anchors.top: board.bottom; anchors.topMargin: 12; text: ws.hintText !== "" ? ws.hintText.toUpperCase() : ws.first >= 0 ? "NOW TAP THE LAST LETTER" : "TAP THE FIRST LETTER, THEN THE LAST"; color: ws.hintText !== "" ? root.accent : ws.first >= 0 ? root.amber : "#777"; width: 858; wrapMode: Text.WordWrap }
+    Caps { id: tip; anchors.top: board.bottom; anchors.topMargin: 12; text: ws.hintText !== "" ? ws.hintText.toUpperCase() : ws.first >= 0 ? root.t("NOW TAP THE LAST LETTER") : root.t("TAP THE FIRST LETTER, THEN THE LAST"); color: ws.hintText !== "" ? root.accent : ws.first >= 0 ? root.amber : "#777"; width: 858; wrapMode: Text.WordWrap }
     Flow { anchors.top: tip.bottom; anchors.topMargin: 16; width: 858; spacing: 14
         Repeater { model: ws.words
             Text { width: 270; text: modelData.w; font.family: root.sans; font.pixelSize: root.fs(34); font.weight: modelData.found ? Font.Normal : Font.DemiBold
                    font.strikeout: modelData.found; color: modelData.found ? "#aaa" : "black" } } }
     Row { anchors.bottom: parent.bottom; spacing: ws.hintsOn ? 14 : 18
-        Btn { width: ws.hintsOn ? 330 : 420; size: 28; label: "Theme: " + ws.themes[(ws.theme + 1) % ws.themes.length][0] + " ›"; onClicked: ws.newGame((ws.theme + 1) % ws.themes.length) }
-        Btn { width: 170; label: "Hint"; size: 28; visible: ws.hintsOn; dim: ws.found === ws.words.length; onClicked: ws.hint() }
-        Btn { width: ws.hintsOn ? 330 : 420; label: "New puzzle"; filled: ws.found === ws.words.length; onClicked: ws.newGame(ws.theme) } }
+        Btn { width: ws.hintsOn ? 330 : 420; size: 28; label: root.t("Theme: %1 ›", root.t(ws.themes[(ws.theme + 1) % ws.themes.length][0])); onClicked: ws.newGame((ws.theme + 1) % ws.themes.length) }
+        Btn { width: 170; label: root.t("Hint"); size: 28; visible: ws.hintsOn; dim: ws.found === ws.words.length; onClicked: ws.hint() }
+        Btn { width: ws.hintsOn ? 330 : 420; label: root.t("New puzzle"); filled: ws.found === ws.words.length; onClicked: ws.newGame(ws.theme) } }
 }

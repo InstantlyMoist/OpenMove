@@ -9,7 +9,15 @@ Item {
     property int turnPts: 0
     property int who: 0                       // 0 you, 1 tablet
     property bool rolled: false
-    property string msg: "Roll the dice · first to 10,000"
+    property string msg: "Roll the dice · first to 10,000"   // English: shown through root.t, also tested with indexOf
+    // t: "Roll the dice · first to 10,000"  // t: "Roll the dice"  // t: "Set aside scoring dice first"  // t: "Hot dice! All six again"
+    // t: "You farkled! Lost %1"  // t: "Tablet farkled! Lost %1"  // t: "Tablet farkled! Lost %1 · your turn"  // t: "You bank %1"
+    // t: "Tablet banks %1"  // t: "Tablet banks %1 · your turn"  // t: "Tablet keeps %1"  // t: "Tablet wins"  // t: "You win!"
+    // hint reasons from HintsDice.js farkle():
+    // t: "Keep %1 (%2) and bank %3: that takes you to %4."  // t: "Keep all six (%1): hot dice. Roll all six again, only %2% of those rolls farkle."
+    // t: "Keep %1 (%2) and bank %3. With %4 die left, %5% of rolls farkle, and that would cost you %6."
+    // t: "Keep %1 (%2) and bank %3. With %4 dice left, %5% of rolls farkle, and that would cost you %6."
+    // t: "Keep %1 (%2) and roll the other %3. Only %4% of those rolls farkle, and you have just %5 to lose."
     readonly property int goal: 10000
     property int over: -1
     readonly property bool hintsOn: root.setting("games.hints", true) !== false
@@ -20,11 +28,11 @@ Item {
     function clearHint() { hintIdx = []; hintBank = false; hintText = ""; hintT.stop() }
     function showHint() {
         if (hintText !== "") { hintT.restart(); return }
-        if (over >= 0 || who !== 0 || !rolled) { hintText = over >= 0 ? "No hint: the game is over." : who !== 0 ? "No hint: wait for your turn." : "No hint: roll the dice first."; hintT.restart(); return }
+        if (over >= 0 || who !== 0 || !rolled) { hintText = over >= 0 ? root.t("No hint: the game is over.") : who !== 0 ? root.t("No hint: wait for your turn.") : root.t("No hint: roll the dice first."); hintT.restart(); return }
         var L = liveIdx()
         var r = HD.farkle({ vals: L.map(function(i) { return dice[i] }), idx: L, turnPts: turnPts, score: scores[0], goal: goal })
-        if (!r) { hintText = "No hint: nothing in this roll scores."; hintT.restart(); return }
-        hintIdx = r.idx; hintBank = r.bank; hintText = r.reason; hints++; hintT.restart()
+        if (!r) { hintText = root.t("No hint: nothing in this roll scores."); hintT.restart(); return }
+        hintIdx = r.idx; hintBank = r.bank; hintText = root.t(r.reason); hints++; hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: fk.clearHint() }
     Timer { interval: 500; running: root.page.indexOf("#hint") > 0; onTriggered: { if (!fk.rolled && fk.who === 0) fk.roll(); fk.showHint() } }
@@ -80,9 +88,9 @@ Item {
         var stop = (fk.scores[1] + after >= fk.goal) || (leftDice > 0 && leftDice <= 2 && after >= 300) || after >= (fk.scores[0] - fk.scores[1] > 2000 ? 1000 : 550)
         fk.msg = "Tablet keeps " + b.pts
         if (stop && leftDice !== 0) fk.bank(); else { fk.roll(); if (fk.rolled) botT.start() } } }
-    AppHeader { id: hd; title: "Farkle"; note: "TO 10,000" + (fk.over === 0 && fk.hints > 0 ? " · " + fk.hints + (fk.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Farkle"); note: root.t("TO 10,000") + (fk.over === 0 && fk.hints > 0 ? " · " + (fk.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", fk.hints)) : "") }
     Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 10
-        Repeater { model: [["YOU", root.blue], ["TABLET", root.accent]]
+        Repeater { model: [[root.t("YOU"), root.blue], [root.t("TABLET"), root.accent]]
             Column { width: 429
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0] + (fk.who === index && fk.over < 0 ? " ●" : ""); color: modelData[1] }
                 Serif { anchors.horizontalCenter: parent.horizontalCenter; text: fk.scores[index].toLocaleString(Qt.locale("en_US"), "f", 0); font.pixelSize: root.fs(80); font.weight: Font.DemiBold; color: modelData[1] }
@@ -95,18 +103,18 @@ Item {
                   MouseArea { anchors.fill: parent; onClicked: if (fk.who === 0 && fk.rolled && fk.live[index]) { fk.clearHint(); var h = fk.held.slice(); h[index] = !h[index]; fk.held = h } } } } }
     Column { anchors.top: dz.bottom; anchors.topMargin: 40; width: 858; spacing: 10
         Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(56); font.weight: Font.DemiBold
-                text: "Turn: " + (fk.turnPts + (fk.rolled ? fk.heldPts : 0)); color: fk.heldPts ? root.green : "black" }
+                text: root.t("Turn: %1", fk.turnPts + (fk.rolled ? fk.heldPts : 0)); color: fk.heldPts ? root.green : "black" }
         Serif { anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(fk.hintText !== "" ? 30 : 36)
                 color: fk.hintText !== "" ? root.accent : fk.over === 0 ? root.green : fk.msg.indexOf("farkled") >= 0 ? root.accent : "#555"
-                text: fk.hintText || fk.msg || (fk.rolled ? (fk.held.some(function(x) { return x }) && !fk.heldPts ? "Those dice don't all score" : "Tap scoring dice to keep them") : "") }
+                text: fk.hintText || (fk.msg ? root.t(fk.msg) : "") || (fk.rolled ? (fk.held.some(function(x) { return x }) && !fk.heldPts ? root.t("Those dice don't all score") : root.t("Tap scoring dice to keep them")) : "") }
         Caps { width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#555"; font.pixelSize: root.fs(20); font.letterSpacing: 1.5; lineHeight: 1.3
-               text: "1 = 100 · 5 = 50 · THREE OF A KIND = 100× (1s 1000) · EACH EXTRA DIE DOUBLES · STRAIGHT 1500 · THREE PAIRS 750" } }
+               text: root.t("1 = 100 · 5 = 50 · THREE OF A KIND = 100× (1s 1000) · EACH EXTRA DIE DOUBLES · STRAIGHT 1500 · THREE PAIRS 750") } }
     Row { anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: fk.hintsOn ? 273 : 420; size: fk.hintsOn ? 30 : 32; label: fk.over >= 0 ? "New game" : fk.rolled ? "Keep & roll" : "Roll"; filled: fk.who === 0 && (fk.over >= 0 || !fk.rolled || fk.heldPts > 0); dim: fk.who !== 0 && fk.over < 0
+        Btn { width: fk.hintsOn ? 273 : 420; size: fk.hintsOn ? 30 : 32; label: fk.over >= 0 ? root.t("New game") : fk.rolled ? root.t("Keep & roll") : root.t("Roll"); filled: fk.who === 0 && (fk.over >= 0 || !fk.rolled || fk.heldPts > 0); dim: fk.who !== 0 && fk.over < 0
               onClicked: { if (fk.over >= 0) { fk.scores = [0, 0]; fk.over = -1; fk.who = 0; fk.turnPts = 0; fk.hints = 0; fk.rolled = false; fk.live = [true, true, true, true, true, true]; fk.msg = "Roll the dice" } else if (fk.who === 0 && !passT.running) fk.roll() }
               Rectangle { visible: fk.hintIdx.length > 0 && !fk.hintBank; anchors.fill: parent; anchors.margins: -7; radius: 20; color: "transparent"; border.width: 6; border.color: root.accent } }
-        Btn { width: fk.hintsOn ? 273 : 420; size: fk.hintsOn ? 30 : 32; label: "Bank " + (fk.turnPts + (fk.rolled ? fk.heldPts : 0)); dim: fk.who !== 0 || (fk.turnPts + fk.heldPts) === 0
+        Btn { width: fk.hintsOn ? 273 : 420; size: fk.hintsOn ? 30 : 32; label: root.t("Bank %1", fk.turnPts + (fk.rolled ? fk.heldPts : 0)); dim: fk.who !== 0 || (fk.turnPts + fk.heldPts) === 0
               onClicked: if (fk.who === 0 && fk.over < 0 && !passT.running && (fk.turnPts + fk.heldPts) > 0 && (!fk.rolled || fk.heldPts)) fk.bank()
               Rectangle { visible: fk.hintIdx.length > 0 && fk.hintBank; anchors.fill: parent; anchors.margins: -7; radius: 20; color: "transparent"; border.width: 6; border.color: root.accent } }
-        Btn { visible: fk.hintsOn; width: 273; size: 30; label: "Hint"; dim: fk.who !== 0 || fk.over >= 0 || !fk.rolled; onClicked: fk.showHint() } }
+        Btn { visible: fk.hintsOn; width: 273; size: 30; label: root.t("Hint"); dim: fk.who !== 0 || fk.over >= 0 || !fk.rolled; onClicked: fk.showHint() } }
 }

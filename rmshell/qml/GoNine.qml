@@ -27,17 +27,21 @@ Item {
     function showHint() {
         if (over || turn !== me) return
         if (hintText !== "") { hintT.restart(); return }
-        hints++; hintText = "Hint: thinking…"; hintGo.start()
+        hints++; hintText = root.t("Hint: thinking…"); hintGo.start()
     }
     Timer { id: hintGo; interval: 60; onTriggered: {
         if (go.over || go.turn !== go.me) { go.clearHint(); return }
         var r = G.hint(go.b, go.me, go.ko, go.moveNo)
-        go.hintPt = r.mv; go.hintText = "Hint: " + (r.mv >= 0 ? "play on the ringed point. " : "") + r.why; hintT.restart() } }
+        // t: "Pass: nothing worth playing is left"
+        // t: "Captures 1 stone"
+        // t: "Captures %1 stones"
+        // t: "A good point on the board"
+        go.hintPt = r.mv; go.hintText = r.mv >= 0 ? root.t("Hint: play on the ringed point. %1", root.t(r.why)) : root.t("Hint: %1", root.t(r.why)); hintT.restart() } }
     Timer { id: hintT; interval: 8000; onTriggered: go.clearHint() }
     onBChanged: clearHint()
     onTurnChanged: clearHint()
     readonly property var sc: over ? G.scoreWithDead(b, dead) : null
-    readonly property string who: me === 1 ? "Black" : "White"
+    readonly property string who: me === 1 ? root.t("Black") : root.t("White")
 
     function save() {
         sys.writeData("gonine", JSON.stringify({ b: b, turn: turn, ko: ko, passes: passes, caps: caps, me: me, last: last, over: over, resigned: resigned,
@@ -51,7 +55,7 @@ Item {
     }
     function play(i) {
         var t = b.slice(), c = G.place(t, i, turn, ko)
-        if (c < 0) { msg = i === ko ? "Illegal: ko. Play elsewhere first." : "Illegal: no liberties (suicide)."; return false }
+        if (c < 0) { msg = i === ko ? root.t("Illegal: ko. Play elsewhere first.") : root.t("Illegal: no liberties (suicide)."); return false }
         snap()
         var k = G.lastKo(), cp = caps.slice(); cp[turn - 1] += c
         b = t; ko = k; caps = cp; last = i; passes = 0; est = null; moveNo++
@@ -62,7 +66,7 @@ Item {
         snap(); passes++; ko = -1; last = -1; est = null; moveNo++
         var who = turn
         turn = 3 - turn
-        msg = (who === me ? "You" : "Tablet") + " passed."
+        msg = who === me ? root.t("You passed.") : root.t("Tablet passed.")
         if (passes >= 2) finish(); else save()
         if (!over && turn !== me) ai.start()
     }
@@ -135,9 +139,9 @@ Item {
         } catch (e) {}
     }
 
-    AppHeader { id: hd; title: "Go 9×9"; note: "WON " + go.rec.w + " · LOST " + go.rec.l + (go.hints > 0 && go.over && !go.resigned && go.sc && (go.me === 1 ? go.sc.margin > 0 : go.sc.margin < 0) ? " · " + go.hints + (go.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Go 9×9"); note: root.t("WON %1 · LOST %2", go.rec.w, go.rec.l) + (go.hints > 0 && go.over && !go.resigned && go.sc && (go.me === 1 ? go.sc.margin > 0 : go.sc.margin < 0) ? " · " + (go.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", go.hints)) : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(30); color: "#777"
-            text: "You are " + go.who + " · area scoring · komi 6.5" }
+            text: go.me === 1 ? root.t("You are Black · area scoring · komi 6.5") : root.t("You are White · area scoring · komi 6.5") }
     Rectangle {
         id: board; anchors.top: sub.bottom; anchors.topMargin: 14; width: 858; height: 858; color: "#e8c98f"; radius: 8
         Repeater { model: 9; Rectangle { x: go.pitch / 2 + index * go.pitch - 1; y: go.pitch / 2; width: 2; height: 858 - go.pitch; color: "#6b4f2a" } }
@@ -165,21 +169,21 @@ Item {
     }
     Serif { id: st; anchors.top: board.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(46); font.weight: Font.DemiBold
             color: go.over ? ((go.resigned || !go.sc || (go.me === 1 ? go.sc.margin < 0 : go.sc.margin > 0)) ? root.accent : root.green) : "black"
-            text: go.over ? (go.resigned ? "You resigned" : !go.sc ? "Game over" : (go.sc.margin > 0 ? "Black wins by " : "White wins by ") + Math.abs(go.sc.margin))
-                          : go.turn === go.me ? "Your move" : "Tablet is thinking…" }
+            text: go.over ? (go.resigned ? root.t("You resigned") : !go.sc ? root.t("Game over") : go.sc.margin > 0 ? root.t("Black wins by %1", Math.abs(go.sc.margin)) : root.t("White wins by %1", Math.abs(go.sc.margin)))
+                          : go.turn === go.me ? root.t("Your move") : root.t("Tablet is thinking…") }
     Serif { id: st2; anchors.top: st.bottom; anchors.topMargin: 2; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); color: go.msg ? root.accent : "#555"
-            text: go.msg ? go.msg : go.hintText ? go.hintText : go.over && go.sc ? "Black " + go.sc.b + "  ·  White " + go.sc.w + " + 6.5  ·  tap a group to mark dead/alive"
-                          : "Captured: by Black " + go.caps[0] + " · by White " + go.caps[1] + (go.est ? "   · faint squares = estimate" : "") }
+            text: go.msg ? go.msg : go.hintText ? go.hintText : go.over && go.sc ? root.t("Black %1  ·  White %2 + 6.5  ·  tap a group to mark dead/alive", go.sc.b, go.sc.w)
+                          : root.t("Captured: by Black %1 · by White %2", go.caps[0], go.caps[1]) + (go.est ? "   · " + root.t("faint squares = estimate") : "") }
     Column {
         anchors.bottom: parent.bottom; spacing: 14
         Row { spacing: go.hintOn ? 12 : 18
-            Btn { width: go.hintOn ? 205 : 274; label: "Pass"; dim: go.over || go.turn !== go.me; onClicked: if (!go.over && go.turn === go.me) go.doPass() }
-            Btn { width: 205; visible: go.hintOn; label: "Hint"; dim: go.over || go.turn !== go.me; onClicked: go.showHint() }
-            Btn { width: go.hintOn ? 205 : 274; label: "Territory"; size: go.hintOn ? 28 : 32; dim: go.over; onClicked: go.estimate() }
-            Btn { width: go.hintOn ? 205 : 274; label: "Undo"; dim: go.hist.length === 0; onClicked: go.undo() } }
+            Btn { width: go.hintOn ? 205 : 274; label: root.t("Pass"); dim: go.over || go.turn !== go.me; onClicked: if (!go.over && go.turn === go.me) go.doPass() }
+            Btn { width: 205; visible: go.hintOn; label: root.t("Hint"); dim: go.over || go.turn !== go.me; onClicked: go.showHint() }
+            Btn { width: go.hintOn ? 205 : 274; label: root.t("Territory"); size: go.hintOn ? 28 : 32; dim: go.over; onClicked: go.estimate() }
+            Btn { width: go.hintOn ? 205 : 274; label: root.t("Undo"); dim: go.hist.length === 0; onClicked: go.undo() } }
         Row { spacing: 18
-            Btn { width: 274; label: "Resign"; dim: go.over; onClicked: go.resign() }
-            Btn { width: 274; label: "New: Black"; onClicked: go.reset(1) }
-            Btn { width: 274; label: "New: White"; filled: go.over; onClicked: go.reset(2) } }
+            Btn { width: 274; label: root.t("Resign"); dim: go.over; onClicked: go.resign() }
+            Btn { width: 274; label: root.t("New: Black"); onClicked: go.reset(1) }
+            Btn { width: 274; label: root.t("New: White"); filled: go.over; onClicked: go.reset(2) } }
     }
 }

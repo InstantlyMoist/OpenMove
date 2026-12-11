@@ -5,7 +5,7 @@ Item {
     property var s: U.newState()
     property int level: 1
     property var rec: [0, 0, 0]
-    property string msg: "Your move — you are X, play anywhere"
+    property string msg: root.t("Your move — you are X, play anywhere")
     property var wline: []
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     property int hints: 0
@@ -16,32 +16,32 @@ Item {
         if (s.w || s.t !== 1 || ai.running) return
         var r = U.hint(s, 700); if (!r) return
         if (hintMove < 0) hints++
-        hintMove = r.move; hintText = "Hint: " + r.why; hintT.restart()
+        hintMove = r.move; hintText = root.t("Hint: %1", root.t(r.why)); hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: un.clearHint() }
     onSChanged: clearHint()
     property var legalMoves: U.legal(s)
     readonly property var budget: [250, 1200, 3500]
-    readonly property var names: ["Easy", "Normal", "Hard"]
+    readonly property var names: [root.t("Easy"), root.t("Normal"), root.t("Hard")]
     function save() { sys.writeData("ultimatenoughts", JSON.stringify({ rec: rec, level: level })) }
-    function reset() { s = U.newState(); legalMoves = U.legal(s); wline = []; msg = "Your move — you are X, play anywhere"; hints = 0; clearHint() }
+    function reset() { s = U.newState(); legalMoves = U.legal(s); wline = []; msg = root.t("Your move — you are X, play anywhere"); hints = 0; clearHint() }
     function move(m) {
         var who = s.t, ns = U.copy(s); U.play(ns, m); s = ns; legalMoves = U.legal(s)
         var b = m % 9
         if (s.w) {
             var z = rec.slice(); z[s.w === 1 ? 0 : s.w === 2 ? 1 : 2]++; rec = z; save()
             wline = U.lineWin(s.bw, s.w) || []
-            msg = s.w === 1 ? "You win the big board!" : s.w === 2 ? "Tablet wins the big board" : "Draw"
-        } else if (who === 1) msg = s.nx >= 0 ? "Your move — play in the highlighted board" : "Your move — that board is closed, play anywhere"
-        else msg = s.nx >= 0 ? "Tablet sent you to the " + ["top left", "top middle", "top right", "middle left", "centre", "middle right", "bottom left", "bottom middle", "bottom right"][s.nx] + " board" : "Tablet thinks…"
-        if (!s.w && s.t === 2) { if (s.nx < 0) msg = "Tablet thinks…"; ai.start() }
+            msg = s.w === 1 ? root.t("You win the big board!") : s.w === 2 ? root.t("Tablet wins the big board") : root.t("Draw")
+        } else if (who === 1) msg = s.nx >= 0 ? root.t("Your move — play in the highlighted board") : root.t("Your move — that board is closed, play anywhere")
+        else msg = s.nx >= 0 ? [root.t("Tablet sent you to the top left board"), root.t("Tablet sent you to the top middle board"), root.t("Tablet sent you to the top right board"), root.t("Tablet sent you to the middle left board"), root.t("Tablet sent you to the centre board"), root.t("Tablet sent you to the middle right board"), root.t("Tablet sent you to the bottom left board"), root.t("Tablet sent you to the bottom middle board"), root.t("Tablet sent you to the bottom right board")][s.nx] : root.t("Tablet thinks…")
+        if (!s.w && s.t === 2) { if (s.nx < 0) msg = root.t("Tablet thinks…"); ai.start() }
     }
     function tap(m) { if (s.w || s.t !== 1 || legalMoves.indexOf(m) < 0) return; move(m) }
     Timer { id: ai; interval: 600; onTriggered: { if (un.s.w || un.s.t !== 2) return; un.move(U.bestMove(un.s, un.budget[un.level])) } }
     Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
         try { var d = JSON.parse(sys.readData("ultimatenoughts") || "{}"); if (d.rec) rec = d.rec; if (d.level !== undefined) level = d.level } catch (e) {} }
 
-    AppHeader { id: hd; title: "Ultimate"; note: "W" + un.rec[0] + " L" + un.rec[1] + " D" + un.rec[2] + (un.hints > 0 && un.s.w === 1 ? " · " + un.hints + (un.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Ultimate"); note: root.t("W%1 L%2 D%3", un.rec[0], un.rec[1], un.rec[2]) + (un.hints > 0 && un.s.w === 1 ? " · " + (un.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", un.hints)) : "") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 12; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
             color: un.s.w === 1 ? root.green : un.s.w === 2 ? root.accent : "black"; text: un.hintText && !un.s.w ? un.hintText : un.msg }
@@ -84,6 +84,6 @@ Item {
     }
     Row { anchors.bottom: parent.bottom; spacing: 24; anchors.horizontalCenter: parent.horizontalCenter
         Btn { width: un.hintOn ? 270 : 417; label: un.names[un.level]; onClicked: { un.level = (un.level + 1) % 3; un.save() } }
-        Btn { width: 270; visible: un.hintOn; label: "Hint"; dim: un.s.w !== 0 || un.s.t !== 1; onClicked: un.showHint() }
-        Btn { width: un.hintOn ? 270 : 417; label: "New game"; filled: un.s.w !== 0; onClicked: un.reset() } }
+        Btn { width: 270; visible: un.hintOn; label: root.t("Hint"); dim: un.s.w !== 0 || un.s.t !== 1; onClicked: un.showHint() }
+        Btn { width: un.hintOn ? 270 : 417; label: root.t("New game"); filled: un.s.w !== 0; onClicked: un.reset() } }
 }

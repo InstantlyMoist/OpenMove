@@ -5,7 +5,7 @@ Item {
     property int done: 0
     property int remaining: 25 * 60
     property bool running: false
-    readonly property var names: ["Focus", "Short break", "Long break"]
+    readonly property var names: [root.t("Focus"), root.t("Short break"), root.t("Long break")]
     readonly property var lengths: [25 * 60, 5 * 60, 15 * 60]
     function next() {
         if (phase === 0) { done++; phase = done % 4 === 0 ? 2 : 1 } else phase = 0
@@ -16,7 +16,7 @@ Item {
     onRunningChanged: if (running) endMs = Date.now() + remaining * 1000
     Timer { interval: 1000; repeat: true; running: po.running
             onTriggered: { po.remaining = Math.max(0, Math.ceil((po.endMs - Date.now()) / 1000)); if (po.remaining <= 0) po.next() } }
-    AppHeader { id: hd; title: "Pomodoro"; note: po.done + " DONE" }
+    AppHeader { id: hd; title: root.t("Pomodoro"); note: root.t("%1 DONE", po.done) }
     Rectangle {
         id: face
         anchors.top: hd.bottom; anchors.topMargin: 40; width: 858; height: 620; radius: 24
@@ -39,10 +39,10 @@ Item {
     }
     Row {
         anchors.top: face.bottom; anchors.topMargin: 40; spacing: 18
-        Btn { width: 274; filled: true; label: po.running ? "Pause" : "Start"; onClicked: po.running = !po.running }
-        Btn { width: 274; label: "Skip"; onClicked: po.next() }
-        Btn { width: 274; label: "Reset"; onClicked: { po.running = false; po.phase = 0; po.done = 0; po.remaining = po.lengths[0] } }
+        Btn { width: 274; filled: true; label: po.running ? root.t("Pause") : root.t("Start"); onClicked: po.running = !po.running }
+        Btn { width: 274; label: root.t("Skip"); onClicked: po.next() }
+        Btn { width: 274; label: root.t("Reset"); onClicked: { po.running = false; po.phase = 0; po.done = 0; po.remaining = po.lengths[0] } }
     }
     Serif { anchors.bottom: parent.bottom; width: 858; wrapMode: Text.WordWrap; color: "#555"; font.pixelSize: root.fs(30)
-            text: "25 minutes of focus, then a 5-minute break. Every fourth break is 15 minutes." }
+            text: root.t("25 minutes of focus, then a 5-minute break. Every fourth break is 15 minutes.") }
 }

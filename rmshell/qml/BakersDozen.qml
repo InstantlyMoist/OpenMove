@@ -16,7 +16,7 @@ Item {
     property var hm: null                    // hinted move (see Stuck.js hint()), marked on the board
     property string hmText: ""
     property int hints: 0
-    readonly property string hintNote: hints > 0 ? " \u00b7 " + hints + (hints === 1 ? " HINT" : " HINTS") : ""
+    readonly property string hintNote: hints > 0 ? " \u00b7 " + (hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", hints)) : ""
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     Timer { id: hmT; interval: 8000; onTriggered: bd.clearHm() }
     function clearHm() { hm = null; hmText = "" }
@@ -25,8 +25,19 @@ Item {
         if (isWon()) return
         var h = ST.hint("bakersDozen", { tab: tab, found: found }, {})
         if (h.mv && !hmText) hints++
-        hm = h.mv; hmText = h.text; hmT.restart()
+        hm = h.mv; hmText = root.t(h.text); hmT.restart()
     }
+    // hint texts from Stuck.js hint()/describe() (shown through root.t):
+    // t: "Move the %1 to the foundation"
+    // t: "Move the %1 onto the %2"
+    // t: "Move the %1 to an empty column"
+    // t: "Move the %1 from the waste to the foundation"
+    // t: "Move the %1 from the waste onto the %2"
+    // t: "Move the %1 from the waste to an empty column"
+    // t: "Draw from the stock"
+    // t: "Turn over the stock: then the %1 can be played"
+    // t: "No hint: no clear next step. Try Undo or a different order."
+    // t: "No moves left that get you anywhere. Undo or deal again."
     function hmCard(c, i) { return hm !== null && ((hm.from.k === "tab" && hm.from.c === c && i >= hm.from.i) || (hm.to && hm.to.k === "tab" && hm.to.c === c && i === tab[c].length - 1)) }
     function hmEmpty(c) { return hm !== null && hm.to && hm.to.k === "tab" && hm.to.c === c && tab[c].length === 0 }
     // stuck: no sequence of moves gets anywhere (bounded search in Stuck.js, run once after each change)
@@ -65,17 +76,17 @@ Item {
         if (n) { commit(n); return }
         sel = -1
         if (tab[c].length) sel = c
-        else say("Only a card one rank lower can go on a pile")
+        else say(root.t("Only a card one rank lower can go on a pile"))
     }
     function tapFound(f) {
         if (sel < 0) return
         var n = BD.move(st(), sel, { kind: "found", f: f })
-        if (n) commit(n); else { say("Foundations build up by suit from Ace"); sel = -1 }
+        if (n) commit(n); else { say(root.t("Foundations build up by suit from Ace")); sel = -1 }
     }
     Timer { id: hintT; interval: 3500; onTriggered: bd.hint = "" }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("bakersdozen") || "null"); if (o && o.tab) { tab = o.tab; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0; counted = !!o.counted } else newGame() } catch (e) { newGame() }
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
-    AppHeader { id: hd; title: "Baker's Dozen"; note: bd.isWon() ? "SOLVED IN " + bd.moves + bd.hintNote : bd.stuck ? "NO MOVES LEFT" : bd.moves + " MOVES" }
+    AppHeader { id: hd; title: root.t("Baker's Dozen"); note: bd.isWon() ? root.t("SOLVED IN %1", bd.moves) + bd.hintNote : bd.stuck ? root.t("NO MOVES LEFT") : root.t("%1 MOVES", bd.moves) }
     // foundations, one per suit
     Item { id: fRow; anchors.top: hd.bottom; anchors.topMargin: 12; width: 858; height: 100
         Repeater { model: 4
@@ -87,7 +98,7 @@ Item {
                 Rectangle { visible: bd.hm !== null && bd.hm.to !== null && bd.hm.to.k === "found" && bd.hm.to.f === index; anchors.fill: parent; anchors.margins: -4; radius: 10; color: "transparent"; border.width: 5; border.color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: bd.tapFound(index) } } } }
     Text { x: 340; anchors.verticalCenter: fRow.verticalCenter; width: 500
-           text: "Foundations: Ace up to King" + (bd.best ? " · best " + bd.best : ""); font.family: root.serif; font.pixelSize: root.fs(26); color: "#666" }
+           text: root.t("Foundations: Ace up to King") + (bd.best ? " · " + root.t("best %1", bd.best) : ""); font.family: root.serif; font.pixelSize: root.fs(26); color: "#666" }
     // thirteen piles of four
     Item { id: tabl; anchors.top: fRow.bottom; anchors.topMargin: 30; width: 858; height: 1000
         Repeater { model: 13
@@ -99,9 +110,9 @@ Item {
                     Card { y: index * (bd.tab[colBox.c].length > 9 ? 18 : 28); rank: modelData.r; suit: modelData.s; s: 0.58
                            picked: bd.sel === colBox.c && index === bd.tab[colBox.c].length - 1
                            Rectangle { visible: bd.hmCard(colBox.c, index); anchors.fill: parent; anchors.margins: -4; radius: 8; color: "transparent"; border.width: 5; border.color: root.accent } } } } } }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (bd.hmText || bd.hint || (bd.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: root.fs(18) }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (bd.hmText || bd.hint || (bd.stuck ? root.t("No moves left that get you anywhere. Undo or deal again.") : "")).toUpperCase(); color: root.accent; font.pixelSize: root.fs(18) }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
-        NewBtn { width: 274; caption: "New deal"; filledWhen: bd.isWon() || bd.stuck; busy: bd.moves > 0 && !bd.isWon(); onConfirmed: bd.newGame() }
-        Btn { width: 274; label: "Undo"; dim: !bd.undoStack.length; onClicked: bd.undo() }
-        Btn { visible: bd.hintOn; width: 274; label: "Hint"; onClicked: bd.showHint() } }
+        NewBtn { width: 274; caption: root.t("New deal"); filledWhen: bd.isWon() || bd.stuck; busy: bd.moves > 0 && !bd.isWon(); onConfirmed: bd.newGame() }
+        Btn { width: 274; label: root.t("Undo"); dim: !bd.undoStack.length; onClicked: bd.undo() }
+        Btn { visible: bd.hintOn; width: 274; label: root.t("Hint"); onClicked: bd.showHint() } }
 }

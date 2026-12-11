@@ -54,13 +54,13 @@ Item {
         traceFn = best; active = best; traceX = x
     }
     readonly property string readout: {
-        if (parsed[active].err) return "y" + (active + 1) + ": " + parsed[active].err
-        if (isNaN(traceX) || traceFn < 0) return "Tap the graph to trace a curve"
+        if (parsed[active].err) return "y" + (active + 1) + ": " + root.t(parsed[active].err)
+        if (isNaN(traceX) || traceFn < 0) return root.t("Tap the graph to trace a curve")
         var v = evalAt(traceFn, traceX)
         return "y" + (traceFn + 1) + ":  x = " + Gm.fmt(traceX) + ",  y = " + Gm.fmt(v)
     }
 
-    AppHeader { id: hd; title: "Graph"; note: "y = f(x)" }
+    AppHeader { id: hd; title: root.t("Graph"); note: "y = f(x)" }
 
     Canvas {
         id: plot
@@ -138,13 +138,13 @@ Item {
                 color: sel ? "#f2f2f2" : "white"; border.width: sel ? 4 : 2; border.color: gr.hidden[fi] ? "#bbb" : gr.colors[fi]
                 Text { x: 18; anchors.verticalCenter: parent.verticalCenter; text: "y" + (fi + 1) + " ="; font.family: root.sans; font.pixelSize: root.fs(28); font.weight: Font.Bold; color: gr.colors[fi] }
                 Text { x: 106; width: 600; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideLeft
-                       text: gr.fns[fi] === "" ? (sel ? "type with the keypad" : "") : gr.fns[fi].replace(/\*/g, "×")
+                       text: gr.fns[fi] === "" ? (sel ? root.t("type with the keypad") : "") : gr.fns[fi].replace(/\*/g, "×")
                        font.family: root.serif; font.pixelSize: root.fs(40); color: gr.fns[fi] === "" ? "#aaa" : (gr.hidden[fi] ? "#aaa" : "black") }
                 Text { visible: gr.parsed[fi].err !== ""; anchors.right: parent.right; anchors.rightMargin: 120; anchors.verticalCenter: parent.verticalCenter
                        text: "!"; font.family: root.sans; font.pixelSize: root.fs(34); font.weight: Font.Bold; color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: { gr.active = fi; gr.save() } }
                 Btn { anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; width: 100; height: 50; size: 22
-                      label: gr.hidden[fi] ? "show" : "hide"; dim: gr.hidden[fi]
+                      label: gr.hidden[fi] ? root.t("show") : root.t("hide"); dim: gr.hidden[fi]
                       onClicked: { var a = gr.hidden.slice(); a[fi] = !a[fi]; gr.hidden = a; gr.save() } }
             }
         }
@@ -157,7 +157,7 @@ Item {
         id: nav
         anchors.top: ro.bottom; anchors.topMargin: 4; spacing: 7
         Repeater { model: ["←", "→", "↑", "↓", "+", "−", "home"]
-            Btn { width: 116; height: 74; size: modelData === "home" ? 24 : 40; label: modelData; filled: modelData === "+" || modelData === "−"
+            Btn { width: 116; height: 74; size: modelData === "home" ? 24 : 40; label: modelData === "home" ? root.t("home") : modelData; filled: modelData === "+" || modelData === "−"
                   onClicked: { if (modelData === "←") gr.pan(-0.25, 0); else if (modelData === "→") gr.pan(0.25, 0)
                                else if (modelData === "↑") gr.pan(0, 0.25); else if (modelData === "↓") gr.pan(0, -0.25)
                                else if (modelData === "+") gr.zoom(0.6); else if (modelData === "−") gr.zoom(1 / 0.6); else gr.home() } } }

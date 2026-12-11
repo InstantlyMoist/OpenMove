@@ -16,6 +16,14 @@ Item {
     property var hintRefs: []
     property string hintText: ""
     property int hints: 0
+    // hint texts from HintsLogic.js mines(), shown via root.t(mn.hintText):
+    // t: "Start anywhere: the first square is always safe"
+    // t: "The %1 here already has all its mines flagged, so this square is safe"
+    // t: "Compare the %1 and the %2: this square can't hold a mine"
+    // t: "Following the numbers around it, this square can't hold a mine"
+    // t: "No hint: nothing is left to open"
+    // t: "Guess: no sure move"
+    // t: "Guess: no sure move. This square is about 1 in %1 to hold a mine"
     function clearHint() { hintCells = []; hintRefs = []; hintText = ""; hintTimer.stop() }
     function showHint() {
         var h = HL.mines({ cols: mn.cols, rows: mn.rows, count: mn.count, open: mn.open, flag: mn.flag, mine: mn.mine, game: mn.game })
@@ -52,8 +60,8 @@ Item {
     }
     Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) { tap(Math.floor(rows / 2) * cols + Math.floor(cols / 2)); Qt.callLater(showHint) } }
     Timer { interval: 1000; repeat: true; running: mn.game === 1 && root.setting("games.liveTimer", true) !== false; onTriggered: mn.secs = Math.floor((Date.now() - mn.started) / 1000) }
-    AppHeader { id: hd; title: "Mines"
-                note: mn.game === 2 ? "BOOM" : mn.game === 3 ? "CLEARED IN " + mn.secs + " S" + (mn.hints ? " · " + mn.hints + " HINT" + (mn.hints > 1 ? "S" : "") : "") : (mn.count - mn.flag.filter(function(f) { return f }).length) + " LEFT" + (root.setting("games.liveTimer", true) !== false ? " · " + mn.secs + " S" : "") }
+    AppHeader { id: hd; title: root.t("Mines")
+                note: mn.game === 2 ? root.t("BOOM") : mn.game === 3 ? root.t("CLEARED IN %1 S", mn.secs) + (mn.hints ? " · " + (mn.hints > 1 ? root.t("%1 HINTS", mn.hints) : root.t("1 HINT")) : "") : root.t("%1 LEFT", mn.count - mn.flag.filter(function(f) { return f }).length) + (root.setting("games.liveTimer", true) !== false ? " · " + root.t("%1 S", mn.secs) : "") }
     Grid {
         id: board; anchors.top: hd.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter
         columns: mn.cols; spacing: 4
@@ -77,12 +85,12 @@ Item {
     }
     Text {
         anchors.top: board.bottom; anchors.topMargin: 18; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-        font.family: root.serif; font.pixelSize: root.fs(32); color: "black"; text: mn.hintText
+        font.family: root.serif; font.pixelSize: root.fs(32); color: "black"; text: root.t(mn.hintText)
     }
     Row {
         anchors.bottom: parent.bottom; spacing: 24
-        Btn { width: 270; label: mn.flagMode ? "Mode: flag" : "Mode: dig"; filled: mn.flagMode; onClicked: mn.flagMode = !mn.flagMode }
-        Btn { width: 270; label: "New game"; onClicked: mn.reset() }
-        Btn { width: 270; label: "Hint"; visible: mn.hintOn && mn.game < 2; onClicked: mn.showHint() }
+        Btn { width: 270; label: mn.flagMode ? root.t("Mode: flag") : root.t("Mode: dig"); filled: mn.flagMode; onClicked: mn.flagMode = !mn.flagMode }
+        Btn { width: 270; label: root.t("New game"); onClicked: mn.reset() }
+        Btn { width: 270; label: root.t("Hint"); visible: mn.hintOn && mn.game < 2; onClicked: mn.showHint() }
     }
 }

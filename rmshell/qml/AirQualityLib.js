@@ -2,20 +2,20 @@
 // Open-Meteo air quality helpers. Coordinates are rounded to 2 decimals on purpose.
 function url(lat, lon) { return "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + Number(lat).toFixed(2) + "&longitude=" + Number(lon).toFixed(2) + "&hourly=pm10,pm2_5,european_aqi,birch_pollen,grass_pollen&forecast_days=2" }
 var METRICS = [
-    { key: "european_aqi", label: "AQI", unit: "European AQI", aqi: true },
-    { key: "pm2_5", label: "PM2.5", unit: "µg/m³ fine particles", aqi: false },
-    { key: "pm10", label: "PM10", unit: "µg/m³ coarse particles", aqi: false },
-    { key: "birch_pollen", label: "Birch", unit: "grains/m³ pollen", aqi: false },
-    { key: "grass_pollen", label: "Grass", unit: "grains/m³ pollen", aqi: false }
+    { key: "european_aqi", label: "AQI", unit: "European AQI", aqi: true },   // t: "AQI"  // t: "European AQI"
+    { key: "pm2_5", label: "PM2.5", unit: "µg/m³ fine particles", aqi: false },   // t: "µg/m³ fine particles"
+    { key: "pm10", label: "PM10", unit: "µg/m³ coarse particles", aqi: false },   // t: "µg/m³ coarse particles"
+    { key: "birch_pollen", label: "Birch", unit: "grains/m³ pollen", aqi: false },   // t: "Birch"  // t: "grains/m³ pollen"
+    { key: "grass_pollen", label: "Grass", unit: "grains/m³ pollen", aqi: false }   // t: "Grass"
 ];
 // European Air Quality Index bands (upper limit exclusive).
 var BANDS = [
-    { max: 20, name: "Good", color: "#178a3c" },
-    { max: 40, name: "Fair", color: "#7cb342" },
-    { max: 60, name: "Moderate", color: "#e09a00" },
-    { max: 80, name: "Poor", color: "#e0601a" },
-    { max: 100, name: "Very poor", color: "#d4141c" },
-    { max: 1e9, name: "Extremely poor", color: "#5b1a7a" }
+    { max: 20, name: "Good", color: "#178a3c" },   // t: "Good"
+    { max: 40, name: "Fair", color: "#7cb342" },   // t: "Fair"
+    { max: 60, name: "Moderate", color: "#e09a00" },   // t: "Moderate"
+    { max: 80, name: "Poor", color: "#e0601a" },   // t: "Poor"
+    { max: 100, name: "Very poor", color: "#d4141c" },   // t: "Very poor"
+    { max: 1e9, name: "Extremely poor", color: "#5b1a7a" }   // t: "Extremely poor"
 ];
 function band(v) {
     if (v === null || v === undefined || isNaN(v)) return null;

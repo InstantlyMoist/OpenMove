@@ -10,7 +10,7 @@ Grid {
     Repeater {
         model: ["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "Del"]
         Btn {
-            width: pad.keyW; height: pad.keyH; size: modelData === "Del" ? 28 : 40; label: modelData
+            width: pad.keyW; height: pad.keyH; size: modelData === "Del" ? 28 : 40; label: modelData === "Del" ? root.t("Del") : modelData
             onClicked: {
                 var v = pad.value
                 if (modelData === "Del") v = v.slice(0, -1)

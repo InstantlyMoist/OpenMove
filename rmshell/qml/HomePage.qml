@@ -1,6 +1,32 @@
 import QtQuick
 import "QuotesData.js" as QD
 Item {
+    // Strings from C++ shown here (translated where shown):
+    // t: "P2000 collector not running"
+    // t: "P2000 feed offline since %1"
+    // t: "within %1 km · last 7 days"
+    // t: "within %1 m · last 7 days"
+    // t: "notes"
+    // t: "notebook"
+    // t: "Clear"
+    // t: "Mostly clear"
+    // t: "Partly cloudy"
+    // t: "Overcast"
+    // t: "Fog"
+    // t: "Drizzle"
+    // t: "Freezing drizzle"
+    // t: "Light rain"
+    // t: "Rain"
+    // t: "Heavy rain"
+    // t: "Freezing rain"
+    // t: "Snow"
+    // t: "Snow grains"
+    // t: "Showers"
+    // t: "Snow showers"
+    // t: "Thunderstorm"
+    // t: "Thunder & hail"
+    // t: "pdf"
+    // t: "epub"
     // ── black masthead: time, date, weather, status ──
     Rectangle {
         id: slab
@@ -12,7 +38,7 @@ Item {
             x: 48; y: 44; width: 858; height: parent.height - 44 - 34
             Text {
                 id: dateLine
-                text: root.caps(Qt.formatDate(root.now, "dddd")) + "   " + root.caps(root.fullDate(root.now))
+                text: root.caps(root.fmtDate(root.now, "dddd")) + "   " + root.caps(root.fullDate(root.now))
                 font.family: root.sans; font.pixelSize: root.fs(21); font.weight: Font.Bold; font.letterSpacing: 5; color: "#bbb"
             }
             Text {
@@ -24,9 +50,9 @@ Item {
             Column {                                   // first run: no location yet
                 anchors.right: parent.right; anchors.top: dateLine.bottom; anchors.topMargin: root.compactMast ? 20 : 60; spacing: 6
                 visible: root.showWeather && (!sys.config.location || (sys.config.location.lat === 0 && sys.config.location.lon === 0))
-                Text { anchors.right: parent.right; text: "Set your"; font.family: root.serif; font.pixelSize: root.fs(40); color: "white" }
-                Text { anchors.right: parent.right; text: "location →"; font.family: root.serif; font.pixelSize: root.fs(40); color: "white" }
-                Text { anchors.right: parent.right; text: "FOR WEATHER"; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: "#999" }
+                Text { anchors.right: parent.right; text: root.t("Set your"); font.family: root.serif; font.pixelSize: root.fs(40); color: "white" }
+                Text { anchors.right: parent.right; text: root.t("location →"); font.family: root.serif; font.pixelSize: root.fs(40); color: "white" }
+                Text { anchors.right: parent.right; text: root.t("FOR WEATHER"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: "#999" }
             }
             MouseArea {
                 visible: root.showWeather && (!sys.config.location || (sys.config.location.lat === 0 && sys.config.location.lon === 0))
@@ -37,8 +63,8 @@ Item {
                 spacing: root.compactMast ? 2 : 4
                 visible: root.showWeather && live.weather.temp !== undefined
                 Text { anchors.right: parent.right; text: root.temp(live.weather.temp); font.family: root.serif; font.pixelSize: root.fs(root.compactMast ? 72 : 112); font.weight: Font.DemiBold; color: "white"; height: root.compactMast ? 72 : 112 }
-                Text { anchors.right: parent.right; text: live.weather.text || ""; font.family: root.serif; font.pixelSize: root.fs(root.compactMast ? 28 : 34); color: "white" }
-                Text { anchors.right: parent.right; text: "H " + root.temp(live.weather.high) + "   L " + root.temp(live.weather.low)
+                Text { anchors.right: parent.right; text: root.t(live.weather.text || ""); font.family: root.serif; font.pixelSize: root.fs(root.compactMast ? 28 : 34); color: "white" }
+                Text { anchors.right: parent.right; text: root.t("H %1   L %2", root.temp(live.weather.high), root.temp(live.weather.low))
                        font.family: root.sans; font.pixelSize: root.fs(20); font.weight: Font.Bold; font.letterSpacing: 2; color: "#bbb" }
                 Text { anchors.right: parent.right; text: "↑ " + root.hm(live.weather.sunrise) + "   ↓ " + root.hm(live.weather.sunset)
                        visible: root.showSun
@@ -97,7 +123,7 @@ Item {
                         c.strokeStyle = "#888"; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, r, 0, 2 * Math.PI); c.stroke()
                     }
                 }
-                Text { text: root.moonName(moon.age); anchors.verticalCenter: parent.verticalCenter
+                Text { text: root.t(root.moonName(moon.age)); anchors.verticalCenter: parent.verticalCenter
                        font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2.5; color: "#bbb" }
             }
             Row {
@@ -114,25 +140,25 @@ Item {
                         Rectangle { x: 42; y: 7; width: 4; height: 8; color: "white" }
                         Rectangle { x: 4; y: 4; height: 14; radius: 1; color: "white"; width: Math.max(2, 34 * sys.battery / 100) }
                     }
-                    Text { visible: sys.battery >= 0; text: sys.battery + "%" + (sys.charging ? "  CHARGING" : ""); font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 2.5
+                    Text { visible: sys.battery >= 0; text: sys.charging ? root.t("%1%  CHARGING", sys.battery) : sys.battery + "%"; font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 2.5
                            color: sys.charging ? root.lightGreen : sys.battery <= 20 ? root.accent : "white" }
                     Text { visible: sys.marker >= 0 && sys.battery >= 0; text: "·"; font.pixelSize: root.fs(19); color: "#888" }
                     Text { visible: sys.marker >= 0                    // the Marker's battery (from the pen holder)
-                           text: "MARKER " + sys.marker + "%" + (sys.markerCharging ? "  CHARGING" : "")
+                           text: sys.markerCharging ? root.t("MARKER %1%  CHARGING", sys.marker) : root.t("MARKER %1%", sys.marker)
                            font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 2.5
                            color: sys.markerCharging ? root.lightGreen : sys.marker <= 15 ? root.accent : "white" }
                 }
                 Row {                                  // network (or: this Wi-Fi needs a login in the Browser)
                     visible: root.showNetwork || browser.portal; spacing: 14
                     Text { visible: root.showBattery && sys.battery >= 0; text: "·"; font.pixelSize: root.fs(19); color: "#888" }
-                    Text { text: browser.portal ? "WI-FI NEEDS LOGIN · OPEN ›" : sys.network.indexOf("Wi-Fi 1") === 0 ? "ONLINE" : "OFFLINE"; font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 2.5
+                    Text { text: browser.portal ? root.t("WI-FI NEEDS LOGIN · OPEN ›") : sys.network.indexOf("Wi-Fi 1") === 0 ? root.t("ONLINE") : root.t("OFFLINE"); font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 2.5
                            color: browser.portal ? "#ffc233" : sys.network.indexOf("Wi-Fi 1") === 0 ? root.lightGreen : root.accent
                            MouseArea { enabled: browser.portal; anchors.fill: parent; anchors.margins: -26; onClicked: root.openBrowser("portal") } }
                 }
                 Row {                                  // day of the year
                     visible: root.showDayOfYear; spacing: 14
                     Text { visible: (root.showBattery && sys.battery >= 0) || root.showNetwork; text: "·"; font.pixelSize: root.fs(19); color: "#888" }
-                    Text { text: "DAY " + root.dayOfYear(root.now) + "  " + Math.round(100 * root.dayOfYear(root.now) / 365) + "%"
+                    Text { text: root.t("DAY %1  %2%", root.dayOfYear(root.now), Math.round(100 * root.dayOfYear(root.now) / 365))
                            font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 2.5; color: "white" }
                 }
             }
@@ -145,7 +171,7 @@ Item {
         anchors.top: slab.bottom; anchors.topMargin: root.showLightRow ? 26 : 0
         width: 858; height: root.showLightRow ? 64 : 0
         visible: root.showLightRow && sys.light >= 0
-        Text { id: lightLabel; anchors.verticalCenter: parent.verticalCenter; text: "LIGHT"; font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 4 }
+        Text { id: lightLabel; anchors.verticalCenter: parent.verticalCenter; text: root.t("LIGHT"); font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 4 }
         Row {
             anchors.left: lightLabel.right; anchors.leftMargin: 26; anchors.verticalCenter: parent.verticalCenter
             spacing: 6
@@ -162,7 +188,7 @@ Item {
         Rectangle {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             width: 86; height: 54; radius: 6; color: sys.light === 0 ? "black" : "white"; border.color: "black"; border.width: 2
-            Text { anchors.centerIn: parent; text: "OFF"; font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 2; color: sys.light === 0 ? "white" : "black" }
+            Text { anchors.centerIn: parent; text: root.t("OFF"); font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 2; color: sys.light === 0 ? "white" : "black" }
             MouseArea { anchors.fill: parent; onClicked: { root.touch(); sys.light = 0 } }
         }
     }
@@ -179,7 +205,7 @@ Item {
                 Rectangle { width: parent.width; height: 3; color: "black" }
                 Text { y: 14; visible: root.tileNumbers; text: "0" + (index + 1); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2; color: "#777" }
                 Text { y: 12; anchors.right: parent.right; visible: root.tileNumbers; text: "→"; font.family: root.sans; font.pixelSize: root.fs(24); color: "#777" }
-                Text { y: root.tileNumbers ? 36 : 22; width: parent.width; elide: Text.ElideRight; text: modelData.label; font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.DemiBold }
+                Text { y: root.tileNumbers ? 36 : 22; width: parent.width; elide: Text.ElideRight; text: root.t(modelData.label); font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.DemiBold }
                 MouseArea {
                     anchors.fill: parent
                     onClicked: modelData.page === "sleep" ? root.goSleep() : root.go(modelData.page)
@@ -197,9 +223,9 @@ Item {
                                 width: 858; height: 44
                 Rectangle { width: parent.width; height: 3; color: "black" }
                 Rectangle { y: 18; width: 12; height: 12; radius: 6; color: root.accent }
-                Text { x: 22; y: 14; text: "NEW MODELS"; font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 4 }
+                Text { x: 22; y: 14; text: root.t("NEW MODELS"); font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 4 }
                 Text { y: 14; anchors.right: parent.right
-                       text: !live.aiUpdated ? "CHECKING" : root.ago(live.aiUpdated) === "now" ? "LIVE" : "CHECKED " + root.caps(root.ago(live.aiUpdated)) + " AGO"
+                       text: !live.aiUpdated ? root.t("CHECKING") : root.ago(live.aiUpdated) === "now" ? root.t("LIVE") : root.t("CHECKED %1 AGO", root.caps(root.t(root.ago(live.aiUpdated))))
                        font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: "#777" }
             }
             Item {                                   // the latest drop, big
@@ -208,7 +234,7 @@ Item {
                 width: 858; height: root.aiData.length ? 132 : 0
                 visible: root.aiData.length > 0
                 property var m: root.aiData.length ? root.aiData[0] : ({})
-                Text { text: "LATEST DROP  ·  " + root.caps(hero.m.source || "") + "  ·  " + root.caps(root.ago(hero.m.when || ""))
+                Text { text: root.t("LATEST DROP  ·  %1  ·  %2", root.caps(hero.m.source || ""), root.caps(root.t(root.ago(hero.m.when || ""))))
                        font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: root.accent }
                 Text { y: 22; width: parent.width; elide: Text.ElideRight; text: hero.m.title || ""
                        font.family: root.serif; font.pixelSize: root.fs(84); font.weight: Font.DemiBold }
@@ -230,7 +256,7 @@ Item {
                         Column {
                             id: meta; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                             Text { anchors.right: parent.right; text: root.caps(modelData.source); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2 }
-                            Text { anchors.right: parent.right; text: root.caps(root.ago(modelData.when)); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2; color: "#666" }
+                            Text { anchors.right: parent.right; text: root.caps(root.t(root.ago(modelData.when))); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2; color: "#666" }
                         }
                         MouseArea { anchors.fill: parent; onClicked: root.openReader(modelData.title, modelData.source, modelData.summary || "", modelData.link || "") }
                     }
@@ -247,15 +273,15 @@ Item {
                 id: hlHead; width: 858; height: 44
                 Rectangle { width: parent.width; height: 3; color: "black" }
                 Rectangle { y: 18; width: 12; height: 12; radius: 6; color: root.accent }
-                Text { x: 22; y: 14; text: "HEADLINES"; font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 4 }
-                Text { y: 14; anchors.right: parent.right; text: sys.newsUpdated ? "UPDATED " + sys.newsUpdated : "WAITING FOR NEWS"
+                Text { x: 22; y: 14; text: root.t("HEADLINES"); font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 4 }
+                Text { y: 14; anchors.right: parent.right; text: sys.newsUpdated ? root.t("UPDATED %1", sys.newsUpdated) : root.t("WAITING FOR NEWS")
                        font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: "#777" }
             }
             Item {
                 id: hlHero; anchors.top: hlHead.bottom; anchors.topMargin: 10; width: 858; height: parent.hl.length ? 150 : 0
                 visible: parent.hl.length > 0
                 property var m: parent.hl.length ? parent.hl[0] : ({})
-                Text { text: root.caps(hlHero.m.feed || "") + (hlHero.m.when ? "  ·  " + root.caps(root.ago(hlHero.m.when)) : "")
+                Text { text: root.caps(hlHero.m.feed || "") + (hlHero.m.when ? "  ·  " + root.caps(root.t(root.ago(hlHero.m.when))) : "")
                        font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: root.accent }
                 Text { y: 26; width: parent.width; height: 116; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                        text: hlHero.m.title || ""; font.family: root.serif; font.pixelSize: root.fs(50); font.weight: Font.DemiBold; lineHeight: 0.95 }
@@ -277,7 +303,7 @@ Item {
                     }
                 }
                 Serif { visible: parent.parent.hl.length === 0; width: 858; font.pixelSize: root.fs(30); color: "#777"; topPadding: 20
-                        text: "No headlines yet. They arrive with the next news refresh (hourly, or right after Wi-Fi connects)." ; wrapMode: Text.WordWrap }
+                        text: root.t("No headlines yet. They arrive with the next news refresh (hourly, or right after Wi-Fi connects).") ; wrapMode: Text.WordWrap }
             }
         }
     }
@@ -288,8 +314,8 @@ Item {
             readonly property var days: (root.wxData.daily || []).slice(0, 7)
             Rectangle { width: parent.width; height: 3; color: "black" }
             Rectangle { y: 18; width: 12; height: 12; radius: 6; color: root.blue }
-            Text { x: 22; y: 14; text: "THIS WEEK"; font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 4 }
-            Text { y: 14; anchors.right: parent.right; text: root.caps(sys.config.location.name || "set location in settings")
+            Text { x: 22; y: 14; text: root.t("THIS WEEK"); font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 4 }
+            Text { y: 14; anchors.right: parent.right; text: root.caps(sys.config.location.name || root.t("set location in settings"))
                    font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: "#777" }
             Row {
                 y: 60
@@ -299,14 +325,14 @@ Item {
                         width: 858 / 7; height: 270
                         readonly property date d: new Date(modelData.date + "T12:00:00")
                         Rectangle { visible: index > 0; width: 1; height: parent.height; color: "#ddd" }
-                        Text { y: 6; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: index === 0 ? "TODAY" : root.caps(Qt.formatDate(d, "ddd"))
+                        Text { y: 6; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: index === 0 ? root.t("TODAY") : root.caps(root.fmtDate(d, "ddd"))
                                font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2; color: index === 0 ? root.accent : "black" }
                         Text { y: 40; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.temp(modelData.high)
                                font.family: root.serif; font.pixelSize: root.fs(56); font.weight: Font.DemiBold; color: root.tempColor(modelData.high) }
                         Text { y: 110; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.temp(modelData.low)
                                font.family: root.serif; font.pixelSize: root.fs(34); color: "#777" }
                         Text { y: 160; width: parent.width - 8; x: 4; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2
-                               text: modelData.text; font.family: root.serif; font.pixelSize: root.fs(22); color: "#444" }
+                               text: root.t(modelData.text || ""); font.family: root.serif; font.pixelSize: root.fs(22); color: "#444" }
                         Text { y: 230; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.rain + "%"
                                font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; color: modelData.rain >= 50 ? root.blue : "#666" }
                     }
@@ -326,8 +352,8 @@ Item {
                 id: nbHead; width: 858; height: 44
                 Rectangle { width: parent.width; height: 3; color: nbp.dark ? "white" : "black" }
                 Rectangle { y: 18; width: 12; height: 12; radius: 6; color: root.accent }
-                Text { x: 22; y: 14; text: "NOTEBOOKS"; font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 4; color: nbp.dark ? "white" : "black" }
-                Text { y: 14; anchors.right: parent.right; text: "OPEN ALL ›"; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: nbp.dark ? "#999" : "#777" }
+                Text { x: 22; y: 14; text: root.t("NOTEBOOKS"); font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 4; color: nbp.dark ? "white" : "black" }
+                Text { y: 14; anchors.right: parent.right; text: root.t("OPEN ALL ›"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: nbp.dark ? "#999" : "#777" }
                 MouseArea { anchors.fill: parent; onClicked: sys.openNotebooks() }
             }
             Row {
@@ -339,19 +365,19 @@ Item {
                         Rectangle { width: 204; height: 250; color: nbp.dark ? "#222" : "#f1f1ee"; border.width: 1; border.color: nbp.dark ? "#666" : "#bbb"
                             Image { anchors.fill: parent; anchors.margins: 2; fillMode: Image.PreserveAspectFit; asynchronous: true; cache: true; sourceSize: Qt.size(204, 250)
                                     source: modelData.thumb ? "file://" + modelData.thumb : "" }
-                            Text { visible: !modelData.thumb; anchors.centerIn: parent; text: root.caps(modelData.type || "notes"); font.family: root.sans
+                            Text { visible: !modelData.thumb; anchors.centerIn: parent; text: root.caps(root.t(modelData.type || "notes")); font.family: root.sans
                                    font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: nbp.dark ? "#888" : "#666" }
                         }
                         Text { y: 256; width: 204; height: 48; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.9
                                text: modelData.name; font.family: root.serif; font.pixelSize: root.fs(24); font.weight: Font.DemiBold; color: nbp.dark ? "white" : "black" }
-                        Text { y: 306; text: modelData.pages + (modelData.pages === 1 ? " PAGE" : " PAGES"); font.family: root.sans; font.pixelSize: root.fs(18)
+                        Text { y: 306; text: modelData.pages === 1 ? root.t("1 PAGE") : root.t("%1 PAGES", modelData.pages); font.family: root.sans; font.pixelSize: root.fs(18)
                                font.weight: Font.Bold; font.letterSpacing: 2; color: "#666" }
                         MouseArea { anchors.fill: parent; onClicked: sys.openDocument(modelData.id) }
                     }
                 }
             }
             Serif { visible: nbp.docs.length === 0; y: 70; width: 858; font.pixelSize: root.fs(30); color: "#777"; wrapMode: Text.WordWrap
-                    text: "No notebooks yet. Tap the heading to open the reMarkable app." }
+                    text: root.t("No notebooks yet. Tap the heading to open the reMarkable app.") }
         }
     }
     Loader {
@@ -389,18 +415,18 @@ Item {
                 width: 858; height: parent ? parent.height : 600
                 Text { id: p112; text: "112"; font.family: root.serif; font.pixelSize: root.fs(64); font.weight: Font.DemiBold; color: root.accent }
                 Text { anchors.left: p112.right; anchors.leftMargin: 18; anchors.baseline: p112.baseline
-                       text: "NEARBY"; font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 5; color: "white" }
+                       text: root.t("NEARBY"); font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 5; color: "white" }
                 Text { anchors.right: parent.right; anchors.baseline: p112.baseline
-                       text: root.caps(live.p2000Status); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2.5; color: "#999" }
+                       text: root.caps(root.t(live.p2000Status)); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2.5; color: "#999" }
                 Item {
                     anchors.top: p112.bottom; anchors.topMargin: 14; anchors.bottom: parent.bottom
                     width: parent.width; clip: true
                     Column {
                         visible: live.p2000.length === 0
                         spacing: 6
-                        Text { text: "All quiet."; font.family: root.serif; font.pixelSize: root.fs(54); color: "white" }
+                        Text { text: root.t("All quiet."); font.family: root.serif; font.pixelSize: root.fs(54); color: "white" }
                         Text { width: 858; wrapMode: Text.WordWrap; color: "#aaa"; font.family: root.sans; font.pixelSize: root.fs(22)
-                               text: "No emergency calls with a street address near home in the last 7 days." }
+                               text: root.t("No emergency calls with a street address near home in the last 7 days.") }
                     }
                     Item {                       // only whole entries: one that would run off the bottom is left out
                         id: nbRows; anchors.fill: parent
@@ -419,25 +445,25 @@ Item {
                 readonly property var tick: root.now
                 readonly property var nextHol: root.nextHoliday(root.now)
                 readonly property var shop: { var t = tick; try { return Object.keys(JSON.parse(sys.readData("shopping") || "{}")) } catch (e) { return [] } }
-                readonly property int habitsDone: { var t = tick, n = 0, k = Qt.formatDate(root.now, "yyyy-MM-dd"); try { var o = JSON.parse(sys.readData("habits") || "{}"); for (var x in o) if (x.indexOf(k) === 0) n++ } catch (e) {} return n }
+                readonly property int habitsDone: { var t = tick, n = 0, k = root.fmtDate(root.now, "yyyy-MM-dd"); try { var o = JSON.parse(sys.readData("habits") || "{}"); for (var x in o) if (x.indexOf(k) === 0) n++ } catch (e) {} return n }
                 readonly property var q: QD.QUOTES[QD.qotd(root.now)]
-                Text { id: tdh; text: "Today"; font.family: root.serif; font.pixelSize: root.fs(64); font.weight: Font.DemiBold; color: "white" }
+                Text { id: tdh; text: root.t("Today"); font.family: root.serif; font.pixelSize: root.fs(64); font.weight: Font.DemiBold; color: "white" }
                 Text { anchors.right: parent.right; anchors.baseline: tdh.baseline; text: root.caps(root.longDate(root.now))
                        font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2.5; color: "#999" }
                 Column {
                     anchors.top: tdh.bottom; anchors.topMargin: 16; width: 858; spacing: 14
                     Row { spacing: 18; visible: root.setting("home.todayHoliday", true) && !!parent.parent.nextHol
-                        Text { width: 150; text: "HOLIDAY"; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: root.accent; topPadding: 8 }
+                        Text { width: 150; text: root.t("HOLIDAY"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: root.accent; topPadding: 8 }
                         Text { width: 690; elide: Text.ElideRight; color: "white"; font.family: root.serif; font.pixelSize: root.fs(34)
-                               text: parent.parent.parent.nextHol ? parent.parent.parent.nextHol[1] + "  ·  " + parent.parent.parent.nextHol[2] : "" } }
+                               text: parent.parent.parent.nextHol ? parent.parent.parent.nextHol[1] + "  ·  " + root.t(parent.parent.parent.nextHol[2]) : "" } }
                     Row { spacing: 18; visible: root.setting("home.todayShopping", true)
-                        Text { width: 150; text: "SHOPPING"; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: root.lightGreen; topPadding: 8 }
+                        Text { width: 150; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11; text: root.t("SHOPPING"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: root.lightGreen; topPadding: 8 }
                         Text { width: 690; elide: Text.ElideRight; color: "white"; font.family: root.serif; font.pixelSize: root.fs(34)
-                               text: parent.parent.parent.shop.length ? parent.parent.parent.shop.length + " to buy: " + parent.parent.parent.shop.join(", ") : "Nothing on the list" } }
+                               text: parent.parent.parent.shop.length ? root.t("%1 to buy: %2", parent.parent.parent.shop.length, parent.parent.parent.shop.join(", ")) : root.t("Nothing on the list") } }
                     Row { spacing: 18; visible: root.setting("home.todayHabits", true)
-                        Text { width: 150; text: "HABITS"; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: root.amber; topPadding: 8 }
+                        Text { width: 150; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11; text: root.t("HABITS"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: root.amber; topPadding: 8 }
                         Text { width: 690; elide: Text.ElideRight; color: "white"; font.family: root.serif; font.pixelSize: root.fs(34)
-                               text: parent.parent.parent.habitsDone + " done today" } }
+                               text: root.t("%1 done today", parent.parent.parent.habitsDone) } }
                     Rectangle { width: 858; height: 1; color: "#444"; visible: root.setting("home.todayQuote", true) }
                     Text { visible: root.setting("home.todayQuote", true); width: 858; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight; color: "white"
                            font.family: root.serif; font.pixelSize: root.fs(36); font.italic: true; text: "“" + parent.parent.q[0] + "”" }

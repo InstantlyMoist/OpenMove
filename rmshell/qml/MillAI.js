@@ -103,6 +103,10 @@ function bestMove(s, maxDepth, ms) {
 function hint(s) {
     var ms = moves(s); if (!ms.length) return null
     var m = bestMove(s, 5, 900), p = s.t, why
+    // t: "Makes a mill and takes a piece"
+    // t: "Blocks a mill the tablet was building"
+    // t: "A strong point to place on"
+    // t: "The best move after looking ahead"
     if (m.rem >= 0) why = "Makes a mill and takes a piece"
     else {
         var g = s.g.slice(); g[m.to] = 2 - p

@@ -67,6 +67,10 @@ function bearing(la1, lo1, la2, lo2) {
 function fmtKm(k) { k = Math.round(k); return k >= 1000 ? Math.floor(k / 1000) + "," + ("000" + (k % 1000)).slice(-3) + " km" : k + " km" }
 // Distance with thousands separator, in km or (imperial) miles.
 function fmtDist(k, imperial) { k = Math.round(imperial ? k * 0.621371 : k); var u = imperial ? " mi" : " km"; return k >= 1000 ? Math.floor(k / 1000) + "," + ("000" + (k % 1000)).slice(-3) + u : k + u }
+// t: "just now"
+// t: "%1 min ago"
+// t: "%1 h %2 min ago"
+// t: "%1 d ago"
 function ago(ms, now) {
     var m = Math.round((now - ms) / 60000);
     if (m < 1) return "just now";
@@ -87,6 +91,18 @@ function quakes(geo, lat, lon) {
 }
 function regionOf(lat, lon) {
     // rough ocean/continent name for the ISS readout
+    // t: "the Arctic"
+    // t: "Antarctica"
+    // t: "the Atlantic Ocean"
+    // t: "North America"
+    // t: "South America"
+    // t: "Africa"
+    // t: "Europe"
+    // t: "Asia"
+    // t: "Australia"
+    // t: "the Pacific Ocean"
+    // t: "the Indian Ocean"
+    // t: "the open ocean"
     if (lat > 66) return "the Arctic";
     if (lat < -60) return "Antarctica";
     var r = [["the Atlantic Ocean", -70, -10, -50, 60], ["North America", -168, -52, 15, 70], ["South America", -82, -34, -55, 12],

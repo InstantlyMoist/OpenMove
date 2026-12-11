@@ -2,7 +2,7 @@ import QtQuick
 import "MazeWalk.js" as M
 Item {
     id: mz
-    readonly property var sizes: [{ n: "Small", w: 9 }, { n: "Medium", w: 13 }, { n: "Large", w: 19 }]
+    readonly property var sizes: [{ n: root.t("Small"), w: 9 }, { n: root.t("Medium"), w: 13 }, { n: root.t("Large"), w: 19 }]
     property int level: 1
     readonly property int gw: sizes[level].w
     readonly property int gh: sizes[level].w
@@ -34,11 +34,11 @@ Item {
         level = lv
         walls = M.generate(sizes[lv].w, sizes[lv].w)
         path = []; pos = 0; trail = [0]; steps = 0; started = false; done = false; revealed = false; elapsed = 0; hints = 0; hintCell = -1
-        msg = "Draw a line from the red dot to the green square"
+        msg = root.t("Draw a line from the red dot to the green square")
     }
     function go(d) {
         if (done) return
-        if (!M.open(walls, gw, gh, pos, d)) { msg = "A wall is in the way"; return }
+        if (!M.open(walls, gw, gh, pos, d)) { msg = root.t("A wall is in the way"); return }
         hintCell = -1
         if (!started) { started = true; t0 = Date.now() }
         pos = (Math.floor(pos / gw) + M.DY[d]) * gw + (pos % gw + M.DX[d])
@@ -46,7 +46,7 @@ Item {
         if (j >= 0) t = t.slice(0, j + 1); else t.push(pos)
         trail = t; steps = t.length - 1
         if (pos === goal) finish()
-        else msg = "Keep going"
+        else msg = root.t("Keep going")
     }
     function finish() {
         done = true
@@ -58,13 +58,13 @@ Item {
         if (fresh) b[lv] = elapsed
         bests = b
         save()
-        msg = "Out in " + fmt(elapsed) + " and " + steps + " steps" + (fresh && b[lv] === elapsed ? " · new best!" : revealed ? " (path was shown, no record)" : "") + (hints > 0 ? " · " + hints + (hints === 1 ? " hint" : " hints") : "")
+        msg = root.t("Out in %1 and %2 steps", fmt(elapsed), steps) + (fresh && b[lv] === elapsed ? root.t(" · new best!") : revealed ? root.t(" (path was shown, no record)") : "") + (hints > 0 ? " · " + (hints === 1 ? root.t("1 hint") : root.t("%1 hints", hints)) : "")
     }
     function tap(i) {
         var col = Math.floor(i % gw), row = Math.floor(i / gw)
         var px = pos % gw, py = Math.floor(pos / gw)
         var dx = col - px, dy = row - py
-        if (Math.abs(dx) + Math.abs(dy) !== 1) { msg = "Tap a square next to you"; return }
+        if (Math.abs(dx) + Math.abs(dy) !== 1) { msg = root.t("Tap a square next to you"); return }
         for (var d = 0; d < 4; d++) if (M.DX[d] === dx && M.DY[d] === dy) { go(d); return }
     }
     // ── pen / finger drawing ──
@@ -86,7 +86,7 @@ Item {
         if (done) return
         var c = cellAt(x, y)
         var k = trail.indexOf(c)
-        if (k < 0) { drawing = false; msg = "Start your line on the red route"; return }
+        if (k < 0) { drawing = false; msg = root.t("Start your line on the red route"); return }
         drawing = true; hintCell = -1
         if (k < trail.length - 1) { trail = trail.slice(0, k + 1); pos = c }
     }
@@ -106,22 +106,22 @@ Item {
         if (!started) { started = true; t0 = Date.now() }
         trail = t; pos = t[t.length - 1]; steps = t.length - 1
         if (pos === goal) { drawing = false; finish() }
-        else msg = "Keep drawing"
+        else msg = root.t("Keep drawing")
     }
     function giveHint() {
         if (done) return
         var h = M.hint(walls, gw, gh, pos, trail, goal)
         if (!h) return
         hintCell = h.next; hints++; hintTimer.restart()
-        var dn = ["up", "right", "down", "left"][h.dir]
-        msg = h.back ? "Dead end: back up " + dn + " to the ringed square" : "Go " + dn + " to the ringed square (" + h.left + (h.left === 1 ? " step" : " steps") + " to the exit)"
+        var dn = [root.t("up"), root.t("right"), root.t("down"), root.t("left")][h.dir]
+        msg = h.back ? root.t("Dead end: back up %1 to the ringed square", dn) : h.left === 1 ? root.t("Go %1 to the ringed square (1 step to the exit)", dn) : root.t("Go %1 to the ringed square (%2 steps to the exit)", dn, h.left)
     }
-    function clearLine() { if (done) return; hintCell = -1; trail = [0]; pos = 0; steps = 0; msg = "Line cleared. Draw from the red dot" }
+    function clearLine() { if (done) return; hintCell = -1; trail = [0]; pos = 0; steps = 0; msg = root.t("Line cleared. Draw from the red dot") }
     function undoLine() { if (done || trail.length < 2) return; hintCell = -1; var t = trail.slice(0, Math.max(1, trail.length - 4)); trail = t; pos = t[t.length - 1]; steps = t.length - 1 }
     function reveal() {
         revealed = true
         path = M.solve(walls, gw, gh, 0, goal)
-        msg = "Shortest path shown · this run will not count for the best time"
+        msg = root.t("Shortest path shown · this run will not count for the best time")
     }
 
     Timer { interval: 1000; repeat: true; running: mz.started && !mz.done && root.setting("games.liveTimer", true) !== false
@@ -139,14 +139,14 @@ Item {
         mk(lv)
     }
 
-    AppHeader { id: hd; title: "Maze"; note: mz.sizes[mz.level].n.toUpperCase() + " · " + (mz.done && mz.hints > 0 ? mz.hints + (mz.hints === 1 ? " HINT" : " HINTS") : mz.wins[mz.level] + " ESCAPED") }
+    AppHeader { id: hd; title: root.t("Maze"); note: mz.sizes[mz.level].n.toUpperCase() + " · " + (mz.done && mz.hints > 0 ? (mz.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", mz.hints)) : root.t("%1 ESCAPED", mz.wins[mz.level])) }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; height: 84; verticalAlignment: Text.AlignVCenter; maximumLineCount: 2; elide: Text.ElideRight
             horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
             color: mz.done ? root.green : "black"; text: mz.msg }
     Serif { id: info; anchors.top: st.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: root.fs(30); color: "#444"
-            text: (mz.done || root.setting("games.liveTimer", true) !== false ? "Time " + mz.fmt(mz.elapsed) + "   ·   " : "") + "Steps " + mz.steps + "   ·   Best " + (mz.bests[mz.level] ? mz.fmt(mz.bests[mz.level]) : "none") }
+            text: (mz.done || root.setting("games.liveTimer", true) !== false ? root.t("Time %1", mz.fmt(mz.elapsed)) + "   ·   " : "") + root.t("Steps %1", mz.steps) + "   ·   " + root.t("Best %1", mz.bests[mz.level] ? mz.fmt(mz.bests[mz.level]) : root.t("none")) }
 
     Item {
         id: board
@@ -212,15 +212,15 @@ Item {
                     onReleased: mz.drawing = false }
     }
     Row { id: arrows; anchors.top: board.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
-        Btn { width: 274; label: "‹ Undo"; dim: mz.done || mz.trail.length < 2; onClicked: mz.undoLine() }
-        Btn { width: 274; label: "Clear line"; dim: mz.done || mz.trail.length < 2; onClicked: mz.clearLine() }
-        Btn { width: 274; label: "Arrows"; filled: mz.arrowsOn; onClicked: mz.arrowsOn = !mz.arrowsOn } }
+        Btn { width: 274; label: root.t("‹ Undo"); dim: mz.done || mz.trail.length < 2; onClicked: mz.undoLine() }
+        Btn { width: 274; label: root.t("Clear line"); dim: mz.done || mz.trail.length < 2; onClicked: mz.clearLine() }
+        Btn { width: 274; label: root.t("Arrows"); filled: mz.arrowsOn; onClicked: mz.arrowsOn = !mz.arrowsOn } }
     Row { visible: mz.arrowsOn; anchors.top: btns.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
         Repeater { model: [["↑", 0], ["→", 1], ["↓", 2], ["←", 3]]
             Btn { width: 150; label: modelData[0]; size: 44; dim: mz.done; onClicked: mz.go(modelData[1]) } } }
     Row { id: btns; anchors.top: arrows.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
-        Btn { width: mz.hintsOn ? 205 : 274; size: mz.hintsOn ? 26 : 32; label: "Size: " + mz.sizes[mz.level].n; onClicked: { mz.mk((mz.level + 1) % 3); mz.save() } }
-        Btn { width: mz.hintsOn ? 205 : 274; size: mz.hintsOn ? 26 : 32; label: "New maze"; filled: mz.done; onClicked: mz.mk(mz.level) }
-        Btn { visible: mz.hintsOn; width: 205; size: 26; label: "Hint"; dim: mz.done; onClicked: mz.giveHint() }
-        Btn { width: mz.hintsOn ? 205 : 274; size: mz.hintsOn ? 26 : 32; label: mz.hintsOn ? "Path" : "Show path"; dim: mz.revealed || mz.done; onClicked: mz.reveal() } }
+        Btn { width: mz.hintsOn ? 205 : 274; size: mz.hintsOn ? 26 : 32; label: root.t("Size: %1", mz.sizes[mz.level].n); onClicked: { mz.mk((mz.level + 1) % 3); mz.save() } }
+        Btn { width: mz.hintsOn ? 205 : 274; size: mz.hintsOn ? 26 : 32; label: root.t("New maze"); filled: mz.done; onClicked: mz.mk(mz.level) }
+        Btn { visible: mz.hintsOn; width: 205; size: 26; label: root.t("Hint"); dim: mz.done; onClicked: mz.giveHint() }
+        Btn { width: mz.hintsOn ? 205 : 274; size: mz.hintsOn ? 26 : 32; label: mz.hintsOn ? root.t("Path") : root.t("Show path"); dim: mz.revealed || mz.done; onClicked: mz.reveal() } }
 }

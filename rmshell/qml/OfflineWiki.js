@@ -24,6 +24,15 @@ var CATALOG = [
     { file: "wikipedia_nl_all_mini_2026-04.zim",  lang: "nl", mb: 2400,  label: "All articles, intro only",       note: "Every Dutch article, first paragraphs only." }
 ]
 
+// labels and notes, shown through root.t:
+// t: "Top articles, intro only"  // t: "Top articles, full, no pictures"  // t: "Top articles, full, with pictures"  // t: "All articles, intro only"
+// t: "The most-read English articles. Only the first paragraphs of each."
+// t: "The most-read English articles with the full text, without pictures."
+// t: "The most-read English articles with the full text and pictures."
+// t: "Every English article, first paragraphs only. Very big."
+// t: "The most-read Dutch articles with the full text, without pictures."
+// t: "The most-read Dutch articles with the full text and pictures."
+// t: "Every Dutch article, first paragraphs only."
 function catalogFor(lang) {
     var out = []
     for (var i = 0; i < CATALOG.length; i++) if (CATALOG[i].lang === lang) out.push(CATALOG[i])
@@ -49,6 +58,7 @@ function fmtSize(mb) {
 }
 function fmtBytes(bytes) { return fmtSize(bytes / MB) }
 function fmtItem(item) { return fmtSize(item.mb) }
+// t: "%1 of %2 (%3%)"  // t: "%1 so far"
 function progressText(received, total) {
     if (total > 0) return fmtBytes(received) + " of " + fmtBytes(total) + " (" + Math.min(100, Math.floor(received * 100 / total)) + "%)"
     return fmtBytes(received) + " so far"
@@ -97,6 +107,7 @@ function parseCatalog(xml) {
     }
     return out
 }
+// t: "English"  // t: "Dutch"
 function bookLabel(name) {
     if (/wikipedia_en/.test(name)) return "English"
     if (/wikipedia_nl/.test(name)) return "Dutch"

@@ -8,7 +8,7 @@ function iter(zr, zi, cr, ci, maxIt) {
 function hex2(v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? "0" : "") + v.toString(16) }
 function rgb(r, g, b) { return "#" + hex2(r) + hex2(g) + hex2(b) }
 function lerp(a, b, t) { return a + (b - a) * t }
-var NAMES = ["Grey", "Fire", "Ocean", "Forest"]
+var NAMES = ["Grey", "Fire", "Ocean", "Forest"]   // t: "Grey"  // t: "Fire"  // t: "Ocean"  // t: "Forest"
 // 32-step cyclic palette for each scheme; escaped points use it, inside points are black
 function palette(kind) {
     var p = []

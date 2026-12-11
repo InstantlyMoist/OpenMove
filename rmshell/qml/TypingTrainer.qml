@@ -60,19 +60,19 @@ Item {
         fresh()
     }
 
-    AppHeader { id: hd; title: "Typing"; note: "BEST " + tt.bestNow + " WPM · " + tt.runs + " RUNS" }
+    AppHeader { id: hd; title: root.t("Typing"); note: root.t("BEST %1 WPM · %2 RUNS", tt.bestNow, tt.runs) }
 
     Row {
         id: modes
         y: hd.y + hd.height + 16; x: 19; spacing: 19
-        Btn { width: 400; label: "Passages"; size: 30; filled: tt.mode === "passage"; onClicked: tt.setMode("passage") }
-        Btn { width: 400; label: "Random words"; size: 30; filled: tt.mode === "words"; onClicked: tt.setMode("words") }
+        Btn { width: 400; label: root.t("Passages"); size: 30; filled: tt.mode === "passage"; onClicked: tt.setMode("passage") }
+        Btn { width: 400; label: root.t("Random words"); size: 30; filled: tt.mode === "words"; onClicked: tt.setMode("words") }
     }
 
     Caps {
         y: modes.y + 120; width: 858; horizontalAlignment: Text.AlignHCenter
         font.pixelSize: root.fs(20); font.letterSpacing: 2
-        text: tt.typed.length + " OF " + tt.target.length + " · " + T.wrongCount(tt.target, tt.typed) + " WRONG NOW · " + tt.errs + " MISTAKES"
+        text: root.t("%1 OF %2 · %3 WRONG NOW · %4 MISTAKES", tt.typed.length, tt.target.length, T.wrongCount(tt.target, tt.typed), tt.errs)
         color: "#777"
     }
 
@@ -90,19 +90,19 @@ Item {
         visible: !tt.finished
         y: 1030; width: 820; x: 19; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
         font.pixelSize: root.fs(30); color: "#666"
-        text: "Type it exactly as shown. Capitals do not matter. Use ← to fix red letters."
+        text: root.t("Type it exactly as shown. Capitals do not matter. Use ← to fix red letters.")
     }
 
     Item {
         visible: tt.finished
         x: 0; y: 640; width: 858; height: 400
         Serif { y: 0; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(96); font.weight: Font.DemiBold
-                color: tt.newBest ? "#178a3c" : "black"; text: tt.lastWpm + " WPM" }
+                color: tt.newBest ? "#178a3c" : "black"; text: root.t("%1 WPM", tt.lastWpm) }
         Serif { y: 110; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(44)
-                text: tt.lastAcc + "% accurate · " + tt.errs + " wrong keystrokes" }
+                text: root.t("%1% accurate · %2 wrong keystrokes", tt.lastAcc, tt.errs) }
         Caps { y: 190; width: 858; horizontalAlignment: Text.AlignHCenter; color: tt.newBest ? "#178a3c" : "#777"
-               text: tt.newBest ? "New personal best" : "Personal best " + tt.bestNow + " WPM" }
-        Btn { y: 300; width: 858; label: "Next text"; filled: true; onClicked: tt.fresh() }
+               text: tt.newBest ? root.t("New personal best") : root.t("Personal best %1 WPM", tt.bestNow) }
+        Btn { y: 300; width: 858; label: root.t("Next text"); filled: true; onClicked: tt.fresh() }
     }
 
     Keyboard {

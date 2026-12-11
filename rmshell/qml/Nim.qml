@@ -65,7 +65,7 @@ Item {
         var r = N.hint(heaps, misere)
         if (!hint) hints++
         hint = r.m ? r.m : { heap: -1, take: 0 }
-        hintText = r.m ? "Hint: take " + r.m.take + " from heap " + (r.m.heap + 1) + ". " + r.why : r.why
+        hintText = r.m ? root.t("Hint: take %1 from heap %2. %3", r.m.take, r.m.heap + 1, root.t(r.why)) : root.t(r.why)
         hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: nm.clearHint() }
@@ -82,10 +82,10 @@ Item {
     }
     Component.onDestruction: ai.stop()
 
-    AppHeader { id: hd; title: "Nim"; note: "W " + nm.rec[0] + " · L " + nm.rec[1] + (nm.hints > 0 && nm.winner === "you" ? " · " + nm.hints + (nm.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Nim"); note: root.t("W %1 · L %2", nm.rec[0], nm.rec[1]) + (nm.hints > 0 && nm.winner === "you" ? " · " + (nm.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", nm.hints)) : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: root.fs(28); color: "#777"
-            text: nm.misere ? "Misère: taking the last object LOSES" : "Normal: taking the last object WINS" }
+            text: nm.misere ? root.t("Misère: taking the last object LOSES") : root.t("Normal: taking the last object WINS") }
     Column {
         id: heapCol; anchors.top: sub.bottom; anchors.topMargin: 26; x: 0; width: 858; spacing: 18
         Repeater {
@@ -96,7 +96,7 @@ Item {
                 readonly property int cnt: nm.heaps[hi] || 0
                 visible: hi < nm.heaps.length
                 width: 858; spacing: 6
-                Caps { text: "HEAP " + (row.hi + 1) + " · " + row.cnt; color: (nm.pend && nm.pend.heap === row.hi) || (nm.hint && nm.hint.heap === row.hi) ? root.accent : "#777" }
+                Caps { text: root.t("HEAP %1 · %2", row.hi + 1, row.cnt); color: (nm.pend && nm.pend.heap === row.hi) || (nm.hint && nm.hint.heap === row.hi) ? root.accent : "#777" }
                 Item {
                     width: 858; height: 96
                     Repeater {
@@ -121,22 +121,22 @@ Item {
     Serif { id: st; anchors.top: heapCol.bottom; anchors.topMargin: 36; width: 858; horizontalAlignment: Text.AlignHCenter
             font.pixelSize: root.fs(48); font.weight: Font.DemiBold
             color: nm.winner === "you" ? root.green : nm.winner === "tablet" ? root.accent : "black"
-            text: nm.winner === "you" ? "You win!" : nm.winner === "tablet" ? "Tablet wins" : nm.thinking ? "Tablet is thinking…"
-                  : nm.pend ? "Take " + nm.pend.take + " from heap " + (nm.pend.heap + 1) + "?" : "Your move: tap a stone" }
+            text: nm.winner === "you" ? root.t("You win!") : nm.winner === "tablet" ? root.t("Tablet wins") : nm.thinking ? root.t("Tablet is thinking…")
+                  : nm.pend ? root.t("Take %1 from heap %2?", nm.pend.take, nm.pend.heap + 1) : root.t("Your move: tap a stone") }
     Serif { anchors.top: st.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(30); color: "#666"
-            text: (nm.last ? (nm.last.who === "you" ? "You" : "Tablet") + " took " + nm.last.take + " from heap " + (nm.last.heap + 1) : "")
+            text: (nm.last ? (nm.last.who === "you" ? root.t("You took %1 from heap %2", nm.last.take, nm.last.heap + 1) : root.t("Tablet took %1 from heap %2", nm.last.take, nm.last.heap + 1)) : "")
                   + (nm.hintText ? (nm.last ? "\n" : "") + nm.hintText : "") }
     Column {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 24; width: 858; spacing: 14
-        Btn { width: 858; label: nm.pend ? "Take " + nm.pend.take : "Take"; filled: nm.pend !== null && nm.winner === "" && nm.turn === "you"
+        Btn { width: 858; label: nm.pend ? root.t("Take %1", nm.pend.take) : root.t("Take"); filled: nm.pend !== null && nm.winner === "" && nm.turn === "you"
               dim: !(nm.pend !== null && nm.winner === "" && nm.turn === "you"); onClicked: nm.confirm() }
         Row {
             spacing: 0
-            Btn { width: 286; visible: nm.hintOn; label: "Hint"; dim: nm.winner !== "" || nm.turn !== "you"; onClicked: nm.showHint() }
-            Btn { width: nm.hintOn ? 286 : 429; label: "New game"; filled: nm.winner !== ""; onClicked: nm.newGame() }
-            Btn { width: nm.hintOn ? 286 : 429; label: nm.misere ? "Misère" : "Normal"; onClicked: { nm.misere = !nm.misere; nm.newGame() } }
+            Btn { width: 286; visible: nm.hintOn; label: root.t("Hint"); dim: nm.winner !== "" || nm.turn !== "you"; onClicked: nm.showHint() }
+            Btn { width: nm.hintOn ? 286 : 429; label: root.t("New game"); filled: nm.winner !== ""; onClicked: nm.newGame() }
+            Btn { width: nm.hintOn ? 286 : 429; label: nm.misere ? root.t("Misère") : root.t("Normal"); onClicked: { nm.misere = !nm.misere; nm.newGame() } }
         }
-        Btn { width: 858; label: "Level: " + ["Easy", "Medium", "Hard"][nm.level]; onClicked: { nm.level = (nm.level + 1) % 3; nm.save() } }
+        Btn { width: 858; label: root.t("Level: %1", [root.t("Easy"), root.t("Medium"), root.t("Hard")][nm.level]); onClicked: { nm.level = (nm.level + 1) % 3; nm.save() } }
     }
 }

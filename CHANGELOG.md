@@ -3,6 +3,20 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## 0.10.0
+
+### Added
+- Languages: OpenMove in Nederlands, Deutsch, Français and Español besides English (Settings › Language). Everything
+  is translated: home screen, settings, every app and game, hints and the how-to-play pages. Day and month names follow
+  the language. What comes from elsewhere stays as it is: news, Wikipedia, books, emulator games, and the word lists
+  and questions of word games and quizzes.
+- Each language is one JSON file, so adding one is translating a file and dropping it in `/home/root/rmshell/i18n/`;
+  it shows up in Settings › Language. See docs/languages.md.
+
+### Changed
+- Button labels, app names and page titles that don't fit shrink a little instead of running over the edge or being
+  cut off (longer translations need it).
+
 ## 0.9.2
 
 ### Fixed

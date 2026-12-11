@@ -3,7 +3,7 @@ import "Cards.js" as C
 import "HintsCards.js" as HC
 Item {
     id: hz
-    readonly property var names: ["You", "Ada", "Bram", "Cees"]
+    readonly property var names: ["You", "Ada", "Bram", "Cees"]   // t: "You"
     property var hands: [[], [], [], []]
     property var trick: []                    // [{p, c}]
     property int leader: 0
@@ -14,7 +14,9 @@ Item {
     property int handNo: 0
     property int phase: 0                     // 0 pass, 1 play, 2 hand over, 3 game over
     property var passSel: []
-    property string msg: ""
+    property string msg: ""      // English, shown through root.t
+    // t: "Pick 3 cards to pass left"  // t: "Pick 3 cards to pass across"  // t: "Pick 3 cards to pass right"  // t: "You shot the moon!"  // t: "%1 shot the moon!"
+    // t: "Hand over · you took %1"  // t: "You win the game!"  // t: "%1 wins the game"
     property int tricksPlayed: 0
     readonly property var passDir: [1, 3, 2, 0]   // left, right, across, hold
     readonly property bool hintsOn: root.setting("games.hints", true) !== false
@@ -27,9 +29,21 @@ Item {
         var r
         if (phase === 0) { r = HC.heartsPass(hands[0], ["", "left", "across", "right"][passDir[handNo % 4]]); hintCards = r.cards; hintText = r.reason }
         else if (phase === 1 && turn === 0) { r = HC.heartsPlay(hands[0], legal(0), trick, { tricksPlayed: tricksPlayed }); hintCards = [r.card]; hintText = r.reason }
-        else { hintCards = []; hintText = "No hint: " + (phase === 1 ? "wait for your turn." : "the hand is over.") ; hintT.restart(); return }
+        else { hintCards = []; hintText = phase === 1 ? "No hint: wait for your turn." : "No hint: the hand is over." ; hintT.restart(); return }
         hints++; hintT.restart()
     }
+    // hintText is English, shown through root.t. HintsCards.js heartsPass / heartsPlay:
+    // t: "No hint: wait for your turn."  // t: "No hint: the hand is over."
+    // t: "Pass %1 left: %2."  // t: "Pass %1 across: %2."  // t: "Pass %1 right: %2."  // t: "the Q♠ costs 13 points"  // t: "you would have to play them when the Q♠ is led"
+    // t: "high hearts win tricks that are full of points"  // t: "high cards in short suits are easy to get stuck with"
+    // t: "The %1 leads the first trick."  // t: "The %1 is your only legal card."  // t: "Lead the %1: a low card from a safe suit is unlikely to win a trick full of points."
+    // t: "You play last and the trick has no points, so winning is safe: spend your highest card, the %1."
+    // t: "The %1 stays under the %2, so someone else takes the trick."  // t: "The %1 stays under the %2, so someone else takes the trick and its %3 point."
+    // t: "The %1 stays under the %2, so someone else takes the trick and its %3 points."
+    // t: "Every card you can follow with beats the %1, so play the lowest, the %2."  // t: "Every card you can follow with beats the %1, so play the lowest, the %2. You must take the %3 point in this trick."
+    // t: "Every card you can follow with beats the %1, so play the lowest, the %2. You must take the %3 points in this trick."
+    // t: "You can't follow suit: dump the Q♠ on someone else, it costs 13 points."  // t: "You can't follow suit: dump your highest heart, the %1, each heart is a point for whoever wins this trick."
+    // t: "You can't follow suit: dump your highest card, the %1, while it is safe to."
     Timer { id: hintT; interval: 8000; onTriggered: hz.clearHint() }
     Timer { interval: 500; running: root.page.indexOf("#hint") > 0; onTriggered: hz.showHint() }
     function v(c) { return c.r === 1 ? 14 : c.r }
@@ -108,13 +122,13 @@ Item {
     Timer { id: bot; interval: 650; onTriggered: if (hz.turn > 0) hz.botMove() }
     Timer { id: collect; interval: 1300; onTriggered: hz.endTrick() }
     Component.onCompleted: deal()
-    AppHeader { id: hd; title: "Hearts"; note: "TO 100 · LOWEST WINS" + (hz.phase === 3 && hz.hints > 0 ? " · " + hz.hints + (hz.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Hearts"); note: root.t("TO 100 · LOWEST WINS") + (hz.phase === 3 && hz.hints > 0 ? " · " + (hz.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", hz.hints)) : "") }
     Row { id: board; anchors.top: hd.bottom; anchors.topMargin: 6; spacing: 0
         Repeater { model: 4
             Column { width: 214.5
-                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: hz.names[index].toUpperCase() + (hz.turn === index ? " ●" : ""); color: hz.turn === index ? root.accent : "#777" }
+                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: root.t(hz.names[index]).toUpperCase() + (hz.turn === index ? " ●" : ""); color: hz.turn === index ? root.accent : "#777" }
                 Serif { anchors.horizontalCenter: parent.horizontalCenter; text: hz.scores[index]; font.pixelSize: root.fs(54); font.weight: Font.DemiBold }
-                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "+" + hz.taken[index] + " · " + hz.hands[index].length + " CARDS"; color: hz.taken[index] ? root.accent : "#666"; font.pixelSize: root.fs(18) } } } }
+                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: root.t("+%1 · %2 CARDS", hz.taken[index], hz.hands[index].length); color: hz.taken[index] ? root.accent : "#666"; font.pixelSize: root.fs(18) } } } }
     Rectangle {
         id: felt; anchors.top: board.bottom; anchors.topMargin: 16; width: 858; height: 760; radius: 30; color: "#d3e9d8"; border.color: "#0f5c2a"; border.width: 3
         Repeater { model: hz.trick
@@ -122,9 +136,9 @@ Item {
                    x: [429 - 78, 70, 429 - 78, 858 - 226][modelData.p]; y: [430, 250, 50, 250][modelData.p] } }
         Caps { anchors.horizontalCenter: parent.horizontalCenter; y: 380 - 100; visible: false; text: "" }
         Serif { x: 29; y: 654; width: 800; height: 102; visible: hz.hintText !== ""; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                text: hz.hintText; font.pixelSize: root.fs(26); color: root.accent }
+                text: root.t(hz.hintText); font.pixelSize: root.fs(26); color: root.accent }
         Serif { anchors.centerIn: parent; visible: hz.msg !== "" && !hz.trick.length; width: 760; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                text: hz.msg; font.pixelSize: root.fs(48); font.weight: Font.DemiBold }
+                text: root.t(hz.msg); font.pixelSize: root.fs(48); font.weight: Font.DemiBold }
     }
     Item {
         id: handBox; anchors.top: felt.bottom; anchors.topMargin: 20; width: 858; height: 200
@@ -140,9 +154,9 @@ Item {
                        if (hz.phase === 0) { var s = hz.passSel.slice(), k = s.indexOf(index); if (k >= 0) s.splice(k, 1); else if (s.length < 3) s.push(index); hz.passSel = s }
                        else if (hz.phase === 1 && hz.turn === 0 && handBox.ok.indexOf(hz.hands[0][index]) >= 0) hz.play(0, hz.hands[0][index]) } } } }
     }
-    Btn { anchors.bottom: parent.bottom; anchors.left: parent.left; width: 220; label: "Hint"; visible: hz.hintsOn && hz.phase < 2; dim: hz.phase === 1 && hz.turn !== 0; onClicked: hz.showHint() }
+    Btn { anchors.bottom: parent.bottom; anchors.left: parent.left; width: 220; label: root.t("Hint"); visible: hz.hintsOn && hz.phase < 2; dim: hz.phase === 1 && hz.turn !== 0; onClicked: hz.showHint() }
     Btn { anchors.bottom: parent.bottom; anchors.right: parent.right; width: hz.hintsOn && hz.phase < 2 ? 626 : 858; filled: true; visible: hz.phase !== 1 || false
-          label: hz.phase === 0 ? (hz.passSel.length === 3 ? "Pass these 3" : "Pick " + (3 - hz.passSel.length) + " more") : hz.phase === 2 ? "Next hand" : "New game"
+          label: hz.phase === 0 ? (hz.passSel.length === 3 ? root.t("Pass these 3") : root.t("Pick %1 more", 3 - hz.passSel.length)) : hz.phase === 2 ? root.t("Next hand") : root.t("New game")
           dim: hz.phase === 0 && hz.passSel.length !== 3
           onClicked: { if (hz.phase === 0) { if (hz.passSel.length === 3) hz.doPass() } else { if (hz.phase === 3) { hz.scores = [0, 0, 0, 0]; hz.handNo = 0; hz.hints = 0 } hz.deal() } } }
 }

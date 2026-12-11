@@ -2,9 +2,9 @@ import QtQuick
 Item {
     id: od
     property int pageNo: 0
-    readonly property string mmdd: Qt.formatDate(root.now, "MM/dd")
+    readonly property string mmdd: root.fmtDate(root.now, "MM/dd")
     property int tab: 0
-    readonly property var tabs: [["Highlights", "selected"], ["Events", "events"], ["Births", "births"], ["Deaths", "deaths"], ["Holidays", "holidays"]]
+    readonly property var tabs: [[root.t("Highlights"), "selected"], [root.t("Events"), "events"], [root.t("Births"), "births"], [root.t("Deaths"), "deaths"], [root.t("Holidays"), "holidays"]]
     readonly property var events: {
         var d = feed.data, k = tabs[tab][1]; if (!d || !d[k]) return []
         var l = d[k].slice()
@@ -14,9 +14,9 @@ Item {
     readonly property int per: 6
     Net { id: feed; url: "https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/all/" + od.mmdd; cacheName: "onthisday_all_" + od.mmdd.replace("/", "") }
     Component.onCompleted: feed.load()
-    AppHeader { id: hd; title: "On This Day"; note: Qt.formatDate(root.now, root.setting("region.dateFormat", "dmy") === "mdy" ? "MMMM d" : "d MMMM").toUpperCase() }
+    AppHeader { id: hd; title: root.t("On This Day"); note: root.fmtDate(root.now, root.setting("region.dateFormat", "dmy") === "mdy" ? "MMMM d" : "d MMMM").toUpperCase() }
     Serif { visible: od.events.length === 0; anchors.top: tabRow.bottom; anchors.topMargin: 60; color: "#777"
-            text: feed.status === "error" ? "Couldn't reach Wikipedia." : feed.status === "ok" || feed.status === "cached" ? "Nothing listed for this tab." : "Loading…" }
+            text: feed.status === "error" ? root.t("Couldn't reach Wikipedia.") : feed.status === "ok" || feed.status === "cached" ? root.t("Nothing listed for this tab.") : root.t("Loading…") }
     Row {
         id: tabRow; anchors.top: hd.bottom; anchors.topMargin: 6; spacing: 8
         Repeater { model: od.tabs
@@ -37,10 +37,10 @@ Item {
     }
     Row {
         anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: 274; label: "‹ Earlier"; dim: od.pageNo === 0; onClicked: if (od.pageNo > 0) od.pageNo-- }
+        Btn { width: 274; label: root.t("‹ Earlier"); dim: od.pageNo === 0; onClicked: if (od.pageNo > 0) od.pageNo-- }
         Caps { width: 274; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter; color: "#777"
                text: od.events.length ? (od.pageNo + 1) + " / " + Math.ceil(od.events.length / od.per) : "" }
-        Btn { width: 274; label: "Later ›"; dim: (od.pageNo + 1) * od.per >= od.events.length
+        Btn { width: 274; label: root.t("Later ›"); dim: (od.pageNo + 1) * od.per >= od.events.length
               onClicked: if ((od.pageNo + 1) * od.per < od.events.length) od.pageNo++ }
     }
 }

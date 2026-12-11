@@ -14,7 +14,7 @@ Item {
     Rectangle { anchors.fill: parent; color: page.cream }
 
     // ── date + greeting
-    Text { x: 40; y: 50; text: Qt.formatDate(root.now, "dddd"); font.family: page.fam; font.pixelSize: root.fs(64); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.ink }
+    Text { x: 40; y: 50; text: root.fmtDate(root.now, "dddd"); font.family: page.fam; font.pixelSize: root.fs(64); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.ink }
     Text { x: 40; y: 130; text: root.fullDate(root.now); font.family: page.fam; font.pixelSize: root.fs(28); color: page.orange; font.weight: Font.Medium; font.variableAxes: ({"wght": 500}) }
 
     // ── sleepy cat sitting on the clock card
@@ -30,16 +30,16 @@ Item {
         Row {
             x: 40; y: 240; spacing: 14
             Image { source: "paw.svg"; width: 40; height: 40; sourceSize.width: 80; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: "Purrfect day"; font.family: page.fam; font.pixelSize: root.fs(30); font.weight: Font.Medium; font.variableAxes: ({"wght": 500}); color: page.ink; anchors.verticalCenter: parent.verticalCenter }
+            Text { text: root.t("Purrfect day"); font.family: page.fam; font.pixelSize: root.fs(30); font.weight: Font.Medium; font.variableAxes: ({"wght": 500}); color: page.ink; anchors.verticalCenter: parent.verticalCenter }
         }
         Column {
             anchors.right: parent.right; anchors.rightMargin: 40; y: 34; spacing: 0
             visible: live.weather.temp !== undefined
             Text { anchors.right: parent.right; text: root.temp(live.weather.temp); font.family: page.fam; font.pixelSize: root.fs(110); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.cream; height: 120 }
-            Text { anchors.right: parent.right; text: live.weather.text || ""; font.family: page.fam; font.pixelSize: root.fs(30); font.variableAxes: ({"wght": 500}); color: page.ink; elide: Text.ElideRight; width: Math.min(implicitWidth, 300); horizontalAlignment: Text.AlignRight }
-            Text { anchors.right: parent.right; text: "H " + root.temp(live.weather.high) + "   L " + root.temp(live.weather.low); font.family: page.fam; font.pixelSize: root.fs(26); font.variableAxes: ({"wght": 500}); color: page.ink }
+            Text { anchors.right: parent.right; text: root.t(live.weather.text || ""); font.family: page.fam; font.pixelSize: root.fs(30); font.variableAxes: ({"wght": 500}); color: page.ink; elide: Text.ElideRight; width: Math.min(implicitWidth, 300); horizontalAlignment: Text.AlignRight }
+            Text { anchors.right: parent.right; text: root.t("H %1   L %2", root.temp(live.weather.high), root.temp(live.weather.low)); font.family: page.fam; font.pixelSize: root.fs(26); font.variableAxes: ({"wght": 500}); color: page.ink }
         }
-        Text { visible: live.weather.temp === undefined; anchors.right: parent.right; anchors.rightMargin: 36; y: 100; text: "Weather napping..."; font.family: page.fam; font.pixelSize: root.fs(26); color: page.ink }
+        Text { visible: live.weather.temp === undefined; anchors.right: parent.right; anchors.rightMargin: 36; y: 100; text: root.t("Weather napping..."); font.family: page.fam; font.pixelSize: root.fs(26); color: page.ink }
     }
 
     // ── status: battery with tail, wifi
@@ -69,14 +69,14 @@ Item {
             }
         }
         Text { x: 310; y: 8; text: sys.battery + "%"; font.family: page.fam; font.pixelSize: root.fs(44); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.ink }
-        Text { x: 312; y: 56; text: sys.charging ? "charging, purr" : (sys.marker >= 0 ? "Marker " + sys.marker + "%" : "battery"); font.family: page.fam; font.pixelSize: root.fs(22); color: page.orange; font.weight: Font.Medium; font.variableAxes: ({"wght": 500}) }
+        Text { x: 312; y: 56; text: sys.charging ? root.t("charging, purr") : (sys.marker >= 0 ? root.t("Marker %1%", sys.marker) : root.t("battery")); font.family: page.fam; font.pixelSize: root.fs(22); color: page.orange; font.weight: Font.Medium; font.variableAxes: ({"wght": 500}) }
         Rectangle {
             id: wifi
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             width: browser.portal ? 400 : 210; height: 72; radius: 36
             color: browser.portal ? page.pink : (page.online ? page.amber : "#fff8ea"); border.width: 4; border.color: page.ink
             Text { anchors.centerIn: parent; width: parent.width - 30; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                   text: browser.portal ? "Wi-Fi needs login: tap" : (page.online ? "Online" : "Offline")
+                   text: browser.portal ? root.t("Wi-Fi needs login: tap") : (page.online ? root.t("Online") : root.t("Offline"))
                    font.family: page.fam; font.pixelSize: root.fs(28); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: browser.portal ? "#fff8ea" : page.ink }
             MouseArea { enabled: browser.portal; anchors.fill: parent; anchors.margins: -6; onClicked: root.openBrowser("portal") }
         }
@@ -86,7 +86,7 @@ Item {
     Item {
         x: 40; y: 738; width: 874; height: 66
         visible: sys.light >= 0
-        Text { id: lt; anchors.verticalCenter: parent.verticalCenter; text: "Light"; font.family: page.fam; font.pixelSize: root.fs(28); font.weight: Font.Medium; font.variableAxes: ({"wght": 500}); color: page.ink }
+        Text { id: lt; anchors.verticalCenter: parent.verticalCenter; text: root.t("Light"); font.family: page.fam; font.pixelSize: root.fs(28); font.weight: Font.Medium; font.variableAxes: ({"wght": 500}); color: page.ink }
         Row {
             anchors.left: lt.right; anchors.leftMargin: 20; anchors.verticalCenter: parent.verticalCenter; spacing: 4
             Repeater {
@@ -115,7 +115,7 @@ Item {
                     Column { x: 14; y: 62; spacing: 7; Repeater { model: 2; Rectangle { width: 24; height: 3; color: page.ink; opacity: 0.6; rotation: index ? 8 : -8 } } }
                 }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; y: 62; width: 238; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                       text: modelData.label; font.family: page.fam; font.pixelSize: root.fs(34); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.ink; topPadding: 12 }
+                       text: root.t(modelData.label); font.family: page.fam; font.pixelSize: root.fs(34); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.ink; topPadding: 12 }
                 MouseArea { anchors.fill: parent; onClicked: modelData.page === "sleep" ? root.goSleep() : root.go(modelData.page) }
             }
         }
@@ -127,7 +127,7 @@ Item {
         Row {
             spacing: 12
             Image { source: "face.svg"; width: 44; height: 44; sourceSize.width: 88 }
-            Text { text: "Mews"; font.family: page.fam; font.pixelSize: root.fs(38); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.ink; anchors.verticalCenter: parent.verticalCenter }
+            Text { text: root.t("Mews"); font.family: page.fam; font.pixelSize: root.fs(38); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.ink; anchors.verticalCenter: parent.verticalCenter }
         }
         Rectangle { y: 54; width: parent.width; height: 4; radius: 2; color: page.amber }
         Column {
@@ -142,7 +142,7 @@ Item {
                     MouseArea { anchors.fill: parent; onClicked: root.openReader(modelData.title, modelData.feed, modelData.summary || "", modelData.link || "") }
                 }
             }
-            Text { visible: root.newsData.length === 0; text: "No mews yet. Check back after a nap."; font.family: page.fam; font.pixelSize: root.fs(28); color: page.orange }
+            Text { visible: root.newsData.length === 0; text: root.t("No mews yet. Check back after a nap."); font.family: page.fam; font.pixelSize: root.fs(28); color: page.orange }
         }
     }
 
@@ -152,7 +152,7 @@ Item {
         Row {
             anchors.centerIn: parent; spacing: 16
             Image { source: "face.svg"; width: 48; height: 48; sourceSize.width: 96; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: "All apps"; font.family: page.fam; font.pixelSize: root.fs(38); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.cream; anchors.verticalCenter: parent.verticalCenter }
+            Text { text: root.t("All apps"); font.family: page.fam; font.pixelSize: root.fs(38); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.cream; anchors.verticalCenter: parent.verticalCenter }
             Image { source: "pawo.svg"; width: 40; height: 40; sourceSize.width: 80; anchors.verticalCenter: parent.verticalCenter }
         }
         MouseArea { anchors.fill: parent; onClicked: root.go("apps") }

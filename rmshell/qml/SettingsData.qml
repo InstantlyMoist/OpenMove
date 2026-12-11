@@ -25,9 +25,9 @@ Item {
     function label(n) {
         var b = n.replace(/\.json$/, "")
         var k = b.replace(/[-_ ]/g, "").toLowerCase()
-        if (appNames[k]) return appNames[k]
+        if (appNames[k]) return root.t(appNames[k])
         var parts = b.split(/[-_]/)
-        if (parts.length > 1 && appNames[parts[0].toLowerCase()]) return appNames[parts[0].toLowerCase()] + " (" + parts.slice(1).join(" ") + ")"
+        if (parts.length > 1 && appNames[parts[0].toLowerCase()]) return root.t(appNames[parts[0].toLowerCase()]) + " (" + parts.slice(1).join(" ") + ")"
         var s = b.replace(/[-_]/g, " "); return s.charAt(0).toUpperCase() + s.slice(1)
     }
     function reload() {
@@ -45,20 +45,20 @@ Item {
             sd.updBusy = false
             if (i.error) { sd.upd = ({}); sd.updText = i.error; return }
             sd.upd = i
-            sd.updText = i.newer ? "" : "OpenMove is up to date."
-            if (i.test) sd.updText = "Test build \"" + i.test + "\". It may have bugs: it's meant for trying one fix. Check for updates later to go back to the normal version."
+            sd.updText = i.newer ? "" : root.t("OpenMove is up to date.")
+            if (i.test) sd.updText = root.t("Test build \"%1\". It may have bugs: it's meant for trying one fix. Check for updates later to go back to the normal version.", i.test)
         }
         function onUpdateProgress(t) { sd.updText = t }
         function onUpdateFailed(m) { sd.updBusy = false; sd.updText = m }
     }
 
     Row { id: tabs; spacing: 8
-        Repeater { model: [["data", "Saved data"], ["about", "About"]]
+        Repeater { model: [["data", root.t("Saved data")], ["about", root.t("About")]]
             Btn { width: 425; height: 80; size: 26; label: modelData[1]; filled: sd.tab === modelData[0]; onClicked: { sd.tab = modelData[0]; sd.armed = "" } } } }
 
     Item { visible: sd.tab === "data"; y: 96; width: 858; height: sd.height - 96
         Serif { id: stor; width: 858; font.pixelSize: root.fs(28); color: "#444"; wrapMode: Text.WordWrap
-                text: "Storage: " + (sd.info.storage || "n/a") + "\nSaved app data: " + sd.human(sd.total()) + " in " + sd.files.length + " files" }
+                text: root.t("Storage: %1", sd.info.storage ? root.t(sd.info.storage) : root.t("n/a")) + "\n" + root.t("Saved app data: %1 in %2 files", sd.human(sd.total()), sd.files.length) }
         Column { y: stor.height + 12; width: 858
             Repeater { model: sd.files.slice(sd.page * sd.perPage, sd.page * sd.perPage + sd.perPage)
                 Item { width: 858; height: 108
@@ -68,7 +68,7 @@ Item {
                         Serif { width: 440; elide: Text.ElideRight; text: sd.label(modelData.name); font.pixelSize: root.fs(36); font.weight: Font.DemiBold }
                         Serif { font.pixelSize: root.fs(22); color: "#666"; text: sd.human(modelData.size) } }
                     Btn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 390; height: 80; size: 26
-                          label: isArmed ? "Tap again to delete" : "Reset"; filled: isArmed
+                          label: isArmed ? root.t("Tap again to delete") : root.t("Reset"); filled: isArmed
                           onClicked: {
                               if (!isArmed) { sd.armed = modelData.name; return }
                               sd.armed = ""; sys.removeData(modelData.name.replace(/\.json$/, "")); sd.reload()
@@ -76,43 +76,43 @@ Item {
                 }
             }
         }
-        Serif { visible: sd.files.length === 0; y: stor.height + 20; width: 858; font.pixelSize: root.fs(28); color: "#666"; text: "No saved app data." }
+        Serif { visible: sd.files.length === 0; y: stor.height + 20; width: 858; font.pixelSize: root.fs(28); color: "#666"; text: root.t("No saved app data.") }
         Row { anchors.bottom: parent.bottom; anchors.bottomMargin: 20; spacing: 12; visible: sd.files.length > sd.perPage
-            Btn { width: 274; height: 80; size: 28; label: "‹ Prev"; dim: sd.page === 0; onClicked: { sd.armed = ""; if (sd.page > 0) sd.page-- } }
+            Btn { width: 274; height: 80; size: 28; label: root.t("‹ Prev"); dim: sd.page === 0; onClicked: { sd.armed = ""; if (sd.page > 0) sd.page-- } }
             Serif { width: 274; height: 80; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.pixelSize: root.fs(34)
                     text: (sd.page + 1) + " / " + Math.max(1, Math.ceil(sd.files.length / sd.perPage)) }
-            Btn { width: 274; height: 80; size: 28; label: "Next ›"; dim: (sd.page + 1) * sd.perPage >= sd.files.length; onClicked: { sd.armed = ""; if ((sd.page + 1) * sd.perPage < sd.files.length) sd.page++ } } }
+            Btn { width: 274; height: 80; size: 28; label: root.t("Next ›"); dim: (sd.page + 1) * sd.perPage >= sd.files.length; onClicked: { sd.armed = ""; if ((sd.page + 1) * sd.perPage < sd.files.length) sd.page++ } } }
     }
 
     Column { visible: sd.tab === "about" && !sd.report && !sd.testTyping; y: 110; width: 858; spacing: 18
         Serif { text: "OpenMove"; font.pixelSize: root.fs(64); font.weight: Font.DemiBold }
-        Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: "#444"; text: "A calm launcher with apps, games, news and an offline AI for the reMarkable Paper Pro Move." }
+        Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(28); color: "#444"; text: root.t("A calm launcher with apps, games, news and an offline AI for the reMarkable Paper Pro Move.") }
         Serif { text: "github.com/InstantlyMoist/OpenMove"; font.pixelSize: root.fs(32); color: root.blue }
         Rectangle { width: 858; height: 2; color: "black" }
-        Serif { text: "Version " + (sd.info.openmove || "dev"); font.pixelSize: root.fs(36); font.weight: Font.DemiBold }
-        Btn { width: 858; height: 80; size: 28; label: sd.updBusy ? "Working..." : "Check for updates"; dim: sd.updBusy
-              onClicked: { if (sd.updBusy) return; sd.updBusy = true; sd.upd = ({}); sd.updText = "Asking GitHub..."; sys.checkUpdate() } }
+        Serif { text: root.t("Version %1", sd.info.openmove || "dev"); font.pixelSize: root.fs(36); font.weight: Font.DemiBold }
+        Btn { width: 858; height: 80; size: 28; label: sd.updBusy ? root.t("Working...") : root.t("Check for updates"); dim: sd.updBusy
+              onClicked: { if (sd.updBusy) return; sd.updBusy = true; sd.upd = ({}); sd.updText = root.t("Asking GitHub..."); sys.checkUpdate() } }
         Serif { visible: !!sd.upd.latest; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30)
-                text: (sd.upd.test ? "Test build: " : "Latest: ") + (sd.upd.latest || "") + (sd.upd.newer ? "" : " (nothing newer)") }
+                text: (sd.upd.test ? root.t("Test build: %1", sd.upd.latest || "") : root.t("Latest: %1", sd.upd.latest || "")) + (sd.upd.newer ? "" : " " + root.t("(nothing newer)")) }
         Serif { visible: !!sd.upd.latest && sd.upd.newer && !!sd.upd.notes; width: 858; wrapMode: Text.WordWrap; maximumLineCount: 9; elide: Text.ElideRight
                 font.pixelSize: root.fs(24); color: "#444"; text: (sd.upd.notes || "").split("\n").slice(0, 9).join("\n") }
         Btn { visible: !!sd.upd.latest && sd.upd.newer && sd.upd.installable && !sd.updBusy; width: 858; height: 80; size: 28; filled: true
-              label: (sd.upd.onTest && !sd.upd.test ? "Back to " : "Install ") + (sd.upd.latest || "")
-              onClicked: { sd.updBusy = true; sd.updText = "Starting..."; sys.installUpdate() } }
+              label: sd.upd.onTest && !sd.upd.test ? root.t("Back to %1", sd.upd.latest || "") : root.t("Install %1", sd.upd.latest || "")
+              onClicked: { sd.updBusy = true; sd.updText = root.t("Starting..."); sys.installUpdate() } }
         Serif { visible: !!sd.upd.latest && sd.upd.newer && !sd.upd.installable; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(24); color: "#444"
-                text: "This release has no bundle for the tablet yet. See " + (sd.upd.url || "GitHub") }
-        Serif { visible: sd.updText !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(26); text: sd.updText }
-        SetToggle { label: "CHECK FOR UPDATES WEEKLY"; path: "updates.check"; dflt: false
-                    note: "Looks when you open Settings and shows a notice there. Never installs by itself." }
-        Btn { width: 858; height: 80; size: 28; label: "Report a problem..."; onClicked: sd.report = sys.problemReport() }
-        Btn { width: 858; height: 80; size: 28; label: "Try a test build..."; dim: sd.updBusy
+                text: root.t("This release has no bundle for the tablet yet. See %1", sd.upd.url || "GitHub") }
+        Serif { visible: sd.updText !== ""; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(26); text: root.t(sd.updText) }
+        SetToggle { label: root.t("CHECK FOR UPDATES WEEKLY"); path: "updates.check"; dflt: false
+                    note: root.t("Looks when you open Settings and shows a notice there. Never installs by itself.") }
+        Btn { width: 858; height: 80; size: 28; label: root.t("Report a problem..."); onClicked: sd.report = sys.problemReport() }
+        Btn { width: 858; height: 80; size: 28; label: root.t("Try a test build..."); dim: sd.updBusy
               onClicked: { if (sd.updBusy) return; tkb.text = ""; sd.testTyping = true } }
         Rectangle { width: 858; height: 2; color: "black" }
-        SetToggle { label: "SEND CRASH REPORTS AND METRICS TO REMARKABLE"; path: "privacy.telemetry"; dflt: true
-                    note: "reMarkable's Memfault service. Off stops it while OpenMove is in use (until the next reboot without OpenMove)." }
+        SetToggle { label: root.t("SEND CRASH REPORTS AND METRICS TO REMARKABLE"); path: "privacy.telemetry"; dflt: true
+                    note: root.t("reMarkable's Memfault service. Off stops it while OpenMove is in use (until the next reboot without OpenMove).") }
         Rectangle { width: 858; height: 2; color: "black" }
-        Repeater { model: [["OPENMOVE", sd.info.openmove || "dev"], ["OS VERSION", (sd.info.os || "n/a").trim()], ["KERNEL", sd.info.kernel || "n/a"], ["STORAGE", sd.info.storage || "n/a"],
-                           ["UPTIME", sd.info.uptime || "n/a"], ["TEMPERATURE", sd.info.temperature || "n/a"], ["BATTERY", sys.battery >= 0 ? sys.battery + " %" + (sys.charging ? " (charging)" : "") : "n/a"]]
+        Repeater { model: [["OPENMOVE", sd.info.openmove || "dev"], [root.t("OS VERSION"), (sd.info.os || root.t("n/a")).trim()], [root.t("KERNEL"), sd.info.kernel || root.t("n/a")], [root.t("STORAGE"), sd.info.storage ? root.t(sd.info.storage) : root.t("n/a")],
+                           [root.t("UPTIME"), sd.info.uptime ? root.t(sd.info.uptime) : root.t("n/a")], [root.t("TEMPERATURE"), sd.info.temperature ? root.t(sd.info.temperature) : root.t("n/a")], [root.t("BATTERY"), sys.battery >= 0 ? (sys.charging ? root.t("%1 % (charging)", sys.battery) : sys.battery + " %") : root.t("n/a")]]
             Column { width: 858; spacing: 2
                 Caps { text: modelData[0]; color: "#777"; font.pixelSize: root.fs(18) }
                 Serif { width: 858; elide: Text.ElideRight; text: modelData[1]; font.pixelSize: root.fs(32) } } }
@@ -121,35 +121,58 @@ Item {
     Rectangle { visible: sd.testTyping; anchors.fill: parent; color: "white"; z: 50
         MouseArea { anchors.fill: parent }
         Column { y: 20; width: 858; spacing: 16
-            Serif { text: "Try a test build"; font.pixelSize: root.fs(48); font.weight: Font.DemiBold }
+            Serif { text: root.t("Try a test build"); font.pixelSize: root.fs(48); font.weight: Font.DemiBold }
             Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(26); color: "#444"
-                    text: "Type the name of the test build (the branch) you were asked to try. It replaces the installed version; Check for updates takes you back to the normal one." }
+                    text: root.t("Type the name of the test build (the branch) you were asked to try. It replaces the installed version; Check for updates takes you back to the normal one.") }
             Rectangle { width: 858; height: 90; border.width: 3; radius: 6
                 Serif { x: 20; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(34)
-                        text: tkb.text.length ? tkb.text : "e.g. fix/pen-older-versions"; color: tkb.text.length ? "black" : "#777" } }
+                        text: tkb.text.length ? tkb.text : root.t("e.g. %1", "fix/pen-older-versions"); color: tkb.text.length ? "black" : "#777" } }
             Row { spacing: 18
-                Btn { width: 420; height: 84; size: 28; label: "Cancel"; onClicked: sd.testTyping = false }
-                Btn { width: 420; height: 84; size: 28; label: "Find it"; filled: true; dim: !tkb.text.trim().length; onClicked: sd.findTest() } }
+                Btn { width: 420; height: 84; size: 28; label: root.t("Cancel"); onClicked: sd.testTyping = false }
+                Btn { width: 420; height: 84; size: 28; label: root.t("Find it"); filled: true; dim: !tkb.text.trim().length; onClicked: sd.findTest() } }
         }
         Keyboard { id: tkb; anchors.bottom: parent.bottom; onEnter: sd.findTest(); onHide: sd.testTyping = false }
     }
+    // update messages from main.cpp (shown with root.t(sd.updText)):
+    // t: "Type the test build's name."
+    // t: "There is no test build called \"%1\". Check the name you were given."
+    // t: "GitHub sent an answer OpenMove does not understand."
+    // t: "Check for updates first. This release has no bundle for the tablet."
+    // t: "Fetching the checksum..."
+    // t: "Downloading %1 of %2 MB"
+    // t: "Downloading %1 MB"
+    // t: "Checking the download..."
+    // t: "Unpacking..."
+    // t: "Installing. The launcher restarts in a moment..."
+    // t: "The release has a broken checksum file."
+    // t: "Cannot write to %1"
+    // t: "Cannot read the downloaded file."
+    // t: "The download is damaged (checksum mismatch). Nothing was installed. Try again."
+    // t: "Could not unpack the download: %1"
+    // t: "This release cannot install itself. Use scripts/deploy.sh from the download."
+    // t: "Could not start the installer."
+    // t: "GitHub is limiting requests from this network. Try again in an hour."
+    // t: "No release found on GitHub."
+    // t: "GitHub answered with error %1."
+    // t: "No internet connection. Turn Wi-Fi on, connect to a network and try again."
+    // t: "Secure connection failed. Check that the date and time are right."
     function findTest() {
         if (!tkb.text.trim().length) return
-        testTyping = false; tab = "about"; updBusy = true; upd = ({}); updText = "Asking GitHub..."
+        testTyping = false; tab = "about"; updBusy = true; upd = ({}); updText = root.t("Asking GitHub...")
         sys.checkUpdate(tkb.text)
     }
     // problem report: a QR code that opens a pre-filled GitHub issue on a phone. Nothing leaves the tablet by itself.
     Rectangle { visible: !!sd.report; anchors.fill: parent; color: "white"; z: 50
         MouseArea { anchors.fill: parent }
         Column { y: 0; width: 858; spacing: 14
-            Serif { text: "Report a problem"; font.pixelSize: root.fs(48); font.weight: Font.DemiBold }
+            Serif { text: root.t("Report a problem"); font.pixelSize: root.fs(48); font.weight: Font.DemiBold }
             Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(26); color: "#444"
-                    text: "Scan this with your phone. It opens a new GitHub issue with the report below filled in; add what you did just before, then send it. Nothing is sent from the tablet." }
+                    text: root.t("Scan this with your phone. It opens a new GitHub issue with the report below filled in; add what you did just before, then send it. Nothing is sent from the tablet.") }
             QrView { width: 858; height: 760; text: sd.report ? sd.report.url : "" }
-            Caps { text: "WHAT THE REPORT CONTAINS"; color: "#777"; font.pixelSize: root.fs(18) }
+            Caps { text: root.t("WHAT THE REPORT CONTAINS"); color: "#777"; font.pixelSize: root.fs(18) }
             Text { width: 858; height: 220; clip: true; wrapMode: Text.WrapAnywhere; font.family: "DejaVu Sans Mono"; font.pixelSize: 15; color: "#333"; maximumLineCount: 12
                    text: sd.report ? sd.report.text : "" }
-            Btn { width: 858; height: 84; size: 28; label: "Done"; onClicked: sd.report = null }
+            Btn { width: 858; height: 84; size: 28; label: root.t("Done"); onClicked: sd.report = null }
         }
     }
 }

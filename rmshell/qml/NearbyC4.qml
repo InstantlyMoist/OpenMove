@@ -6,15 +6,23 @@ Item {
     signal act(var a)
     width: 858; height: 1330
     readonly property var names: v ? v.names : ["", ""]
+    // msg and notice come from NearbyLib.js (c4):
+    // t: "It's a draw."
+    // t: "You win!"
+    // t: "%1 wins."
+    // t: "Your turn. Tap a column to drop your disc."
+    // t: "Waiting for %1…"
+    // t: "%1 left the table. %2 wins."
+    // t: "%1 left the table."
     Serif {
         id: msg; x: 0; y: 0; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
         font.pixelSize: root.fs(46); font.weight: Font.DemiBold
-        text: c4.v ? c4.v.msg : "Waiting for the table…"
+        text: c4.v ? root.t(c4.v.msg) : root.t("Waiting for the table…")
     }
     Serif {
         id: score; anchors.top: msg.bottom; anchors.topMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter
         font.pixelSize: root.fs(34); color: "#444"
-        text: c4.v ? c4.names[0] + " (yellow) " + c4.v.score[0] + "   ·   " + c4.names[1] + " (red) " + c4.v.score[1] : ""
+        text: c4.v ? root.t("%1 (yellow) %2", c4.names[0], c4.v.score[0]) + "   ·   " + root.t("%1 (red) %2", c4.names[1], c4.v.score[1]) : ""
     }
     Rectangle {
         id: boardBox; anchors.top: score.bottom; anchors.topMargin: 20; x: 0
@@ -43,11 +51,11 @@ Item {
     }
     Serif {
         id: note; anchors.top: boardBox.bottom; anchors.topMargin: 16; width: 858; horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); color: "#555"; text: c4.v ? c4.v.notice : ""
+        wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); color: "#555"; text: c4.v ? root.t(c4.v.notice) : ""
     }
     Btn {
         anchors.top: note.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter
         width: 420; height: 110; filled: true; size: 36; visible: c4.v && c4.v.over
-        label: "Play again"; onClicked: c4.act({ type: "again" })
+        label: root.t("Play again"); onClicked: c4.act({ type: "again" })
     }
 }

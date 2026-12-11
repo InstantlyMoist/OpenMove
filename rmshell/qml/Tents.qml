@@ -27,7 +27,15 @@ Item {
     function showHint() {
         var h = HL.tents(tw.n, tw.trees, tw.rows, tw.cols, tw.st)
         if (!hintText && h.kind !== "none") hints++
-        hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text
+        // hint lines from HintsLogic.tents():
+        // t: "This tent can't be right. Clear it"  // t: "This grass mark can't be right. Clear it"  // t: "Some of these marks can't all be right. Clear one"
+        // t: "This tree has only one free square beside it: a tent goes there"
+        // t: "Row %1 needs %2 more tent and has just %3 open square: all tents"  // t: "Row %1 needs %2 more tents and has just %3 open squares: all tents"
+        // t: "Column %1 needs %2 more tent and has just %3 open square: all tents"  // t: "Column %1 needs %2 more tents and has just %3 open squares: all tents"
+        // t: "Every arrangement that fits the numbers has a tent here"  // t: "Row %1 has all its tents: the rest is grass"  // t: "Column %1 has all its tents: the rest is grass"
+        // t: "A tent touches this square, so it can't hold one: grass"  // t: "No arrangement that fits the numbers puts a tent here: grass"
+        // t: "Reveal: a tent can go here"  // t: "No hint: nothing is forced yet"
+        hintCells = h.cells; hintRefs = h.refs || []; hintText = root.t(h.text)
         hintTimer.restart()
     }
     Timer { id: hintTimer; interval: 8000; onTriggered: tw.clearHint() }
@@ -40,6 +48,7 @@ Item {
         var r = L.check(n, trees, rows, cols, tentArr())
         res = r
         if (r.ok && !solved) finish()
+        // msg stays English (compared below) and is shown through root.t:  // t: "Solved in %1!"  // t: "Keep going"
         msg = solved ? "Solved in " + secText(Math.round((Date.now() - startT) / 1000)) + "!" : (r.msg || "Keep going")
     }
     function finish() {
@@ -76,19 +85,19 @@ Item {
     }
 
     AppHeader {
-        id: hd; title: "Tents"
-        note: (tw.solved && tw.hints ? tw.hints + " HINT" + (tw.hints > 1 ? "S" : "") + " · " : "") + "BEST " + (rec[tw.n] ? tw.secText(rec[tw.n].best) : "–")
+        id: hd; title: root.t("Tents")
+        note: (tw.solved && tw.hints ? (tw.hints > 1 ? root.t("%1 HINTS", tw.hints) : root.t("1 HINT")) + " · " : "") + root.t("BEST %1", rec[tw.n] ? tw.secText(rec[tw.n].best) : "–")
     }
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
         font.pixelSize: root.fs(34); color: tw.solved ? root.green : tw.hintText ? "black" : (tw.msg === "Keep going" || tw.msg === "Every tree needs a tent" ? "#555" : root.accent)
-        text: tw.hintText ? tw.hintText : tw.msg
+        text: tw.hintText ? tw.hintText : root.t(tw.msg)
     }
     Serif {
         anchors.top: sub.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
         font.pixelSize: root.fs(26); color: "#777"
-        text: "Tap: tent → grass dot → empty.  Every tree gets one tent."
+        text: root.t("Tap: tent → grass dot → empty.  Every tree gets one tent.")
     }
     // column clues
     Repeater {
@@ -155,9 +164,9 @@ Item {
     }
     Row {
         anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
-        Btn { width: 207; label: "New puzzle"; size: 24; filled: tw.solved; onClicked: tw.newPuzzle() }
+        Btn { width: 207; label: root.t("New puzzle"); size: 24; filled: tw.solved; onClicked: tw.newPuzzle() }
         Btn { width: 207; label: tw.n + " × " + tw.n; size: 24; onClicked: tw.setSize() }
-        Btn { width: 207; label: tw.showErr ? "Mistakes: on" : "Mistakes: off"; size: 24; onClicked: tw.showErr = !tw.showErr }
-        Btn { width: 207; label: "Hint"; size: 24; visible: tw.hintOn && !tw.solved; onClicked: tw.showHint() }
+        Btn { width: 207; label: tw.showErr ? root.t("Mistakes: on") : root.t("Mistakes: off"); size: 24; onClicked: tw.showErr = !tw.showErr }
+        Btn { width: 207; label: root.t("Hint"); size: 24; visible: tw.hintOn && !tw.solved; onClicked: tw.showHint() }
     }
 }

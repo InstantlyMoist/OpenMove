@@ -21,7 +21,7 @@ Item {
         for (var i = 0; i < secs.length; i++) {
             var apps = secs[i][1].filter(function (a) { return !root.appHidden(a[1]) })
             if (!apps.length) continue
-            lines.push({ h: true, t: secs[i][0], si: si++ })
+            lines.push({ h: true, t: root.t(secs[i][0]), si: si++ })
             for (var j = 0; j < apps.length; j += 2) lines.push({ h: false, a: apps[j], b: apps[j + 1] || null, si: si - 1 })
         }
         var out = [], cur = [], y = 0, budget = 1070
@@ -30,7 +30,7 @@ Item {
             if (y + hh > budget || (L.h && y + hh + 76 > budget)) { out.push(cur); cur = []; y = 0
                 if (!L.h) { var sh = null
                     for (var m = k - 1; m >= 0; m--) if (lines[m].h) { sh = lines[m]; break }
-                    if (sh) { cur.push({ h: true, t: sh.t + " (cont.)", si: L.si }); y += 96 } } }
+                    if (sh) { cur.push({ h: true, t: sh.t + " " + root.t("(cont.)"), si: L.si }); y += 96 } } }
             cur.push(L); y += hh
         }
         if (cur.length) out.push(cur)
@@ -56,7 +56,7 @@ Item {
                 Text { x: 14; y: 14; visible: parent.on; text: ""; font.pixelSize: root.fs(1) }
                 Text { anchors.right: parent.right; anchors.rightMargin: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
                        width: parent.width - 60; horizontalAlignment: Text.AlignRight
-                       text: modelData[0].toUpperCase(); font.family: page.hf; font.pixelSize: root.fs(21); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 15
+                       text: root.t(modelData[0]).toUpperCase(); font.family: page.hf; font.pixelSize: root.fs(21); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 15
                        color: parent.on ? page.colText[index % 6] : page.ink }
                 MouseArea { anchors.fill: parent; onClicked: root.appsTab = index }
             }
@@ -66,9 +66,9 @@ Item {
     // ── poster title ──
     Rectangle { x: 640; y: 160; width: 260; height: 260; radius: 130; color: page.cols[root.appsTab % 6]; opacity: 1 }
     Shape { kind: "tri"; fill: page.ink; x: 40; y: 150; width: 90; height: 90; visible: false }
-    Text { x: 36; y: 128; text: root.appTabs[root.appsTab][0].toUpperCase(); font.family: page.hf; font.pixelSize: root.fs(132)
+    Text { x: 36; y: 128; text: root.t(root.appTabs[root.appsTab][0]).toUpperCase(); font.family: page.hf; font.pixelSize: root.fs(132)
            width: 880; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 60; color: page.ink }
-    Text { x: 40; y: 292; text: "PAGE " + (page.cp + 1) + " / " + page.npages; font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.Black; font.letterSpacing: 4; color: page.ink }
+    Text { x: 40; y: 292; text: root.t("PAGE %1 / %2", page.cp + 1, page.npages); font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.Black; font.letterSpacing: 4; color: page.ink }
     Rectangle { x: 0; y: 350; width: parent.width; height: 12; color: page.ink }
 
     // ── the list ──
@@ -99,7 +99,7 @@ Item {
                             Rectangle { width: parent.width; height: 2; color: page.ink }
                             Rectangle { x: 0; y: 26; width: 24; height: 24; color: page.cols[(index + 1) % 4 === 3 ? 0 : (index === 0 ? 2 : 0)] ; visible: false }
                             Text { x: 4; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 8
-                                   text: modelData ? modelData[0].toUpperCase() : ""; font.family: page.hf; font.pixelSize: root.fs(27)
+                                   text: modelData ? root.t(modelData[0]).toUpperCase() : ""; font.family: page.hf; font.pixelSize: root.fs(27)
                                    fontSizeMode: Text.HorizontalFit; minimumPixelSize: 18; elide: Text.ElideRight; color: page.ink }
                             MouseArea { anchors.fill: parent; enabled: modelData !== null
                                         onClicked: modelData[1] === "sleep" ? root.goSleep() : root.go(modelData[1]) }
@@ -120,12 +120,12 @@ Item {
     // ── bottom bar: home, prev, next ──
     Rectangle { x: 0; y: 1560; width: parent.width; height: 12; color: page.ink }
     Rectangle { x: 0; y: 1572; width: 330; height: 124; color: page.red
-        Text { anchors.centerIn: parent; text: "< HOME"; font.family: page.hf; font.pixelSize: root.fs(40); color: "white" }
+        Text { anchors.centerIn: parent; text: "< " + root.t("HOME"); font.family: page.hf; font.pixelSize: root.fs(40); color: "white" }
         MouseArea { anchors.fill: parent; onClicked: root.go("home") } }
     Rectangle { x: 330; y: 1572; width: 312; height: 124; color: page.cp > 0 ? page.yellow : page.paper
-        Text { anchors.centerIn: parent; text: "< PREV"; font.family: page.hf; font.pixelSize: root.fs(36); color: page.cp > 0 ? page.ink : "#bbb" }
+        Text { anchors.centerIn: parent; text: root.t("< PREV"); font.family: page.hf; font.pixelSize: root.fs(36); color: page.cp > 0 ? page.ink : "#bbb" }
         MouseArea { anchors.fill: parent; enabled: page.cp > 0; onClicked: page.pg = page.cp - 1 } }
     Rectangle { x: 642; y: 1572; width: 312; height: 124; color: page.cp < page.npages - 1 ? page.blue : page.paper
-        Text { anchors.centerIn: parent; text: "NEXT >"; font.family: page.hf; font.pixelSize: root.fs(36); color: page.cp < page.npages - 1 ? "white" : "#bbb" }
+        Text { anchors.centerIn: parent; text: root.t("NEXT >"); font.family: page.hf; font.pixelSize: root.fs(36); color: page.cp < page.npages - 1 ? "white" : "#bbb" }
         MouseArea { anchors.fill: parent; enabled: page.cp < page.npages - 1; onClicked: page.pg = page.cp + 1 } }
 }

@@ -21,7 +21,7 @@ Item {
         save()
     }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("clocksolitaire") || "null"); if (o && o.piles) { piles = o.piles; cur = o.cur; turned = o.turned; status = o.status; wins = o.wins || 0; best = o.best || 0 } else newGame() } catch (e) { newGame() } }
-    AppHeader { id: hd; title: "Clock Solitaire"; note: ck.status === "won" ? "WON" : ck.status === "lost" ? "STUCK" : ck.turned + "/52" }
+    AppHeader { id: hd; title: root.t("Clock Solitaire"); note: ck.status === "won" ? root.t("WON") : ck.status === "lost" ? root.t("STUCK") : ck.turned + "/52" }
     // the thirteen piles laid out like a clock, with the Kings in the centre
     Item { id: face; anchors.top: hd.bottom; width: 858; height: 1130
         Repeater { model: 13
@@ -38,12 +38,12 @@ Item {
                 Card { visible: pl.pd.up.length > 0; x: 82; y: 8; s: 0.55
                        rank: visible ? pl.pd.up[pl.pd.up.length - 1].r : 1; suit: visible ? pl.pd.up[pl.pd.up.length - 1].s : 0 }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 2
-                       text: ck.rankNames[pl.rk - 1] + "  ·  " + pl.pd.down.length + " hidden"; font.family: root.sans; font.pixelSize: root.fs(18)
+                       text: ck.rankNames[pl.rk - 1] + "  ·  " + root.t("%1 hidden", pl.pd.down.length); font.family: root.sans; font.pixelSize: root.fs(18)
                        font.weight: Font.DemiBold; color: pl.pd.down.length ? "black" : "#666" } } } }
     Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter
-           text: ck.status === "won" ? "All 52 cards turned: you win" : ck.status === "lost" ? "No moves left: the 4th king is out. Start again." : "Turn the next card  ·  BEST " + ck.best
+           text: ck.status === "won" ? root.t("All 52 cards turned: you win") : ck.status === "lost" ? root.t("No moves left: the 4th king is out. Start again.") : root.t("Turn the next card  ·  BEST %1", ck.best)
            color: ck.status === "won" ? root.green : ck.status === "lost" ? root.accent : "#555"; font.pixelSize: root.fs(18) }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: 480; label: "Turn card"; filled: ck.status === "play"; dim: ck.status !== "play"; onClicked: ck.turnCard() }
-        NewBtn { width: 360; caption: "New game"; filledWhen: ck.status !== "play"; busy: ck.turned > 0 && ck.status === "play"; onConfirmed: ck.newGame() } }
+        Btn { width: 480; label: root.t("Turn card"); filled: ck.status === "play"; dim: ck.status !== "play"; onClicked: ck.turnCard() }
+        NewBtn { width: 360; caption: root.t("New game"); filledWhen: ck.status !== "play"; busy: ck.turned > 0 && ck.status === "play"; onConfirmed: ck.newGame() } }
 }

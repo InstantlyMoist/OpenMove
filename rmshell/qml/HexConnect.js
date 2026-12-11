@@ -121,6 +121,11 @@ function hint(b, c, ms, rnd) {
     var cell = genMove(b.slice(), c, ms, rnd || Math.random); if (cell < 0) return null
     var t = b.slice(); t[cell] = c
     var d0 = dist(b, c), d1 = dist(t, c), o0 = dist(b, 3 - c), o1 = dist(t, 3 - c), why
+    // t: "Completes your chain and wins"
+    // t: "Shortens your chain to %1 and blocks the tablet"
+    // t: "Shortens your chain to %1 stones"
+    // t: "Blocks the tablet's shortest route"
+    // t: "A strong point near the middle"
     if (d1 === 0) why = "Completes your chain and wins"
     else if (d1 < d0 && o1 > o0) why = "Shortens your chain to " + d1 + " and blocks the tablet"
     else if (d1 < d0) why = "Shortens your chain to " + d1 + " stones"

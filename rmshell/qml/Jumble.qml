@@ -15,6 +15,16 @@ Item {
     property int hintSlot: -1       // answer slot it goes into, or the wrong slot to empty
     readonly property bool hintsOn: root.setting("games.hints", true) !== false
     property bool over: false
+    // msg stays English (its start picks the colour below); it is translated where it is shown.
+    // t: "Tap the letters in order to spell the word"
+    // t: "Correct! +%1"
+    // t: "Not quite. Tap a letter in the answer to remove it, or Clear"
+    // t: "Reshuffled"
+    // t: "Letter %1 is wrong. Tap it to take it out"
+    // t: "Letter %1 is wrong. Tap it to take it out · solving now scores 5"
+    // t: "Next letter: %1"
+    // t: "Next letter: %1 · solving now scores 5"
+    // t: "Skipped: the word was %1"
     property string msg: "Tap the letters in order to spell the word"
     property int best: 0
     property int rounds: 0
@@ -82,17 +92,17 @@ Item {
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint)
     }
 
-    AppHeader { id: hd; title: "Jumble"; note: "BEST " + jb.best + " · ROUNDS " + jb.rounds }
+    AppHeader { id: hd; title: root.t("Jumble"); note: root.t("BEST %1 · ROUNDS %2", jb.best, jb.rounds) }
 
     // Round summary
     Item {
         visible: jb.over
         anchors.fill: parent; anchors.topMargin: hd.height
-        Serif { y: 150; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(64); font.weight: Font.DemiBold; text: "Round over" }
+        Serif { y: 150; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(64); font.weight: Font.DemiBold; text: root.t("Round over") }
         Serif { y: 260; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(56)
                 color: jb.score >= jb.best && jb.score > 0 ? "#178a3c" : "black"
-                text: "Score " + jb.score + " of 60" + (jb.score >= jb.best && jb.score > 0 ? " · new best" : "") }
-        Caps { y: 350; width: 858; horizontalAlignment: Text.AlignHCenter; text: "Best " + jb.best + " · " + jb.rounds + " rounds played" + (jb.hints > 0 ? " · " + jb.hints + (jb.hints === 1 ? " hint" : " hints") + " used" : ""); color: "#777" }
+                text: jb.score >= jb.best && jb.score > 0 ? root.t("Score %1 of 60 · new best", jb.score) : root.t("Score %1 of 60", jb.score) }
+        Caps { y: 350; width: 858; horizontalAlignment: Text.AlignHCenter; text: jb.hints > 0 ? (jb.hints === 1 ? root.t("Best %1 · %2 rounds played · 1 hint used", jb.best, jb.rounds) : root.t("Best %1 · %2 rounds played · %3 hints used", jb.best, jb.rounds, jb.hints)) : root.t("Best %1 · %2 rounds played", jb.best, jb.rounds); color: "#777" }
         Column {
             y: 470; width: 858; spacing: 18
             Repeater {
@@ -101,11 +111,11 @@ Item {
                     width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(40)
                     readonly property int res: jb.results[index]
                     color: res === 0 ? "#999" : res === 2 ? root.amber : "black"
-                    text: jb.words[index].toUpperCase() + (res === 0 ? "  skipped" : res === 2 ? "  solved with a hint" : "  solved")
+                    text: res === 0 ? root.t("%1  skipped", jb.words[index].toUpperCase()) : res === 2 ? root.t("%1  solved with a hint", jb.words[index].toUpperCase()) : root.t("%1  solved", jb.words[index].toUpperCase())
                 }
             }
         }
-        Btn { y: 1380; width: 858; label: "Play again"; filled: true; onClicked: jb.newRound() }
+        Btn { y: 1380; width: 858; label: root.t("Play again"); filled: true; onClicked: jb.newRound() }
     }
 
     Item {
@@ -113,7 +123,7 @@ Item {
         anchors.fill: parent; anchors.topMargin: hd.height
 
         Caps { y: 30; width: 858; horizontalAlignment: Text.AlignHCenter
-               text: "WORD " + (jb.at + 1) + " OF " + jb.words.length + " · SCORE " + jb.score }
+               text: root.t("WORD %1 OF %2 · SCORE %3", jb.at + 1, jb.words.length, jb.score) }
         Row {
             y: 80; x: (858 - width) / 2; spacing: 16
             Repeater {
@@ -150,7 +160,7 @@ Item {
         Serif {
             id: info; y: 310; width: 820; x: 19; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(32); color: jb.msg.indexOf("Correct") === 0 ? "#178a3c" : jb.msg.indexOf("Not quite") === 0 ? root.accent : "#555"
-            text: jb.msg
+            text: root.t(jb.msg)
         }
 
         // scrambled tiles
@@ -175,10 +185,10 @@ Item {
 
         Row {
             y: 600; x: (858 - width) / 2; spacing: 19
-            Btn { width: 200; label: "Clear"; size: 30; dim: jb.picked.length === 0; onClicked: jb.clear() }
-            Btn { width: 200; label: "Hint"; size: 30; visible: jb.hintsOn; onClicked: jb.hint() }
-            Btn { width: 200; label: "Shuffle"; size: 30; onClicked: jb.shuffle() }
-            Btn { width: 200; label: "Skip"; size: 30; onClicked: jb.skip() }
+            Btn { width: 200; label: root.t("Clear"); size: 30; dim: jb.picked.length === 0; onClicked: jb.clear() }
+            Btn { width: 200; label: root.t("Hint"); size: 30; visible: jb.hintsOn; onClicked: jb.hint() }
+            Btn { width: 200; label: root.t("Shuffle"); size: 30; onClicked: jb.shuffle() }
+            Btn { width: 200; label: root.t("Skip"); size: 30; onClicked: jb.skip() }
         }
     }
 }

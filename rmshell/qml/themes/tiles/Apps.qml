@@ -28,11 +28,11 @@ Item {
     Rectangle { anchors.fill: parent; color: "#101010" }
 
     // title row
-    Text { x: 40; y: 36; text: "all apps"; font.family: page.thin; font.weight: Font.Thin; font.pixelSize: root.fs(60); color: "white" }
+    Text { x: 40; y: 36; text: root.t("all apps"); font.family: page.thin; font.weight: Font.Thin; font.pixelSize: root.fs(60); color: "white" }
     Rectangle {
         anchors.right: parent.right; anchors.rightMargin: 40; y: 44; width: 190; height: 72; color: "#1f4fd8"
         Image { x: 18; anchors.verticalCenter: parent.verticalCenter; width: 36; height: 36; source: "icons/back.svg"; sourceSize: Qt.size(72, 72) }
-        Text { x: 68; anchors.verticalCenter: parent.verticalCenter; text: "home"; font.family: page.thin; font.weight: Font.Normal; font.pixelSize: root.fs(28); color: "white" }
+        Text { x: 68; anchors.verticalCenter: parent.verticalCenter; text: root.t("home"); font.family: page.thin; font.weight: Font.Normal; font.pixelSize: root.fs(28); color: "white" }
         MouseArea { anchors.fill: parent; onClicked: root.go("home") }
     }
 
@@ -43,7 +43,7 @@ Item {
             model: root.appTabs
             Item {
                 width: ptxt.implicitWidth; height: 84
-                Text { id: ptxt; text: modelData[0].toLowerCase(); font.family: page.thin; font.pixelSize: root.fs(44)
+                Text { id: ptxt; text: root.t(modelData[0]).toLowerCase(); font.family: page.thin; font.pixelSize: root.fs(44)
                        font.weight: root.appsTab === index ? Font.Normal : Font.Thin
                        color: root.appsTab === index ? "white" : "#6e6e6e" }
                 Rectangle { y: 72; width: parent.width; height: 6; visible: root.appsTab === index; color: IC.colors[index % IC.colors.length] }
@@ -64,14 +64,14 @@ Item {
                 Item {
                     y: index * page.rowH; width: 427; height: page.rowH
                     Text { visible: modelData.head !== undefined; anchors.bottom: parent.bottom; anchors.bottomMargin: 8
-                           text: modelData.head !== undefined ? modelData.head.toLowerCase() : ""; font.family: page.thin; font.weight: Font.Light; font.pixelSize: root.fs(34); color: "#f0f0f0" }
+                           text: modelData.head !== undefined ? root.t(modelData.head).toLowerCase() : ""; font.family: page.thin; font.weight: Font.Light; font.pixelSize: root.fs(34); color: "#f0f0f0" }
                     Rectangle { visible: modelData.head !== undefined; y: parent.height - 3; width: parent.width; height: 2; color: modelData.color }
                     Item {
                         visible: modelData.head === undefined; anchors.fill: parent
                         Rectangle { x: 0; y: 12; width: 52; height: 52; color: modelData.color
-                                    Text { anchors.centerIn: parent; text: modelData.label ? modelData.label.charAt(0).toUpperCase() : ""; font.family: page.thin; font.weight: Font.Light; font.pixelSize: root.fs(28); color: "white" } }
+                                    Text { anchors.centerIn: parent; text: modelData.label ? root.t(modelData.label).charAt(0).toUpperCase() : ""; font.family: page.thin; font.weight: Font.Light; font.pixelSize: root.fs(28); color: "white" } }
                         Text { x: 70; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 76; elide: Text.ElideRight
-                               text: modelData.label || ""; font.family: page.thin; font.weight: Font.Light; font.pixelSize: root.fs(30); color: "white" }
+                               text: root.t(modelData.label || ""); font.family: page.thin; font.weight: Font.Light; font.pixelSize: root.fs(30); color: "white" }
                         MouseArea { anchors.fill: parent; onClicked: modelData.page === "sleep" ? root.goSleep() : root.go(modelData.page) }
                     }
                 }
@@ -82,13 +82,13 @@ Item {
     // pager
     Rectangle {
         x: 40; y: 1560; width: 190; height: 80; color: page.pg > 0 ? "#00897b" : "#2a2a2a"
-        Text { anchors.centerIn: parent; text: "‹  prev"; font.family: page.thin; font.weight: Font.Normal; font.pixelSize: root.fs(28); color: page.pg > 0 ? "white" : "#666" }
+        Text { anchors.centerIn: parent; text: "‹  " + root.t("prev"); font.family: page.thin; font.weight: Font.Normal; font.pixelSize: root.fs(28); color: page.pg > 0 ? "white" : "#666" }
         MouseArea { anchors.fill: parent; enabled: page.pg > 0; onClicked: page.pg-- }
     }
     Text { anchors.horizontalCenter: parent.horizontalCenter; y: 1580; text: (page.pg + 1) + " / " + page.pages; font.family: page.thin; font.weight: Font.Light; font.pixelSize: root.fs(30); color: "#9a9a9a" }
     Rectangle {
         x: 954 - 40 - 190; y: 1560; width: 190; height: 80; color: page.pg < page.pages - 1 ? "#00897b" : "#2a2a2a"
-        Text { anchors.centerIn: parent; text: "next  ›"; font.family: page.thin; font.weight: Font.Normal; font.pixelSize: root.fs(28); color: page.pg < page.pages - 1 ? "white" : "#666" }
+        Text { anchors.centerIn: parent; text: root.t("next") + "  ›"; font.family: page.thin; font.weight: Font.Normal; font.pixelSize: root.fs(28); color: page.pg < page.pages - 1 ? "white" : "#666" }
         MouseArea { anchors.fill: parent; enabled: page.pg < page.pages - 1; onClicked: page.pg++ }
     }
 }

@@ -1,5 +1,8 @@
 .pragma library
 // Parsing and rules helpers for the Adventure app.
+// t: "Press on carefully"
+// t: "Search the area"
+// t: "Rest and listen"
 var FALLBACK = ["Press on carefully", "Search the area", "Rest and listen"]
 
 function clean(s) { return (s || "").replace(/\*\*|__|`/g, "").replace(/\s+/g, " ").trim() }
@@ -37,6 +40,11 @@ function parseTurn(text) {
     return { story: s, choices: choices }
 }
 
+// t: "Healing herb"
+// t: "Lucky charm"
+// t: "Brass compass"
+// t: "Silver key"
+// t: "Oil flask"
 var FINDS = ["Healing herb", "Lucky charm", "Brass compass", "Silver key", "Oil flask"]
 
 // deterministic event from a random roll r in [0,1) ; returns {kind, text, dmg, item}
@@ -52,6 +60,8 @@ function applyEvent(s, ev) {
     var n = { hp: s.hp, depth: s.depth + 1, inv: s.inv.slice(), note: "" }
     if (ev.kind === "hurt") {
         var ci = n.inv.indexOf("Lucky charm")
+        // t: "Your lucky charm shatters and absorbs the blow."
+        // t: "Your pack is full; you leave it."
         if (ci >= 0) { n.inv.splice(ci, 1); n.note = "Your lucky charm shatters and absorbs the blow." }
         else n.hp = Math.max(0, n.hp - ev.dmg)
     } else if (ev.kind === "item") {

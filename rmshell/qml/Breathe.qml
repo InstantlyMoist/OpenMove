@@ -5,6 +5,7 @@ Item {
     readonly property var patterns: [["Box", [["Breathe in", 4], ["Hold", 4], ["Breathe out", 4], ["Hold", 4]]],
                                      ["4 · 7 · 8", [["Breathe in", 4], ["Hold", 7], ["Breathe out", 8]]],
                                      ["Calm", [["Breathe in", 4], ["Breathe out", 6]]]]
+    // t: "Box"  // t: "Calm"  // t: "Breathe in"  // t: "Hold"  // t: "Breathe out"
     property bool running: false
     property int step: 0
     property int sec: 0
@@ -21,7 +22,7 @@ Item {
             if (br.sec >= br.steps[br.step][1]) { br.sec = 0; br.step = (br.step + 1) % br.steps.length; if (br.step === 0) br.cycles++ }
         }
     }
-    AppHeader { id: hd; title: "Breathe"; note: br.cycles + " CYCLES" }
+    AppHeader { id: hd; title: root.t("Breathe"); note: root.t("%1 CYCLES", br.cycles) }
     Item {
         id: stage
         anchors.top: hd.bottom; anchors.topMargin: 30; width: 858; height: 820
@@ -39,15 +40,15 @@ Item {
         }
     }
     Serif { id: phaseText; anchors.top: stage.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
-            text: br.running ? br.steps[br.step][0] : "Press start and follow the square"; font.pixelSize: root.fs(br.running ? 64 : 40) }
+            text: br.running ? root.t(br.steps[br.step][0]) : root.t("Press start and follow the square"); font.pixelSize: root.fs(br.running ? 64 : 40) }
     Row {
         anchors.bottom: parent.bottom; spacing: 18
         Repeater {
             model: br.patterns
-            Btn { width: 190; size: 26; label: modelData[0]; filled: br.pattern === index
+            Btn { width: 190; size: 26; label: root.t(modelData[0]); filled: br.pattern === index
                   onClicked: { br.step = 0; br.sec = 0; br.pattern = index; tick.restart() } }
         }
-        Btn { width: 212; label: br.running ? "Stop" : "Start"; filled: !br.running
+        Btn { width: 212; label: br.running ? root.t("Stop") : root.t("Start"); filled: !br.running
               onClicked: { br.running = !br.running; br.step = 0; br.sec = 0; if (br.running) br.cycles = 0 } }
     }
 }

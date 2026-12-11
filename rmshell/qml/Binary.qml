@@ -58,9 +58,9 @@ Item {
     }
     Component.onCompleted: { generate(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     readonly property real cell: 820 / n
-    AppHeader { id: hd; title: "Binary Puzzle"; note: bn.n + "×" + bn.n + (bn.solved && bn.hints ? " · " + bn.hints + " HINT" + (bn.hints > 1 ? "S" : "") : "") }
+    AppHeader { id: hd; title: root.t("Binary Puzzle"); note: bn.n + "×" + bn.n + (bn.solved && bn.hints ? (bn.hints > 1 ? root.t(" · %1 HINTS", bn.hints) : root.t(" · 1 HINT")) : "") }
     Serif { id: rules; anchors.top: hd.bottom; anchors.topMargin: 4; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(27); color: "#777"
-            text: "No more than two of the same next to each other · every row and column has as many 0s as 1s · no two rows or columns alike" }
+            text: root.t("No more than two of the same next to each other · every row and column has as many 0s as 1s · no two rows or columns alike") }
     Grid { id: grid; anchors.top: rules.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; columns: bn.n; spacing: 4
         Repeater { model: bn.n * bn.n
             Rectangle { width: bn.cell - 4; height: width; radius: 10
@@ -73,9 +73,17 @@ Item {
                 Rectangle { visible: bn.hintCells.indexOf(index) >= 0; anchors.fill: parent; radius: 10; color: "transparent"; border.width: 8; border.color: "black" } } } }
     Serif { anchors.top: grid.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(bn.hintText ? 32 : 48); font.weight: Font.DemiBold
-            color: bn.solved ? root.green : bn.hintText ? "black" : "#777"; text: bn.solved ? "Solved!" : bn.hintText ? bn.hintText : "Tap to cycle 0 · 1 · empty" }
+            color: bn.solved ? root.green : bn.hintText ? "black" : "#777"; text: bn.solved ? root.t("Solved!") : bn.hintText ? root.t(bn.hintText) : root.t("Tap to cycle 0 · 1 · empty") }
+    // hint texts from HintsGrid.binary (a shared library):
+    // t: "Two %1s side by side: a third %1 is not allowed, so this is %2"
+    // t: "A %1 on each side: this can't be %1 too, so it is %2"
+    // t: "Row %1 already has %2 %3s, so the rest are %4"
+    // t: "Column %1 already has %2 %3s, so the rest are %4"
+    // t: "This %1 is wrong. Clear it and try again"
+    // t: "Reveal: this square is %1"
+    // t: "No hint: nothing is left to fill"
     Row { anchors.bottom: parent.bottom; spacing: 18
         Repeater { model: [6, 8, 10]; Btn { width: 140; label: modelData + "×" + modelData; filled: bn.n === modelData; onClicked: { bn.n = modelData; bn.generate() } } }
-        Btn { width: 190; label: "New puzzle"; size: 28; onClicked: bn.generate() }
-        Btn { width: 170; label: "Hint"; visible: bn.hintOn && !bn.solved; onClicked: bn.showHint() } }
+        Btn { width: 190; label: root.t("New puzzle"); size: 28; onClicked: bn.generate() }
+        Btn { width: 170; label: root.t("Hint"); visible: bn.hintOn && !bn.solved; onClicked: bn.showHint() } }
 }

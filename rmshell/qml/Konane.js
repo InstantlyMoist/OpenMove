@@ -82,6 +82,9 @@ function choose(b, side, depth, noise, rnd) {
 
 // ---- Hint: the jump the AI would play for black (you) ----
 // { m: jump, why } or null when black has no jump
+// t: "Wins: the tablet has no jump left"
+// t: "Leaves the tablet only 1 jump"
+// t: "Leaves the tablet only %1 jumps"
 function hint(b) {
     var m = choose(b, "b", 4, 0); if (!m) return null
     var n = moves(apply(b, m), "w").length

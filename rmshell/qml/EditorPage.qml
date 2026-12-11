@@ -4,12 +4,12 @@ Item {
     Row {
         id: bar
         x: 3; y: 6; spacing: 3
-        Tool { width: 100; label: "‹ Notes"; onClicked: { canvas.close(); root.go("notes") } }
-        Tool { width: 84; label: "Pen"; active: canvas.tool === "pen"; onClicked: canvas.tool = "pen" }
-        Tool { width: 100; label: "Eraser"; active: canvas.tool === "eraser"; onClicked: canvas.tool = "eraser" }
-        Tool { width: 92; label: ["Fine", "Medium", "Bold"][canvas.size]; onClicked: canvas.size = (canvas.size + 1) % 3 }
-        Tool { width: 90; label: "Undo"; enabled2: canvas.canUndo; onClicked: canvas.undo() }
-        Tool { width: 90; label: "Redo"; enabled2: canvas.canRedo; onClicked: canvas.redo() }
+        Tool { width: 100; label: root.t("‹ Notes"); onClicked: { canvas.close(); root.go("notes") } }
+        Tool { width: 84; label: root.t("Pen"); active: canvas.tool === "pen"; onClicked: canvas.tool = "pen" }
+        Tool { width: 100; label: root.t("Eraser"); active: canvas.tool === "eraser"; onClicked: canvas.tool = "eraser" }
+        Tool { width: 92; label: [root.t("Fine"), root.t("Medium"), root.t("Bold")][canvas.size]; onClicked: canvas.size = (canvas.size + 1) % 3 }
+        Tool { width: 90; label: root.t("Undo"); enabled2: canvas.canUndo; onClicked: canvas.undo() }
+        Tool { width: 90; label: root.t("Redo"); enabled2: canvas.canRedo; onClicked: canvas.redo() }
         Tool { width: 56; label: "‹"; enabled2: canvas.page > 0; onClicked: canvas.gotoPage(canvas.page - 1) }
         Item {
             width: 76; height: 84
@@ -17,8 +17,8 @@ Item {
         }
         Tool { width: 56; label: "›"; enabled2: canvas.page < canvas.pageCount - 1; onClicked: canvas.gotoPage(canvas.page + 1) }
         Tool { width: 56; label: "+"; onClicked: canvas.addPage() }
-        Tool { id: sendBtn; width: 88; label: sendMsg !== "" ? sendMsg : "Send"; property string sendMsg: ""
-               onClicked: { var e = canvas.sendToLibrary(); sendMsg = e === "" ? "Sent" : "Failed"; sendReset.restart() }
+        Tool { id: sendBtn; width: 88; label: sendMsg !== "" ? sendMsg : root.t("Send"); property string sendMsg: ""
+               onClicked: { var e = canvas.sendToLibrary(); sendMsg = e === "" ? root.t("Sent") : root.t("Failed"); sendReset.restart() }
                Timer { id: sendReset; interval: 3000; onTriggered: sendBtn.sendMsg = "" } }
     }
     Rectangle { id: rule; anchors.top: bar.bottom; anchors.topMargin: 6; width: parent.width; height: 2; color: "black" }
@@ -33,9 +33,9 @@ Item {
         Rectangle { anchors.fill: parent; color: "white" }
         Column {
             anchors.centerIn: parent; spacing: 16; width: 760
-            Text { text: "Set up the pen"; font.family: root.serif; font.pixelSize: root.fs(64); font.weight: Font.DemiBold; anchors.horizontalCenter: parent.horizontalCenter }
+            Text { text: root.t("Set up the pen"); font.family: root.serif; font.pixelSize: root.fs(64); font.weight: Font.DemiBold; anchors.horizontalCenter: parent.horizontalCenter }
             Text { width: parent.width; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
-                   text: "Tap the centre of the circle with the pen tip (" + (canvas.calibrationStep + 1) + " of 2)."
+                   text: root.t("Tap the centre of the circle with the pen tip (%1 of 2).", canvas.calibrationStep + 1)
                    font.family: root.sans; font.pixelSize: root.fs(30) }
         }
         Item {

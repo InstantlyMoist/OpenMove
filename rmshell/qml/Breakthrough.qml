@@ -20,7 +20,7 @@ Item {
         if (thinking || result !== "" || turn !== "w") return
         var r = B.hint(b); if (!r) return
         if (!hintMv) hints++
-        hintMv = r.m; hintText = "Hint: move the dark-ringed pawn to the red-ringed square. " + r.why; hintT.restart()
+        hintMv = r.m; hintText = root.t("Hint: move the dark-ringed pawn to the red-ringed square. %1", root.t(r.why)); hintT.restart()
     }
     onBChanged: clearHint()
     onSelChanged: clearHint()
@@ -74,9 +74,9 @@ Item {
     }
     Component.onDestruction: ai.stop()
 
-    AppHeader { id: hd; title: "Breakthrough"; note: "W " + bt.rec[0] + " · L " + bt.rec[1] + (bt.hints > 0 && bt.result === "You win!" ? " · " + bt.hints + (bt.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Breakthrough"); note: root.t("W %1 · L %2", bt.rec[0], bt.rec[1]) + (bt.hints > 0 && bt.result === "You win!" ? " · " + (bt.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", bt.hints)) : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: root.fs(28); color: "#777"; text: "Reach the far row, or leave the enemy with no move" }
+            font.pixelSize: root.fs(28); color: "#777"; text: root.t("Reach the far row, or leave the enemy with no move") }
     Item {
         id: board
         y: hd.y + hd.height + 70; width: 858; height: 858
@@ -109,15 +109,17 @@ Item {
     Serif { id: st; anchors.top: board.bottom; anchors.topMargin: 16; width: 858; horizontalAlignment: Text.AlignHCenter
             font.pixelSize: root.fs(46); font.weight: Font.DemiBold
             color: bt.result === "You win!" ? root.green : bt.result !== "" ? root.accent : "black"
-            text: bt.result !== "" ? bt.result : bt.thinking ? "Tablet is thinking…" : bt.sel >= 0 ? "Tap a green dot to move, a red ring to capture" : "Your move: tap a pawn" }
+            text: bt.result !== "" ? root.t(bt.result) : bt.thinking ? root.t("Tablet is thinking…") : bt.sel >= 0 ? root.t("Tap a green dot to move, a red ring to capture") : root.t("Your move: tap a pawn") }
+    // t: "You win!"
+    // t: "Tablet wins"
     Serif { anchors.top: st.bottom; anchors.topMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(bt.hintText ? 32 : 26); color: bt.hintText ? "black" : "#777"
-            text: bt.hintText ? bt.hintText : "You: " + B.count(bt.b, "w") + " pawns · Tablet: " + B.count(bt.b, "b") + " pawns · top row (shaded) is your goal" }
+            text: bt.hintText ? bt.hintText : root.t("You: %1 pawns · Tablet: %2 pawns · top row (shaded) is your goal", B.count(bt.b, "w"), B.count(bt.b, "b")) }
     Row {
         anchors.bottom: parent.bottom; width: 858; spacing: bt.hintOn ? 9 : 12
-        Btn { width: bt.hintOn ? 280 : 423; label: "New game"; filled: bt.result !== ""; onClicked: bt.reset() }
-        Btn { width: 280; visible: bt.hintOn; label: "Hint"; dim: bt.thinking || bt.result !== "" || bt.turn !== "w"; onClicked: bt.showHint() }
-        Btn { width: bt.hintOn ? 280 : 423; size: bt.hintOn ? 28 : 32; label: "Level: " + ["Easy", "Medium", "Hard"][bt.level]
+        Btn { width: bt.hintOn ? 280 : 423; label: root.t("New game"); filled: bt.result !== ""; onClicked: bt.reset() }
+        Btn { width: 280; visible: bt.hintOn; label: root.t("Hint"); dim: bt.thinking || bt.result !== "" || bt.turn !== "w"; onClicked: bt.showHint() }
+        Btn { width: bt.hintOn ? 280 : 423; size: bt.hintOn ? 28 : 32; label: root.t("Level: %1", [root.t("Easy"), root.t("Medium"), root.t("Hard")][bt.level])
               onClicked: { bt.level = (bt.level + 1) % 3; bt.save() } }
     }
 }

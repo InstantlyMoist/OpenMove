@@ -32,7 +32,7 @@ Item {
         try { var o = JSON.parse(sys.readData("pixelart") || "null")
             if (o && o.slots) { slots = o.slots; slot = o.slot || 0; colorIdx = o.color || 0; mirror = o.mirror || 0; art = slotArt(slot) } } catch (e) {}
     }
-    AppHeader { id: hd; title: "Pixel Art"; note: "SLOT " + (pa.slot + 1) + " · " + (pa.mirror === 0 ? "NO MIRROR" : pa.mirror === 1 ? "MIRROR L-R" : "MIRROR 4-WAY") }
+    AppHeader { id: hd; title: root.t("Pixel Art"); note: root.t("SLOT %1", pa.slot + 1) + " · " + (pa.mirror === 0 ? root.t("NO MIRROR") : pa.mirror === 1 ? root.t("MIRROR L-R") : root.t("MIRROR 4-WAY")) }
     Rectangle {
         id: board; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
         width: pa.cs * Pa.N + 4; height: width; color: "white"; border.width: 2; border.color: "black"
@@ -67,16 +67,16 @@ Item {
     Column {
         anchors.top: sw.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; spacing: 6
         Row { spacing: 6
-            Btn { width: 138; height: 80; size: 28; label: "Pen"; filled: pa.tool === 0; onClicked: pa.tool = 0 }
-            Btn { width: 138; height: 80; size: 28; label: "Fill"; filled: pa.tool === 1; onClicked: pa.tool = 1 }
-            Btn { width: 138; height: 80; size: 28; label: "Erase"; filled: pa.tool === 2; onClicked: pa.tool = 2 }
-            Btn { width: 138; height: 80; size: 28; label: pa.mirror === 0 ? "Mirror" : pa.mirror === 1 ? "L-R" : "4-way"; filled: pa.mirror > 0; onClicked: { pa.mirror = (pa.mirror + 1) % 3; cv.requestPaint(); pa.persist() } }
-            Btn { width: 138; height: 80; size: 28; label: "Undo"; dim: pa.undoArt === ""; onClicked: if (pa.undoArt !== "") { pa.art = pa.undoArt; pa.undoArt = ""; pa.persist() } }
-            Btn { width: 138; height: 80; size: 28; label: "Clear"; onClicked: { pa.undoArt = pa.art; pa.art = Pa.blank(); pa.persist() } }
+            Btn { width: 138; height: 80; size: 28; label: root.t("Pen"); filled: pa.tool === 0; onClicked: pa.tool = 0 }
+            Btn { width: 138; height: 80; size: 28; label: root.t("Fill"); filled: pa.tool === 1; onClicked: pa.tool = 1 }
+            Btn { width: 138; height: 80; size: 28; label: root.t("Erase"); filled: pa.tool === 2; onClicked: pa.tool = 2 }
+            Btn { width: 138; height: 80; size: 28; label: pa.mirror === 0 ? root.t("Mirror") : pa.mirror === 1 ? root.t("L-R") : root.t("4-way"); filled: pa.mirror > 0; onClicked: { pa.mirror = (pa.mirror + 1) % 3; cv.requestPaint(); pa.persist() } }
+            Btn { width: 138; height: 80; size: 28; label: root.t("Undo"); dim: pa.undoArt === ""; onClicked: if (pa.undoArt !== "") { pa.art = pa.undoArt; pa.undoArt = ""; pa.persist() } }
+            Btn { width: 138; height: 80; size: 28; label: root.t("Clear"); onClicked: { pa.undoArt = pa.art; pa.art = Pa.blank(); pa.persist() } }
         }
         Row { spacing: 6
             Repeater { model: 6
-                Btn { width: 138; height: 80; size: 28; label: "Slot " + (index + 1); filled: pa.slot === index
+                Btn { width: 138; height: 80; size: 28; label: root.t("Slot %1", index + 1); filled: pa.slot === index
                       dim: pa.slot !== index && (!pa.slots[index] || Pa.isBlank(pa.slots[index])); onClicked: pa.pick(index) } }
         }
     }

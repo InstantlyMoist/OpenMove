@@ -43,6 +43,8 @@ Item {
         res = r
         if (r.ok && !solved) finish()
         msg = solved ? "Solved in " + secText(Math.round((Date.now() - startT) / 1000)) + "!" : (r.msg || "Keep going")
+        // t: "Solved in %1!"
+        // t: "Keep going"
     }
     function finish() {
         solved = true
@@ -78,19 +80,31 @@ Item {
     }
 
     AppHeader {
-        id: hd; title: "Light Up"
-        note: (lw.solved && lw.hints ? lw.hints + " HINT" + (lw.hints > 1 ? "S" : "") + " · " : "") + "BEST " + (rec[lw.n] ? lw.secText(rec[lw.n].best) : "–")
+        id: hd; title: root.t("Light Up")
+        note: (lw.solved && lw.hints ? (lw.hints > 1 ? root.t("%1 HINTS · ", lw.hints) : root.t("1 HINT · ")) : "") + root.t("BEST %1", rec[lw.n] ? lw.secText(rec[lw.n].best) : "–")
     }
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
         font.pixelSize: root.fs(34); color: lw.solved ? root.green : lw.hintText ? "black" : (lw.msgProgress || lw.shownMsg === "Keep going" ? "#777" : root.accent)
-        text: lw.hintText ? lw.hintText : lw.shownMsg
+        text: root.t(lw.hintText ? lw.hintText : lw.shownMsg)
+        // hint texts from HintsLogic.lightUp (a shared library):
+        // t: "This wall has too many bulbs. Clear one beside it"
+        // t: "These bulbs shine on each other. Clear one"
+        // t: "Following the clues, a bulb must go here"
+        // t: "The %1 needs 1 more bulb and has just 1 free square beside it"
+        // t: "The %1 needs 1 more bulb and has just %2 free squares beside it"
+        // t: "The %1 needs %2 more bulbs and has just 1 free square beside it"
+        // t: "The %1 needs %2 more bulbs and has just %3 free squares beside it"
+        // t: "Only one square can light this dark square: a bulb goes there"
+        // t: "No sure move. A bulb may be misplaced: try removing the last one"
+        // t: "Reveal: a bulb goes here"
+        // t: "No hint: nothing is left to place"
     }
     Serif {
         anchors.top: sub.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
         font.pixelSize: root.fs(26); color: "#777"
-        text: "Bulbs light their row and column until a wall. Tap: bulb → dot → empty."
+        text: root.t("Bulbs light their row and column until a wall. Tap: bulb → dot → empty.")
     }
     Item {
         id: board
@@ -138,9 +152,9 @@ Item {
     }
     Row {
         anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
-        Btn { width: 207; label: "New puzzle"; size: 24; filled: lw.solved; onClicked: lw.newPuzzle() }
+        Btn { width: 207; label: root.t("New puzzle"); size: 24; filled: lw.solved; onClicked: lw.newPuzzle() }
         Btn { width: 207; label: lw.n + " × " + lw.n; size: 24; onClicked: lw.setSize() }
-        Btn { width: 207; label: lw.showErr ? "Mistakes: on" : "Mistakes: off"; size: 24; onClicked: lw.showErr = !lw.showErr }
-        Btn { width: 207; label: "Hint"; size: 24; visible: lw.hintOn && !lw.solved; onClicked: lw.showHint() }
+        Btn { width: 207; label: lw.showErr ? root.t("Mistakes: on") : root.t("Mistakes: off"); size: 24; onClicked: lw.showErr = !lw.showErr }
+        Btn { width: 207; label: root.t("Hint"); size: 24; visible: lw.hintOn && !lw.solved; onClicked: lw.showHint() }
     }
 }

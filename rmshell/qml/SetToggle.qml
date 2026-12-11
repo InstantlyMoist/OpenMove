@@ -15,6 +15,6 @@ Item {
         Serif { visible: st.note !== ""; width: 640; wrapMode: Text.WordWrap; font.pixelSize: root.fs(22); color: "#666"; text: st.note }
     }
     Btn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 190; height: 76; size: 26
-          label: st.on ? "On" : "Off"; filled: st.on
+          label: st.on ? root.t("On") : root.t("Off"); filled: st.on
           onClicked: { var v = !st.on; if (st.path) root.setSetting(st.path, v); st.toggled(v) } }
 }

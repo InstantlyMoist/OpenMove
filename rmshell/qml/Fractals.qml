@@ -39,7 +39,7 @@ Item {
             if (nextRow < px) work.restart(); else { busy = false; save() }
         }
     }
-    AppHeader { id: hd; title: "Fractals"; note: (fx.mode === 0 ? "MANDELBROT" : "JULIA") + (fx.busy ? " · DRAWING " + Math.round(fx.shownRow * 100 / fx.px) + "%" : "") }
+    AppHeader { id: hd; title: root.t("Fractals"); note: (fx.mode === 0 ? root.t("MANDELBROT") : root.t("JULIA")) + (fx.busy ? " · " + root.t("DRAWING %1%", Math.round(fx.shownRow * 100 / fx.px)) : "") }
     Item {
         id: frame; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
         width: 800; height: 800; clip: true
@@ -56,23 +56,23 @@ Item {
         MouseArea { anchors.fill: parent; onClicked: function(m) { fx.zoomIn(m.x, m.y) } }
     }
     Serif { id: info; anchors.top: frame.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(28); color: "#555"
-            text: "Zoom ×" + (3.2 / fx.view.span).toFixed(1) + " · centre " + fx.view.cx.toFixed(5) + (fx.view.cy < 0 ? " − " : " + ") + Math.abs(fx.view.cy).toFixed(5) + "i"
+            text: root.t("Zoom ×%1 · centre %2", (3.2 / fx.view.span).toFixed(1), fx.view.cx.toFixed(5) + (fx.view.cy < 0 ? " − " : " + ") + Math.abs(fx.view.cy).toFixed(5) + "i")
                   + (fx.mode === 1 ? "\nc = " + fx.jc[0] + (fx.jc[1] < 0 ? " − " : " + ") + Math.abs(fx.jc[1]) + "i" : "") ; horizontalAlignment: Text.AlignHCenter }
     Column {
         anchors.top: info.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
         Row { spacing: 8
-            Btn { width: 207; label: fx.mode === 0 ? "Julia" : "Mandel"; onClicked: fx.setMode(1 - fx.mode) }
-            Btn { width: 207; label: "Zoom out"; onClicked: fx.zoomOut() }
-            Btn { width: 207; label: "Reset"; onClicked: fx.home() }
-            Btn { width: 207; label: fx.mode === 0 ? "Julia here" : "Next c"
+            Btn { width: 207; label: fx.mode === 0 ? root.t("Julia") : root.t("Mandel"); onClicked: fx.setMode(1 - fx.mode) }
+            Btn { width: 207; label: root.t("Zoom out"); onClicked: fx.zoomOut() }
+            Btn { width: 207; label: root.t("Reset"); onClicked: fx.home() }
+            Btn { width: 207; label: fx.mode === 0 ? root.t("Julia here") : root.t("Next c")
                   onClicked: { if (fx.mode === 0) { fx.jc = [fx.view.cx, fx.view.cy]; fx.mode = 1; fx.home() }
                                else { fx.jIdx = (fx.jIdx + 1) % fx.juliaSet.length; fx.jc = fx.juliaSet[fx.jIdx]; fx.home() } } }
         }
         Row { spacing: 8
-            Btn { width: 207; label: "Iter −"; dim: fx.maxIt <= 32; onClicked: if (fx.maxIt > 32) { fx.maxIt /= 2; fx.render() } }
-            Btn { width: 207; label: fx.maxIt + " it"; dim: true }
-            Btn { width: 207; label: "Iter +"; dim: fx.maxIt >= 512; onClicked: if (fx.maxIt < 512) { fx.maxIt *= 2; fx.render() } }
-            Btn { width: 207; label: Fc.NAMES[fx.pal]; onClicked: { fx.pal = (fx.pal + 1) % Fc.NAMES.length; fx.palette = Fc.palette(fx.pal); fx.render() } }
+            Btn { width: 207; label: root.t("Iter −"); dim: fx.maxIt <= 32; onClicked: if (fx.maxIt > 32) { fx.maxIt /= 2; fx.render() } }
+            Btn { width: 207; label: root.t("%1 it", fx.maxIt); dim: true }
+            Btn { width: 207; label: root.t("Iter +"); dim: fx.maxIt >= 512; onClicked: if (fx.maxIt < 512) { fx.maxIt *= 2; fx.render() } }
+            Btn { width: 207; label: root.t(Fc.NAMES[fx.pal]); onClicked: { fx.pal = (fx.pal + 1) % Fc.NAMES.length; fx.palette = Fc.palette(fx.pal); fx.render() } }
         }
     }
 }

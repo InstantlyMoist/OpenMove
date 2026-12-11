@@ -31,10 +31,41 @@ Item {
     function showHint() {
         var h = HL.nonogram(ng.n, ng.cells, ng.sol)
         if (!hintText && h.kind !== "none") hints++
-        hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text
+        hintCells = h.cells; hintRefs = h.refs || []; hintText = root.t(h.text)
         hintTimer.restart()
     }
     Timer { id: hintTimer; interval: 8000; onTriggered: ng.clearHint() }
+    // hint texts from HintsLogic.js nonogram():
+    // t: "Row %1 can't match its numbers. One of its marks is wrong"
+    // t: "Column %1 can't match its numbers. One of its marks is wrong"
+    // t: "Row %1: the %2 has only %3 squares to slide, so these are always filled"
+    // t: "Column %1: the %2 has only %3 squares to slide, so these are always filled"
+    // t: "Row %1: the %2 has only %3 square to slide, so these are always filled"
+    // t: "Column %1: the %2 has only %3 square to slide, so these are always filled"
+    // t: "Row %1: its numbers take %2 of %3 squares, so these are always filled"
+    // t: "Column %1: its numbers take %2 of %3 squares, so these are always filled"
+    // t: "Row %1: only one place fits its numbers and your marks, so these are filled"
+    // t: "Column %1: only one place fits its numbers and your marks, so these are filled"
+    // t: "Row %1: no number can reach these squares, so cross them"
+    // t: "Column %1: no number can reach these squares, so cross them"
+    // t: "No hint: nothing is left to mark"
+    // t: "No hint: nothing is forced yet. Check your marks against the numbers"
+    // t: "Reveal: this square is filled"
+    // t: "Reveal: this square stays empty"
+    // picture names (shown when solved):
+    // t: "Heart"
+    // t: "Windmill"
+    // t: "Tulip"
+    // t: "House"
+    // t: "Cat"
+    // t: "Boat"
+    // t: "Mushroom"
+    // t: "Cup"
+    // t: "Key"
+    // t: "Fish"
+    // t: "Tree"
+    // t: "Bike"
+    // t: "Random"
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     onCellsChanged: clearHint()
     function clues(grid, row, k) { var out = [], run = 0
@@ -55,7 +86,7 @@ Item {
     Component.onCompleted: { try { doneSet = JSON.parse(sys.readData("nonogram") || "{}") } catch (e) {} load(0); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     readonly property real clueW: 190
     readonly property real cell: (858 - clueW) / n
-    AppHeader { id: hd; title: "Nonograms"; note: ng.solved ? ng.title.toUpperCase() + " ✓" + (ng.hints ? " · " + ng.hints + " HINT" + (ng.hints > 1 ? "S" : "") : "") : (ng.puzzle >= 0 ? "PICTURE " + (ng.puzzle + 1) + "/" + ng.pictures.length : "RANDOM 12×12") }
+    AppHeader { id: hd; title: root.t("Nonograms"); note: ng.solved ? root.t(ng.title).toUpperCase() + " ✓" + (ng.hints ? " · " + (ng.hints > 1 ? root.t("%1 HINTS", ng.hints) : root.t("1 HINT")) : "") : (ng.puzzle >= 0 ? root.t("PICTURE %1/%2", ng.puzzle + 1, ng.pictures.length) : root.t("RANDOM 12×12")) }
     Item {
         id: board; anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: ng.clueW + ng.n * ng.cell
         Repeater { model: ng.n     // column clues
@@ -101,11 +132,11 @@ Item {
                        var want = kind === "cross" ? 2 : 1, a = ng.cells.slice(); a[c] = a[c] === want ? 0 : want; ng.cells = a; ng.check() } }
     }
     Serif { anchors.top: board.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(ng.hintText ? 32 : 44); font.weight: Font.DemiBold
-            color: ng.solved ? root.green : ng.hintText ? "black" : "#777"; text: ng.solved ? (ng.puzzle >= 0 ? "It's a " + ng.title.toLowerCase() + "!" : "Solved!") : ng.hintText ? ng.hintText : "Fill cells so every row and column matches its numbers" ; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap }
+            color: ng.solved ? root.green : ng.hintText ? "black" : "#777"; text: ng.solved ? (ng.puzzle >= 0 ? root.t("It's a %1!", root.t(ng.title).toLowerCase()) : root.t("Solved!")) : ng.hintText ? ng.hintText : root.t("Fill cells so every row and column matches its numbers") ; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap }
     Row { anchors.bottom: parent.bottom; spacing: 10
-        Btn { width: 164; label: ng.crossMode ? "Mode: ×" : "Mode: fill"; filled: ng.crossMode; size: 24; onClicked: ng.crossMode = !ng.crossMode }
-        Btn { width: 164; label: "‹ Prev"; size: 24; onClicked: ng.load(ng.puzzle <= 0 ? ng.pictures.length - 1 : ng.puzzle - 1) }
-        Btn { width: 164; label: "Next ›"; size: 24; filled: ng.solved; onClicked: ng.load(ng.puzzle < 0 || ng.puzzle >= ng.pictures.length - 1 ? 0 : ng.puzzle + 1) }
-        Btn { width: 164; label: "Random"; size: 24; onClicked: ng.load(-1) }
-        Btn { width: 164; label: "Hint"; size: 24; visible: ng.hintOn && !ng.solved; onClicked: ng.showHint() } }
+        Btn { width: 164; label: ng.crossMode ? root.t("Mode: ×") : root.t("Mode: fill"); filled: ng.crossMode; size: 24; onClicked: ng.crossMode = !ng.crossMode }
+        Btn { width: 164; label: root.t("‹ Prev"); size: 24; onClicked: ng.load(ng.puzzle <= 0 ? ng.pictures.length - 1 : ng.puzzle - 1) }
+        Btn { width: 164; label: root.t("Next ›"); size: 24; filled: ng.solved; onClicked: ng.load(ng.puzzle < 0 || ng.puzzle >= ng.pictures.length - 1 ? 0 : ng.puzzle + 1) }
+        Btn { width: 164; label: root.t("Random"); size: 24; onClicked: ng.load(-1) }
+        Btn { width: 164; label: root.t("Hint"); size: 24; visible: ng.hintOn && !ng.solved; onClicked: ng.showHint() } }
 }

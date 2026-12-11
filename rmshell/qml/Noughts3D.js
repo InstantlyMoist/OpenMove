@@ -90,10 +90,10 @@ function hint(b) {
     var i = choose(b, "O", "X", 0); if (i < 0) return null;
     var t = b.slice(), why;
     t[i] = "O";
-    if (winLineThrough(t, i)) why = "Completes four in a row";
+    if (winLineThrough(t, i)) why = "Completes four in a row";   // t: "Completes four in a row"
     else {
         t[i] = "X";
-        if (winLineThrough(t, i)) why = "Blocks the tablet's four in a row";
+        if (winLineThrough(t, i)) why = "Blocks the tablet's four in a row";   // t: "Blocks the tablet's four in a row"
         else {
             var ls = THROUGH[i], open3 = false;
             for (var k = 0; k < ls.length; k++) {
@@ -101,7 +101,7 @@ function hint(b) {
                 for (var j = 0; j < 4; j++) { var c = b[ls[k][j]]; if (c === "O") mine++; else if (c === "X") theirs++ }
                 if (mine === 2 && theirs === 0) open3 = true;
             }
-            why = open3 ? "Makes three in a row on an open line" : "The strongest cell on the cube";
+            why = open3 ? "Makes three in a row on an open line" : "The strongest cell on the cube";   // t: "Makes three in a row on an open line"  // t: "The strongest cell on the cube"
         }
     }
     return { cell: i, why: why };

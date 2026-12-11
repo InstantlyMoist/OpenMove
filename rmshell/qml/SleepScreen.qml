@@ -32,7 +32,7 @@ Item {
         readonly property var news: (sys.headlines || []).slice(0, 3)
         readonly property var q: QD.QUOTES[QD.qotd(root.sleptAt)]
         Item { visible: !sl.today; width: 1; height: mode === "clock" ? 60 : 120 }
-        Text { visible: !sl.today; text: "Sleeping"; font.family: root.serif; font.pixelSize: root.fs(mode === "clock" ? 64 : 120); font.weight: Font.DemiBold }
+        Text { visible: !sl.today; text: root.t("Sleeping"); font.family: root.serif; font.pixelSize: root.fs(mode === "clock" ? 64 : 120); font.weight: Font.DemiBold }
         Text { visible: mode !== "clock" && !sl.today; text: root.longDate(root.sleptAt) + " · " + root.clock(root.sleptAt); font.family: root.serif; font.pixelSize: root.fs(44) }   // frozen: a redraw would restart the PMIC timer
         Rectangle { visible: mode !== "minimal" && mode !== "clock" && !sl.today; width: 858; height: 3; color: "black" }
         Repeater {
@@ -47,9 +47,9 @@ Item {
         Column {                                       // "Today": a Kindle-style cover (no big clock: it would be wrong while asleep)
             visible: sl.today; width: 858; spacing: 26
             Item { width: 1; height: 50 }
-            Text { width: 858; text: Qt.formatDate(root.sleptAt, "dddd"); font.family: root.serif; font.pixelSize: root.fs(130); font.weight: Font.DemiBold }
+            Text { width: 858; text: root.fmtDate(root.sleptAt, "dddd"); font.family: root.serif; font.pixelSize: root.fs(130); font.weight: Font.DemiBold }
             Text { width: 858; text: root.fullDate(root.sleptAt); font.family: root.serif; font.pixelSize: root.fs(56) }
-            Text { text: "Sleeping since " + root.clock(root.sleptAt); font.family: root.sans; font.pixelSize: root.fs(26); color: "#555" }
+            Text { text: root.t("Sleeping since %1", root.clock(root.sleptAt)); font.family: root.sans; font.pixelSize: root.fs(26); color: "#555" }
             Rectangle { width: 858; height: 3; color: "black" }
             Column {                                   // weather: today, then the next three days
                 visible: sl.hasWx; width: 858; spacing: 14
@@ -58,8 +58,8 @@ Item {
                     Text { text: root.temp(live.weather.temp); font.family: root.serif; font.pixelSize: root.fs(110); font.weight: Font.DemiBold }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
-                        Text { text: live.weather.text || ""; font.family: root.serif; font.pixelSize: root.fs(40) }
-                        Text { text: "High " + root.temp(live.weather.high) + "   Low " + root.temp(live.weather.low); font.family: root.sans; font.pixelSize: root.fs(28); color: "#555" }
+                        Text { text: root.t(live.weather.text || ""); font.family: root.serif; font.pixelSize: root.fs(40) }   // weather words: see DeskClock.qml
+                        Text { text: root.t("High %1   Low %2", root.temp(live.weather.high), root.temp(live.weather.low)); font.family: root.sans; font.pixelSize: root.fs(28); color: "#555" }
                     }
                 }
                 Row {
@@ -67,9 +67,9 @@ Item {
                         model: sl.days
                         Column {
                             width: 858 / 3; spacing: 2
-                            Text { text: root.caps(Qt.formatDate(new Date(modelData.date + "T12:00:00"), "ddd")); font.family: root.sans; font.pixelSize: root.fs(20); font.weight: Font.Bold; font.letterSpacing: 2; color: "#555" }
+                            Text { text: root.caps(root.fmtDate(new Date(modelData.date + "T12:00:00"), "ddd")); font.family: root.sans; font.pixelSize: root.fs(20); font.weight: Font.Bold; font.letterSpacing: 2; color: "#555" }
                             Text { text: root.temp(modelData.high) + "  " + root.temp(modelData.low); font.family: root.serif; font.pixelSize: root.fs(38) }
-                            Text { width: parent.width - 16; elide: Text.ElideRight; text: modelData.text || ""; font.family: root.serif; font.pixelSize: root.fs(22); color: "#555" }
+                            Text { width: parent.width - 16; elide: Text.ElideRight; text: root.t(modelData.text || ""); font.family: root.serif; font.pixelSize: root.fs(22); color: "#555" }
                         }
                     }
                 }
@@ -77,9 +77,9 @@ Item {
             }
             Row {
                 visible: !!sl.nextHol && root.setting("home.todayHoliday", true); spacing: 18
-                Text { width: 150; text: "HOLIDAY"; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; topPadding: 8 }
+                Text { width: 150; text: root.t("HOLIDAY"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; topPadding: 8 }
                 Text { width: 690; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: root.fs(34)
-                       text: sl.nextHol ? sl.nextHol[1] + "  ·  " + sl.nextHol[2] : "" }
+                       text: sl.nextHol ? sl.nextHol[1] + "  ·  " + root.t(sl.nextHol[2]) : "" }
             }
             Column {
                 visible: sl.news.length > 0; width: 858; spacing: 14
@@ -92,7 +92,7 @@ Item {
                     }
                 }
             }
-            Text { visible: sys.battery >= 0; text: "Battery " + sys.battery + "%" + (sys.charging ? " · charging" : "") + (sys.marker >= 0 ? "  ·  Marker " + sys.marker + "%" : ""); font.family: root.sans; font.pixelSize: root.fs(24); color: "#555" }
+            Text { visible: sys.battery >= 0; text: (sys.charging ? root.t("Battery %1% · charging", sys.battery) : root.t("Battery %1%", sys.battery)) + (sys.marker >= 0 ? "  ·  " + root.t("Marker %1%", sys.marker) : ""); font.family: root.sans; font.pixelSize: root.fs(24); color: "#555" }
         }
         Column {                                       // big clock
             visible: sl.mode === "clock"; width: 858; spacing: 10
@@ -111,8 +111,8 @@ Item {
         }
         Item { width: 1; height: sl.today ? 10 : 40 }
         Text { visible: slr.picMode; width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(34)
-               text: "No pictures yet. Send some from your phone (Settings › Phone page) or over Bluetooth." }
-        Text { text: "Press the power button to wake"; font.family: root.sans; font.pixelSize: root.fs(28); color: "#555" }
+               text: root.t("No pictures yet. Send some from your phone (Settings › Phone page) or over Bluetooth.") }
+        Text { text: root.t("Press the power button to wake"); font.family: root.sans; font.pixelSize: root.fs(28); color: "#555" }
     }
 
     // A picture filling the whole glass (the page sits 48 px inside the screen edge), in colour, with a small
@@ -135,7 +135,7 @@ Item {
             Text {
                 id: stat; anchors.centerIn: parent
                 text: root.clock(root.sleptAt) + "  ·  " + root.longDate(root.sleptAt)
-                      + (sys.battery >= 0 ? "  ·  Battery " + sys.battery + "%" + (sys.charging ? " charging" : "") : "")
+                      + (sys.battery >= 0 ? "  ·  " + (sys.charging ? root.t("Battery %1% charging", sys.battery) : root.t("Battery %1%", sys.battery)) : "")
                 font.family: root.sans; font.pixelSize: root.fs(24); color: "#111"
             }
         }

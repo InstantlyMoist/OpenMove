@@ -37,7 +37,7 @@ Item {
         target: llm
         function onToken(t) { if (rp.aiBusy) rp.aiSum += t }
         function onFinished(t) { rp.aiBusy = false }
-        function onFailed(e) { if (rp.aiBusy) { rp.aiSum = "AI unavailable: " + e; rp.aiBusy = false } }
+        function onFailed(e) { if (rp.aiBusy) { rp.aiSum = root.t("AI unavailable: %1", e); rp.aiBusy = false } }
     }
     Connections {
         target: live
@@ -49,11 +49,11 @@ Item {
     }
     Item {
         id: rh; width: parent.width; height: 120
-        Button { id: rback; label: "‹ Back"; width: 220; anchors.verticalCenter: parent.verticalCenter; onClicked: root.go(root.readerBack) }
+        Button { id: rback; label: root.t("‹ Back"); width: 220; anchors.verticalCenter: parent.verticalCenter; onClicked: root.go(root.readerBack) }
         Text { anchors.left: rback.right; anchors.leftMargin: 30; anchors.verticalCenter: parent.verticalCenter
                text: root.reader.source.toUpperCase(); font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.Bold; font.letterSpacing: 2; color: "#555" }
         Button { visible: llm.available && rp.state2 !== "loading"; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 230
-                 label: rp.aiBusy ? "Stop" : "AI summary"; onClicked: { rp.pageNo = 0; rp.summarise() } }
+                 label: rp.aiBusy ? root.t("Stop") : root.t("AI summary"); onClicked: { rp.pageNo = 0; rp.summarise() } }
     }
     Text {
         id: rtitle; anchors.top: rh.bottom; anchors.topMargin: 16; width: parent.width
@@ -64,7 +64,7 @@ Item {
     Text {
         id: rstatus; anchors.top: rtitle.bottom; anchors.topMargin: 10; width: parent.width
         visible: rp.pageNo === 0 && rp.state2 !== "full" && rp.state2 !== "summary"; height: visible ? 32 : 0
-        text: rp.state2 === "loading" ? "Loading the full article…" : "Couldn't load the full article; showing the summary."
+        text: rp.state2 === "loading" ? root.t("Loading the full article…") : root.t("Couldn't load the full article; showing the summary.")
         font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"
     }
     Rectangle {
@@ -72,8 +72,8 @@ Item {
         visible: rp.pageNo === 0 && (rp.aiBusy || rp.aiSum !== ""); height: visible ? aiText.height + 40 : 0
         color: "#eef3fb"; radius: 14; border.width: 3; border.color: root.blue
         Text { id: aiText; x: 20; y: 20; width: parent.width - 40; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(31)
-               text: rp.aiSum || (llm.status === "loading" ? "Waking up the AI…" : "Reading the article…"); color: rp.aiSum ? "black" : "#555" }
-        Text { anchors.right: parent.right; anchors.rightMargin: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 6; text: "AI · MAY BE WRONG"
+               text: rp.aiSum || (llm.status === "loading" ? root.t("Waking up the AI…") : root.t("Reading the article…")); color: rp.aiSum ? "black" : "#555" }
+        Text { anchors.right: parent.right; anchors.rightMargin: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 6; text: root.t("AI · MAY BE WRONG")
                font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2; color: root.blue }
     }
     Item {
@@ -92,8 +92,8 @@ Item {
     }
     Row {
         id: rnav; anchors.bottom: parent.bottom; spacing: 22
-        Button { label: "‹ Prev"; width: 260; onClicked: rp.pageNo = Math.max(0, rp.pageNo - 1) }
+        Button { label: root.t("‹ Prev"); width: 260; onClicked: rp.pageNo = Math.max(0, rp.pageNo - 1) }
         Text { text: (rp.pageNo + 1) + " / " + rp.pages; font.family: root.sans; font.pixelSize: root.fs(32); width: 294; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter }
-        Button { label: "Next ›"; width: 260; onClicked: rp.pageNo = Math.min(rp.pages - 1, rp.pageNo + 1) }
+        Button { label: root.t("Next ›"); width: 260; onClicked: rp.pageNo = Math.min(rp.pages - 1, rp.pageNo + 1) }
     }
 }

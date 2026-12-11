@@ -7,7 +7,7 @@ Item {
     function open(i) { ix = i; cv.requestPaint() }
     onIxChanged: cv.requestPaint()
 
-    AppHeader { id: hd; title: "Knots"; note: kb.knot ? "KNOT " + (kb.ix + 1) + " OF " + KD.KNOTS.length : "12 ESSENTIAL KNOTS" }
+    AppHeader { id: hd; title: root.t("Knots"); note: kb.knot ? root.t("KNOT %1 OF %2", kb.ix + 1, KD.KNOTS.length) : root.t("12 ESSENTIAL KNOTS") }
 
     // ---------- list ----------
     Column {
@@ -60,16 +60,16 @@ Item {
                 }
             }
         }
-        Serif { x: 0; y: 570; width: 858; text: "Schematic diagram. Red is the working end, grey is the standing part."; color: "#777"; font.pixelSize: root.fs(24) }
+        Serif { x: 0; y: 570; width: 858; text: root.t("Schematic diagram. Red is the working end, grey is the standing part."); color: "#777"; font.pixelSize: root.fs(24) }
         Text {
             x: 0; y: 612; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(30); lineHeight: 1.2
             text: kb.knot ? kb.knot.steps.map(function (s, i) { return (i + 1) + ".  " + s }).join("\n\n") : ""
         }
         Row {
             y: 1300; spacing: 12
-            Btn { width: 210; height: 96; size: 28; label: "‹ Knots"; onClicked: kb.ix = -1 }
-            Btn { width: 190; height: 96; size: 30; label: "‹ Prev"; dim: kb.ix <= 0; onClicked: if (kb.ix > 0) kb.open(kb.ix - 1) }
-            Btn { width: 190; height: 96; size: 30; label: "Next ›"; dim: kb.ix >= KD.KNOTS.length - 1; onClicked: if (kb.ix < KD.KNOTS.length - 1) kb.open(kb.ix + 1) }
+            Btn { width: 210; height: 96; size: 28; label: root.t("‹ Knots"); onClicked: kb.ix = -1 }
+            Btn { width: 190; height: 96; size: 30; label: root.t("‹ Prev"); dim: kb.ix <= 0; onClicked: if (kb.ix > 0) kb.open(kb.ix - 1) }
+            Btn { width: 190; height: 96; size: 30; label: root.t("Next ›"); dim: kb.ix >= KD.KNOTS.length - 1; onClicked: if (kb.ix < KD.KNOTS.length - 1) kb.open(kb.ix + 1) }
         }
     }
 }

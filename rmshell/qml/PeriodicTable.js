@@ -123,6 +123,11 @@ var RAW = [
 "118|Og|Oganesson|294|un|2002, Dubna and Livermore teams|The heaviest element known, named after Yuri Oganessian. Only a handful of atoms have ever been made."
 ];
 
+// category names, phases and group labels are shown via root.t() in PeriodicTable.qml:
+// t: "Alkali metal"  // t: "Alkaline earth metal"  // t: "Transition metal"  // t: "Post-transition metal"  // t: "Metalloid"
+// t: "Reactive nonmetal"  // t: "Noble gas"  // t: "Lanthanide"  // t: "Actinide"  // t: "Unknown properties"
+// t: "Gas"  // t: "Liquid"  // t: "Solid"  // t: "Unknown (probably solid)"
+// t: "Lanthanide series (f-block)"  // t: "Actinide series (f-block)"  // t: "3 (shown in f-block row)"
 var CATS = {
     ak: { name: "Alkali metal", col: "#f7d0d2" },
     ae: { name: "Alkaline earth metal", col: "#fbe8bf" },

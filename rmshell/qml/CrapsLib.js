@@ -6,18 +6,18 @@
 function step(point, dont, t) {
     if (point === 0) {
         if (!dont) {
-            if (t === 7 || t === 11) return { ev: "win", msg: "Natural " + t + " · pass line wins" };
-            if (t === 2 || t === 3 || t === 12) return { ev: "lose", msg: "Craps " + t + " · pass line loses" };
+            if (t === 7 || t === 11) return { ev: "win", msg: "Natural " + t + " · pass line wins" };   // t: "Natural %1 · pass line wins"
+            if (t === 2 || t === 3 || t === 12) return { ev: "lose", msg: "Craps " + t + " · pass line loses" };   // t: "Craps %1 · pass line loses"
         } else {
-            if (t === 7 || t === 11) return { ev: "lose", msg: "Natural " + t + " · don't pass loses" };
-            if (t === 2 || t === 3) return { ev: "win", msg: "Craps " + t + " · don't pass wins" };
-            if (t === 12) return { ev: "push", msg: "Twelve · bar 12, push" };
+            if (t === 7 || t === 11) return { ev: "lose", msg: "Natural " + t + " · don't pass loses" };   // t: "Natural %1 · don't pass loses"
+            if (t === 2 || t === 3) return { ev: "win", msg: "Craps " + t + " · don't pass wins" };   // t: "Craps %1 · don't pass wins"
+            if (t === 12) return { ev: "push", msg: "Twelve · bar 12, push" };   // t: "Twelve · bar 12, push"
         }
-        return { ev: "point", point: t, msg: "Point is " + t };
+        return { ev: "point", point: t, msg: "Point is " + t };   // t: "Point is %1"
     }
-    if (t === point) return dont ? { ev: "lose", msg: "Point " + t + " made · don't pass loses" } : { ev: "win", msg: "Point " + t + " made · pass line wins" };
-    if (t === 7) return dont ? { ev: "win", msg: "Seven out · don't pass wins" } : { ev: "lose", msg: "Seven out · pass line loses" };
-    return { ev: "continue", msg: "Rolled " + t + " · the point is still " + point };
+    if (t === point) return dont ? { ev: "lose", msg: "Point " + t + " made · don't pass loses" } : { ev: "win", msg: "Point " + t + " made · pass line wins" };   // t: "Point %1 made · don't pass loses"  // t: "Point %1 made · pass line wins"
+    if (t === 7) return dont ? { ev: "win", msg: "Seven out · don't pass wins" } : { ev: "lose", msg: "Seven out · pass line loses" };   // t: "Seven out · don't pass wins"  // t: "Seven out · pass line loses"
+    return { ev: "continue", msg: "Rolled " + t + " · the point is still " + point };   // t: "Rolled %1 · the point is still %2"
 }
 
 // True odds paid for each point: returns [numerator, denominator] profit ratio.

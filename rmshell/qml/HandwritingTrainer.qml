@@ -46,18 +46,18 @@ Item {
     function reset(n) { settle.stop(); strokes = []; wipe.visible = false; step = n }
     Timer { id: settle; interval: 800; onTriggered: ht.commit() }
 
-    AppHeader { id: hdr; title: "Teach my handwriting"; back: "app:Settings#input" }
+    AppHeader { id: hdr; title: root.t("Teach my handwriting"); back: "app:Settings#input" }
     Text {
         id: prompt
         anchors.top: hdr.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter
         font.family: root.sans; font.pixelSize: root.fs(34); wrapMode: Text.WordWrap
-        text: ht.finished ? "All done. Your handwriting is saved." : "Write  " + ht.target + "   (" + (Math.floor(ht.step / ht.charset.length) + 1) + " of " + ht.rounds + ")"
+        text: ht.finished ? root.t("All done. Your handwriting is saved.") : root.t("Write  %1   (%2 of %3)", ht.target, Math.floor(ht.step / ht.charset.length) + 1, ht.rounds)
     }
     Text {
         id: hint
         anchors.top: prompt.bottom; anchors.topMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter
         font.family: root.sans; font.pixelSize: root.fs(22); color: "#555"; wrapMode: Text.WordWrap
-        text: ht.finished ? "Pick the other set below, or start over." : "Use the pen, write it the way you normally do, then pause. Last seen as: " + (ht.lastGuess || "-")
+        text: ht.finished ? root.t("Pick the other set below, or start over.") : root.t("Use the pen, write it the way you normally do, then pause. Last seen as: %1", ht.lastGuess || "-")
     }
     Rectangle {
         id: pad
@@ -79,23 +79,23 @@ Item {
     Row {
         id: r1
         anchors.top: pad.bottom; anchors.topMargin: 16; spacing: 12
-        Btn { width: 275; height: 80; size: 26; label: "Digits 1-9"; filled: !ht.letters; onClicked: { ht.letters = false; ht.reset(0) } }
-        Btn { width: 275; height: 80; size: 26; label: "Letters a-z"; filled: ht.letters; onClicked: { ht.letters = true; ht.reset(0) } }
-        Btn { width: 275; height: 80; size: 26; label: "Skip"; onClicked: if (!ht.finished) ht.reset(ht.step + 1) }
+        Btn { width: 275; height: 80; size: 26; label: root.t("Digits 1-9"); filled: !ht.letters; onClicked: { ht.letters = false; ht.reset(0) } }
+        Btn { width: 275; height: 80; size: 26; label: root.t("Letters a-z"); filled: ht.letters; onClicked: { ht.letters = true; ht.reset(0) } }
+        Btn { width: 275; height: 80; size: 26; label: root.t("Skip"); onClicked: if (!ht.finished) ht.reset(ht.step + 1) }
     }
     Text {
         id: counts
         anchors.top: r1.bottom; anchors.topMargin: 12; width: 858; wrapMode: Text.WordWrap
         font.family: root.sans; font.pixelSize: root.fs(20); color: "#555"
         text: {
-            var s = "Saved samples:  "
+            var s = root.t("Saved samples:") + "  "
             for (var i = 0; i < ht.charset.length; i++) s += ht.charset.charAt(i) + " " + HW.sampleCount(ht.store, ht.charset.charAt(i)) + "   "
-            return s + "\nThe pad also learns by itself when you correct a digit in Sudoku."
+            return s + "\n" + root.t("The pad also learns by itself when you correct a digit in Sudoku.")
         }
     }
     Btn {
         anchors.top: counts.bottom; anchors.topMargin: 12; width: 858; height: 80; size: 26
-        label: ht.confirmForget ? "Tap again to erase all my samples" : "Forget my handwriting"; filled: ht.confirmForget
+        label: ht.confirmForget ? root.t("Tap again to erase all my samples") : root.t("Forget my handwriting"); filled: ht.confirmForget
         onClicked: {
             if (!ht.confirmForget) { ht.confirmForget = true; return }
             HW.forgetAll(); ht.store = HW.getPersonal(); ht.confirmForget = false; ht.step = 0; ht.lastGuess = ""

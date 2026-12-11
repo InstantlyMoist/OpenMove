@@ -7,7 +7,7 @@ Item {
     property bool over: false
     property int last: -1
     property int level: 1             // 0 easy, 1 normal, 2 hard
-    property string msg: "Your move — tap one of your pits"
+    property string msg: root.t("Your move — tap one of your pits")
     property var rec: [0, 0, 0]       // wins, losses, draws
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     property int hints: 0
@@ -18,26 +18,26 @@ Item {
         if (over || turn !== 0) return
         var r = K.hint(b); if (!r) return
         if (hintPit < 0) hints++
-        hintPit = r.pit; hintText = "Hint: sow pit " + (r.pit + 1) + ". " + r.why; hintT.restart()
+        hintPit = r.pit; hintText = root.t("Hint: sow pit %1. %2", r.pit + 1, root.t(r.why)); hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: mc.clearHint() }
     onBChanged: clearHint()
     readonly property var depths: [2, 5, 7]
-    readonly property var names: ["Easy", "Normal", "Hard"]
+    readonly property var names: [root.t("Easy"), root.t("Normal"), root.t("Hard")]
     function save() { sys.writeData("mancala", JSON.stringify({ rec: rec, level: level })) }
-    function reset() { b = K.newBoard(); turn = 0; over = false; last = -1; msg = "Your move — tap one of your pits"; hints = 0; clearHint() }
+    function reset() { b = K.newBoard(); turn = 0; over = false; last = -1; msg = root.t("Your move — tap one of your pits"); hints = 0; clearHint() }
     function play(pit) {
         var who = turn, r = K.sow(b, who, pit)
         b = r.b; last = r.last
-        var t = (who === 0 ? "You" : "Tablet") + " sowed pit " + (who === 0 ? pit + 1 : pit - 6)
-        if (r.cap) t += " · captured " + r.cap
-        if (r.extra) t += " · goes again"
+        var t = who === 0 ? root.t("You sowed pit %1", pit + 1) : root.t("Tablet sowed pit %1", pit - 6)
+        if (r.cap) t += " · " + root.t("captured %1", r.cap)
+        if (r.extra) t += " · " + root.t("goes again")
         if (r.over) {
             over = true
             var m = b[6], o = b[13], z = rec.slice()
             if (m > o) z[0]++; else if (o > m) z[1]++; else z[2]++
             rec = z; save()
-            t = m > o ? "You win " + m + " – " + o : o > m ? "Tablet wins " + o + " – " + m : "Draw " + m + " – " + o
+            t = m > o ? root.t("You win %1 – %2", m, o) : o > m ? root.t("Tablet wins %1 – %2", o, m) : root.t("Draw %1 – %2", m, o)
         } else turn = r.turn
         msg = t
         if (!over && turn === 1) ai.start()
@@ -48,11 +48,11 @@ Item {
     Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
         try { var d = JSON.parse(sys.readData("mancala") || "{}"); if (d.rec) rec = d.rec; if (d.level !== undefined) level = d.level } catch (e) {} }
 
-    AppHeader { id: hd; title: "Mancala"; note: "W " + mc.rec[0] + " · L " + mc.rec[1] + " · D " + mc.rec[2] + (mc.hints > 0 && mc.over && mc.b[6] > mc.b[13] ? " · " + mc.hints + (mc.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Mancala"); note: root.t("W %1 · L %2 · D %3", mc.rec[0], mc.rec[1], mc.rec[2]) + (mc.hints > 0 && mc.over && mc.b[6] > mc.b[13] ? " · " + (mc.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", mc.hints)) : "") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(36); font.weight: Font.DemiBold
             color: mc.over ? (mc.b[6] > mc.b[13] ? root.green : mc.b[6] < mc.b[13] ? root.accent : "black") : "black"; text: mc.hintText && !mc.over ? mc.hintText : mc.msg }
-    Caps { id: c1; anchors.top: st.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; text: "TABLET" }
+    Caps { id: c1; anchors.top: st.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; text: root.t("TABLET") }
     Item {
         id: board; anchors.top: c1.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; width: 858; height: 520
         Rectangle { anchors.fill: parent; radius: 40; color: "#fbf3e2"; border.width: 3; border.color: "black" }
@@ -62,7 +62,7 @@ Item {
                 x: si === 0 ? 858 - 24 - 112 : 24; y: 24; width: 112; height: 472; radius: 56
                 color: si === 0 ? "#cfe0f7" : "#f7d0d2"; border.width: 4; border.color: "black"
                 Text { anchors.centerIn: parent; text: mc.b[si === 0 ? 6 : 13]; font.family: root.serif; font.pixelSize: root.fs(72); font.weight: Font.DemiBold; color: "black" }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; y: 330; text: si === 0 ? "YOU" : "TABLET"; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2; color: "#555" } } }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; y: 330; text: si === 0 ? root.t("YOU") : root.t("TABLET"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2; color: "#555" } } }
         // pits: two rows
         Repeater { model: 12
             Rectangle {
@@ -78,11 +78,11 @@ Item {
                        text: parent.mine ? parent.pit + 1 : parent.pit - 6; font.family: root.sans; font.pixelSize: root.fs(20); color: "#888" }
                 MouseArea { anchors.fill: parent; onClicked: mc.tap(parent.pit) } } }
     }
-    Caps { id: c2; anchors.top: board.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; text: "YOU — TAP A PIT" }
+    Caps { id: c2; anchors.top: board.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; text: root.t("YOU — TAP A PIT") }
     Serif { anchors.top: c2.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(30); color: "#777"
-            text: "Seeds run anticlockwise · your store is on the right" }
+            text: root.t("Seeds run anticlockwise · your store is on the right") }
     Row { anchors.bottom: parent.bottom; spacing: 24; anchors.horizontalCenter: parent.horizontalCenter
         Btn { width: mc.hintOn ? 270 : 417; label: mc.names[mc.level]; onClicked: { mc.level = (mc.level + 1) % 3; mc.save() } }
-        Btn { width: 270; visible: mc.hintOn; label: "Hint"; dim: mc.over || mc.turn !== 0; onClicked: mc.showHint() }
-        Btn { width: mc.hintOn ? 270 : 417; label: "New game"; filled: mc.over; onClicked: mc.reset() } }
+        Btn { width: 270; visible: mc.hintOn; label: root.t("Hint"); dim: mc.over || mc.turn !== 0; onClicked: mc.showHint() }
+        Btn { width: mc.hintOn ? 270 : 417; label: root.t("New game"); filled: mc.over; onClicked: mc.reset() } }
 }

@@ -27,11 +27,14 @@
 #include "engine.h"
 #include "web.h"
 #include "fonts.h"
+#include "i18n.h"
 #include "epfb.h"
 #include "fastrefresh.h"
 #include <QtQml>
 #include <QGuiApplication>
 #include <QQuickView>
+#include <QQuickItem>
+#include <functional>
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QDir>
@@ -874,6 +877,8 @@ int main(int argc, char **argv) {
     WebServer web(&sys);
     Fonts fonts(HOME, includedFonts);                                // your own fonts (Settings › Fonts), after the built-in ones above
     web.setFonts(&fonts);
+    I18n i18n({QFileInfo(qml).absolutePath() + "/i18n", QString(HOME) + "/i18n"});   // languages (Settings › Language)
+    i18n.setLang(sys.config().value("language").toString());
     Browser browser(&sys);
     auto *cdpFrames = new CdpFrames;                  // owned by the QML engine below
     Cdp cdp(HOME, cdpFrames);
@@ -890,6 +895,7 @@ int main(int argc, char **argv) {
     view.rootContext()->setContextProperty("engine", &engine);
     view.rootContext()->setContextProperty("web", &web);
     view.rootContext()->setContextProperty("fonts", &fonts);
+    view.rootContext()->setContextProperty("i18n", &i18n);
     view.rootContext()->setContextProperty("browser", &browser);
     view.rootContext()->setContextProperty("cdp", &cdp);
     {
@@ -935,6 +941,43 @@ int main(int argc, char **argv) {
     // and quits. Steps, separated by ';': "x,y" tap (window pixels), "drag x1,y1,x2,y2", "wait ms",
     // "shot /path.png", "monkey n [seed]" (n random taps, away from the back button), "page name" (root.go).
     // Each step runs RMSHELL_TAP_EVERY ms (default 350) after the previous one, starting after RMSHELL_SHOT_DELAY.
+    // testing: RMSHELL_OVERFLOW=1 (with RMSHELL_SHOT) prints every visible one-line text wider than its box or the
+    // screen just before the grab, as "[overflow] <text> | needs <w> has <w>": for checking translations fit
+    if (!qEnvironmentVariableIsEmpty("RMSHELL_SHOT") && !qEnvironmentVariableIsEmpty("RMSHELL_OVERFLOW")) {
+        const int delay = qEnvironmentVariableIsEmpty("RMSHELL_SHOT_DELAY") ? 1500 : qEnvironmentVariableIntValue("RMSHELL_SHOT_DELAY");
+        QTimer::singleShot(qMax(0, delay - 200), &app, [&view]() {
+            std::function<void(QQuickItem *, bool)> walk = [&](QQuickItem *it, bool shown) {
+                if (!it) return;
+                shown = shown && it->isVisible() && it->opacity() > 0.01;
+                if (!shown) return;
+                if (qstrcmp(it->metaObject()->className(), "QQuickText") == 0) {
+                    const QString text = it->property("text").toString();
+                    const int wrap = it->property("wrapMode").toInt(), elide = it->property("elide").toInt();
+                    const int fit = it->property("fontSizeMode").toInt();
+                    const qreal need = qMax(it->property("contentWidth").toReal(), it->implicitWidth()), has = it->width();
+                    const QPointF at = it->mapToScene(QPointF(0, 0));
+                    const qreal right = at.x() + qMax(need, has);
+                    // one line too wide: spills over (no elide) or is cut short with … (elide)
+                    const bool tooWide = it->property("lineCount").toInt() <= 1 && (wrap == 0 || it->property("truncated").toBool())
+                                         && fit == 0 && has > 0 && need > has + 2 && !text.trimmed().isEmpty();
+                    QQuickItem *box = it->parentItem();
+                    const bool spills = box && wrap == 0 && fit == 0 && box->width() > 0 && it->width() == it->implicitWidth()
+                                        && qstrcmp(box->metaObject()->className(), "QQuickRectangle") == 0
+                                        && need > box->width() - 6 && !text.trimmed().isEmpty();
+                    if (spills) fprintf(stderr, "[overflow] (box) %s | needs %d box %d\n", qPrintable(text.left(80)), int(need), int(box->width()));
+                    const bool offScreen = right > view.width() + 2 && at.x() < view.width() && at.y() < view.height() && at.y() >= 0;
+                    // RMSHELL_OVERFLOW=text: also print every visible text on screen (for finding untranslated English)
+                    static const bool dumpText = qgetenv("RMSHELL_OVERFLOW") == "text";
+                    if (dumpText && !text.trimmed().isEmpty() && at.y() >= 0 && at.y() < view.height() && at.x() < view.width())
+                        fprintf(stderr, "[text] %s\n", qPrintable(text.left(300).replace('\n', ' ')));
+                    if ((tooWide && at.y() >= 0 && at.y() < view.height()) || (offScreen && !text.trimmed().isEmpty()))
+                        fprintf(stderr, "[overflow] %s%s | needs %d has %d at %d,%d\n", elide == 3 ? "" : "(cut) ", qPrintable(text.left(80).replace('\n', ' ')), int(need), int(has), int(at.x()), int(at.y()));
+                }
+                for (QQuickItem *c : it->childItems()) walk(c, shown);
+            };
+            walk(view.rootObject(), true);
+        });
+    }
     if (!qEnvironmentVariableIsEmpty("RMSHELL_SHOT") && !qEnvironmentVariableIsEmpty("RMSHELL_TAPS")) {
         struct Step { QString op; QList<double> v; QString s; };
         auto steps = std::make_shared<QList<Step>>();

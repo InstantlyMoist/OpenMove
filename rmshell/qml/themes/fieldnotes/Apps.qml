@@ -38,7 +38,7 @@ Item {
     Repeater { model: [260, 848, 1436]
         Rectangle { x: 28; y: modelData; width: 40; height: 40; radius: 20; color: "#d9d2bd"; border.width: 2; border.color: "#c2b99c" } }
 
-    Text { x: 140; y: 40; text: root.appsTab === 0 ? "Index" : root.appTabs[root.appsTab][0]; font.family: hand.name; font.pixelSize: root.fs(84); color: page.ink }
+    Text { x: 140; y: 40; text: root.appsTab === 0 ? root.t("Index") : root.t(root.appTabs[root.appsTab][0]); font.family: hand.name; font.pixelSize: root.fs(84); color: page.ink }
     Image { x: 140; y: 134; width: 300; height: 16; sourceSize: Qt.size(300, 16); source: "underline.svg" }
     Image { x: 470; y: 56; width: 56; height: 56; sourceSize: Qt.size(56, 56); source: "star.svg"; rotation: -10 }
 
@@ -49,15 +49,15 @@ Item {
             Item {
                 width: 660; height: modelData.head !== undefined ? 92 : 76
                 Item { visible: modelData.head !== undefined; anchors.fill: parent
-                    Text { x: 0; y: 18; text: modelData.head || ""; font.family: hand.name; font.pixelSize: root.fs(48); color: page.red }
-                    Image { x: 0; y: 74; width: Math.max(120, Math.min(560, (modelData.head || "").length * 24 + 20)); height: 12
+                    Text { x: 0; y: 18; text: root.t(modelData.head || ""); font.family: hand.name; font.pixelSize: root.fs(48); color: page.red }
+                    Image { x: 0; y: 74; width: Math.max(120, Math.min(560, root.t(modelData.head || "").length * 24 + 20)); height: 12
                             sourceSize: Qt.size(width, 12); source: "underline.svg" } }
                 Row { visible: modelData.a !== undefined; spacing: 10
                     Repeater { model: modelData.a || []
                         Item { width: 325; height: 76
                             Text { x: 0; anchors.verticalCenter: parent.verticalCenter; text: "–"; font.family: hand.name; font.pixelSize: root.fs(40); color: page.red }
                             Text { x: 28; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 30; elide: Text.ElideRight
-                                   text: modelData[0]; font.family: hand.name; font.pixelSize: root.fs(40); color: page.ink }
+                                   text: root.t(modelData[0]); font.family: hand.name; font.pixelSize: root.fs(40); color: page.ink }
                             MouseArea { anchors.fill: parent; onClicked: modelData[1] === "sleep" ? root.goSleep() : root.go(modelData[1]) }
                         } } }
             }
@@ -71,7 +71,7 @@ Item {
             x: 954 - 134 - (root.appsTab === index ? 14 : 0); y: 170 + index * 150; width: 170; height: 140
             Rectangle { anchors.fill: parent; radius: 16; color: page.tabColors[index % page.tabColors.length]; border.width: 3; border.color: page.ink }
             Text { anchors.verticalCenter: parent.verticalCenter; x: 24; width: 102; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                   text: modelData[0]; font.family: hand.name; font.pixelSize: root.fs(34); color: page.ink }
+                   text: root.t(modelData[0]); font.family: hand.name; font.pixelSize: root.fs(34); color: page.ink }
             Rectangle { visible: root.appsTab === index; x: 8; y: parent.height / 2 - 6; width: 12; height: 12; radius: 6; color: page.ink }
             MouseArea { anchors.fill: parent; onClicked: root.appsTab = index }
         }
@@ -79,16 +79,16 @@ Item {
 
     // bottom bar: home, prev, next
     Rectangle { x: 140; y: 1536; width: 190; height: 84; radius: 10; color: "#fffdf5"; border.width: 3; border.color: page.ink
-        Text { anchors.centerIn: parent; text: "← home"; font.family: hand.name; font.pixelSize: root.fs(44); color: page.ink }
+        Text { anchors.centerIn: parent; text: "← " + root.t("home"); font.family: hand.name; font.pixelSize: root.fs(44); color: page.ink }
         MouseArea { anchors.fill: parent; onClicked: root.go("home") } }
     Row { x: 480; y: 1536; spacing: 16; visible: page.pages.length > 1
         Rectangle { width: 130; height: 84; radius: 10; color: page.pgc > 0 ? "#fffdf5" : "transparent"; border.width: 3; border.color: page.pgc > 0 ? page.ink : "#c9c3ad"
-            Text { anchors.centerIn: parent; text: "‹ prev"; font.family: hand.name; font.pixelSize: root.fs(40); color: page.pgc > 0 ? page.ink : "#c9c3ad" }
+            Text { anchors.centerIn: parent; text: "‹ " + root.t("prev"); font.family: hand.name; font.pixelSize: root.fs(40); color: page.pgc > 0 ? page.ink : "#c9c3ad" }
             MouseArea { anchors.fill: parent; enabled: page.pgc > 0; onClicked: page.pg = page.pgc - 1 } }
         Text { width: 70; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: (page.pgc + 1) + "/" + page.pages.length
                font.family: hand.name; font.pixelSize: root.fs(36); color: page.red }
         Rectangle { width: 130; height: 84; radius: 10; color: page.pgc < page.pages.length - 1 ? "#fffdf5" : "transparent"; border.width: 3; border.color: page.pgc < page.pages.length - 1 ? page.ink : "#c9c3ad"
-            Text { anchors.centerIn: parent; text: "next ›"; font.family: hand.name; font.pixelSize: root.fs(40); color: page.pgc < page.pages.length - 1 ? page.ink : "#c9c3ad" }
+            Text { anchors.centerIn: parent; text: root.t("next") + " ›"; font.family: hand.name; font.pixelSize: root.fs(40); color: page.pgc < page.pages.length - 1 ? page.ink : "#c9c3ad" }
             MouseArea { anchors.fill: parent; enabled: page.pgc < page.pages.length - 1; onClicked: page.pg = page.pgc + 1 } }
     }
 }

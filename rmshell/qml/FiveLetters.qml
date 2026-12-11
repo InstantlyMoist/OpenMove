@@ -52,12 +52,12 @@ Item {
     function hint() {
         if (over) return
         var h = FL.hint(guesses, answer, FL.answers)
-        if (!h) { msg = "No hint: no word on the list fits the clues"; return }
+        if (!h) { msg = root.t("No hint: no word on the list fits the clues"); return }
         var key = mode + ":" + guesses.length
         if (hintAt !== key) { hintAt = key; hints++ }
         hintWord = h.word; hintT.restart()
-        msg = guesses.length === 0 ? "Try " + h.word.toUpperCase() + ", a good first guess"
-            : "Try " + h.word.toUpperCase() + ". " + (h.left === 1 ? "It is the only word" : h.left + " words") + " fit the clues"
+        msg = guesses.length === 0 ? root.t("Try %1, a good first guess", h.word.toUpperCase())
+            : h.left === 1 ? root.t("Try %1. It is the only word fit the clues", h.word.toUpperCase()) : root.t("Try %1. %2 words fit the clues", h.word.toUpperCase(), h.left)
     }
     Timer { id: hintT; interval: 8000; onTriggered: { fl.hintWord = ""; if (!fl.over) fl.msg = "" } }
     function press(c) { if (!over && cur.length < 5) { cur += c; msg = ""; clearHint() } }
@@ -65,8 +65,8 @@ Item {
     function enter() {
         if (over) return
         clearHint()
-        if (cur.length < 5) { msg = "Not enough letters"; return }
-        if (!valid[cur]) { msg = "Not in the word list"; return }
+        if (cur.length < 5) { msg = root.t("Not enough letters"); return }
+        if (!valid[cur]) { msg = root.t("Not in the word list"); return }
         guesses = guesses.concat([cur]); cur = ""; msg = ""
         var s = JSON.parse(JSON.stringify(st))
         if (mode === "daily") { s.dailyKey = FL.dateKey(new Date()); s.dailyGuesses = guesses.slice() }
@@ -87,13 +87,13 @@ Item {
         if (r >= guesses.length) return "white"
         var v = rows[r][c]; return v === 2 ? root.green : v === 1 ? root.amber : "#777"
     }
-    AppHeader { id: hd; title: "Five Letters"; note: "STREAK " + fl.shownStreak + (fl.won && fl.hints > 0 ? " · " + fl.hints + (fl.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Five Letters"); note: fl.won && fl.hints > 0 ? (fl.hints === 1 ? root.t("STREAK %1 · 1 HINT", fl.shownStreak) : root.t("STREAK %1 · %2 HINTS", fl.shownStreak, fl.hints)) : root.t("STREAK %1", fl.shownStreak) }
     Row {
         id: modes; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; spacing: 14
-        Btn { width: 190; height: 80; size: 28; label: "Daily"; filled: fl.mode === "daily"; onClicked: fl.startDaily() }
-        Btn { width: 190; height: 80; size: 28; label: "Endless"; filled: fl.mode === "endless"; onClicked: fl.startEndless(false) }
-        Btn { width: 190; height: 80; size: 28; label: "New word"; visible: fl.mode === "endless"; dim: !fl.over && fl.guesses.length === 0; onClicked: fl.startEndless(true) }
-        Btn { width: 190; height: 80; size: 28; label: "Hint"; visible: fl.hintsOn; dim: fl.over; onClicked: fl.hint() }
+        Btn { width: 190; height: 80; size: 28; label: root.t("Daily"); filled: fl.mode === "daily"; onClicked: fl.startDaily() }
+        Btn { width: 190; height: 80; size: 28; label: root.t("Endless"); filled: fl.mode === "endless"; onClicked: fl.startEndless(false) }
+        Btn { width: 190; height: 80; size: 28; label: root.t("New word"); visible: fl.mode === "endless"; dim: !fl.over && fl.guesses.length === 0; onClicked: fl.startEndless(true) }
+        Btn { width: 190; height: 80; size: 28; label: root.t("Hint"); visible: fl.hintsOn; dim: fl.over; onClicked: fl.hint() }
     }
     Grid {
         id: grid; anchors.top: modes.bottom; anchors.topMargin: 22; anchors.horizontalCenter: parent.horizontalCenter
@@ -119,13 +119,13 @@ Item {
     Text { id: status; anchors.top: grid.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; height: 50
            font.family: root.serif; font.pixelSize: root.fs(38); font.weight: Font.DemiBold
            color: fl.won ? root.green : fl.lost ? root.accent : "#555"
-           text: fl.won ? "Solved in " + fl.guesses.length + (fl.hints > 0 ? ", " + fl.hints + (fl.hints === 1 ? " hint" : " hints") : "") + "!" : fl.lost ? "The word was " + fl.answer.toUpperCase()
-               : fl.msg !== "" ? fl.msg : (fl.mode === "daily" ? "Today's word" : "Endless") + " · guess " + (fl.guesses.length + 1) + " of 6" }
+           text: fl.won ? (fl.hints > 0 ? (fl.hints === 1 ? root.t("Solved in %1, 1 hint!", fl.guesses.length) : root.t("Solved in %1, %2 hints!", fl.guesses.length, fl.hints)) : root.t("Solved in %1!", fl.guesses.length)) : fl.lost ? root.t("The word was %1", fl.answer.toUpperCase())
+               : fl.msg !== "" ? fl.msg : fl.mode === "daily" ? root.t("Today's word · guess %1 of 6", fl.guesses.length + 1) : root.t("Endless · guess %1 of 6", fl.guesses.length + 1) }
     Column {
         anchors.bottom: parent.bottom; spacing: 8; anchors.horizontalCenter: parent.horizontalCenter
         Repeater { model: ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
             Row { readonly property int ri: index; spacing: 8; anchors.horizontalCenter: parent.horizontalCenter
-                Btn { visible: parent.ri === 2; width: 124; height: 100; size: 26; label: "Enter"; filled: fl.cur.length === 5; onClicked: fl.enter() }
+                Btn { visible: parent.ri === 2; width: 124; height: 100; size: 26; label: root.t("Enter"); filled: fl.cur.length === 5; onClicked: fl.enter() }
                 Repeater { model: modelData.split("")
                     Rectangle {
                         readonly property int ks: fl.keyState[modelData] === undefined ? -1 : fl.keyState[modelData]

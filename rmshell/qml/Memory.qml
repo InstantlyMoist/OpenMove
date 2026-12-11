@@ -22,9 +22,9 @@ Item {
     function giveHint() {
         if (won || hide.running) return
         var h = HG.memoryHint(cards, seen, found, pick)
-        if (!h) { hintCards = []; hintText = "No hint: turn a card first"; return }
+        if (!h) { hintCards = []; hintText = root.t("No hint: turn a card first"); return }
         hintCards = h.b >= 0 ? [h.a, h.b] : [h.a]; hints++; hintTimer.restart()
-        hintText = h.kind === "pair" ? "You have seen both ringed cards: they match" : h.kind === "mate" ? "The ringed card matches the one turned up" : "No known match: turn the ringed card to learn more"
+        hintText = h.kind === "pair" ? root.t("You have seen both ringed cards: they match") : h.kind === "mate" ? root.t("The ringed card matches the one turned up") : root.t("No known match: turn the ringed card to learn more")
     }
     function flip(i) {
         if (found[i] || shown[i] || hide.running) return
@@ -42,7 +42,7 @@ Item {
     Timer { id: hintTimer; interval: 8000; onTriggered: me.clearHint() }
     Component.onCompleted: { deal(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint) }
     readonly property bool won: found.length > 0 && found.every(function(f) { return f })
-    AppHeader { id: hd; title: "Memory"; note: me.won ? "DONE IN " + me.moves + " MOVES" + (me.hints > 0 ? " · " + me.hints + (me.hints === 1 ? " HINT" : " HINTS") : "") : me.moves + " MOVES" }
+    AppHeader { id: hd; title: root.t("Memory"); note: me.won ? root.t("DONE IN %1 MOVES", me.moves) + (me.hints > 0 ? " · " + (me.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", me.hints)) : "") : root.t("%1 MOVES", me.moves) }
     Grid {
         anchors.top: hd.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; columns: 4; spacing: 18
         Repeater {
@@ -60,6 +60,6 @@ Item {
     Serif { visible: me.hintText !== ""; anchors.bottom: bot.top; anchors.bottomMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(28); font.weight: Font.DemiBold
             elide: Text.ElideRight; text: me.hintText }
     Row { id: bot; anchors.bottom: parent.bottom; spacing: 24
-        Btn { visible: me.hintsOn; width: 417; label: "Hint"; dim: me.won; onClicked: me.giveHint() }
-        Btn { width: me.hintsOn ? 417 : 858; label: me.won ? "Play again" : "New game"; filled: me.won; onClicked: me.deal() } }
+        Btn { visible: me.hintsOn; width: 417; label: root.t("Hint"); dim: me.won; onClicked: me.giveHint() }
+        Btn { width: me.hintsOn ? 417 : 858; label: me.won ? root.t("Play again") : root.t("New game"); filled: me.won; onClicked: me.deal() } }
 }

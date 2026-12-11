@@ -20,7 +20,7 @@ Item {
                 Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 98; height: 36; width: Math.min(lbl.implicitWidth + 16, 270)
                             color: "#000080"; border.color: "#ffff00"; border.width: 0 }
                 Text { id: lbl; anchors.horizontalCenter: parent.horizontalCenter; y: 100; width: Math.min(implicitWidth, 254); elide: Text.ElideRight
-                       text: modelData.label; font.family: pg.pix; font.pixelSize: root.fs(26); font.weight: Font.DemiBold; color: "white"; horizontalAlignment: Text.AlignHCenter }
+                       text: root.t(modelData.label); font.family: pg.pix; font.pixelSize: root.fs(26); font.weight: Font.DemiBold; color: "white"; horizontalAlignment: Text.AlignHCenter }
                 MouseArea { anchors.fill: parent; onClicked: modelData.page === "sleep" ? root.goSleep() : root.go(modelData.page) }
             }
         }
@@ -47,7 +47,7 @@ Item {
             // menu bar
             Row {
                 id: menu; x: 8; spacing: 26; height: 40
-                Repeater { model: ["File", "View", "Help"]
+                Repeater { model: [root.t("File"), root.t("View"), root.t("Help")]
                     Text { anchors.verticalCenter: parent.verticalCenter; text: modelData; font.family: pg.pix; font.pixelSize: root.fs(24); font.weight: Font.Medium } }
             }
             Rectangle { id: mrule; y: 42; width: parent.width; height: 2; color: "#808080" }
@@ -66,21 +66,21 @@ Item {
                         anchors.right: parent.right; anchors.rightMargin: 24; y: 18; spacing: 0
                         visible: live.weather.temp !== undefined
                         Text { anchors.right: parent.right; text: live.weather.temp !== undefined ? root.temp(live.weather.temp) : ""; font.family: pg.pix; font.pixelSize: root.fs(78); font.weight: Font.Bold; color: "white"; height: 86 }
-                        Text { anchors.right: parent.right; text: live.weather.text || ""; font.family: pg.pix; font.pixelSize: root.fs(26); color: "#00e0e0"; width: 300; elide: Text.ElideLeft; horizontalAlignment: Text.AlignRight }
-                        Text { anchors.right: parent.right; text: live.weather.high !== undefined ? "H " + root.temp(live.weather.high) + "  L " + root.temp(live.weather.low) : ""; font.family: pg.pix; font.pixelSize: root.fs(24); color: "#c0c0c0" }
+                        Text { anchors.right: parent.right; text: root.t(live.weather.text || ""); font.family: pg.pix; font.pixelSize: root.fs(26); color: "#00e0e0"; width: 300; elide: Text.ElideLeft; horizontalAlignment: Text.AlignRight }
+                        Text { anchors.right: parent.right; text: live.weather.high !== undefined ? root.t("H %1  L %2", root.temp(live.weather.high), root.temp(live.weather.low)) : ""; font.family: pg.pix; font.pixelSize: root.fs(24); color: "#c0c0c0" }
                     }
-                    Text { visible: live.weather.temp === undefined; anchors.right: parent.right; anchors.rightMargin: 24; y: 70; text: "weather..."; font.family: pg.pix; font.pixelSize: root.fs(26); color: "#808080" }
+                    Text { visible: live.weather.temp === undefined; anchors.right: parent.right; anchors.rightMargin: 24; y: 70; text: root.t("weather..."); font.family: pg.pix; font.pixelSize: root.fs(26); color: "#808080" }
                 }
                 // portal notice
                 Bevel {
                     visible: browser.portal; width: parent.width; height: 72; face: "#ffff00"
-                    Text { anchors.centerIn: parent; text: "! Wi-Fi needs login - tap here"; font.family: pg.pix; font.pixelSize: root.fs(28); font.weight: Font.Bold; color: "black" }
+                    Text { anchors.centerIn: parent; text: root.t("! Wi-Fi needs login - tap here"); font.family: pg.pix; font.pixelSize: root.fs(28); font.weight: Font.Bold; color: "black" }
                     MouseArea { anchors.fill: parent; onClicked: root.openBrowser("portal") }
                 }
                 // front light
                 Item {
                     width: parent.width; height: 68; visible: sys.light >= 0
-                    Text { id: ll; anchors.verticalCenter: parent.verticalCenter; text: "Light"; font.family: pg.pix; font.pixelSize: root.fs(26); font.weight: Font.Bold }
+                    Text { id: ll; anchors.verticalCenter: parent.verticalCenter; text: root.t("Light"); font.family: pg.pix; font.pixelSize: root.fs(26); font.weight: Font.Bold }
                     Row {
                         anchors.left: ll.right; anchors.leftMargin: 18; anchors.verticalCenter: parent.verticalCenter; spacing: 4
                         Repeater { model: 10
@@ -88,13 +88,13 @@ Item {
                                 MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: { root.touch(); sys.light = (index + 1) * 10 } } } }
                     }
                     Bevel { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 78; height: 52
-                        Text { anchors.centerIn: parent; text: "Off"; font.family: pg.pix; font.pixelSize: root.fs(26); font.weight: Font.Bold }
+                        Text { anchors.centerIn: parent; text: root.t("Off"); font.family: pg.pix; font.pixelSize: root.fs(26); font.weight: Font.Bold }
                         MouseArea { anchors.fill: parent; onClicked: { root.touch(); sys.light = 0 } } }
                 }
                 // headlines
                 Item {
                     width: parent.width; height: win.height - 72 - 58 - 12 - 214 - 12 - (browser.portal ? 84 : 0) - (sys.light >= 0 ? 80 : 0) - 12 - 12
-                    Text { id: hh; text: "Headlines"; font.family: pg.pix; font.pixelSize: root.fs(26); font.weight: Font.Bold; height: 36 }
+                    Text { id: hh; text: root.t("Headlines"); font.family: pg.pix; font.pixelSize: root.fs(26); font.weight: Font.Bold; height: 36 }
                     Bevel {
                         id: hlBox; sunken: true; face: "#ffffff"; y: 38; width: parent.width; height: parent.height - 38
                         Column {
@@ -125,14 +125,14 @@ Item {
                 Rectangle { width: 46; height: 46; color: "#000080"; anchors.verticalCenter: parent.verticalCenter
                     Rectangle { x: 3; y: 3; width: 40; height: 40; color: "#00a0a0" }
                     Text { anchors.centerIn: parent; text: "OM"; font.family: pg.pix; font.pixelSize: root.fs(26); font.weight: Font.Bold; color: "white" } }
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "Start"; font.family: pg.pix; font.pixelSize: root.fs(38); font.weight: Font.Bold } }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: root.t("Start"); font.family: pg.pix; font.pixelSize: root.fs(38); font.weight: Font.Bold } }
             MouseArea { anchors.fill: parent; onClicked: root.go("apps") }
         }
         Bevel {
             x: 226; y: 8; width: 130; height: 76; sunken: true; face: "#dfdfdf"
             Row { anchors.centerIn: parent; spacing: 8
                 Image { width: 32; height: 32; anchors.verticalCenter: parent.verticalCenter; source: "icons_monitor.svg"; sourceSize: Qt.size(16, 16); smooth: false }
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "Today"; font.family: pg.pix; font.pixelSize: root.fs(22); font.weight: Font.Bold } }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: root.t("Today"); font.family: pg.pix; font.pixelSize: root.fs(22); font.weight: Font.Bold } }
         }
         Bevel {                                      // system tray
             x: 366; y: 8; width: 580; height: 76; sunken: true
@@ -140,7 +140,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter; x: 14; spacing: 12
                 Rectangle { width: 22; height: 22; radius: 11; anchors.verticalCenter: parent.verticalCenter
                             color: browser.portal ? "#ffff00" : sys.network.indexOf("Wi-Fi 1") === 0 ? "#00a000" : "#c00000"; border.color: "black"; border.width: 2 }
-                Text { anchors.verticalCenter: parent.verticalCenter; text: browser.portal ? "Login!" : sys.network.indexOf("Wi-Fi 1") === 0 ? "Online" : "Offline"
+                Text { anchors.verticalCenter: parent.verticalCenter; text: browser.portal ? root.t("Login!") : sys.network.indexOf("Wi-Fi 1") === 0 ? root.t("Online") : root.t("Offline")
                        font.family: pg.pix; font.pixelSize: root.fs(24); font.weight: Font.Bold; color: browser.portal ? "#c00000" : "black" }
                 Item { width: 6; height: 1 }
                 Item { width: 38; height: 22; anchors.verticalCenter: parent.verticalCenter; visible: sys.battery >= 0
@@ -148,7 +148,7 @@ Item {
                     Rectangle { x: 34; y: 6; width: 4; height: 10; color: "black" }
                     Rectangle { x: 4; y: 4; height: 14; width: Math.max(2, 26 * sys.battery / 100); color: sys.charging ? "#00a000" : sys.battery <= 20 ? "#c00000" : "#000080" } }
                 Text { anchors.verticalCenter: parent.verticalCenter; text: sys.battery + "%" + (sys.charging ? "+" : ""); font.family: pg.pix; font.pixelSize: root.fs(24); font.weight: Font.Bold }
-                Text { anchors.verticalCenter: parent.verticalCenter; visible: sys.marker >= 0; text: "Pen " + sys.marker + "%"; font.family: pg.pix; font.pixelSize: root.fs(22); color: "#404040" }
+                Text { anchors.verticalCenter: parent.verticalCenter; visible: sys.marker >= 0; text: root.t("Pen %1%", sys.marker); font.family: pg.pix; font.pixelSize: root.fs(22); color: "#404040" }
             }
             Text { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
                    text: root.clock(root.now); font.family: pg.pix; font.pixelSize: root.fs(28); font.weight: Font.Bold }

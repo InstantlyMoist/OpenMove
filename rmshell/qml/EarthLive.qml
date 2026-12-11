@@ -38,10 +38,10 @@ Item {
         return label + " …"
     }
     function netState() {
-        if (qk.status === "ok" && isn.status === "ok") return "LIVE"
-        if (qk.status === "error" && isn.status === "error") return "OFFLINE"
-        if (qk.status === "cached" || isn.status === "cached" || qk.status === "error" || isn.status === "error") return "CACHED"
-        return "LOADING"
+        if (qk.status === "ok" && isn.status === "ok") return root.t("LIVE")
+        if (qk.status === "error" && isn.status === "error") return root.t("OFFLINE")
+        if (qk.status === "cached" || isn.status === "cached" || qk.status === "error" || isn.status === "error") return root.t("CACHED")
+        return root.t("LOADING")
     }
     function refresh() { qk.load(); isn.load() }
     Component.onCompleted: refresh()
@@ -50,7 +50,7 @@ Item {
     Timer { interval: 60000; repeat: true; running: true; onTriggered: isn.load() }
     Timer { interval: 600000; repeat: true; running: true; onTriggered: qk.load() }
 
-    AppHeader { id: hd; title: "Earth Live"; note: el.netState() }
+    AppHeader { id: hd; title: root.t("Earth Live"); note: el.netState() }
 
     Canvas {
         id: cv
@@ -98,7 +98,7 @@ Item {
             // you
             var mx = EL.px(el.myLon, W), my = EL.py(el.myLat, W)
             c.fillStyle = "black"; c.beginPath(); c.moveTo(mx, my - 11); c.lineTo(mx + 9, my); c.lineTo(mx, my + 11); c.lineTo(mx - 9, my); c.closePath(); c.fill()
-            c.font = "bold 18px '" + root.sans + "'"; c.fillText("YOU", mx - 52, my - 4)
+            c.font = "bold 18px '" + root.sans + "'"; c.fillText(root.t("YOU"), mx - 52, my - 4)
             // iss
             if (el.iss) {
                 var ix = EL.px(el.iss.lon, W), iy = EL.py(el.iss.lat, W)
@@ -116,14 +116,14 @@ Item {
         color: "#eaf1fb"; border.color: root.blue; border.width: 2; radius: 10
         Column {
             anchors.verticalCenter: parent.verticalCenter; x: 20; width: parent.width - 40; spacing: 2
-            Caps { text: "INTERNATIONAL SPACE STATION"; color: root.blue; font.pixelSize: root.fs(18) }
+            Caps { text: root.t("INTERNATIONAL SPACE STATION"); color: root.blue; font.pixelSize: root.fs(18) }
             Serif {
                 width: parent.width; elide: Text.ElideRight; font.pixelSize: root.fs(32); font.weight: Font.DemiBold
-                text: el.iss ? "Over " + EL.regionOf(el.iss.lat, el.iss.lon) + "  ·  " + EL.fmtDist(el.iss.km, root.imperial) + " " + el.iss.dir : "Waiting for position…"
+                text: el.iss ? root.t("Over %1", root.t(EL.regionOf(el.iss.lat, el.iss.lon))) + "  ·  " + EL.fmtDist(el.iss.km, root.imperial) + " " + el.iss.dir : root.t("Waiting for position…")
             }
             Caps {
                 color: "#555"; font.pixelSize: root.fs(18)
-                text: el.iss ? Math.abs(el.iss.lat).toFixed(1) + (el.iss.lat >= 0 ? " N  " : " S  ") + Math.abs(el.iss.lon).toFixed(1) + (el.iss.lon >= 0 ? " E" : " W") + "  ·  SEEN " + EL.ago(el.iss.t, root.now.getTime()).toUpperCase() + (root.imperial ? "  ·  ~17,150 MPH" : "  ·  ~27,600 KM/H") : "NO DATA YET"
+                text: el.iss ? Math.abs(el.iss.lat).toFixed(1) + (el.iss.lat >= 0 ? " N  " : " S  ") + Math.abs(el.iss.lon).toFixed(1) + (el.iss.lon >= 0 ? " E" : " W") + "  ·  " + root.t("SEEN %1", root.t(EL.ago(el.iss.t, root.now.getTime())).toUpperCase()) + (root.imperial ? "  ·  ~17,150 MPH" : "  ·  ~27,600 KM/H") : root.t("NO DATA YET")
             }
         }
     }
@@ -131,10 +131,10 @@ Item {
     Row {
         id: sorts
         anchors.top: issCard.bottom; anchors.topMargin: 12; spacing: 10
-        Caps { anchors.verticalCenter: parent.verticalCenter; width: 150; font.letterSpacing: 1.5; text: el.quakes.length + " QUAKES"; font.pixelSize: root.fs(18); color: "#555" }
-        Btn { width: 200; height: 80; size: 28; label: "Biggest"; filled: el.sortBy === "mag"; onClicked: { el.sortBy = "mag"; el.pageNo = 0 } }
-        Btn { width: 200; height: 80; size: 28; label: "Latest"; filled: el.sortBy === "time"; onClicked: { el.sortBy = "time"; el.pageNo = 0 } }
-        Btn { width: 200; height: 80; size: 28; label: "Nearest"; filled: el.sortBy === "near"; onClicked: { el.sortBy = "near"; el.pageNo = 0 } }
+        Caps { anchors.verticalCenter: parent.verticalCenter; width: 150; font.letterSpacing: 1.5; text: root.t("%1 QUAKES", el.quakes.length); font.pixelSize: root.fs(18); color: "#555" }
+        Btn { width: 200; height: 80; size: 28; label: root.t("Biggest"); filled: el.sortBy === "mag"; onClicked: { el.sortBy = "mag"; el.pageNo = 0 } }
+        Btn { width: 200; height: 80; size: 28; label: root.t("Latest"); filled: el.sortBy === "time"; onClicked: { el.sortBy = "time"; el.pageNo = 0 } }
+        Btn { width: 200; height: 80; size: 28; label: root.t("Nearest"); filled: el.sortBy === "near"; onClicked: { el.sortBy = "near"; el.pageNo = 0 } }
     }
     Item {
         id: list
@@ -151,22 +151,22 @@ Item {
                     border.color: e.mag >= 5 ? root.accent : (e.mag >= 4 ? root.amber : root.blue); border.width: 2
                     Text { anchors.centerIn: parent; text: e.mag.toFixed(1); font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.Bold } }
                 Column { x: 126; y: 6; width: 732; spacing: 0
-                    Serif { width: parent.width; elide: Text.ElideRight; font.pixelSize: root.fs(30); text: e.place }
-                    Caps { font.pixelSize: root.fs(18); color: "#555"; text: EL.fmtDist(e.km, root.imperial) + " " + e.dir + " OF YOU  ·  DEPTH " + Math.round(root.imperial ? e.depth * 0.621371 : e.depth) + (root.imperial ? " MI" : " KM") }
-                    Caps { font.pixelSize: root.fs(18); color: "#777"; text: EL.ago(e.time, root.now.getTime()).toUpperCase() + "  ·  " + Qt.formatDateTime(new Date(e.time), root.clock24 ? "ddd HH:mm" : "ddd h:mm AP").toUpperCase() }
+                    Serif { width: parent.width; elide: Text.ElideRight; font.pixelSize: root.fs(30); text: e.place === "Unknown place" ? root.t("Unknown place") : e.place }
+                    Caps { font.pixelSize: root.fs(18); color: "#555"; text: root.t("%1 %2 OF YOU", EL.fmtDist(e.km, root.imperial), e.dir) + "  ·  " + root.t("DEPTH %1", Math.round(root.imperial ? e.depth * 0.621371 : e.depth) + (root.imperial ? " MI" : " KM")) }
+                    Caps { font.pixelSize: root.fs(18); color: "#777"; text: root.t(EL.ago(e.time, root.now.getTime())).toUpperCase() + "  ·  " + root.fmtDate(new Date(e.time), root.clock24 ? "ddd HH:mm" : "ddd h:mm AP").toUpperCase() }
                 }
                 MouseArea { anchors.fill: parent; onClicked: el.selId = (el.selId === e.id ? "" : e.id) }
             }
         }
         Serif { visible: el.quakes.length === 0; anchors.centerIn: parent; font.pixelSize: root.fs(34); color: "#777"
-                text: qk.status === "error" ? "No data and no cache yet. Connect to Wi-Fi." : "Loading…" }
+                text: qk.status === "error" ? root.t("No data and no cache yet. Connect to Wi-Fi.") : root.t("Loading…") }
     }
     Row {
         id: nav
         anchors.top: list.bottom; anchors.topMargin: 8; spacing: 14
-        Btn { width: 200; label: "‹ Prev"; dim: el.pageNo === 0; onClicked: el.pageNo = Math.max(0, el.pageNo - 1) }
+        Btn { width: 200; label: root.t("‹ Prev"); dim: el.pageNo === 0; onClicked: el.pageNo = Math.max(0, el.pageNo - 1) }
         Text { width: 100; height: 96; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: (el.pageNo + 1) + "/" + el.pages; font.family: root.sans; font.pixelSize: root.fs(28) }
-        Btn { width: 200; label: "Next ›"; dim: el.pageNo >= el.pages - 1; onClicked: el.pageNo = Math.min(el.pages - 1, el.pageNo + 1) }
-        Btn { width: 280; label: "Refresh"; filled: true; onClicked: el.refresh() }
+        Btn { width: 200; label: root.t("Next ›"); dim: el.pageNo >= el.pages - 1; onClicked: el.pageNo = Math.min(el.pages - 1, el.pageNo + 1) }
+        Btn { width: 280; label: root.t("Refresh"); filled: true; onClicked: el.refresh() }
     }
 }

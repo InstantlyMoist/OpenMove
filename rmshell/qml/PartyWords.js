@@ -68,24 +68,33 @@ function countOf(list) { var o = {}; list.forEach(function (l) { o[l] = (o[l] ||
 // Check a play without changing the state. tiles: [{r, c, l}] with l a letter a-z.
 // Returns { ok, error, words: [{w, score}], score, bingo }.
 function check(state, id, tiles, dict) {
+    // t: "The game is over."
     if (state.over) return { ok: false, error: "The game is over." }
+    // t: "It is not your turn."
     if (state.turn !== id) return { ok: false, error: "It is not your turn." }
+    // t: "Place at least one tile."
     if (!tiles || !tiles.length) return { ok: false, error: "Place at least one tile." }
     var need = countOf(state.rack[id] || [])
     var used = {}
     for (var k = 0; k < tiles.length; k++) {
         var t = tiles[k]
+        // t: "Off the board."
         if (!inside(t.r, t.c)) return { ok: false, error: "Off the board." }
+        // t: "That square is taken."
         if (at(state, t.r, t.c)) return { ok: false, error: "That square is taken." }
+        // t: "Only letters can be placed."
         if (typeof t.l !== "string" || !Object.prototype.hasOwnProperty.call(VALUE, t.l)) return { ok: false, error: "Only letters can be placed." }
         used[t.l] = (used[t.l] || 0) + 1
+        // t: "You do not have that letter."
         if (used[t.l] > (need[t.l] || 0)) return { ok: false, error: "You do not have that letter." }
     }
     var placed = {}
     tiles.forEach(function (t) { placed[t.r * SIZE + t.c] = t.l })
     var sameRow = tiles.every(function (t) { return t.r === tiles[0].r })
     var sameCol = tiles.every(function (t) { return t.c === tiles[0].c })
+    // t: "Tiles must be in one row or one column."
     if (!sameRow && !sameCol) return { ok: false, error: "Tiles must be in one row or one column." }
+    // t: "Two tiles on one square."
     if (tiles.length > 1 && Object.keys(placed).length !== tiles.length) return { ok: false, error: "Two tiles on one square." }
 
     var dr = sameRow ? 0 : 1, dc = sameRow ? 1 : 0
@@ -97,6 +106,7 @@ function check(state, id, tiles, dict) {
     for (var p = lo; p <= hi; p++) {
         var cell = cellAt(base, p, sameRow)
         if (!placed[cell.r * SIZE + cell.c] && !at(state, cell.r, cell.c))
+            // t: "Leave no gaps between your tiles."
             return { ok: false, error: "Leave no gaps between your tiles." }
     }
     // Does the play touch the word already on the board? (the first play must cover the centre)
@@ -104,6 +114,7 @@ function check(state, id, tiles, dict) {
     var touches = false
     if (empty) {
         touches = !!placed[CENTRE * SIZE + CENTRE]
+        // t: "The first word must cover the centre square."
         if (!touches) return { ok: false, error: "The first word must cover the centre square." }
     } else {
         tiles.forEach(function (t) {
@@ -112,6 +123,7 @@ function check(state, id, tiles, dict) {
                 if (inside(r, c) && at(state, r, c)) touches = true
             })
         })
+        // t: "Join your word to the letters on the board."
         if (!touches) return { ok: false, error: "Join your word to the letters on the board." }
     }
 
@@ -140,6 +152,7 @@ function check(state, id, tiles, dict) {
     var mainCells = wordCells(tiles[0].r, tiles[0].c, dr, dc)
     if (mainCells.length >= 2) {
         var mw = mainCells.map(letterOf).join("")
+        // t: "\"%1\" is not in the word list."
         if (!dict[mw]) return { ok: false, error: "\"" + mw.toUpperCase() + "\" is not in the word list." }
         words.push({ w: mw, score: scoreWord(mainCells) })
     }
@@ -157,6 +170,7 @@ function check(state, id, tiles, dict) {
         if (cc2.length >= 2 && !dict[cc2.map(letterOf).join("")])
             return { ok: false, error: "\"" + cc2.map(letterOf).join("").toUpperCase() + "\" is not in the word list." }
     }
+    // t: "Make a word of at least two letters."
     if (!words.length) return { ok: false, error: "Make a word of at least two letters." }
     var total = words.reduce(function (s, w) { return s + w.score }, 0)
     var bingo = tiles.length === RACK

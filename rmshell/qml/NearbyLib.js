@@ -19,6 +19,21 @@
 //          go {type:"play", cell} | {type:"pass"} | {type:"resign"}
 // The board games take the Chess.js, Checkers.js and GoNine.js libraries as opts.Chess, opts.Checkers and opts.Go.
 
+// shown on screen (Nearby.qml wraps them in root.t):
+// t: "Four in a Row"
+// t: "Drop discs into columns. Get four in a row to win."
+// t: "Sea Battle"
+// t: "Hide your fleet, then take turns firing at the other."
+// t: "Texas Hold'em"
+// t: "Bet on the best five-card hand. Chips carry over."
+// t: "Blackjack"
+// t: "One tablet deals. Others play against the dealer."
+// t: "Chess"
+// t: "A full game of chess, each player on their own tablet."
+// t: "Checkers"
+// t: "English draughts with forced captures and kings."
+// t: "Go 9×9"
+// t: "Black and white on a 9 by 9 board. Area scoring, komi 6.5."
 var GAMES = {
     c4:    { name: "Four in a Row", min: 2, max: 2, blurb: "Drop discs into columns. Get four in a row to win." },
     sea:   { name: "Sea Battle", min: 2, max: 2, blurb: "Hide your fleet, then take turns firing at the other." },
@@ -107,6 +122,21 @@ function newC4(seats, opts) {
         g.score[w.p - 1]++
     }
     resetBoard()
+    // t: "You're not at this table."
+    // t: "The game is still on."
+    // t: "Your opponent left. Wait for another tablet to join."
+    // t: "Unknown move."
+    // t: "The game is over. Start a new one."
+    // t: "Wait for your turn."
+    // t: "Pick a column from 1 to 7."
+    // t: "That column is full."
+    // t: "%1 left the table. %2 wins."
+    // t: "%1 left the table."
+    // t: "It's a draw."
+    // t: "You win!"
+    // t: "%1 wins."
+    // t: "Your turn. Tap a column to drop your disc."
+    // t: "Waiting for %1…"
     g.act = function (id, a) {
         var i = seatIndex(seats, id)
         if (i < 0) return "You're not at this table."
@@ -173,6 +203,26 @@ function newSea(seats, opts) {
     }
     for (var s = 0; s < 2; s++) for (var k = 0; k < N * N; k++) { g.own[s].push(0); g.shots[s].push(0) }
 
+    // t: "Place all five ships."
+    // t: "The ships must be 5, 4, 3, 3 and 2 squares long."
+    // t: "A ship sticks out of the grid."
+    // t: "Ships can't overlap."
+    // t: "Keep the ships one square apart."
+    // t: "The battle is over. Start a new one."
+    // t: "Your fleet is already placed. Wait for the other captain."
+    // t: "Couldn't place the fleet. Try again."
+    // t: "Pick a square on the grid."
+    // t: "You already fired there."
+    // t: "%1 sank a ship of %2!"
+    // t: "%1 hit!"
+    // t: "%1 missed."
+    // t: "%1 left the battle. %2 wins."
+    // t: "Victory! The enemy fleet is at the bottom."
+    // t: "%1 sank your fleet."
+    // t: "Fleet placed. Waiting for %1 to place theirs…"
+    // t: "Place your fleet: tap a start square, then a direction."
+    // t: "Your turn. Fire at the enemy grid."
+    // t: "Waiting for %1 to fire…"
     // ships: [[row, col, len, vertical]] must match FLEET and fit the grid without touching
     function validFleet(list) {
         if (!Array.isArray(list) || list.length !== FLEET.length) return "Place all five ships."
@@ -387,6 +437,43 @@ function newPoker(seats, opts) {
         return pay
     }
 
+    // t: "Need at least two players with chips."
+    // t: "All-in %1"
+    // t: "Small blind %1"
+    // t: "Big blind %1"
+    // t: "%1 wins %2 without a showdown."
+    // t: "%1 split the pot with %2"
+    // t: "%1 wins with %2"
+    // t: "%1 split the pot"
+    // t: "%1 wins"
+    // t: "high card"
+    // t: "pair"
+    // t: "two pair"
+    // t: "three of a kind"
+    // t: "straight"
+    // t: "flush"
+    // t: "full house"
+    // t: "four of a kind"
+    // t: "straight flush"
+    // t: "royal flush"
+    // t: "%1 has all the chips. Game over."
+    // t: "The next hand hasn't been dealt yet."
+    // t: "Fold"
+    // t: "Check"
+    // t: "Call %1"
+    // t: "Enter the amount to raise to."
+    // t: "A raise must be more than %1."
+    // t: "Raise to at least %1."
+    // t: "Raise to %1"
+    // t: "Left"
+    // t: "You won the table!"
+    // t: "%1 won the table."
+    // t: "Game over."
+    // t: "Waiting for the first hand. Anyone can tap Deal."
+    // t: "Tap Deal for the next hand."
+    // t: "Your turn. %1 to call."
+    // t: "Your turn. Check, bet or raise."
+    // t: "You're out of this hand."
     function startHand() {
         var dealable = []
         for (var j = 0; j < n; j++) if (active(j)) dealable.push(j)
@@ -631,6 +718,34 @@ function bjTotal(cards) {
 function newBlackjack(seats, opts) {
     var C = opts.C
     var n = seats.length
+    // t: "Bust. Lost %1"
+    // t: "Both blackjack. Push"
+    // t: "Blackjack! Won %1"
+    // t: "Dealer blackjack. Lost %1"
+    // t: "Dealer busts. Won %1"
+    // t: "Won %1"
+    // t: "Lost %1"
+    // t: "Push"
+    // t: "Bust. Lost %1. Fresh stack"
+    // t: "Both blackjack. Push. Fresh stack"
+    // t: "Dealer blackjack. Lost %1. Fresh stack"
+    // t: "Lost %1. Fresh stack"
+    // t: "Push. Fresh stack"
+    // t: "Round %1 is over. Place your bets for the next round."
+    // t: "The dealer only deals."
+    // t: "The round is already on."
+    // t: "Nobody has bet yet."
+    // t: "Place your bet first."
+    // t: "Bets are from %1 to %2."
+    // t: "You don't have that many chips."
+    // t: "You can only double on your first two cards."
+    // t: "You don't have the chips to double."
+    // t: "Waiting for bets. Deal when everyone is ready."
+    // t: "Dealing done."
+    // t: "Bet %1. Waiting for the dealer."
+    // t: "Place your bet (%1 to %2)."
+    // t: "Your turn. Hit, stand or double."
+    // t: "You're sitting this round out."
     var deckFn = opts.deck || function (k) { return C.deck(k) }
     var g = {
         game: "bj", seats: seats, over: false, notice: "", phase: "bet", shoe: null,
@@ -787,6 +902,13 @@ function newBlackjack(seats, opts) {
 // ---------- shared by the remote board games ----------
 
 // Offer a draw, accept it, decline it or resign. Returns true when it handled the action.
+// t: "%1 resigned. %2 wins."
+// t: "%1 offers a draw. Tap Accept draw to agree."
+// t: "Nobody has offered a draw."
+// t: "The game is a draw."
+// t: "%1 says no to a draw."
+// t: "%1 left the game. %2 wins."
+// t: "Your move."
 function boardDrawAction(g, i, a) {
     var seats = g.seats
     if (a.type === "resign") {
@@ -827,6 +949,13 @@ function boardResult(g, you) {
 
 // ---------- Chess ----------
 
+// t: "That's not a legal move."
+// t: "Checkmate! %1 wins."
+// t: "Stalemate. It's a draw."
+// t: "Check!"
+// t: "Captured %1."
+// t: "%1 wins. The other side has no moves left."
+// t: "Draw. Forty moves each without a capture."
 function newChess(seats, opts) {
     var CH = opts.Chess
     var g = { game: "chess", seats: seats, over: false, notice: "", st: CH.start(), last: null, check: false,
@@ -957,6 +1086,14 @@ function goArea(b) {
     return sc
 }
 
+// t: "You win! Black %1, white %2 (with komi)."
+// t: "%1 wins. Black %2, white %3 (with komi)."
+// t: "Both players passed. %1 wins by %2."
+// t: "%1 passed."
+// t: "Tap a point on the board."
+// t: "That's a ko. You can't retake straight away."
+// t: "A stone there would have no liberties."
+// t: "%1 captured %2."
 function newGo(seats, opts) {
     var GO = opts.Go
     var g = { game: "go", seats: seats, over: false, notice: "", b: [], toMove: 1, ko: -1, passes: 0,

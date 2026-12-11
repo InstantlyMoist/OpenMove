@@ -26,7 +26,7 @@ Item {
         lv = n
         cars = J.parse(J.LEVELS[n][0]); start = cars; hist = []; steps = 0
         sel = -1; hintCar = -1; hintDir = 0; hints = 0
-        msg = "Slide the red car out through the exit on the right"
+        msg = root.t("Slide the red car out through the exit on the right")
         save()
     }
     // cont = true continues the same drag: the car keeps moving but it stays one move
@@ -51,50 +51,58 @@ Item {
         var b = best.slice()
         if (b[lv] < 0 || steps < b[lv]) { b[lv] = steps; best = b; save() }
         sel = -1
-        msg = "Out in " + steps + " moves" + (steps === bestPossible ? " — the best possible" : " (best possible is " + bestPossible + ")")
+        msg = steps === bestPossible ? root.t("Out in %1 moves — the best possible", steps) : root.t("Out in %1 moves (best possible is %2)", steps, bestPossible)
     }
     function tapCar(i) {
         if (won) return
         hintCar = -1
         sel = sel === i ? -1 : i
-        msg = sel >= 0 ? "Tap the lane to slide it there, or drag the car" : "Tap a car to select it"
+        msg = sel >= 0 ? root.t("Tap the lane to slide it there, or drag the car") : root.t("Tap a car to select it")
     }
     function tapCell(x, y) {
         if (won) return
-        if (sel < 0) { msg = "Tap a car first, then the square to slide it towards"; return }
+        if (sel < 0) { msg = root.t("Tap a car first, then the square to slide it towards"); return }
         var c = cars[sel], d = 0, k = 0
         if (c.h) {
-            if (y !== c.y) { msg = "That square is not in the car's lane"; return }
+            if (y !== c.y) { msg = root.t("That square is not in the car's lane"); return }
             if (x >= c.x + c.len) { d = 1; k = x - (c.x + c.len - 1) }
             else if (x < c.x) { d = -1; k = c.x - x }
             else return
         } else {
-            if (x !== c.x) { msg = "That square is not in the car's lane"; return }
+            if (x !== c.x) { msg = root.t("That square is not in the car's lane"); return }
             if (y >= c.y + c.len) { d = 1; k = y - (c.y + c.len - 1) }
             else if (y < c.y) { d = -1; k = c.y - y }
             else return
         }
         var idx = sel
         sel = -1
-        if (slide(idx, d, k) === 0) msg = "That way is blocked"
+        if (slide(idx, d, k) === 0) msg = root.t("That way is blocked")
     }
     function undo() {
         if (hist.length === 0 || won) return
         var h = hist.slice(), prev = h.pop()
         hist = h; cars = prev; steps = Math.max(0, steps - 1); sel = -1; hintCar = -1
-        msg = "Undone"
+        msg = root.t("Undone")
     }
     function restart() {
         cars = start; hist = []; steps = 0; sel = -1; hintCar = -1
-        msg = "Level restarted"
+        msg = root.t("Level restarted")
     }
     function giveHint() {
         if (won) return
         var plan = J.solveSlides(cars)
-        if (!plan || plan.length === 0) { msg = "No hint: this position cannot be solved. Undo or restart."; return }
+        if (!plan || plan.length === 0) { msg = root.t("No hint: this position cannot be solved. Undo or restart."); return }
         hintCar = plan[0].i; hintDir = plan[0].d; hintK = plan[0].k; sel = -1
         var dir = tj.cars[hintCar].h ? (hintDir > 0 ? "right" : "left") : (hintDir > 0 ? "down" : "up")
-        msg = "Slide the ringed car " + dir + " " + plan[0].k + (plan[0].k === 1 ? " square" : " squares") + " (" + plan.length + " moves left)"
+        msg = plan[0].k === 1 ? root.t("Slide the ringed car " + dir + " 1 square (%1 moves left)", plan.length) : root.t("Slide the ringed car " + dir + " %1 squares (%2 moves left)", plan[0].k, plan.length)
+        // t: "Slide the ringed car right 1 square (%1 moves left)"
+        // t: "Slide the ringed car left 1 square (%1 moves left)"
+        // t: "Slide the ringed car down 1 square (%1 moves left)"
+        // t: "Slide the ringed car up 1 square (%1 moves left)"
+        // t: "Slide the ringed car right %1 squares (%2 moves left)"
+        // t: "Slide the ringed car left %1 squares (%2 moves left)"
+        // t: "Slide the ringed car down %1 squares (%2 moves left)"
+        // t: "Slide the ringed car up %1 squares (%2 moves left)"
         hints++; hintTimer.restart()
     }
 
@@ -113,13 +121,13 @@ Item {
         load(n)
     }
 
-    AppHeader { id: hd; title: "Traffic Jam"; note: "LEVEL " + (tj.lv + 1) + "/" + tj.levelCount + (tj.won && tj.hints > 0 ? " · " + tj.hints + (tj.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Traffic Jam"); note: root.t("LEVEL %1/%2", tj.lv + 1, tj.levelCount) + (tj.won && tj.hints > 0 ? " · " + (tj.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", tj.hints)) : "") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
             width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
             color: tj.won ? root.green : "black"; text: tj.msg }
     Serif { id: info; anchors.top: st.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: root.fs(28); color: "#444"
-            text: "Moves " + tj.steps + "   ·   Best possible " + tj.bestPossible + "   ·   Your best " + (tj.best[tj.lv] < 0 ? "none" : tj.best[tj.lv]) }
+            text: root.t("Moves %1   ·   Best possible %2   ·   Your best %3", tj.steps, tj.bestPossible, tj.best[tj.lv] < 0 ? root.t("none") : tj.best[tj.lv]) }
 
     Item {
         id: board
@@ -187,10 +195,10 @@ Item {
         }
     }
     Row { id: r1; anchors.top: board.bottom; anchors.topMargin: 22; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
-        Btn { width: tj.hintsOn ? 274 : 417; label: "‹ Undo"; dim: tj.hist.length === 0; onClicked: tj.undo() }
-        Btn { visible: tj.hintsOn; width: 274; label: "Hint"; dim: tj.won; onClicked: tj.giveHint() }
-        Btn { width: tj.hintsOn ? 274 : 417; label: "Restart"; onClicked: tj.restart() } }
+        Btn { width: tj.hintsOn ? 274 : 417; label: root.t("‹ Undo"); dim: tj.hist.length === 0; onClicked: tj.undo() }
+        Btn { visible: tj.hintsOn; width: 274; label: root.t("Hint"); dim: tj.won; onClicked: tj.giveHint() }
+        Btn { width: tj.hintsOn ? 274 : 417; label: root.t("Restart"); onClicked: tj.restart() } }
     Row { anchors.top: r1.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
-        Btn { width: 417; label: "‹ Prev level"; dim: tj.lv === 0; onClicked: { if (tj.lv > 0) tj.load(tj.lv - 1) } }
-        Btn { width: 417; label: "Next level ›"; filled: tj.won; dim: tj.lv >= tj.levelCount - 1; onClicked: { if (tj.lv < tj.levelCount - 1) tj.load(tj.lv + 1) } } }
+        Btn { width: 417; label: root.t("‹ Prev level"); dim: tj.lv === 0; onClicked: { if (tj.lv > 0) tj.load(tj.lv - 1) } }
+        Btn { width: 417; label: root.t("Next level ›"); filled: tj.won; dim: tj.lv >= tj.levelCount - 1; onClicked: { if (tj.lv < tj.levelCount - 1) tj.load(tj.lv + 1) } } }
 }

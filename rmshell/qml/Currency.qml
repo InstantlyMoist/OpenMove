@@ -8,7 +8,7 @@ Item {
     function conv(to) { if (!rates[from] || !rates[to]) return "–"; var v = amount / rates[from] * rates[to]; return v.toLocaleString(Qt.locale(), "f", v >= 1000 ? 0 : 2) }
     Net { id: feed; url: "https://api.frankfurter.dev/v1/latest?from=EUR"; cacheName: "currency" }
     Component.onCompleted: feed.load()
-    AppHeader { id: hd; title: "Currency"; note: feed.data ? "ECB " + feed.data.date : "" }
+    AppHeader { id: hd; title: root.t("Currency"); note: feed.data ? root.t("ECB %1", feed.data.date) : "" }
     Flow {
         id: pick; anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; spacing: 8
         Repeater { model: cu.list

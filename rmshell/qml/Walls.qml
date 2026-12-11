@@ -21,8 +21,9 @@ Item {
         var r = W.hint(st); if (!r) return
         if (!hintMv) hints++
         hintMv = r.m
-        hintText = r.m.type === "move" ? "Hint: step to the ringed square. " + r.why
-                   : "Hint: place the marked " + (r.m.kind === 0 ? "flat" : "upright") + " wall (Wall mode). " + r.why
+        hintText = r.m.type === "move" ? root.t("Hint: step to the ringed square. %1", root.t(r.why))
+                   : r.m.kind === 0 ? root.t("Hint: place the marked flat wall (Wall mode). %1", root.t(r.why))
+                   : root.t("Hint: place the marked upright wall (Wall mode). %1", root.t(r.why))
         hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: wl.clearHint() }
@@ -36,6 +37,8 @@ Item {
     function save() {
         sys.writeData("walls", JSON.stringify({ st: st, turn: turn, level: level, rec: rec, result: result }))
     }
+    // result strings are stored and shown through root.t:
+    // t: "You win!"  // t: "Tablet wins"
     function finish(text, idx) {
         result = text; thinking = false; pend = null
         var r = rec.slice(); r[idx]++; rec = r
@@ -91,10 +94,10 @@ Item {
     }
     Component.onDestruction: ai.stop()
 
-    AppHeader { id: hd; title: "Walls"; note: "W " + wl.rec[0] + " · L " + wl.rec[1] + (wl.hints > 0 && wl.result === "You win!" ? " · " + wl.hints + (wl.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Walls"); note: root.t("W %1 · L %2", wl.rec[0], wl.rec[1]) + (wl.hints > 0 && wl.result === "You win!" ? " · " + (wl.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", wl.hints)) : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
             width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: root.fs(28); color: "#777"; text: "Race your pawn to the top row. Walls slow, never block." }
+            font.pixelSize: root.fs(28); color: "#777"; text: root.t("Race your pawn to the top row. Walls slow, never block.") }
     Item {
         id: board
         y: hd.y + hd.height + 64; width: 858; height: 858
@@ -162,26 +165,26 @@ Item {
     Serif { id: st2; anchors.top: board.bottom; anchors.topMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter
             font.pixelSize: root.fs(44); font.weight: Font.DemiBold
             color: wl.result === "You win!" ? root.green : wl.result !== "" ? root.accent : "black"
-            text: wl.result !== "" ? wl.result : wl.thinking ? "Tablet is thinking…"
-                  : !wl.wallMode ? "Your move: tap a green square"
-                  : wl.pend === null ? "Tap a grid corner to place a wall"
-                  : wl.pendOk ? "Tap Place wall to confirm" : "Not allowed here" }
+            text: wl.result !== "" ? root.t(wl.result) : wl.thinking ? root.t("Tablet is thinking…")
+                  : !wl.wallMode ? root.t("Your move: tap a green square")
+                  : wl.pend === null ? root.t("Tap a grid corner to place a wall")
+                  : wl.pendOk ? root.t("Tap Place wall to confirm") : root.t("Not allowed here") }
     Serif { anchors.top: st2.bottom; anchors.topMargin: 4; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(wl.hintText ? 32 : 26); color: wl.hintText ? "black" : "#777"
-            text: wl.hintText ? wl.hintText : "Your walls " + wl.st.wa + " · Tablet walls " + wl.st.wb }
+            text: wl.hintText ? wl.hintText : root.t("Your walls %1 · Tablet walls %2", wl.st.wa, wl.st.wb) }
     Column {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 20; width: 858; spacing: 14
         Row {
-            Btn { width: 286; label: "Move"; filled: !wl.wallMode; onClicked: { wl.wallMode = false; wl.pend = null } }
-            Btn { width: 286; label: "Wall"; filled: wl.wallMode; dim: wl.st.wa === 0; onClicked: { if (wl.st.wa > 0) wl.wallMode = true } }
-            Btn { width: 286; label: wl.orient === 0 ? "Flat wall" : "Upright wall"; dim: !wl.wallMode
+            Btn { width: 286; label: root.t("Move"); filled: !wl.wallMode; onClicked: { wl.wallMode = false; wl.pend = null } }
+            Btn { width: 286; label: root.t("Wall"); filled: wl.wallMode; dim: wl.st.wa === 0; onClicked: { if (wl.st.wa > 0) wl.wallMode = true } }
+            Btn { width: 286; label: wl.orient === 0 ? root.t("Flat wall") : root.t("Upright wall"); dim: !wl.wallMode
                   onClicked: { wl.orient = 1 - wl.orient; if (wl.pend) wl.pend = { kind: wl.orient, r: wl.pend.r, c: wl.pend.c } } }
         }
         Row {
-            Btn { width: wl.hintOn ? 286 : 429; label: "Place wall"; filled: wl.pendOk; dim: !wl.pendOk; onClicked: wl.placePending() }
-            Btn { width: 286; visible: wl.hintOn; label: "Hint"; dim: wl.result !== "" || wl.turn !== "a" || wl.thinking; onClicked: wl.showHint() }
-            Btn { width: wl.hintOn ? 286 : 429; size: wl.hintOn ? 28 : 32; label: "Level: " + ["Easy", "Medium", "Hard"][wl.level]; onClicked: { wl.level = (wl.level + 1) % 3; wl.save() } }
+            Btn { width: wl.hintOn ? 286 : 429; label: root.t("Place wall"); filled: wl.pendOk; dim: !wl.pendOk; onClicked: wl.placePending() }
+            Btn { width: 286; visible: wl.hintOn; label: root.t("Hint"); dim: wl.result !== "" || wl.turn !== "a" || wl.thinking; onClicked: wl.showHint() }
+            Btn { width: wl.hintOn ? 286 : 429; size: wl.hintOn ? 28 : 32; label: [root.t("Level: Easy"), root.t("Level: Medium"), root.t("Level: Hard")][wl.level]; onClicked: { wl.level = (wl.level + 1) % 3; wl.save() } }
         }
-        Btn { width: 858; label: "New game"; filled: wl.result !== ""; onClicked: wl.reset() }
+        Btn { width: 858; label: root.t("New game"); filled: wl.result !== ""; onClicked: wl.reset() }
     }
 }

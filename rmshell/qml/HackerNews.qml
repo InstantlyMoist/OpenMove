@@ -75,8 +75,8 @@ Item {
     Item {
         anchors.fill: parent
 
-        AppHeader { id: hd; title: "Hacker News"
-            note: hn.mode === "story" ? "TOP COMMENTS" : hn.status === "ok" ? "TOP 30" : hn.status === "cached" ? "OFFLINE · LAST SAVED" : "" }
+        AppHeader { id: hd; title: root.t("Hacker News")
+            note: hn.mode === "story" ? root.t("TOP COMMENTS") : hn.status === "ok" ? root.t("TOP 30") : hn.status === "cached" ? root.t("OFFLINE · LAST SAVED") : "" }
 
         // ── list of top stories ──
         Item {
@@ -85,8 +85,8 @@ Item {
                 id: lbar; y: hd.height + 12; anchors.left: parent.left; anchors.leftMargin: 30; anchors.right: parent.right; anchors.rightMargin: 30
                 spacing: 20
                 Caps { height: 84; verticalAlignment: Text.AlignVCenter; width: 478; elide: Text.ElideRight; color: "#666"; font.pixelSize: root.fs(18)
-                       text: hn.status === "loading" && !hn.stories.length ? "LOADING STORIES…" : hn.status === "error" ? "COULD NOT REACH HACKER NEWS" : "" }
-                Btn { width: 300; height: 84; size: 28; label: "Refresh"; onClicked: hn.refresh() }
+                       text: hn.status === "loading" && !hn.stories.length ? root.t("LOADING STORIES…") : hn.status === "error" ? root.t("COULD NOT REACH HACKER NEWS") : "" }
+                Btn { width: 300; height: 84; size: 28; label: root.t("Refresh"); onClicked: hn.refresh() }
             }
             Column {
                 anchors.top: lbar.bottom; anchors.topMargin: 14; width: 858
@@ -101,37 +101,37 @@ Item {
                         Text { x: 96; y: 14; width: 640; textFormat: Text.PlainText; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                                text: parent.s.title; font.family: root.serif; font.pixelSize: root.fs(34); font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 38; height: 80 }
                         Caps { x: 96; y: 96; width: 740; elide: Text.ElideRight; color: "#666"; font.pixelSize: root.fs(18)
-                               text: "↑ " + parent.s.score + "  ·  " + parent.s.descendants + " COMMENTS" + (parent.s.domain ? "  ·  " + parent.s.domain.toUpperCase() : "") + "  ·  " + H.age(parent.s.time, hn.nowMs).toUpperCase() }
+                               text: "↑ " + parent.s.score + "  ·  " + root.t("%1 COMMENTS", parent.s.descendants) + (parent.s.domain ? "  ·  " + parent.s.domain.toUpperCase() : "") + "  ·  " + root.t(H.age(parent.s.time, hn.nowMs)).toUpperCase() }
                         MouseArea { anchors.fill: parent; onClicked: hn.openStory(parent.s) }
                     }
                 }
             }
             Row {
                 anchors.bottom: parent.bottom; anchors.bottomMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; spacing: 22
-                Btn { width: 260; label: "‹ Prev"; dim: hn.page === 0; onClicked: hn.page = Math.max(0, hn.page - 1) }
+                Btn { width: 260; label: root.t("‹ Prev"); dim: hn.page === 0; onClicked: hn.page = Math.max(0, hn.page - 1) }
                 Caps { width: 200; horizontalAlignment: Text.AlignHCenter; height: 84; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: root.fs(18)
                        text: (hn.page + 1) + " / " + hn.pages }
-                Btn { width: 260; label: "Next ›"; dim: hn.page >= hn.pages - 1; onClicked: hn.page = Math.min(hn.pages - 1, hn.page + 1) }
+                Btn { width: 260; label: root.t("Next ›"); dim: hn.page >= hn.pages - 1; onClicked: hn.page = Math.min(hn.pages - 1, hn.page + 1) }
             }
         }
 
         // ── one story with its top comments ──
         Item {
             anchors.fill: parent; visible: hn.mode === "story" && hn.cur !== null
-            Btn { id: sback; y: hd.height + 12; anchors.left: parent.left; anchors.leftMargin: 30; width: 230; height: 84; label: "‹ Stories"; onClicked: hn.mode = "list" }
+            Btn { id: sback; y: hd.height + 12; anchors.left: parent.left; anchors.leftMargin: 30; width: 230; height: 84; label: root.t("‹ Stories"); onClicked: hn.mode = "list" }
             Serif { id: stitle; anchors.top: sback.bottom; anchors.topMargin: 18; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40
                     textFormat: Text.PlainText; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.pixelSize: root.fs(42); font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 46
                     text: hn.cur ? hn.cur.title : "" }
             Caps { id: smeta; anchors.top: stitle.bottom; anchors.topMargin: 12; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40
                    elide: Text.ElideRight; color: "#666"; font.pixelSize: root.fs(18)
-                   text: hn.cur ? "↑ " + hn.cur.score + "  ·  " + hn.cur.descendants + " COMMENTS  ·  " + (hn.cur.domain ? hn.cur.domain.toUpperCase() + "  ·  " : "") + "BY " + hn.cur.by.toUpperCase() : "" }
+                   text: hn.cur ? "↑ " + hn.cur.score + "  ·  " + root.t("%1 COMMENTS", hn.cur.descendants) + "  ·  " + (hn.cur.domain ? hn.cur.domain.toUpperCase() + "  ·  " : "") + root.t("BY %1", hn.cur.by.toUpperCase()) : "" }
             Text { id: stext; anchors.top: smeta.bottom; anchors.topMargin: 14; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40
                    visible: text.length > 0; textFormat: Text.PlainText; wrapMode: Text.WordWrap; maximumLineCount: 5; elide: Text.ElideRight
                    font.family: root.serif; font.pixelSize: root.fs(28); lineHeightMode: Text.FixedHeight; lineHeight: 36
                    text: hn.cur && hn.cur.text ? H.clip(hn.cur.text, 360) : "" }
             Rectangle { id: sep; anchors.top: stext.visible ? stext.bottom : smeta.bottom; anchors.topMargin: 18; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40; height: 2; color: "black" }
             Caps { id: chead; anchors.top: sep.bottom; anchors.topMargin: 14; anchors.left: parent.left; anchors.leftMargin: 40; color: root.blue; font.pixelSize: root.fs(18)
-                   text: hn.cstatus === "loading" ? "LOADING COMMENTS…" : hn.cstatus === "none" ? "NO COMMENTS YET" : hn.cstatus === "error" ? "COULD NOT LOAD COMMENTS" : "TOP COMMENTS" + (hn.cstatus === "cached" ? " · OFFLINE" : "") }
+                   text: hn.cstatus === "loading" ? root.t("LOADING COMMENTS…") : hn.cstatus === "none" ? root.t("NO COMMENTS YET") : hn.cstatus === "error" ? root.t("COULD NOT LOAD COMMENTS") : hn.cstatus === "cached" ? root.t("TOP COMMENTS · OFFLINE") : root.t("TOP COMMENTS") }
             Column {
                 anchors.top: chead.bottom; anchors.topMargin: 12; anchors.left: parent.left; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40
                 spacing: 26
@@ -139,7 +139,7 @@ Item {
                     model: hn.crows
                     Column {
                         width: parent.width; spacing: 8
-                        Caps { width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: root.fs(18); text: modelData.by.toUpperCase() + "  ·  " + modelData.age.toUpperCase() }
+                        Caps { width: parent.width; elide: Text.ElideRight; color: "#666"; font.pixelSize: root.fs(18); text: modelData.by.toUpperCase() + "  ·  " + root.t(modelData.age).toUpperCase() }
                         Text { width: parent.width; textFormat: Text.PlainText; wrapMode: Text.WordWrap; color: "black"; font.family: root.serif; font.pixelSize: root.fs(29)
                                lineHeightMode: Text.FixedHeight; lineHeight: 37; text: modelData.text }
                     }
@@ -147,10 +147,10 @@ Item {
             }
             Row {
                 anchors.bottom: parent.bottom; anchors.bottomMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; spacing: 22
-                Btn { width: 260; label: "‹ Prev"; dim: hn.cpage === 0; onClicked: hn.cpage = Math.max(0, hn.cpage - 1) }
+                Btn { width: 260; label: root.t("‹ Prev"); dim: hn.cpage === 0; onClicked: hn.cpage = Math.max(0, hn.cpage - 1) }
                 Caps { width: 200; horizontalAlignment: Text.AlignHCenter; height: 84; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: root.fs(18)
                        text: hn.comments.length ? (hn.cpage + 1) + " / " + hn.cpages : "0 / 0" }
-                Btn { width: 260; label: "Next ›"; dim: hn.cpage >= hn.cpages - 1; onClicked: hn.cpage = Math.min(hn.cpages - 1, hn.cpage + 1) }
+                Btn { width: 260; label: root.t("Next ›"); dim: hn.cpage >= hn.cpages - 1; onClicked: hn.cpage = Math.min(hn.cpages - 1, hn.cpage + 1) }
             }
         }
     }

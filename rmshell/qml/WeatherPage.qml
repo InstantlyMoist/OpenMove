@@ -3,10 +3,34 @@ Item {
     id: wp
     property var w: root.wxData
     readonly property bool has: w.temp !== undefined
-    Header { id: wh; title: "Weather" }
+    // condition texts come from C++ (live.cpp weatherText):
+    // t: "Clear"
+    // t: "Mostly clear"
+    // t: "Partly cloudy"
+    // t: "Overcast"
+    // t: "Fog"
+    // t: "Drizzle"
+    // t: "Freezing drizzle"
+    // t: "Light rain"
+    // t: "Rain"
+    // t: "Heavy rain"
+    // t: "Freezing rain"
+    // t: "Snow"
+    // t: "Snow grains"
+    // t: "Showers"
+    // t: "Snow showers"
+    // t: "Thunderstorm"
+    // t: "Thunder & hail"
+    // rain summaries come from Format.js rainSummary:
+    // t: "No radar data"
+    // t: "Dry for the next 2 hours"
+    // t: "Rain for the next 2 hours"
+    // t: "Raining · dry from %1"
+    // t: "Rain from %1"
+    Header { id: wh; title: root.t("Weather") }
     Text {
         visible: !wp.has; anchors.top: wh.bottom; anchors.topMargin: 40; width: 858; wrapMode: Text.WordWrap
-        text: "No weather yet. Set your location in Settings and connect to Wi-Fi."
+        text: root.t("No weather yet. Set your location in Settings and connect to Wi-Fi.")
         font.family: root.serif; font.pixelSize: root.fs(40); color: "#555"
     }
     Row {
@@ -17,9 +41,9 @@ Item {
                color: wp.w.temp !== undefined ? root.tempColor(wp.w.temp) : "black" }
         Column {
             anchors.verticalCenter: parent.verticalCenter; spacing: 6
-            Text { text: wp.w.text || ""; font.family: root.serif; font.pixelSize: root.fs(48) }
-            Caps { text: "FEELS " + root.temp(wp.w.feels) + "   WIND " + root.caps(root.speed(wp.w.wind)); color: "#555" }
-            Caps { text: "H " + root.temp(wp.w.high) + "   L " + root.temp(wp.w.low) + "   ↑ " + root.hm(wp.w.sunrise) + "   ↓ " + root.hm(wp.w.sunset); color: "#555" }
+            Text { text: root.t(wp.w.text || ""); font.family: root.serif; font.pixelSize: root.fs(48) }
+            Caps { text: root.t("FEELS %1   WIND %2", root.temp(wp.w.feels), root.caps(root.speed(wp.w.wind))); color: "#555" }
+            Caps { text: root.t("H %1   L %2", root.temp(wp.w.high), root.temp(wp.w.low)) + "   ↑ " + root.hm(wp.w.sunrise) + "   ↓ " + root.hm(wp.w.sunset); color: "#555" }
         }
     }
     Item {
@@ -27,8 +51,8 @@ Item {
         anchors.top: nowRow.bottom; anchors.topMargin: (wp.w.rain2h || []).length ? 24 : 0; width: 858; height: (wp.w.rain2h || []).length ? 230 : 0
         visible: wp.has && (wp.w.rain2h || []).length > 0
         Rectangle { width: parent.width; height: 3; color: "black" }
-        Caps { y: 14; text: "RAIN · NEXT 2 HOURS" }
-        Text { y: 10; anchors.right: parent.right; text: root.rainSummary(wp.w.rain2h); font.family: root.serif; font.pixelSize: root.fs(28); color: root.accent }
+        Caps { y: 14; text: root.t("RAIN · NEXT 2 HOURS") }
+        Text { y: 10; anchors.right: parent.right; text: root.t(root.rainSummary(wp.w.rain2h)); font.family: root.serif; font.pixelSize: root.fs(28); color: root.accent }
         readonly property int rn: Math.max(1, (wp.w.rain2h || []).length)
         Row {
             y: 56; height: 130; spacing: 4
@@ -52,7 +76,7 @@ Item {
         visible: wp.has
         anchors.top: rainBox.bottom; anchors.topMargin: 18; width: 858; height: 250
         Rectangle { width: parent.width; height: 3; color: "black" }
-        Caps { y: 14; text: "NEXT 12 HOURS" }
+        Caps { y: 14; text: root.t("NEXT 12 HOURS") }
         Row {
             y: 56
             Repeater {
@@ -75,7 +99,7 @@ Item {
         visible: wp.has
         anchors.top: hours.bottom; anchors.topMargin: 18; width: 858; height: 520
         Rectangle { width: parent.width; height: 3; color: "black" }
-        Caps { y: 14; text: "7 DAYS" }
+        Caps { y: 14; text: root.t("7 DAYS") }
         Column {
             y: 50
             property var days: wp.w.daily || []
@@ -88,10 +112,10 @@ Item {
                     width: 858; height: 64
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#ddd" }
                     Text { anchors.verticalCenter: parent.verticalCenter; width: 150
-                           text: index === 0 ? "Today" : Qt.formatDate(new Date(modelData.date + "T12:00"), "dddd")
+                           text: index === 0 ? root.t("Today") : root.fmtDate(new Date(modelData.date + "T12:00"), "dddd")
                            font.family: root.serif; font.pixelSize: root.fs(32); font.weight: index === 0 ? Font.DemiBold : Font.Normal }
                     Text { x: 160; anchors.verticalCenter: parent.verticalCenter; width: 250; elide: Text.ElideRight
-                           text: modelData.text; font.family: root.sans; font.pixelSize: root.fs(22); color: "#444" }
+                           text: root.t(modelData.text); font.family: root.sans; font.pixelSize: root.fs(22); color: "#444" }
                     Caps { x: 420; anchors.verticalCenter: parent.verticalCenter; text: modelData.rain + "%"; color: modelData.rain >= 50 ? root.blue : "#666"; font.pixelSize: root.fs(18) }
                     Text { x: 500; anchors.verticalCenter: parent.verticalCenter; width: 56; horizontalAlignment: Text.AlignRight
                            text: root.temp(modelData.low); font.family: root.sans; font.pixelSize: root.fs(24); color: "#777" }

@@ -160,13 +160,13 @@ Item {
     Component.onDestruction: think.stop()
 
     AppHeader {
-        id: hd; title: "Shogi"
-        note: sg.mode === "two" ? "2 PLAYERS" : "W " + sg.rec[0] + " · L " + sg.rec[1]
+        id: hd; title: root.t("Shogi")
+        note: sg.mode === "two" ? root.t("2 PLAYERS") : root.t("W %1 · L %2", sg.rec[0], sg.rec[1])
     }
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
         font.pixelSize: root.fs(28); color: "#777"
-        text: "Take the enemy king, or leave it with no move"
+        text: root.t("Take the enemy king, or leave it with no move")
     }
 
     // Pieces the other side has taken (they can drop them back on the board).
@@ -267,43 +267,49 @@ Item {
         id: stl; anchors.top: bottomHand.bottom; anchors.topMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap; font.pixelSize: root.fs(38); font.weight: Font.DemiBold
         color: sg.outcome === "You win!" ? root.green : sg.outcome !== "" ? root.accent : "black"
-        text: sg.outcome !== "" ? sg.outcome
-              : sg.thinking ? "Tablet is thinking…"
-              : (sg.inCheckNow ? "Check! " : "")
-                + (sg.mode === "tablet" ? (sg.st.turn === "b" ? "Your move" : "Tablet's move")
-                                        : (sg.st.turn === "b" ? "Sente to move" : "Gote to move"))
+        // outcome stays English (it is compared and saved):
+        // t: "Draw by repetition"
+        // t: "You win!"
+        // t: "Tablet wins"
+        // t: "Sente wins"
+        // t: "Gote wins"
+        text: sg.outcome !== "" ? root.t(sg.outcome)
+              : sg.thinking ? root.t("Tablet is thinking…")
+              : (sg.inCheckNow ? root.t("Check!") + " " : "")
+                + (sg.mode === "tablet" ? (sg.st.turn === "b" ? root.t("Your move") : root.t("Tablet's move"))
+                                        : (sg.st.turn === "b" ? root.t("Sente to move") : root.t("Gote to move")))
     }
     Serif {
         anchors.top: stl.bottom; anchors.topMargin: 4; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
         font.pixelSize: root.fs(26); color: "#777"
-        text: sg.promo ? "Promote this piece to the promoted side?"
-              : sg.dropSel !== "" ? "Tap an empty point to drop it"
-              : sg.sel >= 0 ? "Tap a green dot to move there, or a red ring to capture"
-              : sg.myTurn ? "Tap one of your pieces, or a piece in your hand"
-              : "The tablet is playing its move"
+        text: sg.promo ? root.t("Promote this piece to the promoted side?")
+              : sg.dropSel !== "" ? root.t("Tap an empty point to drop it")
+              : sg.sel >= 0 ? root.t("Tap a green dot to move there, or a red ring to capture")
+              : sg.myTurn ? root.t("Tap one of your pieces, or a piece in your hand")
+              : root.t("The tablet is playing its move")
     }
 
     // Buttons. The promotion choice replaces the first row while it is open.
     Row {
         anchors.bottom: row2.top; anchors.bottomMargin: 20; width: 858; spacing: 9
         visible: sg.promo === null
-        Btn { width: 280; label: "‹ Undo"; dim: sg.stack.length === 0 || sg.thinking; onClicked: sg.undo() }
-        Btn { width: 280; label: "Flip board"; onClicked: { sg.flipped = !sg.flipped; sg.save() } }
-        Btn { width: 280; size: 28; label: sg.kanji ? "Letters" : "Kanji"; onClicked: { sg.kanji = !sg.kanji; sg.save() } }
+        Btn { width: 280; label: root.t("‹ Undo"); dim: sg.stack.length === 0 || sg.thinking; onClicked: sg.undo() }
+        Btn { width: 280; label: root.t("Flip board"); onClicked: { sg.flipped = !sg.flipped; sg.save() } }
+        Btn { width: 280; size: 28; label: sg.kanji ? root.t("Letters") : root.t("Kanji"); onClicked: { sg.kanji = !sg.kanji; sg.save() } }
     }
     Row {
         anchors.bottom: row2.top; anchors.bottomMargin: 20; width: 858; spacing: 9
         visible: sg.promo !== null
-        Btn { width: 423; label: "Promote"; filled: true; onClicked: sg.choosePromo(true) }
-        Btn { width: 423; label: "Don't promote"; onClicked: sg.choosePromo(false) }
+        Btn { width: 423; label: root.t("Promote"); filled: true; onClicked: sg.choosePromo(true) }
+        Btn { width: 423; label: root.t("Don't promote"); onClicked: sg.choosePromo(false) }
     }
     Row {
         id: row2
         anchors.bottom: parent.bottom; anchors.bottomMargin: 40; width: 858; spacing: 9
-        Btn { width: 280; label: "New game"; filled: sg.outcome !== ""; onClicked: sg.reset() }
-        Btn { width: 280; size: 28; label: sg.mode === "two" ? "2 players" : "vs Tablet"
+        Btn { width: 280; label: root.t("New game"); filled: sg.outcome !== ""; onClicked: sg.reset() }
+        Btn { width: 280; size: 28; label: sg.mode === "two" ? root.t("2 players") : root.t("vs Tablet")
               onClicked: sg.setMode(sg.mode === "two" ? "tablet" : "two") }
-        Btn { width: 280; size: 28; label: "Level: " + ["Easy", "Medium", "Hard"][sg.level]; dim: sg.mode === "two"
+        Btn { width: 280; size: 28; label: root.t("Level: %1", [root.t("Easy"), root.t("Medium"), root.t("Hard")][sg.level]); dim: sg.mode === "two"
               onClicked: { if (sg.mode === "tablet") { sg.level = (sg.level + 1) % 3; sg.save() } } }
     }
 }

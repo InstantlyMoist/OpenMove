@@ -14,6 +14,30 @@ Item {
     readonly property int cell: 96
     readonly property string myColour: !v ? "" : (go ? (v.you === 0 ? "black" : "white") : (v.you === 0 ? "white" : "black"))
     readonly property int origin: 48
+    // msg and notice come from NearbyLib.js (chess, checkers, go):
+    // t: "Your move."
+    // t: "Waiting for %1…"
+    // t: "It's a draw."
+    // t: "You win!"
+    // t: "%1 wins."
+    // t: "Game over."
+    // t: "You win! Black %1, white %2 (with komi)."
+    // t: "%1 wins. Black %2, white %3 (with komi)."
+    // t: "%1 resigned. %2 wins."
+    // t: "%1 offers a draw. Tap Accept draw to agree."
+    // t: "Nobody has offered a draw."
+    // t: "The game is a draw."
+    // t: "%1 says no to a draw."
+    // t: "%1 left the game. %2 wins."
+    // t: "Checkmate! %1 wins."
+    // t: "Stalemate. It's a draw."
+    // t: "Check!"
+    // t: "Captured %1."
+    // t: "%1 wins. The other side has no moves left."
+    // t: "Draw. Forty moves each without a capture."
+    // t: "Both players passed. %1 wins by %2."
+    // t: "%1 passed."
+    // t: "%1 captured %2."
 
     function sqOf(d) { return v && v.flip ? 63 - d : d }
     function isMine(p) {
@@ -49,12 +73,12 @@ Item {
     Serif {
         id: head; x: 0; y: 0; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
         font.pixelSize: root.fs(38); font.weight: Font.DemiBold
-        text: bd.v ? bd.v.msg : ""
+        text: bd.v ? root.t(bd.v.msg) : ""
     }
     Text {
         id: sub; anchors.top: head.bottom; anchors.topMargin: 8; width: 858; horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(28); color: "#444"
-        text: bd.v ? (bd.v.notice ? bd.v.notice : "You play " + bd.myColour + ".") : ""
+        text: bd.v ? (bd.v.notice ? root.t(bd.v.notice) : bd.myColour === "white" ? root.t("You play white.") : root.t("You play black.")) : ""
     }
 
     // ----- chess and checkers: 8 by 8 -----
@@ -141,20 +165,20 @@ Item {
         Serif {
             width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); color: "#444"
             visible: bd.go && bd.v && bd.v.score
-            text: bd.v && bd.v.score ? "Area: black " + bd.v.score.b + ", white " + bd.v.score.w + " (+6.5 komi for white)" : ""
+            text: bd.v && bd.v.score ? root.t("Area: black %1, white %2 (+6.5 komi for white)", bd.v.score.b, bd.v.score.w) : ""
         }
         Row {
             spacing: 14; x: 0
-            Btn { width: 200; height: 100; size: 32; visible: !!bd.v && !bd.v.over; label: "Resign"; onClicked: bd.act({ type: "resign" }) }
-            Btn { width: 230; height: 100; size: 32; visible: !!bd.v && !bd.v.over && !(bd.v.drawOffer >= 0); label: "Offer draw"
+            Btn { width: 200; height: 100; size: 32; visible: !!bd.v && !bd.v.over; label: root.t("Resign"); onClicked: bd.act({ type: "resign" }) }
+            Btn { width: 230; height: 100; size: 32; visible: !!bd.v && !bd.v.over && !(bd.v.drawOffer >= 0); label: root.t("Offer draw")
                   onClicked: bd.act({ type: "offer-draw" }) }
             Btn { width: 230; height: 100; size: 32; filled: true; visible: !!bd.v && !bd.v.over && bd.v.drawOffer >= 0 && bd.v.drawOffer !== bd.v.you
-                  label: "Accept draw"; onClicked: bd.act({ type: "accept-draw" }) }
+                  label: root.t("Accept draw"); onClicked: bd.act({ type: "accept-draw" }) }
             Btn { width: 200; height: 100; size: 32; visible: !!bd.v && !bd.v.over && bd.v.drawOffer >= 0 && bd.v.drawOffer !== bd.v.you
-                  label: "No thanks"; onClicked: bd.act({ type: "decline-draw" }) }
-            Btn { width: 200; height: 100; size: 32; visible: bd.go && !!bd.v && !bd.v.over && bd.v.yourTurn; label: "Pass"; onClicked: bd.act({ type: "pass" }) }
+                  label: root.t("No thanks"); onClicked: bd.act({ type: "decline-draw" }) }
+            Btn { width: 200; height: 100; size: 32; visible: bd.go && !!bd.v && !bd.v.over && bd.v.yourTurn; label: root.t("Pass"); onClicked: bd.act({ type: "pass" }) }
         }
-        Btn { width: 420; height: 100; size: 34; filled: true; visible: !!bd.v && bd.v.over && !bd.go; label: "Play again"
+        Btn { width: 420; height: 100; size: 34; filled: true; visible: !!bd.v && bd.v.over && !bd.go; label: root.t("Play again")
               onClicked: bd.act({ type: "again" }) }
     }
 }

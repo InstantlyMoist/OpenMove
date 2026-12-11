@@ -57,7 +57,7 @@ Item {
         Row {
             x: 34; y: 140; spacing: (834 - 4 * 112) / 3
             Repeater {
-                model: [["home", "Home", "home"], ["apps", "Apps", "apps"], ["calc", "Calc", "calc"], ["news", "News", "find"]]
+                model: [["home", root.t("Home"), "home"], ["apps", root.t("Apps"), "apps"], ["calc", root.t("Calc"), "calc"], ["news", root.t("News"), "find"]]
                 Item {
                     width: 112; height: 158
                     readonly property bool lit: ch.current === modelData[0]

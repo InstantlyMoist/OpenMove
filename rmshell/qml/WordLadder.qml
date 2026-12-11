@@ -14,7 +14,7 @@ Item {
     readonly property bool hintsOn: root.setting("games.hints", true) !== false
     property int solvedCount: 0
     property int perfect: 0               // solved in the fewest possible steps, no hints
-    property string msg: "Change one letter at a time to reach the goal"
+    property string msg: root.t("Change one letter at a time to reach the goal")
     readonly property var rows: puz ? [puz.start].concat(steps) : []
     readonly property int shownStart: Math.max(0, rows.length - 8)
     readonly property int boxW: len === 3 ? 120 : len === 4 ? 96 : 80
@@ -32,11 +32,11 @@ Item {
         return prep.arr.length > 0
     }
     function newPuzzle() {
-        if (!ensurePrep()) { msg = "Word list unavailable"; return }
+        if (!ensurePrep()) { msg = root.t("Word list unavailable"); return }
         var g = W.generate(prep, 3, len === 3 ? 4 : 6, Math.random)
-        if (!g) { msg = "Could not build a puzzle, try again"; return }
+        if (!g) { msg = root.t("Could not build a puzzle, try again"); return }
         puz = g; steps = []; solved = false; hinted = false; hints = 0; hintFor = ""; clearHint()
-        msg = "Start at " + g.start.toUpperCase() + ", reach " + g.target.toUpperCase()
+        msg = root.t("Start at %1, reach %2", g.start.toUpperCase(), g.target.toUpperCase())
         save()
     }
     function cur() { return rows.length ? rows[rows.length - 1] : "" }
@@ -44,22 +44,22 @@ Item {
         solved = true; hinted = wasHinted; solvedCount++
         var n = steps.length
         if (!wasHinted && n === optimal) perfect++
-        msg = "Solved in " + n + (n === 1 ? " step" : " steps") + ". Fewest possible: " + optimal + "." + (hints > 0 ? " " + hints + (hints === 1 ? " hint" : " hints") + " used." : "")
+        msg = (n === 1 ? root.t("Solved in 1 step. Fewest possible: %1.", optimal) : root.t("Solved in %1 steps. Fewest possible: %2.", n, optimal)) + (hints > 0 ? " " + (hints === 1 ? root.t("1 hint used.") : root.t("%1 hints used.", hints)) : "")
         save()
     }
     // Returns true when the word was accepted onto the ladder.
     function tryWord(w) {
-        if (solved) { msg = "Solved. Tap New for another ladder"; return false }
+        if (solved) { msg = root.t("Solved. Tap New for another ladder"); return false }
         if (!w.length) return false
-        if (w.length !== len) { msg = "Words have " + len + " letters"; return false }
-        if (!/^[a-z]+$/.test(w)) { msg = "Letters only, please"; return false }
-        if (W.diff(cur(), w) !== 1) { msg = "Change exactly one letter from " + cur().toUpperCase(); return false }
-        if (rows.indexOf(w) >= 0) { msg = w.toUpperCase() + " is already on the ladder"; return false }
-        if (!prep || !prep.set[w]) { msg = w.toUpperCase() + " is not in the word list"; return false }
+        if (w.length !== len) { msg = root.t("Words have %1 letters", len); return false }
+        if (!/^[a-z]+$/.test(w)) { msg = root.t("Letters only, please"); return false }
+        if (W.diff(cur(), w) !== 1) { msg = root.t("Change exactly one letter from %1", cur().toUpperCase()); return false }
+        if (rows.indexOf(w) >= 0) { msg = root.t("%1 is already on the ladder", w.toUpperCase()); return false }
+        if (!prep || !prep.set[w]) { msg = root.t("%1 is not in the word list", w.toUpperCase()); return false }
         clearHint()
         steps = steps.concat([w])
         if (w === puz.target) finish(hinted)
-        else { msg = "Good. Keep going"; save() }
+        else { msg = root.t("Good. Keep going"); save() }
         return true
     }
     function clearHint() { hintNext = ""; hintT.stop() }
@@ -68,17 +68,17 @@ Item {
         var used = {}
         rows.forEach(function(r) { used[r] = true })
         var w = W.nextStep(cur(), puz.target, prep.set, used, 8)
-        if (!w) { msg = "No hint from here. Try Undo"; return }
+        if (!w) { msg = root.t("No hint from here. Try Undo"); return }
         var key = cur() + ">" + w
         if (hintFor !== key) { hintFor = key; hints++ }
         hinted = true; hintNext = w; hintT.restart()
-        msg = "Try " + w.toUpperCase() + ": change one letter of " + cur().toUpperCase()
+        msg = root.t("Try %1: change one letter of %2", w.toUpperCase(), cur().toUpperCase())
         save()
     }
     Timer { id: hintT; interval: 8000; onTriggered: wl.hintNext = "" }
     function undo() {
         if (solved || !steps.length) return
-        steps = steps.slice(0, -1); msg = "Undone"; clearHint(); save()
+        steps = steps.slice(0, -1); msg = root.t("Undone"); clearHint(); save()
     }
     function cycleLength() {
         len = len === 3 ? 4 : len === 4 ? 5 : 3
@@ -91,13 +91,13 @@ Item {
             if (o && o.puz && o.len) {
                 len = o.len; solvedCount = o.solved || 0; perfect = o.perfect || 0
                 puz = o.puz; steps = o.steps || []; solved = !!o.won; hinted = !!o.hinted
-                if (ensurePrep()) { msg = solved ? "Solved. Tap New for another ladder" : "Keep going from " + cur().toUpperCase(); return }
+                if (ensurePrep()) { msg = solved ? root.t("Solved. Tap New for another ladder") : root.t("Keep going from %1", cur().toUpperCase()); return }
             }
         } catch (e) {}
         newPuzzle()
     }
 
-    AppHeader { id: hd; title: "Word Ladder"; note: wl.solvedCount + " SOLVED" }
+    AppHeader { id: hd; title: root.t("Word Ladder"); note: root.t("%1 SOLVED", wl.solvedCount) }
 
     Text {
         id: goal
@@ -169,10 +169,10 @@ Item {
     Row {
         id: btns
         y: kb.y - 96 - 14; x: (858 - width) / 2; spacing: 19
-        Btn { width: 200; label: "Length " + wl.len; size: 28; onClicked: wl.cycleLength() }
-        Btn { width: 200; label: "Hint"; size: 30; visible: wl.hintsOn; dim: wl.solved; onClicked: wl.hint() }
-        Btn { width: 200; label: "Undo"; size: 30; dim: wl.solved || wl.steps.length === 0; onClicked: wl.undo() }
-        Btn { width: 200; label: "New"; size: 30; filled: wl.solved; onClicked: wl.newPuzzle() }
+        Btn { width: 200; label: root.t("Length %1", wl.len); size: 28; onClicked: wl.cycleLength() }
+        Btn { width: 200; label: root.t("Hint"); size: 30; visible: wl.hintsOn; dim: wl.solved; onClicked: wl.hint() }
+        Btn { width: 200; label: root.t("Undo"); size: 30; dim: wl.solved || wl.steps.length === 0; onClicked: wl.undo() }
+        Btn { width: 200; label: root.t("New"); size: 30; filled: wl.solved; onClicked: wl.newPuzzle() }
     }
 
     Keyboard {

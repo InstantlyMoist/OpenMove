@@ -317,6 +317,7 @@ var EVENTS = [
 [2006, "The International Astronomical Union reclassifies Pluto as a dwarf planet"],
 ];
 
+// t: "Prehistory"  // t: "Ancient world"  // t: "Middle Ages"  // t: "Early modern"  // t: "Revolutions & empire"  // t: "Wars & the Cold War"  // t: "Modern era"
 var ERAS = [
   { name: "Prehistory", from: -10000000, to: -3000 },
   { name: "Ancient world", from: -3000, to: 500 },
@@ -334,7 +335,7 @@ function eraOf(y) {
 
 function group(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
 
-function yearText(y) { return y < 0 ? group(-y) + " BCE" : String(y); }
+function yearText(y) { return y < 0 ? group(-y) + " BCE" : String(y); }   // t: "%1 BCE"
 
 function build() {
     var out = EVENTS.map(function (e) { return { y: e[0], t: e[1], era: eraOf(e[0]) }; });

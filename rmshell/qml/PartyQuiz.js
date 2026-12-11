@@ -53,9 +53,13 @@ function current(state) { return BANK[state.qs[state.n]] }
 
 // Buzz in (buzz mode only): the first tablet to press gets the question. Returns { ok, error }.
 function buzz(state, id) {
+    // t: "The question is closed."
     if (state.phase !== "asking") return { ok: false, error: "The question is closed." }
+    // t: "This round is for answering, not buzzing."
     if (state.mode !== "buzz") return { ok: false, error: "This round is for answering, not buzzing." }
+    // t: "Someone else got there first."
     if (state.buzzed) return { ok: false, error: "Someone else got there first." }
+    // t: "You are not in this game."
     if (state.ids.indexOf(id) < 0) return { ok: false, error: "You are not in this game." }
     state.buzzed = id
     return { ok: true }
@@ -65,8 +69,11 @@ function buzz(state, id) {
 function answer(state, id, choice) {
     if (state.phase !== "asking") return { ok: false, error: "The question is closed." }
     if (state.ids.indexOf(id) < 0) return { ok: false, error: "You are not in this game." }
+    // t: "Only the buzzing tablet can answer."
     if (state.mode === "buzz" && state.buzzed !== id) return { ok: false, error: "Only the buzzing tablet can answer." }
+    // t: "You already answered."
     if (state.answers[id] !== undefined) return { ok: false, error: "You already answered." }
+    // t: "Pick one of the options."
     if (!(choice >= 0 && choice <= 3)) return { ok: false, error: "Pick one of the options." }
     state.answers[id] = choice
     state.order.push(id)

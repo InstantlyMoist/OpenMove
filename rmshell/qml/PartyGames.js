@@ -15,9 +15,9 @@ function shuffle(a, rng) {
 // Crew (the honest folk), Shadows (they must mislead the others) and one Seer (may peek at one
 // player's card during the night). Shadows: 1 for 3-4 players, 2 for 5-8, 3 for 9+.
 var ROLES = {
-    crew: { title: "Crew", text: "You are part of the crew. Work out who the Shadows are. Keep quiet about what you know." },
-    shadow: { title: "Shadow", text: "You are a Shadow. Blend in. Mislead the crew and avoid being found out." },
-    seer: { title: "Seer", text: "You are the Seer. Once the tablet has gone round, you may look at one other player's card. Keep it secret." }
+    crew: { title: "Crew", text: "You are part of the crew. Work out who the Shadows are. Keep quiet about what you know." },     // t: "Crew"   // t: "You are part of the crew. Work out who the Shadows are. Keep quiet about what you know."
+    shadow: { title: "Shadow", text: "You are a Shadow. Blend in. Mislead the crew and avoid being found out." },     // t: "Shadow"   // t: "You are a Shadow. Blend in. Mislead the crew and avoid being found out."
+    seer: { title: "Seer", text: "You are the Seer. Once the tablet has gone round, you may look at one other player's card. Keep it secret." }     // t: "Seer"   // t: "You are the Seer. Once the tablet has gone round, you may look at one other player's card. Keep it secret."
 }
 
 function roleCounts(n) {
@@ -111,15 +111,17 @@ function guess(state, i) {
     if (cell.team === 3) {
         s.over = true; s.winner = other
         s.msg = word + " is the Shadow word. " + teamName(me) + " loses; " + teamName(other) + " wins!"
+        // t: "%1 is the Shadow word. Red loses; Blue wins!"
+        // t: "%1 is the Shadow word. Blue loses; Red wins!"
         return s
     }
     if (cell.team === me) {
         if (wordsLeft(s, me) === 0) {
             s.over = true; s.winner = me
-            s.msg = teamName(me) + " found every word and wins!"
+            s.msg = teamName(me) + " found every word and wins!"     // t: "Red found every word and wins!"   // t: "Blue found every word and wins!"
             return s
         }
-        s.msg = "Yes, " + word + " is " + teamName(me) + ". Guess again or pass."
+        s.msg = "Yes, " + word + " is " + teamName(me) + ". Guess again or pass."     // t: "Yes, %1 is Red. Guess again or pass."   // t: "Yes, %1 is Blue. Guess again or pass."
         return s
     }
     // Neutral word, or one of the other team's: the turn passes.
@@ -131,6 +133,10 @@ function guess(state, i) {
     }
     s.msg = cell.team === 0 ? word + " is neutral. " + teamName(other) + " now."
                             : word + " belongs to " + teamName(other) + ". " + teamName(other) + " now."
+    // t: "%1 is neutral. Red now."
+    // t: "%1 is neutral. Blue now."
+    // t: "%1 belongs to Red. Red now."
+    // t: "%1 belongs to Blue. Blue now."
     return s
 }
 
@@ -138,7 +144,7 @@ function guess(state, i) {
 function endTurn(state) {
     if (state.over) return state
     var other = state.turn === 1 ? 2 : 1
-    return { cells: state.cells, first: state.first, turn: other, revealed: state.revealed, over: false, winner: 0, msg: teamName(other) + " now." }
+    return { cells: state.cells, first: state.first, turn: other, revealed: state.revealed, over: false, winner: 0, msg: teamName(other) + " now." }     // t: "Red now."   // t: "Blue now."
 }
 
 // ---- 4. Truth or dare (family friendly, original prompts) -----------------------------------

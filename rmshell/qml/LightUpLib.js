@@ -90,6 +90,11 @@ function check(n, black, num, bulb) {
     }
     var ok = !clash && !over && !short && dark === 0;
     var msg = "";
+    // t: "Bulbs cannot shine on each other"
+    // t: "A numbered wall has too many bulbs"
+    // t: "1 white square is still dark"
+    // t: "%1 white squares are still dark"
+    // t: "A numbered wall needs more bulbs"
     if (clash) msg = "Bulbs cannot shine on each other";
     else if (over) msg = "A numbered wall has too many bulbs";
     else if (dark) msg = dark + " white square" + (dark === 1 ? " is" : "s are") + " still dark";

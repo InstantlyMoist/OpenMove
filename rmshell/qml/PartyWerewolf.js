@@ -5,6 +5,7 @@
 // Day: the village votes one player out. The host tablet is the referee and runs this state machine.
 // Pure: no Qt, no root.
 
+// t: "Villager"  // t: "Wolf"  // t: "Seer"  // t: "Healer"
 var PLAYER_ROLES = { villager: "Villager", wolf: "Wolf", seer: "Seer", healer: "Healer" }
 
 // How many of each role for n players (n >= 4): wolves about a quarter, one Seer, a Healer from 6 players.
@@ -54,15 +55,22 @@ function pendingNight(state) {
 // Record one night action. Returns { ok, error }. Targets must be alive; a wolf may not pick a wolf;
 // the seer may not look at self. The healer may protect anyone alive, including self.
 function nightAct(state, id, act, target) {
+    // t: "It is not night."
     if (state.phase !== "night") return { ok: false, error: "It is not night." }
     var p = state.players[id]
+    // t: "You are not in the game."
     if (!p || !p.alive) return { ok: false, error: "You are not in the game." }
+    // t: "You already chose."
     if (state.acts[id]) return { ok: false, error: "You already chose." }
     var t = state.players[target]
+    // t: "Pick a player who is still alive."
     if (!t || !t.alive) return { ok: false, error: "Pick a player who is still alive." }
+    // t: "Wolves do not eat wolves."
     if (act === "kill" && p.role === "wolf" && t.role === "wolf") return { ok: false, error: "Wolves do not eat wolves." }
+    // t: "Look at someone else."
     if (act === "peek" && p.role === "seer" && target === id) return { ok: false, error: "Look at someone else." }
     var want = { wolf: "kill", seer: "peek", healer: "heal" }[p.role]
+    // t: "That is not your night action."
     if (act !== want) return { ok: false, error: "That is not your night action." }
     state.acts[id] = { act: act, target: target }
     return { ok: true }
@@ -94,9 +102,13 @@ function resolveNight(state) {
 
 // Day vote: any living player votes for one living player (not self).
 function vote(state, id, target) {
+    // t: "Voting is only in the day."
     if (state.phase !== "day") return { ok: false, error: "Voting is only in the day." }
+    // t: "You are out of the game."
     if (!state.players[id] || !state.players[id].alive) return { ok: false, error: "You are out of the game." }
+    // t: "Pick someone still in the game."
     if (!state.players[target] || !state.players[target].alive) return { ok: false, error: "Pick someone still in the game." }
+    // t: "You cannot vote for yourself."
     if (target === id) return { ok: false, error: "You cannot vote for yourself." }
     state.votes[id] = target
     return { ok: true }

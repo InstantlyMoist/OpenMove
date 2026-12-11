@@ -23,7 +23,13 @@ Item {
         if (winner || thinking || ftf) return
         var h = GH.c4Hint(g, 5); if (!h) return
         if (hintCol < 0) hints++
-        hintCol = h.col; hintText = "Hint: " + h.why; hintT.restart()
+        hintCol = h.col; hintText = root.t("Hint: %1", root.t(h.why))
+        // t: "Wins with four in a row"
+        // t: "Blocks four in a row"
+        // t: "Sets up a forced win"
+        // t: "The middle column gives the most options"
+        // t: "The best column after looking ahead"
+        hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: fr.clearHint() }
     function reset() { var z = []; for (var i = 0; i < nr * nc; i++) z.push(0); g = z; winner = 0; line = []; hints = 0; toMove = 1; ai.stop(); thinking = false; clearHint() }
@@ -80,17 +86,17 @@ Item {
         fr.drop(b, best, 2); fr.g = b; fr.thinking = false
         var w = fr.check(b); if (w) fr.finish(w) } }
     Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
-    AppHeader { id: hd; title: "Four in a Row"; note: fr.ftf ? "FACE TO FACE" : fr.hints > 0 && fr.winner === 1 ? fr.hints + (fr.hints === 1 ? " HINT" : " HINTS") : "" }
+    AppHeader { id: hd; title: root.t("Four in a Row"); note: fr.ftf ? root.t("FACE TO FACE") : fr.hints > 0 && fr.winner === 1 ? (fr.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", fr.hints)) : "" }
     // Face to face: the top band is turned round for the player at the top of the tablet.
     Item {
         id: topBand; visible: fr.ftf; anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: 96
         rotation: 180; transformOrigin: Item.Center
         Serif { anchors.centerIn: parent; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                 font.pixelSize: root.fs(38); font.weight: Font.DemiBold; color: root.accent
-                text: "Red " + fr.score[2] + (fr.winner === 2 ? " · you win!" : fr.winner === 1 ? " · yellow wins" : fr.winner === 3 ? " · draw" : fr.toMove === 2 ? " · your move, tap a column" : " · waiting for yellow") }
+                text: fr.winner === 2 ? root.t("Red %1 · you win!", fr.score[2]) : fr.winner === 1 ? root.t("Red %1 · yellow wins", fr.score[2]) : fr.winner === 3 ? root.t("Red %1 · draw", fr.score[2]) : fr.toMove === 2 ? root.t("Red %1 · your move, tap a column", fr.score[2]) : root.t("Red %1 · waiting for yellow", fr.score[2]) }
     }
     Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 10; visible: !fr.ftf
-        Repeater { model: [["YOU", 0, "#c99a00"], ["DRAWS", 1, "#777"], ["TABLET", 2, root.accent]]
+        Repeater { model: [[root.t("YOU"), 0, "#c99a00"], [root.t("DRAWS"), 1, "#777"], [root.t("TABLET"), 2, root.accent]]
             Column { width: 286
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; color: modelData[2] }
                 Serif { anchors.horizontalCenter: parent.horizontalCenter; text: fr.score[modelData[1]]; font.pixelSize: root.fs(64); font.weight: Font.DemiBold } } } }
@@ -108,12 +114,12 @@ Item {
     }
     Serif { anchors.top: boardBox.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(fr.hintText && !fr.winner && !fr.thinking ? 38 : 54); font.weight: Font.DemiBold
-            text: fr.ftf ? "Yellow " + fr.score[0] + (fr.winner === 1 ? " · yellow wins!" : fr.winner === 2 ? " · red wins!" : fr.winner === 3 ? " · draw"
-                             : fr.toMove === 1 ? " · your move, tap a column" : " · waiting for red")
-                          : fr.winner === 1 ? "You win!" : fr.winner === 2 ? "Tablet wins" : fr.winner === 3 ? "Draw" : fr.thinking ? "Thinking…" : fr.hintText || "Tap a column — you're yellow" }
+            text: fr.ftf ? (fr.winner === 1 ? root.t("Yellow %1 · yellow wins!", fr.score[0]) : fr.winner === 2 ? root.t("Yellow %1 · red wins!", fr.score[0]) : fr.winner === 3 ? root.t("Yellow %1 · draw", fr.score[0])
+                             : fr.toMove === 1 ? root.t("Yellow %1 · your move, tap a column", fr.score[0]) : root.t("Yellow %1 · waiting for red", fr.score[0]))
+                          : fr.winner === 1 ? root.t("You win!") : fr.winner === 2 ? root.t("Tablet wins") : fr.winner === 3 ? root.t("Draw") : fr.thinking ? root.t("Thinking…") : fr.hintText || root.t("Tap a column — you're yellow") }
     Row { anchors.bottom: parent.bottom; spacing: 14
-        Btn { width: 200; size: 26; visible: !fr.ftf; label: ["Easy", "Medium", "Hard"][[2, 5, 6].indexOf(fr.depth)]; onClicked: fr.depth = fr.depth === 2 ? 5 : fr.depth === 5 ? 6 : 2 }
-        Btn { width: 200; size: 26; visible: fr.hintOn && !fr.ftf; label: "Hint"; dim: fr.winner !== 0 || fr.thinking; onClicked: fr.showHint() }
-        Btn { width: 200; size: 26; label: "New game"; filled: fr.winner !== 0; onClicked: fr.reset() }
-        Btn { width: 200; size: 26; label: fr.ftf ? "Vs tablet" : "Face to face"; onClicked: fr.toggleFtf() } }
+        Btn { width: 200; size: 26; visible: !fr.ftf; label: [root.t("Easy"), root.t("Medium"), root.t("Hard")][[2, 5, 6].indexOf(fr.depth)]; onClicked: fr.depth = fr.depth === 2 ? 5 : fr.depth === 5 ? 6 : 2 }
+        Btn { width: 200; size: 26; visible: fr.hintOn && !fr.ftf; label: root.t("Hint"); dim: fr.winner !== 0 || fr.thinking; onClicked: fr.showHint() }
+        Btn { width: 200; size: 26; label: root.t("New game"); filled: fr.winner !== 0; onClicked: fr.reset() }
+        Btn { width: 200; size: 26; label: fr.ftf ? root.t("Vs tablet") : root.t("Face to face"); onClicked: fr.toggleFtf() } }
 }

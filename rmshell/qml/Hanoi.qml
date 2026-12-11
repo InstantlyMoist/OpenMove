@@ -20,7 +20,7 @@ Item {
         var m = HG.hanoiMove(pegs, 2)
         if (!m) return
         hintFrom = m.from; hintTo = m.to; hints++; hintTimer.restart()
-        hintText = "Move disk " + m.disk + " from " + "ABC".charAt(m.from) + " to " + "ABC".charAt(m.to)
+        hintText = root.t("Move disk %1 from %2 to %3", m.disk, "ABC".charAt(m.from), "ABC".charAt(m.to))
     }
     function reset() { clearHint(); hints = 0; var a = []; for (var i = n; i >= 1; i--) a.push(i); pegs = [a, [], []]; sel = -1; moves = 0 }
     function tap(p) {
@@ -37,7 +37,7 @@ Item {
     }
     Timer { id: hintTimer; interval: 8000; onTriggered: hn.clearHint() }
     Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint); try { best = JSON.parse(sys.readData("hanoi") || "{}") } catch (e) {} reset() }
-    AppHeader { id: hd; title: "Tower of Hanoi"; note: hn.moves + " MOVES" }
+    AppHeader { id: hd; title: root.t("Tower of Hanoi"); note: root.t("%1 MOVES", hn.moves) }
     Rectangle { id: box; anchors.top: hd.bottom; anchors.topMargin: 40; width: 858; height: 760; radius: 20; color: "white"; border.color: "black"; border.width: 4
         Repeater { model: 3
             Item { id: col; readonly property int pi: index; x: 12 + index * 278; y: 0; width: 278; height: 760
@@ -58,13 +58,13 @@ Item {
     }
     Serif { id: msg; anchors.top: box.bottom; anchors.topMargin: 26; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(48); font.weight: Font.DemiBold
             color: hn.solved ? root.green : "black"
-            text: hn.hintText !== "" ? hn.hintText : hn.solved ? (hn.moves === hn.minMoves ? "Perfect: " + hn.moves + " moves!" : "Solved in " + hn.moves + " moves") : (hn.sel >= 0 ? "Now tap the target peg" : "Move the tower to peg C") }
+            text: hn.hintText !== "" ? hn.hintText : hn.solved ? (hn.moves === hn.minMoves ? root.t("Perfect: %1 moves!", hn.moves) : root.t("Solved in %1 moves", hn.moves)) : (hn.sel >= 0 ? root.t("Now tap the target peg") : root.t("Move the tower to peg C")) }
     Caps { id: stats; anchors.top: msg.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"; font.pixelSize: root.fs(22)
-           text: "MINIMUM " + hn.minMoves + (hn.best[String(hn.n)] ? " · BEST " + hn.best[String(hn.n)] : "") + (hn.solved && hn.hints > 0 ? " · " + hn.hints + (hn.hints === 1 ? " HINT" : " HINTS") : "") }
+           text: root.t("MINIMUM %1", hn.minMoves) + (hn.best[String(hn.n)] ? " · " + root.t("BEST %1", hn.best[String(hn.n)]) : "") + (hn.solved && hn.hints > 0 ? " · " + (hn.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", hn.hints)) : "") }
     Row { anchors.top: stats.bottom; anchors.topMargin: 24; spacing: 12
         Repeater { model: [3, 4, 5, 6, 7, 8]
             Btn { width: 128; label: modelData; filled: hn.n === modelData; onClicked: { hn.n = modelData; hn.reset() } } } }
     Row { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 24
-        Btn { visible: hn.hintsOn; width: 360; label: "Hint"; dim: hn.solved; onClicked: hn.giveHint() }
-        Btn { width: 360; label: "Restart"; onClicked: hn.reset() } }
+        Btn { visible: hn.hintsOn; width: 360; label: root.t("Hint"); dim: hn.solved; onClicked: hn.giveHint() }
+        Btn { width: 360; label: root.t("Restart"); onClicked: hn.reset() } }
 }

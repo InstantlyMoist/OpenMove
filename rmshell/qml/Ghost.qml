@@ -17,7 +17,7 @@ Item {
     property string hintKey: ""
     property string hintLetter: ""        // suggested letter while its key is ringed
     readonly property bool hintsOn: root.setting("games.hints", true) !== false
-    property string msg: "Add a letter. Never complete a word of four or more letters"
+    property string msg: root.t("Add a letter. Never complete a word of four or more letters")
     readonly property string spell: "GHOST"
 
     function save() { sys.writeData("ghost", JSON.stringify({ wins: wins, losses: losses })) }
@@ -30,7 +30,7 @@ Item {
             var txt = (x.status === 0 || x.status === 200) ? x.responseText : ""
             Qt.callLater(function() {
                 gh.idx = G.build(txt); gh.loading = false
-                gh.msg = gh.idx.arr.length > 0 ? gh.startMsg : "Word list unavailable"
+                gh.msg = gh.idx.arr.length > 0 ? gh.startMsg : root.t("Word list unavailable")
                 if (gh.pendingHint) Qt.callLater(gh.hint)
             })
         }
@@ -39,7 +39,7 @@ Item {
         return false
     }
     property bool pendingHint: false
-    readonly property string startMsg: "Add a letter. Never complete a word of four or more letters"
+    readonly property string startMsg: root.t("Add a letter. Never complete a word of four or more letters")
     function endRound(who, text) {
         loser = who; roundOver = true; turn = ""
         if (who === "you") youL++; else tabL++
@@ -47,24 +47,24 @@ Item {
         msg = text
         if (youL >= 5 || tabL >= 5) {
             over = true
-            if (youL >= 5) { losses++; msg = text + ". You spell GHOST and lose the match" }
-            else { wins++; msg = text + ". Tablet spells GHOST. You win the match!" }
+            if (youL >= 5) { losses++; msg = root.t("%1. You spell GHOST and lose the match", text) }
+            else { wins++; msg = root.t("%1. Tablet spells GHOST. You win the match!", text) }
             save()
         }
     }
     function tabletTurn() {
         var c = G.tabletLetter(idx, frag, Math.random)
-        if (!c) { endRound("tablet", "Tablet has no safe letter. You win the round"); return }
+        if (!c) { endRound("tablet", root.t("Tablet has no safe letter. You win the round")); return }
         frag = frag + c
-        msg = "Tablet played " + c.toUpperCase() + ". Your move"
+        msg = root.t("Tablet played %1. Your move", c.toUpperCase())
         turn = "you"
     }
     function play(c) {
         if (loading || over || roundOver || turn !== "you") return
         clearHint()
         var nf = frag + c
-        if (!G.isPrefix(idx, nf)) { endRound("you", nf.toUpperCase() + " starts no word, so you lose the round"); return }
-        if (G.completes(idx, nf)) { endRound("you", nf.toUpperCase() + " is a word, so you lose the round"); return }
+        if (!G.isPrefix(idx, nf)) { endRound("you", root.t("%1 starts no word, so you lose the round", nf.toUpperCase())); return }
+        if (G.completes(idx, nf)) { endRound("you", root.t("%1 is a word, so you lose the round", nf.toUpperCase())); return }
         frag = nf
         tabletTurn()
     }
@@ -73,12 +73,13 @@ Item {
         if (loading) return
         if (over || roundOver || turn !== "you") return
         var h = G.hint(idx, frag)
-        if (!h) { msg = "No hint: no safe letter here. Any letter you add loses the round"; return }
+        if (!h) { msg = root.t("No hint: no safe letter here. Any letter you add loses the round"); return }
         var key = frag + ">" + h.letter
         if (hintKey !== key) { hintKey = key; hints++ }
         hintLetter = h.letter; hintT.restart()
-        msg = "Play " + h.letter.toUpperCase() + ". It is safe and leaves the tablet "
-            + (h.left === 0 ? "no safe reply" : h.left === 1 ? "one safe reply" : h.left + " safe replies")
+        msg = h.left === 0 ? root.t("Play %1. It is safe and leaves the tablet no safe reply", h.letter.toUpperCase())
+            : h.left === 1 ? root.t("Play %1. It is safe and leaves the tablet one safe reply", h.letter.toUpperCase())
+            : root.t("Play %1. It is safe and leaves the tablet %2 safe replies", h.letter.toUpperCase(), h.left)
     }
     Timer { id: hintT; interval: 8000; onTriggered: gh.hintLetter = "" }
     function nextRound() {
@@ -88,13 +89,13 @@ Item {
         var who = loser
         clearHint()
         frag = ""; roundOver = false; loser = ""; turn = who
-        msg = "Add a letter. Never complete a word of four or more letters"
+        msg = root.t("Add a letter. Never complete a word of four or more letters")
         if (who === "tablet") tabletTurn()
     }
     function newMatch() {
         hints = 0; hintKey = ""; clearHint()
         youL = 0; tabL = 0; over = false; roundOver = false; frag = ""; history = []; turn = "you"; loser = ""
-        msg = loading ? "Loading words…" : "New match. " + startMsg
+        msg = loading ? root.t("Loading words…") : root.t("New match. %1", startMsg)
     }
     Component.onCompleted: {
         try { var o = JSON.parse(sys.readData("ghost") || "null"); if (o) { wins = o.wins || 0; losses = o.losses || 0 } } catch (e) {}
@@ -103,13 +104,13 @@ Item {
         if (startPage.indexOf("#hint") >= 0) pendingHint = true
     }
 
-    AppHeader { id: hd; title: "Ghost"; note: gh.wins + " W · " + gh.losses + " L" + (gh.over && gh.youL < 5 && gh.hints > 0 ? " · " + gh.hints + (gh.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Ghost"); note: root.t("%1 W · %2 L", gh.wins, gh.losses) + (gh.over && gh.youL < 5 && gh.hints > 0 ? " · " + (gh.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", gh.hints)) : "") }
 
     Column {
         y: hd.y + hd.height + 26; x: 60; width: 738; spacing: 18
         Row {
             spacing: 30
-            Caps { width: 200; text: "YOU"; anchors.verticalCenter: parent.verticalCenter; color: gh.youL ? root.accent : "black" }
+            Caps { width: 200; text: root.t("YOU"); anchors.verticalCenter: parent.verticalCenter; color: gh.youL ? root.accent : "black" }
             Repeater {
                 model: 5
                 Text {
@@ -120,7 +121,7 @@ Item {
         }
         Row {
             spacing: 30
-            Caps { width: 200; text: "TABLET"; anchors.verticalCenter: parent.verticalCenter }
+            Caps { width: 200; text: root.t("TABLET"); anchors.verticalCenter: parent.verticalCenter }
             Repeater {
                 model: 5
                 Text {
@@ -144,7 +145,7 @@ Item {
     Caps {
         y: 540; width: 858; horizontalAlignment: Text.AlignHCenter
         color: gh.roundOver ? root.accent : "#555"
-        text: gh.over ? "MATCH OVER" : gh.roundOver ? "ROUND OVER" : "YOUR MOVE"
+        text: gh.over ? root.t("MATCH OVER") : gh.roundOver ? root.t("ROUND OVER") : root.t("YOUR MOVE")
     }
 
     Serif {
@@ -156,8 +157,8 @@ Item {
     Row {
         id: actions
         y: 760; x: (858 - width) / 2; spacing: 19
-        Btn { width: 400; label: "Hint"; size: 30; visible: gh.hintsOn; dim: gh.roundOver || gh.over; onClicked: gh.hint() }
-        Btn { width: 438; label: gh.over ? "New match" : "Next round"; size: 30; filled: gh.roundOver || gh.over
+        Btn { width: 400; label: root.t("Hint"); size: 30; visible: gh.hintsOn; dim: gh.roundOver || gh.over; onClicked: gh.hint() }
+        Btn { width: 438; label: gh.over ? root.t("New match") : root.t("Next round"); size: 30; filled: gh.roundOver || gh.over
               dim: !gh.roundOver && !gh.over; onClicked: gh.nextRound() }
     }
 

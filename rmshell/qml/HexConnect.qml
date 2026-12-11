@@ -28,10 +28,10 @@ Item {
     function showHint() {
         if (winner || turn !== me) return
         var cell = -1, t
-        if (canSwap && H.shouldSwap(first)) t = "Hint: press Swap. The opening stone is strong, so take it over."
-        else if (moveNo === 0 && swapRule) { cell = 5 * 11 + 1; t = "Hint: open with a modest stone near the edge, so the tablet is less keen to swap it." }
-        else if (moveNo === 0) { cell = 60; t = "Hint: the centre is the strongest opening." }
-        else { var r = H.hint(b, me, 500, Math.random); if (!r) return; cell = r.cell; t = "Hint: play on the ringed cell. " + r.why }
+        if (canSwap && H.shouldSwap(first)) t = root.t("Hint: press Swap. The opening stone is strong, so take it over.")
+        else if (moveNo === 0 && swapRule) { cell = 5 * 11 + 1; t = root.t("Hint: open with a modest stone near the edge, so the tablet is less keen to swap it.") }
+        else if (moveNo === 0) { cell = 60; t = root.t("Hint: the centre is the strongest opening.") }
+        else { var r = H.hint(b, me, 500, Math.random); if (!r) return; cell = r.cell; t = root.t("Hint: play on the ringed cell. %1", root.t(r.why)) }
         if (hintText === "") hints++
         hintCell = cell; hintText = t; hintT.restart()
     }
@@ -40,7 +40,7 @@ Item {
     readonly property int needMe: b ? H.dist(b, me) : 0
     readonly property int needAi: b ? H.dist(b, 3 - me) : 0
     readonly property bool canSwap: swapRule && !swapped && moveNo === 1 && me === 2 && turn === 2 && winner === 0
-    function colName(c) { return c === 1 ? "Red" : "Blue" }
+    function colName(c) { return c === 1 ? root.t("Red") : root.t("Blue") }
     function save() { sys.writeData("hexconnect", JSON.stringify({ b: b, turn: turn, me: me, swapRule: swapRule, moveNo: moveNo, winner: winner, last: last, first: first, chain: chain, rec: rec, swapped: swapped })) }
     function snap() { var h = hist.slice(); h.push({ b: b, turn: turn, me: me, moveNo: moveNo, last: last, first: first, swapped: swapped, rec: rec }); hist = h }
     function reset(side) {
@@ -64,7 +64,7 @@ Item {
     }
     function doSwap() {
         if (!canSwap) return
-        clearHint(); snap(); me = 1; swapped = true; msg = "You swapped: you are now Red, with the first stone."; save(); ai.start()
+        clearHint(); snap(); me = 1; swapped = true; msg = root.t("You swapped: you are now Red, with the first stone."); save(); ai.start()
     }
     function undo() {
         if (!hist.length) return
@@ -78,7 +78,7 @@ Item {
         if (winner || turn === me) return
         if (moveNo === 0) { place(swapRule ? H.balancedOpening(Math.random) : H.randomOpening(Math.random)); return }
         if (moveNo === 1 && swapRule && !swapped && me === 1 && H.shouldSwap(first)) {
-            snap(); me = 2; swapped = true; msg = "Tablet swapped: it now owns the first stone (Red). You are Blue."; turn = 2; save(); return
+            snap(); me = 2; swapped = true; msg = root.t("Tablet swapped: it now owns the first stone (Red). You are Blue."); turn = 2; save(); return
         }
         place(H.genMove(b.slice(), turn, 700, Math.random))
     }
@@ -96,9 +96,9 @@ Item {
     onBChanged: { clearHint(); cv.requestPaint() }
     onChainChanged: cv.requestPaint()
 
-    AppHeader { id: hd; title: "Hex"; note: "WON " + hx.rec.w + " · LOST " + hx.rec.l + (hx.hints > 0 && hx.winner === hx.me ? " · " + hx.hints + (hx.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Hex"); note: root.t("WON %1 · LOST %2", hx.rec.w, hx.rec.l) + (hx.hints > 0 && hx.winner === hx.me ? " · " + (hx.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", hx.hints)) : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(32); color: "#777"
-            text: "You are " + hx.colName(hx.me) + (hx.me === 1 ? " · connect top to bottom" : " · connect left to right") }
+            text: hx.me === 1 ? root.t("You are %1 · connect top to bottom", hx.colName(hx.me)) : root.t("You are %1 · connect left to right", hx.colName(hx.me)) }
     Canvas {
         id: cv; anchors.top: sub.bottom; anchors.topMargin: 10; width: 858; height: Math.ceil(hx.oy * 2 + hx.rp * 10 + hx.hh)
         function verts(cx, cy, R) { var v = []; for (var k = 0; k < 6; k++) { var a = (-90 + 60 * k) * Math.PI / 180; v.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]) } return v }
@@ -148,31 +148,31 @@ Item {
         anchors.top: cv.bottom; anchors.topMargin: 36; anchors.horizontalCenter: parent.horizontalCenter; spacing: 14; width: 780
         Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(54); font.weight: Font.DemiBold
                 color: hx.winner ? (hx.winner === hx.me ? root.green : root.accent) : "black"
-                text: hx.winner ? (hx.winner === hx.me ? "You win!" : "Tablet wins") : hx.turn === hx.me ? "Your move" : "Tablet is thinking…" }
+                text: hx.winner ? (hx.winner === hx.me ? root.t("You win!") : root.t("Tablet wins")) : hx.turn === hx.me ? root.t("Your move") : root.t("Tablet is thinking…") }
         Serif { width: 780; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(32); color: hx.msg ? root.accent : "#555"
-                text: hx.msg ? hx.msg : hx.hintText ? hx.hintText : hx.moveNo === 0 && hx.me === 1 && hx.swapRule ? "Swap rule on: the tablet may take over your first stone, so open with a modest move." : "" }
+                text: hx.msg ? hx.msg : hx.hintText ? hx.hintText : hx.moveNo === 0 && hx.me === 1 && hx.swapRule ? root.t("Swap rule on: the tablet may take over your first stone, so open with a modest move.") : "" }
         Rectangle { width: 780; height: 2; color: "#ccc" }
         Row { spacing: 20; anchors.horizontalCenter: parent.horizontalCenter
             Rectangle { width: 380; height: 120; radius: 12; border.width: 3; border.color: hx.me === 1 ? root.accent : root.blue; color: hx.me === 1 ? "#f7d0d2" : "#cfe0f7"
                 Column { anchors.centerIn: parent; spacing: 4
-                    Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "YOU · " + hx.colName(hx.me).toUpperCase() }
-                    Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(44); text: hx.needMe >= 999 ? "blocked" : hx.needMe + " stones to go" } } }
+                    Caps { anchors.horizontalCenter: parent.horizontalCenter; text: root.t("YOU · %1", hx.colName(hx.me).toUpperCase()) }
+                    Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(44); text: hx.needMe >= 999 ? root.t("blocked") : root.t("%1 stones to go", hx.needMe) } } }
             Rectangle { width: 380; height: 120; radius: 12; border.width: 3; border.color: hx.me === 1 ? root.blue : root.accent; color: hx.me === 1 ? "#cfe0f7" : "#f7d0d2"
                 Column { anchors.centerIn: parent; spacing: 4
-                    Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "TABLET · " + hx.colName(3 - hx.me).toUpperCase() }
-                    Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(44); text: hx.needAi >= 999 ? "blocked" : hx.needAi + " stones to go" } } }
+                    Caps { anchors.horizontalCenter: parent.horizontalCenter; text: root.t("TABLET · %1", hx.colName(3 - hx.me).toUpperCase()) }
+                    Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(44); text: hx.needAi >= 999 ? root.t("blocked") : root.t("%1 stones to go", hx.needAi) } } }
         }
-        Serif { width: 780; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(28); color: "#777"; text: "Shortest chain still needed, counting empty cells only." }
+        Serif { width: 780; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(28); color: "#777"; text: root.t("Shortest chain still needed, counting empty cells only.") }
     }
     Column {
         anchors.bottom: parent.bottom; spacing: 14
         Row { spacing: 18
-            Btn { width: 274; label: "Swap"; dim: !hx.canSwap; onClicked: hx.doSwap() }
-            Btn { width: 274; label: "Undo"; dim: hx.hist.length === 0; onClicked: hx.undo() }
-            Btn { width: 274; label: "Swap rule: " + (hx.swapRule ? "on" : "off"); size: 28; onClicked: { hx.swapRule = !hx.swapRule; hx.save() } } }
+            Btn { width: 274; label: root.t("Swap"); dim: !hx.canSwap; onClicked: hx.doSwap() }
+            Btn { width: 274; label: root.t("Undo"); dim: hx.hist.length === 0; onClicked: hx.undo() }
+            Btn { width: 274; label: hx.swapRule ? root.t("Swap rule: on") : root.t("Swap rule: off"); size: 28; onClicked: { hx.swapRule = !hx.swapRule; hx.save() } } }
         Row { spacing: 18
-            Btn { width: hx.hintOn ? 274 : 420; label: hx.hintOn ? "New: Red" : "New: Red (first)"; onClicked: hx.reset(1) }
-            Btn { width: hx.hintOn ? 274 : 420; label: hx.hintOn ? "New: Blue" : "New: Blue (second)"; filled: hx.winner !== 0; onClicked: hx.reset(2) }
-            Btn { width: 274; visible: hx.hintOn; label: "Hint"; dim: hx.winner !== 0 || hx.turn !== hx.me; onClicked: hx.showHint() } }
+            Btn { width: hx.hintOn ? 274 : 420; label: hx.hintOn ? root.t("New: Red") : root.t("New: Red (first)"); onClicked: hx.reset(1) }
+            Btn { width: hx.hintOn ? 274 : 420; label: hx.hintOn ? root.t("New: Blue") : root.t("New: Blue (second)"); filled: hx.winner !== 0; onClicked: hx.reset(2) }
+            Btn { width: 274; visible: hx.hintOn; label: root.t("Hint"); dim: hx.winner !== 0 || hx.turn !== hx.me; onClicked: hx.showHint() } }
     }
 }

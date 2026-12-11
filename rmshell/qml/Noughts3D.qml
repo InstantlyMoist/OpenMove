@@ -19,7 +19,7 @@ Item {
         if (thinking || result !== "" || turn !== "you") return
         var r = N.hint(b); if (!r) return
         if (hintCell < 0) hints++
-        hintCell = r.cell; hintText = "Hint: " + r.why; hintT.restart()
+        hintCell = r.cell; hintText = root.t("Hint: %1", root.t(r.why)); hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: n3.clearHint() }
     onBChanged: clearHint()
@@ -27,6 +27,8 @@ Item {
     function save() {
         sys.writeData("noughts3d", JSON.stringify({ b: b, turn: turn, last: last, win: win, level: level, rec: rec, result: result }))
     }
+    // result strings are stored and shown through root.t:
+    // t: "You win!"  // t: "Tablet wins"  // t: "Draw"
     function finish(text, idx) {
         result = text; thinking = false
         var r = rec.slice(); r[idx]++; rec = r
@@ -69,9 +71,9 @@ Item {
     }
     Component.onDestruction: ai.stop()
 
-    AppHeader { id: hd; title: "Noughts 3D"; note: "W " + n3.rec[0] + " · L " + n3.rec[1] + " · D " + n3.rec[2] + (n3.hints > 0 && n3.result === "You win!" ? " · " + n3.hints + (n3.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Noughts 3D"); note: root.t("W %1 · L %2 · D %3", n3.rec[0], n3.rec[1], n3.rec[2]) + (n3.hints > 0 && n3.result === "You win!" ? " · " + (n3.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", n3.hints)) : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: root.fs(28); color: "#777"; text: "Four layers · four in a row in any direction, even through layers" }
+            font.pixelSize: root.fs(28); color: "#777"; text: root.t("Four layers · four in a row in any direction, even through layers") }
     Item {
         id: board
         y: hd.y + hd.height + 60; width: 858; height: 944
@@ -79,7 +81,7 @@ Item {
             model: 4
             Caps { readonly property int lay: index
                    x: (lay % 2) * 429 + 4; y: Math.floor(lay / 2) * 480; width: 420
-                   text: "LAYER " + (lay + 1) + (lay === 0 ? " · FRONT" : lay === 3 ? " · BACK" : "")
+                   text: lay === 0 ? root.t("LAYER %1 · FRONT", lay + 1) : lay === 3 ? root.t("LAYER %1 · BACK", lay + 1) : root.t("LAYER %1", lay + 1)
                    color: "#777" }
         }
         Repeater {
@@ -109,12 +111,12 @@ Item {
     Serif { id: st; anchors.top: board.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter
             font.pixelSize: root.fs(n3.hintText && n3.result === "" ? 36 : 46); font.weight: Font.DemiBold; wrapMode: Text.WordWrap
             color: n3.result === "You win!" ? root.green : n3.result !== "" && n3.result !== "Draw" ? root.accent : "black"
-            text: n3.result !== "" ? n3.result : n3.thinking ? "Tablet is thinking…" : n3.hintText ? n3.hintText : "Your move: tap an empty cell (O)" }
+            text: n3.result !== "" ? root.t(n3.result) : n3.thinking ? root.t("Tablet is thinking…") : n3.hintText ? n3.hintText : root.t("Your move: tap an empty cell (O)") }
     Row {
         anchors.bottom: parent.bottom; width: 858
-        Btn { width: n3.hintOn ? 286 : 429; label: "New game"; filled: n3.result !== ""; onClicked: n3.reset() }
-        Btn { width: 286; visible: n3.hintOn; label: "Hint"; dim: n3.thinking || n3.result !== "" || n3.turn !== "you"; onClicked: n3.showHint() }
-        Btn { width: n3.hintOn ? 286 : 429; size: n3.hintOn ? 28 : 32; label: "Level: " + ["Easy", "Medium", "Hard"][n3.level]
+        Btn { width: n3.hintOn ? 286 : 429; label: root.t("New game"); filled: n3.result !== ""; onClicked: n3.reset() }
+        Btn { width: 286; visible: n3.hintOn; label: root.t("Hint"); dim: n3.thinking || n3.result !== "" || n3.turn !== "you"; onClicked: n3.showHint() }
+        Btn { width: n3.hintOn ? 286 : 429; size: n3.hintOn ? 28 : 32; label: [root.t("Level: Easy"), root.t("Level: Medium"), root.t("Level: Hard")][n3.level]
               onClicked: { n3.level = (n3.level + 1) % 3; n3.save() } }
     }
 }

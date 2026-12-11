@@ -40,10 +40,10 @@ Item {
     }
 
     AppHeader {
-        id: hd; title: "Dinosaurs"
-        note: dn.screen === "quiz" ? "Q " + (dn.qi + 1) + "/10 · SCORE " + dn.score
-            : dn.screen === "detail" && dn.cur ? dn.cur.per.toUpperCase()
-            : dn.screen === "qend" ? "BEST " + dn.rec.best + "/10" : "60 ANIMALS"
+        id: hd; title: root.t("Dinosaurs")
+        note: dn.screen === "quiz" ? root.t("Q %1/10 · SCORE %2", dn.qi + 1, dn.score)
+            : dn.screen === "detail" && dn.cur ? root.t(dn.cur.per).toUpperCase()
+            : dn.screen === "qend" ? root.t("BEST %1/10", dn.rec.best) : root.t("60 ANIMALS")
     }
 
     // ---- list with period filters ----
@@ -51,7 +51,7 @@ Item {
         visible: dn.screen === "list"; anchors.top: hd.bottom; anchors.topMargin: 16; width: 858; height: 1300
         Flow { id: ff; x: 29; width: 800; spacing: 12
             Repeater {
-                model: [["all", "All 60"], ["Triassic", "Triassic"], ["Jurassic", "Jurassic"], ["Cretaceous", "Cretaceous"], ["other", "Not dinosaurs"]]
+                model: [["all", root.t("All 60")], ["Triassic", root.t("Triassic")], ["Jurassic", root.t("Jurassic")], ["Cretaceous", root.t("Cretaceous")], ["other", root.t("Not dinosaurs")]]
                 Btn { width: 256; height: 76; size: 28; label: modelData[1]; filled: dn.filt === modelData[0]
                       onClicked: dn.applyFilter(modelData[0]) }
             }
@@ -63,19 +63,19 @@ Item {
                 Serif { x: 29; width: 470; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; font.pixelSize: root.fs(40); text: modelData.n }
                 Serif { anchors.right: parent.right; anchors.rightMargin: 29; width: 330; anchors.verticalCenter: parent.verticalCenter
                         horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; font.pixelSize: root.fs(28); color: "#555"
-                        text: modelData.diet + " · " + modelData.len + " m" }
+                        text: root.t("%1 · %2 m", root.t(modelData.diet), modelData.len) }
                 Rectangle { x: 29; y: parent.height - 2; width: 800; height: 2; color: "#ddd" }
                 MouseArea { anchors.fill: parent; onClicked: dn.openRow(index) }
             }
         }
         Row {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; spacing: 14
-            Btn { width: 250; label: "‹ Prev"; dim: dn.pageNo === 0; onClicked: dn.pageNo = Math.max(0, dn.pageNo - 1) }
-            Btn { width: 200; label: "Quiz"; filled: true; onClicked: dn.startQuiz() }
-            Btn { width: 250; label: "Next ›"; dim: dn.pageNo >= dn.pages - 1; onClicked: dn.pageNo = Math.min(dn.pages - 1, dn.pageNo + 1) }
+            Btn { width: 250; label: root.t("‹ Prev"); dim: dn.pageNo === 0; onClicked: dn.pageNo = Math.max(0, dn.pageNo - 1) }
+            Btn { width: 200; label: root.t("Quiz"); filled: true; onClicked: dn.startQuiz() }
+            Btn { width: 250; label: root.t("Next ›"); dim: dn.pageNo >= dn.pages - 1; onClicked: dn.pageNo = Math.min(dn.pages - 1, dn.pageNo + 1) }
         }
         Serif { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 170
-                font.pixelSize: root.fs(28); color: "#555"; text: "Page " + (dn.pageNo + 1) + " of " + dn.pages + " · sorted longest first" }
+                font.pixelSize: root.fs(28); color: "#555"; text: root.t("Page %1 of %2 · sorted longest first", dn.pageNo + 1, dn.pages) }
     }
 
     // ---- detail with size comparison ----
@@ -85,28 +85,33 @@ Item {
         Column {
             anchors.top: dnm.bottom; anchors.topMargin: 16; width: 858
             Repeater {
-                model: dn.cur ? [["Lived", dn.cur.per + (dn.cur.dino ? "" : " (not a dinosaur)")], ["Diet", dn.cur.diet],
-                                 ["Length", dn.cur.len + " m"], ["Found in", dn.cur.where], ["Fun fact", dn.cur.fact]] : []
+                // t: "Lived"
+                // t: "Diet"
+                // t: "Length"
+                // t: "Found in"
+                // t: "Fun fact"
+                model: dn.cur ? [["Lived", dn.cur.dino ? root.t(dn.cur.per) : root.t("%1 (not a dinosaur)", root.t(dn.cur.per))], ["Diet", root.t(dn.cur.diet)],
+                                 ["Length", root.t("%1 m", dn.cur.len)], ["Found in", dn.cur.where], ["Fun fact", dn.cur.fact]] : []
                 Item {
                     width: 858; height: modelData[0] === "Fun fact" ? 150 : 84
-                    Caps { x: 29; width: 220; anchors.verticalCenter: parent.verticalCenter; text: modelData[0].toUpperCase(); color: "#777"; font.pixelSize: root.fs(16) }
+                    Caps { x: 29; width: 220; anchors.verticalCenter: parent.verticalCenter; text: root.t(modelData[0]).toUpperCase(); color: "#777"; font.pixelSize: root.fs(16) }
                     Serif { x: 270; width: 560; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(32); text: modelData[1] }
                     Rectangle { x: 29; y: parent.height - 2; width: 800; height: 2; color: "#ddd" }
                 }
             }
         }
-        Caps { x: 29; y: 640; text: "SIZE COMPARED WITH A HUMAN"; color: "#777"; font.pixelSize: root.fs(16) }
-        Serif { x: 29; y: 672; width: 800; font.pixelSize: root.fs(30); text: dn.cur ? dn.cur.n + " · " + dn.cur.len + " m" : "" }
+        Caps { x: 29; y: 640; text: root.t("SIZE COMPARED WITH A HUMAN"); color: "#777"; font.pixelSize: root.fs(16) }
+        Serif { x: 29; y: 672; width: 800; font.pixelSize: root.fs(30); text: dn.cur ? root.t("%1 · %2 m", dn.cur.n, dn.cur.len) : "" }
         Rectangle { x: 29; y: 716; width: dn.cur ? dn.cur.len * dn.pxPerM : 0; height: 48; color: "black" }
-        Serif { x: 29; y: 790; width: 800; font.pixelSize: root.fs(30); color: root.blue; text: "Human · 1.7 m" }
+        Serif { x: 29; y: 790; width: 800; font.pixelSize: root.fs(30); color: root.blue; text: root.t("Human · 1.7 m") }
         Rectangle { x: 29; y: 834; width: D.HUMAN * dn.pxPerM; height: 48; color: root.blue }
         Serif { x: 29; y: 900; width: 800; font.pixelSize: root.fs(30); color: "#333"
-                text: dn.cur ? (dn.cur.len >= 1.7 ? "About " + D.ratio(dn.cur.len) + " times the length of a person." : "Shorter than a person, at about " + D.ratio(dn.cur.len) + " of their length.") : "" }
+                text: dn.cur ? (dn.cur.len >= 1.7 ? root.t("About %1 times the length of a person.", D.ratio(dn.cur.len)) : root.t("Shorter than a person, at about %1 of their length.", D.ratio(dn.cur.len))) : "" }
         Row {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; spacing: 14
-            Btn { width: 250; label: "‹ Prev"; dim: dn.idx === 0; onClicked: dn.move(-1) }
-            Btn { width: 200; label: "List"; onClicked: dn.screen = "list" }
-            Btn { width: 250; label: "Next ›"; dim: dn.idx >= dn.list.length - 1; onClicked: dn.move(1) }
+            Btn { width: 250; label: root.t("‹ Prev"); dim: dn.idx === 0; onClicked: dn.move(-1) }
+            Btn { width: 200; label: root.t("List"); onClicked: dn.screen = "list" }
+            Btn { width: 250; label: root.t("Next ›"); dim: dn.idx >= dn.list.length - 1; onClicked: dn.move(1) }
         }
     }
 
@@ -114,7 +119,7 @@ Item {
     Item {
         visible: dn.screen === "quiz" && dn.q !== null; anchors.top: hd.bottom; anchors.topMargin: 30; width: 858; height: 1300
         Serif { id: qtx; x: 29; width: 800; wrapMode: Text.WordWrap; font.pixelSize: root.fs(50); font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 60
-                height: 150; text: dn.q ? dn.q.q : "" }
+                height: 150; text: dn.q ? root.t(dn.q.q) : "" }
         Repeater {
             model: dn.q ? dn.q.opts : []
             Rectangle {
@@ -122,16 +127,16 @@ Item {
                 color: dn.picked < 0 ? "white" : index === dn.q.ans ? "#d6eedc" : index === dn.picked ? "#f7d0d2" : "white"
                 border.color: dn.picked >= 0 && index === dn.q.ans ? root.green : "black"
                 Serif { anchors.fill: parent; anchors.margins: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                        wrapMode: Text.WordWrap; font.pixelSize: root.fs(36); text: modelData }
+                        wrapMode: Text.WordWrap; font.pixelSize: root.fs(36); text: root.t(modelData) }
                 MouseArea { anchors.fill: parent; onClicked: dn.pick(index) }
             }
         }
         Serif { x: 29; width: 800; anchors.top: qtx.bottom; anchors.topMargin: 560; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(32)
                 color: dn.picked < 0 ? "#555" : dn.picked === dn.q.ans ? root.green : root.accent
-                text: dn.picked < 0 ? "Tap the answer" : dn.picked === dn.q.ans ? "Correct!" : "Not quite: " + dn.q.opts[dn.q.ans] }
+                text: dn.picked < 0 ? root.t("Tap the answer") : dn.picked === dn.q.ans ? root.t("Correct!") : root.t("Not quite: %1", root.t(dn.q.opts[dn.q.ans])) }
         Btn { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 500; height: 110
               size: 36; filled: dn.picked >= 0; dim: dn.picked < 0
-              label: dn.qi >= dn.qs.length - 1 ? "See score" : "Next question ›"; onClicked: if (dn.picked >= 0) dn.next() }
+              label: dn.qi >= dn.qs.length - 1 ? root.t("See score") : root.t("Next question ›"); onClicked: if (dn.picked >= 0) dn.next() }
     }
 
     // ---- quiz end ----
@@ -140,9 +145,9 @@ Item {
         Serif { width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(140); font.weight: Font.DemiBold
                 color: dn.score >= 8 ? root.green : dn.score >= 5 ? "black" : root.accent; text: dn.score + " / 10" }
         Serif { y: 200; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(40)
-                text: (dn.score >= 8 ? "Palaeontologist!" : dn.score >= 5 ? "Good digging" : "Keep fossil hunting") + "\nBest so far: " + dn.rec.best + " / 10" }
+                text: (dn.score >= 8 ? root.t("Palaeontologist!") : dn.score >= 5 ? root.t("Good digging") : root.t("Keep fossil hunting")) + "\n" + root.t("Best so far: %1 / 10", dn.rec.best) }
         Column { y: 420; anchors.horizontalCenter: parent.horizontalCenter; spacing: 26
-            Btn { width: 600; height: 120; size: 38; filled: true; label: "Play again"; onClicked: dn.startQuiz() }
-            Btn { width: 600; height: 120; size: 38; label: "Back to list"; onClicked: dn.screen = "list" } }
+            Btn { width: 600; height: 120; size: 38; filled: true; label: root.t("Play again"); onClicked: dn.startQuiz() }
+            Btn { width: 600; height: 120; size: 38; label: root.t("Back to list"); onClicked: dn.screen = "list" } }
     }
 }

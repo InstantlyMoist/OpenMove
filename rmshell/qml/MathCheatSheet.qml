@@ -3,83 +3,83 @@ Item {
     id: mc
     property int sheetIdx: -1           // -1 = menu, else index into sheets
     readonly property var sheets: [
-        { t: "Algebra", figs: [],
+        { t: root.t("Algebra"), figs: [],
           rows: [
-            ["Quadratic formula, for ax² + bx + c = 0", "x = (−b ± √(b² − 4ac)) / 2a"],
-            ["Discriminant Δ", "Δ = b² − 4ac   (Δ > 0: two real roots · Δ = 0: one · Δ < 0: none real)"],
-            ["Difference of squares", "a² − b² = (a − b)(a + b)"],
-            ["Perfect squares", "(a ± b)² = a² ± 2ab + b²"],
-            ["Sum and difference of cubes", "a³ ± b³ = (a ± b)(a² ∓ ab + b²)"],
-            ["Exponent rules", "aᵐ · aⁿ = aᵐ⁺ⁿ    (aᵐ)ⁿ = aᵐⁿ    a⁰ = 1    a⁻ⁿ = 1 / aⁿ"],
-            ["Logarithm rules", "log(xy) = log x + log y    log(x / y) = log x − log y    log(xⁿ) = n log x"],
-            ["Change of base", "logₐ x = ln x / ln a"],
-            ["Slope of a line through two points", "m = (y₂ − y₁) / (x₂ − x₁)     y = mx + b     y − y₁ = m(x − x₁)"],
-            ["Distance and midpoint", "d = √((x₂ − x₁)² + (y₂ − y₁)²)     midpoint = ((x₁ + x₂)/2, (y₁ + y₂)/2)"]
+            [root.t("Quadratic formula, for ax² + bx + c = 0"), "x = (−b ± √(b² − 4ac)) / 2a"],
+            [root.t("Discriminant Δ"), "Δ = b² − 4ac   (Δ > 0: two real roots · Δ = 0: one · Δ < 0: none real)"],
+            [root.t("Difference of squares"), "a² − b² = (a − b)(a + b)"],
+            [root.t("Perfect squares"), "(a ± b)² = a² ± 2ab + b²"],
+            [root.t("Sum and difference of cubes"), "a³ ± b³ = (a ± b)(a² ∓ ab + b²)"],
+            [root.t("Exponent rules"), "aᵐ · aⁿ = aᵐ⁺ⁿ    (aᵐ)ⁿ = aᵐⁿ    a⁰ = 1    a⁻ⁿ = 1 / aⁿ"],
+            [root.t("Logarithm rules"), "log(xy) = log x + log y    log(x / y) = log x − log y    log(xⁿ) = n log x"],
+            [root.t("Change of base"), "logₐ x = ln x / ln a"],
+            [root.t("Slope of a line through two points"), "m = (y₂ − y₁) / (x₂ − x₁)     y = mx + b     y − y₁ = m(x − x₁)"],
+            [root.t("Distance and midpoint"), "d = √((x₂ − x₁)² + (y₂ − y₁)²)     midpoint = ((x₁ + x₂)/2, (y₁ + y₂)/2)"]
           ] },
-        { t: "Geometry", figs: ["tri", "circle", "rect"],
+        { t: root.t("Geometry"), figs: ["tri", "circle", "rect"],
           rows: [
-            ["Triangle area", "A = ½ · base · height"],
-            ["Heron's formula, for sides a, b, c", "s = (a + b + c) / 2     A = √(s(s − a)(s − b)(s − c))"],
-            ["Pythagoras (right triangle, c = hypotenuse)", "a² + b² = c²"],
-            ["Rectangle and square", "A = l · w      P = 2(l + w)      square: A = s²"],
-            ["Parallelogram and trapezoid", "A = base · h      trapezoid: A = ½(a + b) · h"],
-            ["Circle", "A = πr²     C = 2πr = πd"],
-            ["Sector with angle θ in degrees", "arc = (θ / 360) · 2πr     area = (θ / 360) · πr²"],
-            ["Sphere and cylinder", "sphere: V = ⁴⁄₃πr³, A = 4πr²     cylinder: V = πr²h"],
-            ["Cone", "V = ⅓ πr²h     slant height ℓ = √(r² + h²)"]
+            [root.t("Triangle area"), "A = ½ · base · height"],
+            [root.t("Heron's formula, for sides a, b, c"), "s = (a + b + c) / 2     A = √(s(s − a)(s − b)(s − c))"],
+            [root.t("Pythagoras (right triangle, c = hypotenuse)"), "a² + b² = c²"],
+            [root.t("Rectangle and square"), "A = l · w      P = 2(l + w)      square: A = s²"],
+            [root.t("Parallelogram and trapezoid"), "A = base · h      trapezoid: A = ½(a + b) · h"],
+            [root.t("Circle"), "A = πr²     C = 2πr = πd"],
+            [root.t("Sector with angle θ in degrees"), "arc = (θ / 360) · 2πr     area = (θ / 360) · πr²"],
+            [root.t("Sphere and cylinder"), "sphere: V = ⁴⁄₃πr³, A = 4πr²     cylinder: V = πr²h"],
+            [root.t("Cone"), "V = ⅓ πr²h     slant height ℓ = √(r² + h²)"]
           ] },
-        { t: "Trigonometry", figs: ["tri"],
+        { t: root.t("Trigonometry"), figs: ["tri"],
           rows: [
-            ["SOH-CAH-TOA (right triangle, angle θ)", "sin θ = opposite / hypotenuse    cos θ = adjacent / hypotenuse    tan θ = opposite / adjacent"],
-            ["Pythagorean identity", "sin²θ + cos²θ = 1      1 + tan²θ = sec²θ      tan θ = sin θ / cos θ"],
-            ["Radians", "π rad = 180°     radians = degrees × π / 180     arc length s = rθ"],
-            ["Law of sines", "a / sin A = b / sin B = c / sin C"],
-            ["Law of cosines", "c² = a² + b² − 2ab cos C"],
-            ["Angle sums", "sin(A ± B) = sin A cos B ± cos A sin B     cos(A ± B) = cos A cos B ∓ sin A sin B"],
-            ["Double angle", "sin 2θ = 2 sin θ cos θ     cos 2θ = cos²θ − sin²θ = 1 − 2 sin²θ"],
-            ["Periods", "sin and cos repeat every 2π     tan repeats every π"]
+            [root.t("SOH-CAH-TOA (right triangle, angle θ)"), "sin θ = opposite / hypotenuse    cos θ = adjacent / hypotenuse    tan θ = opposite / adjacent"],
+            [root.t("Pythagorean identity"), "sin²θ + cos²θ = 1      1 + tan²θ = sec²θ      tan θ = sin θ / cos θ"],
+            [root.t("Radians"), "π rad = 180°     radians = degrees × π / 180     arc length s = rθ"],
+            [root.t("Law of sines"), "a / sin A = b / sin B = c / sin C"],
+            [root.t("Law of cosines"), "c² = a² + b² − 2ab cos C"],
+            [root.t("Angle sums"), "sin(A ± B) = sin A cos B ± cos A sin B     cos(A ± B) = cos A cos B ∓ sin A sin B"],
+            [root.t("Double angle"), "sin 2θ = 2 sin θ cos θ     cos 2θ = cos²θ − sin²θ = 1 − 2 sin²θ"],
+            [root.t("Periods"), "sin and cos repeat every 2π     tan repeats every π"]
           ] },
-        { t: "Calculus", figs: [],
+        { t: root.t("Calculus"), figs: [],
           rows: [
-            ["Derivative (definition)", "f′(x) = lim (h → 0) [f(x + h) − f(x)] / h"],
-            ["Power rule", "d/dx xⁿ = n xⁿ⁻¹"],
-            ["Sum, constant multiple", "(f + g)′ = f′ + g′     (cf)′ = c f′"],
-            ["Product and quotient", "(fg)′ = f′g + fg′     (f / g)′ = (f′g − fg′) / g²"],
-            ["Chain rule", "d/dx f(g(x)) = f′(g(x)) · g′(x)"],
-            ["Common derivatives", "(eˣ)′ = eˣ     (ln x)′ = 1/x     (sin x)′ = cos x     (cos x)′ = −sin x"],
-            ["Common integrals (+ C)", "∫ xⁿ dx = xⁿ⁺¹ / (n + 1)  (n ≠ −1)     ∫ 1/x dx = ln|x|     ∫ eˣ dx = eˣ"],
-            ["Trig integrals (+ C)", "∫ sin x dx = −cos x     ∫ cos x dx = sin x     ∫ sec²x dx = tan x"],
-            ["Fundamental theorem", "∫ₐᵇ f(x) dx = F(b) − F(a), where F′ = f"],
-            ["Trapezoid rule, n strips of width h", "∫ f ≈ (h/2)[f₀ + 2f₁ + … + 2fₙ₋₁ + fₙ]"]
+            [root.t("Derivative (definition)"), "f′(x) = lim (h → 0) [f(x + h) − f(x)] / h"],
+            [root.t("Power rule"), "d/dx xⁿ = n xⁿ⁻¹"],
+            [root.t("Sum, constant multiple"), "(f + g)′ = f′ + g′     (cf)′ = c f′"],
+            [root.t("Product and quotient"), "(fg)′ = f′g + fg′     (f / g)′ = (f′g − fg′) / g²"],
+            [root.t("Chain rule"), "d/dx f(g(x)) = f′(g(x)) · g′(x)"],
+            [root.t("Common derivatives"), "(eˣ)′ = eˣ     (ln x)′ = 1/x     (sin x)′ = cos x     (cos x)′ = −sin x"],
+            [root.t("Common integrals (+ C)"), "∫ xⁿ dx = xⁿ⁺¹ / (n + 1)  (n ≠ −1)     ∫ 1/x dx = ln|x|     ∫ eˣ dx = eˣ"],
+            [root.t("Trig integrals (+ C)"), "∫ sin x dx = −cos x     ∫ cos x dx = sin x     ∫ sec²x dx = tan x"],
+            [root.t("Fundamental theorem"), "∫ₐᵇ f(x) dx = F(b) − F(a), where F′ = f"],
+            [root.t("Trapezoid rule, n strips of width h"), "∫ f ≈ (h/2)[f₀ + 2f₁ + … + 2fₙ₋₁ + fₙ]"]
           ] },
-        { t: "Statistics", figs: [],
+        { t: root.t("Statistics"), figs: [],
           rows: [
-            ["Mean", "x̄ = Σx / n"],
-            ["Median and mode", "Median: middle value when sorted (average the two middle values if n is even). Mode: most common value."],
-            ["Range", "range = largest − smallest"],
-            ["Variance and standard deviation", "population: σ² = Σ(x − x̄)² / n     sample: s² = Σ(x − x̄)² / (n − 1)     σ = √σ²"],
-            ["z-score", "z = (x − μ) / σ"],
-            ["Normal distribution", "About 68% of values lie within 1σ, 95% within 2σ and 99.7% within 3σ of the mean."],
-            ["Probability", "P(A) = favourable / total     P(A or B) = P(A) + P(B) − P(A and B)"],
-            ["Conditional and independent events", "P(A | B) = P(A and B) / P(B)     independent: P(A and B) = P(A) P(B)"],
-            ["Bayes' theorem", "P(A | B) = P(B | A) P(A) / P(B)"],
-            ["Counting", "Permutations nPr = n! / (n − r)!     Combinations nCr = n! / (r!(n − r)!)"]
+            [root.t("Mean"), "x̄ = Σx / n"],
+            [root.t("Median and mode"), root.t("Median: middle value when sorted (average the two middle values if n is even). Mode: most common value.")],
+            [root.t("Range"), "range = largest − smallest"],
+            [root.t("Variance and standard deviation"), "population: σ² = Σ(x − x̄)² / n     sample: s² = Σ(x − x̄)² / (n − 1)     σ = √σ²"],
+            [root.t("z-score"), "z = (x − μ) / σ"],
+            [root.t("Normal distribution"), root.t("About 68% of values lie within 1σ, 95% within 2σ and 99.7% within 3σ of the mean.")],
+            [root.t("Probability"), "P(A) = favourable / total     P(A or B) = P(A) + P(B) − P(A and B)"],
+            [root.t("Conditional and independent events"), "P(A | B) = P(A and B) / P(B)     independent: P(A and B) = P(A) P(B)"],
+            [root.t("Bayes' theorem"), "P(A | B) = P(B | A) P(A) / P(B)"],
+            [root.t("Counting"), "Permutations nPr = n! / (n − r)!     Combinations nCr = n! / (r!(n − r)!)"]
           ] },
-        { t: "Unit circle", figs: ["unit"],
+        { t: root.t("Unit circle"), figs: ["unit"],
           rows: [
-            ["Angle θ (degrees / radians)", "0° = 0    30° = π/6    45° = π/4    60° = π/3    90° = π/2"],
-            ["0° and 90°", "sin 0 = 0, cos 0 = 1, tan 0 = 0      sin 90° = 1, cos 90° = 0, tan 90° undefined"],
+            [root.t("Angle θ (degrees / radians)"), "0° = 0    30° = π/6    45° = π/4    60° = π/3    90° = π/2"],
+            [root.t("0° and 90°"), "sin 0 = 0, cos 0 = 1, tan 0 = 0      sin 90° = 1, cos 90° = 0, tan 90° undefined"],
             ["30°", "sin 30° = 1/2     cos 30° = √3/2     tan 30° = √3/3"],
             ["45°", "sin 45° = √2/2     cos 45° = √2/2     tan 45° = 1"],
             ["60°", "sin 60° = √3/2     cos 60° = 1/2     tan 60° = √3"],
-            ["Other quadrants", "Use symmetry: sin(180° − θ) = sin θ, cos(180° − θ) = −cos θ, sin(θ + 180°) = −sin θ"]
+            [root.t("Other quadrants"), "Use symmetry: sin(180° − θ) = sin θ, cos(180° − θ) = −cos θ, sin(θ + 180°) = −sin θ"]
           ] }
     ]
     readonly property var cur: sheetIdx >= 0 ? sheets[sheetIdx] : null
 
     onSheetIdxChanged: cv.requestPaint()
 
-    AppHeader { id: hd; title: "Math"; note: mc.cur ? mc.cur.t.toUpperCase() : "CHEAT SHEET" }
+    AppHeader { id: hd; title: root.t("Math"); note: mc.cur ? mc.cur.t.toUpperCase() : root.t("CHEAT SHEET") }
 
     // ---- sheet picker ----
     Grid {
@@ -116,9 +116,9 @@ Item {
                     var A = [ox + 30, oy + 170], B = [ox + 250, oy + 170], C = [ox + 30, oy + 30]
                     c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.lineTo(C[0], C[1]); c.closePath(); c.stroke()
                     c.beginPath(); c.moveTo(A[0] + 16, A[1]); c.lineTo(A[0] + 16, A[1] - 16); c.lineTo(A[0], A[1] - 16); c.stroke()
-                    c.fillText("adjacent", (A[0] + B[0]) / 2, oy + 200)
-                    c.textAlign = "left"; c.fillText("opp.", ox + 40, (A[1] + C[1]) / 2 + 8)
-                    c.textAlign = "left"; c.fillText("hyp.", (B[0] + C[0]) / 2 + 12, (B[1] + C[1]) / 2 - 6)
+                    c.fillText(root.t("adjacent"), (A[0] + B[0]) / 2, oy + 200)
+                    c.textAlign = "left"; c.fillText(root.t("opp."), ox + 40, (A[1] + C[1]) / 2 + 8)
+                    c.textAlign = "left"; c.fillText(root.t("hyp."), (B[0] + C[0]) / 2 + 12, (B[1] + C[1]) / 2 - 6)
                     c.textAlign = "left"; c.fillStyle = root.blue; c.fillText("θ", B[0] - 36, B[1] - 12); c.fillStyle = "black"
                 } else if (k === "circle") {
                     var cx = ox + 140, cy = oy + 100, r = 82
@@ -173,9 +173,9 @@ Item {
 
         Row {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; spacing: 14
-            Btn { width: 250; label: "‹ Prev"; dim: mc.sheetIdx === 0; onClicked: mc.sheetIdx = Math.max(0, mc.sheetIdx - 1) }
-            Btn { width: 200; label: "Sheets"; onClicked: mc.sheetIdx = -1 }
-            Btn { width: 250; label: "Next ›"; dim: mc.sheetIdx >= mc.sheets.length - 1; onClicked: mc.sheetIdx = Math.min(mc.sheets.length - 1, mc.sheetIdx + 1) }
+            Btn { width: 250; label: root.t("‹ Prev"); dim: mc.sheetIdx === 0; onClicked: mc.sheetIdx = Math.max(0, mc.sheetIdx - 1) }
+            Btn { width: 200; label: root.t("Sheets"); onClicked: mc.sheetIdx = -1 }
+            Btn { width: 250; label: root.t("Next ›"); dim: mc.sheetIdx >= mc.sheets.length - 1; onClicked: mc.sheetIdx = Math.min(mc.sheets.length - 1, mc.sheetIdx + 1) }
         }
     }
 }

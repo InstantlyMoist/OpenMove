@@ -100,6 +100,19 @@ function hintMove(b, depth, ms_) {
 function hint(b) {
     var m = hintMove(b, 5, 600); if (!m) return null
     var to = m.path[m.path.length - 1], why
+    // t: "Takes one piece"
+    // t: "Takes two pieces"
+    // t: "Takes three pieces"
+    // t: "Takes four pieces"
+    // t: "Takes five pieces"
+    // t: "Takes six pieces"
+    // t: "Takes seven pieces"
+    // t: "Takes eight pieces"
+    // t: "Takes nine pieces"
+    // t: "Takes ten pieces"
+    // t: "Takes %1 pieces"
+    // t: "Becomes a king"
+    // t: "The best move after looking ahead"
     if (m.caps.length) why = "Takes " + numWord(m.caps.length) + (m.caps.length === 1 ? " piece" : " pieces")
     else if (b[m.path[0]] === "w" && Math.floor(to / 10) === 0) why = "Becomes a king"
     else why = "The best move after looking ahead"

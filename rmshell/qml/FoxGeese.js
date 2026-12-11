@@ -144,6 +144,8 @@ function aiMove(S, asFox, ms, maxDepth) {
 // asFox true: { m: {to, caps}, why }; false: { m: {from, to}, why }. null when there is no move.
 function hint(S, asFox) {
     var m = aiMove(S, asFox, 500, 6); if (!m) return null
+    // t: "Captures %1 goose"  // t: "Captures %1 geese"  // t: "The fox's best step"
+    // t: "Traps the fox"  // t: "Closes in and leaves no goose open to capture"  // t: "Keeps the line together"
     var why
     if (asFox) why = m.caps.length ? "Captures " + m.caps.length + (m.caps.length === 1 ? " goose" : " geese") : "The fox's best step"
     else {

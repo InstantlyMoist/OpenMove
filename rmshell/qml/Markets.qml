@@ -8,6 +8,11 @@ Item {
     function tone(x) { return Math.abs(x || 0) < 0.05 ? "#888" : x < 0 ? down : up }
     property var sel: null                         // coin object from the list when zoomed in
     property int range: 1
+    // t: "1D"
+    // t: "7D"
+    // t: "30D"
+    // t: "90D"
+    // t: "1Y"
     readonly property var ranges: [["1D", 1], ["7D", 7], ["30D", 30], ["90D", 90], ["1Y", 365]]
     // display currency from Settings (config.json "currency": eur, usd, gbp, ...)
     readonly property string cur: (sys.config.currency || "eur").toLowerCase()
@@ -43,9 +48,9 @@ Item {
     // ── list ──
     Item {
         anchors.fill: parent; visible: !mk.sel
-        AppHeader { id: hd; title: "Markets"; note: feed.status === "ok" ? "TOP 10 · " + mk.cur.toUpperCase() : feed.status === "cached" ? "OFFLINE" : "" }
+        AppHeader { id: hd; title: root.t("Markets"); note: feed.status === "ok" ? root.t("TOP 10 · %1", mk.cur.toUpperCase()) : feed.status === "cached" ? root.t("OFFLINE") : "" }
         Serif { visible: mk.coins.length === 0; anchors.top: hd.bottom; anchors.topMargin: 60; color: "#777"
-                text: feed.status === "error" ? "Couldn't reach CoinGecko." : "Loading…" }
+                text: feed.status === "error" ? root.t("Couldn't reach CoinGecko.") : root.t("Loading…") }
         Column {
             anchors.top: hd.bottom; anchors.topMargin: 10
             Repeater {
@@ -77,12 +82,12 @@ Item {
                     Column { anchors.right: parent.right; y: 24; spacing: 8
                         Rectangle { anchors.right: parent.right; width: chT.width + 24; height: 50; radius: 10; color: mk.tone(parent.parent.ch)
                             Text { id: chT; anchors.centerIn: parent; text: mk.pct(parent.parent.parent.ch); color: "white"; font.family: root.sans; font.pixelSize: root.fs(28); font.weight: Font.Bold } }
-                        Caps { anchors.right: parent.right; text: "7D " + mk.pct(parent.parent.ch7); color: mk.tone(parent.parent.ch7); font.pixelSize: root.fs(18); font.letterSpacing: 1.5 } }
+                        Caps { anchors.right: parent.right; text: root.t("7D") + " " + mk.pct(parent.parent.ch7); color: mk.tone(parent.parent.ch7); font.pixelSize: root.fs(18); font.letterSpacing: 1.5 } }
                     MouseArea { anchors.fill: parent; onClicked: mk.open(modelData) }
                 }
             }
         }
-        Caps { anchors.bottom: parent.bottom; text: "TAP A COIN TO ZOOM IN · COINGECKO · EVERY 5 MIN"; color: "#777"; font.pixelSize: root.fs(18); font.letterSpacing: 2 }
+        Caps { anchors.bottom: parent.bottom; text: root.t("TAP A COIN TO ZOOM IN · COINGECKO · EVERY 5 MIN"); color: "#777"; font.pixelSize: root.fs(18); font.letterSpacing: 2 }
     }
 
     // ── detail ──
@@ -97,7 +102,7 @@ Item {
         readonly property color col: mk.tone(change)
         Item {
             id: dh; width: 858; height: 120
-            Btn { id: back; label: "‹ Markets"; width: 230; anchors.verticalCenter: parent.verticalCenter; onClicked: mk.sel = null }
+            Btn { id: back; label: root.t("‹ Markets"); width: 230; anchors.verticalCenter: parent.verticalCenter; onClicked: mk.sel = null }
             Text { anchors.left: back.right; anchors.leftMargin: 28; anchors.verticalCenter: parent.verticalCenter; width: 450; elide: Text.ElideRight
                    text: info.data ? info.data.name : mk.sel ? mk.sel.name : ""; font.family: root.serif; font.pixelSize: root.fs(62); font.weight: Font.DemiBold }
             Caps { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; color: "#777"
@@ -108,12 +113,12 @@ Item {
             Text { text: mk.fmt(det.last); font.family: root.serif; font.pixelSize: root.fs(100); font.weight: Font.DemiBold }
             Column { anchors.verticalCenter: parent.verticalCenter; spacing: 4
                 Text { text: mk.pct(det.change); font.family: root.sans; font.pixelSize: root.fs(38); font.weight: Font.Bold; color: det.col }
-                Caps { text: "OVER " + ["24 HOURS", "7 DAYS", "30 DAYS", "90 DAYS", "1 YEAR"][mk.range]; color: "#777"; font.pixelSize: root.fs(18) } }
+                Caps { text: [root.t("OVER 24 HOURS"), root.t("OVER 7 DAYS"), root.t("OVER 30 DAYS"), root.t("OVER 90 DAYS"), root.t("OVER 1 YEAR")][mk.range]; color: "#777"; font.pixelSize: root.fs(18) } }
         }
         Row {
             id: rangeRow; anchors.top: priceRow.bottom; anchors.topMargin: 12; spacing: 10
             Repeater { model: mk.ranges
-                Btn { width: (858 - 40) / 5; height: 74; size: 26; label: modelData[0]; filled: mk.range === index; onClicked: { mk.range = index; mk.loadChart() } } }
+                Btn { width: (858 - 40) / 5; height: 74; size: 26; label: root.t(modelData[0]); filled: mk.range === index; onClicked: { mk.range = index; mk.loadChart() } } }
         }
         Canvas {
             id: big
@@ -127,7 +132,7 @@ Item {
             onPaint: {
                 var c = getContext("2d"); c.reset()
                 var L = 0, R = width - 130, T = 20, B = height - 50
-                if (pts.length < 2) { c.fillStyle = "#999"; c.font = "32px '" + root.serif + "'"; c.fillText(chart.status === "error" ? "Couldn't load chart" : "Loading…", 20, height / 2); return }
+                if (pts.length < 2) { c.fillStyle = "#999"; c.font = "32px '" + root.serif + "'"; c.fillText(chart.status === "error" ? root.t("Couldn't load chart") : root.t("Loading…"), 20, height / 2); return }
                 var v = pts.map(function(p) { return p[1] }), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), sp = Math.max(1e-9, hi - lo)
                 lo -= sp * 0.06; hi += sp * 0.06; sp = hi - lo
                 var t0 = pts[0][0], t1 = pts[pts.length - 1][0]
@@ -145,7 +150,7 @@ Item {
                 c.textAlign = "center"
                 for (var d = 0; d <= 4; d++) {
                     var tt = t0 + (t1 - t0) * d / 4, dx = X(tt), dt = new Date(tt)
-                    var lab = mk.range === 0 ? root.clock(dt) : mk.range === 4 ? Qt.formatDate(dt, "MMM yy") : Qt.formatDate(dt, root.setting("region.dateFormat", "dmy") === "mdy" ? "MMM d" : "d MMM")
+                    var lab = mk.range === 0 ? root.clock(dt) : mk.range === 4 ? root.fmtDate(dt, "MMM yy") : root.fmtDate(dt, root.setting("region.dateFormat", "dmy") === "mdy" ? "MMM d" : "d MMM")
                     c.fillStyle = "#777"; c.fillText(lab.toUpperCase(), Math.min(R - 40, Math.max(40, dx)), height - 12)
                     c.strokeStyle = "#eee"; c.lineWidth = 1; c.beginPath(); c.moveTo(dx, T); c.lineTo(dx, B); c.stroke()
                 }
@@ -166,7 +171,7 @@ Item {
                     var mi = marks[k][0], mx = X(pts[mi][0]), my = Y(v[mi])
                     c.fillStyle = marks[k][1]; c.beginPath(); c.arc(mx, my, 9, 0, 2 * Math.PI); c.fill()
                     c.textAlign = mx > R - 120 ? "right" : mx < 120 ? "left" : "center"
-                    c.fillText((k ? "LOW " : "HIGH ") + mk.fmt(v[mi]), mx, my + marks[k][2])
+                    c.fillText(k ? root.t("LOW %1", mk.fmt(v[mi])) : root.t("HIGH %1", mk.fmt(v[mi])), mx, my + marks[k][2])
                 }
                 // last price dot
                 c.fillStyle = col; c.beginPath(); c.arc(X(t1), Y(v[v.length - 1]), 12, 0, 2 * Math.PI); c.fill()
@@ -175,11 +180,11 @@ Item {
         Grid {
             id: stats; anchors.top: big.bottom; anchors.topMargin: 16; columns: 2; columnSpacing: 40
             Repeater {
-                model: det.m ? [["Market cap", mk.big(det.m.market_cap[mk.cur])], ["Volume 24h", mk.big(det.m.total_volume[mk.cur])],
-                                ["24h low", mk.fmt(det.m.low_24h[mk.cur])], ["24h high", mk.fmt(det.m.high_24h[mk.cur])],
-                                ["All-time high", mk.fmt(det.m.ath[mk.cur])], ["From ATH", mk.pct(det.m.ath_change_percentage[mk.cur])],
-                                ["1h", mk.pct(det.m.price_change_percentage_1h_in_currency ? det.m.price_change_percentage_1h_in_currency[mk.cur] : null)],
-                                ["Supply", det.m.circulating_supply ? Math.round(det.m.circulating_supply).toLocaleString(Qt.locale(), "f", 0) : "–"]] : []
+                model: det.m ? [[root.t("Market cap"), mk.big(det.m.market_cap[mk.cur])], [root.t("Volume 24h"), mk.big(det.m.total_volume[mk.cur])],
+                                [root.t("24h low"), mk.fmt(det.m.low_24h[mk.cur])], [root.t("24h high"), mk.fmt(det.m.high_24h[mk.cur])],
+                                [root.t("All-time high"), mk.fmt(det.m.ath[mk.cur])], [root.t("From ATH"), mk.pct(det.m.ath_change_percentage[mk.cur])],
+                                [root.t("1h"), mk.pct(det.m.price_change_percentage_1h_in_currency ? det.m.price_change_percentage_1h_in_currency[mk.cur] : null)],
+                                [root.t("Supply"), det.m.circulating_supply ? Math.round(det.m.circulating_supply).toLocaleString(Qt.locale(), "f", 0) : "–"]] : []
                 Item { width: 409; height: 58
                        Rectangle { width: parent.width; height: 1; color: "#ddd" }
                        Caps { anchors.verticalCenter: parent.verticalCenter; text: modelData[0].toUpperCase(); color: "#777"; font.pixelSize: root.fs(18) }

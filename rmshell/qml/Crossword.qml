@@ -42,11 +42,17 @@ Item {
     readonly property var curCells: curSlot ? curSlot.cells : []
     readonly property var pageItems: g ? g.slots.slice(cluePage * 10, cluePage * 10 + 10) : []
     readonly property var filePageItems: files.slice(filePage * 5, filePage * 5 + 5)
-    readonly property string minText: Math.floor(elapsed / 60) + " MIN"
+    readonly property string minText: root.t("%1 MIN", Math.floor(elapsed / 60))
     readonly property string timeText: Math.floor(elapsed / 60) + ":" + (elapsed % 60 < 10 ? "0" : "") + (elapsed % 60)
 
     function bank() { if (!bankData) bankData = JSON.parse(CB.DATA); return bankData }
     function sizeOf(w) { return w === 5 ? "mini" : w === 9 ? "medium" : w === 13 ? "large" : "other" }
+    // t: "Custom grid"   (sizeName() stays English: it is stored in game titles; shown via root.t)
+    // t: "Today · %1"  // t: "New · %1"
+    function titleText(t) {
+        var m = /^(Today|New) · (.*)$/.exec(t || "")
+        return m ? root.t(m[1] + " · %1", root.t(m[2])) : (t || "")
+    }
     function sizeName(sz) { return CW.SIZES[sz] ? CW.SIZES[sz].name : (sz === "other" ? "Custom grid" : sz) }
     function saveAll() { sys.writeData("crossword", JSON.stringify(store)); saves++ }
     // Keystrokes only schedule a save; everything else writes straight away.
@@ -67,7 +73,7 @@ Item {
         g = CW.prepare(puz)
         entry = rec.entry; rev = rec.rev || CW.emptyFlags(g.N); flags = CW.emptyFlags(g.N)
         sel = rec.sel; dir = rec.dir; elapsed = rec.elapsed || 0; done = !!rec.done
-        msg = done ? "Solved in " + timeText : ""
+        msg = done ? root.t("Solved in %1", timeText) : ""
         view = "play"
         store.current = k
         saveAll()
@@ -115,7 +121,7 @@ Item {
             var isDaily = key.indexOf("daily-") === 0
             if (!(isDaily && store.daily[key])) store.solved = (store.solved || 0) + 1
             if (isDaily) store.daily[key] = true
-            msg = "Solved in " + timeText + (rev.indexOf("r") >= 0 ? ", with some help" : "") + "!"
+            msg = rev.indexOf("r") >= 0 ? root.t("Solved in %1, with some help!", timeText) : root.t("Solved in %1!", timeText)
             saveGame(); return
         }
         scheduleSave()
@@ -177,6 +183,7 @@ Item {
         }
     }
     function scopeName() { return scope === "letter" ? "this square" : scope === "word" ? "this word" : "the puzzle" }
+    function scopeMsg(letter, word, puzzle) { return scope === "letter" ? letter : scope === "word" ? word : puzzle }
     function nextScope() { scope = scope === "letter" ? "word" : scope === "word" ? "puzzle" : "letter"; store.scope = scope; saveAll() }
     function toggleMistakes() { mistakes = !mistakes; store.mistakes = mistakes; saveAll() }
     function doCheck() {
@@ -189,9 +196,9 @@ Item {
         flags = f
         var empty = 0
         for (k = 0; k < cells.length; k++) if (entry[cells[k]] === ".") empty++
-        if (wrong.length) msg = wrong.length + (wrong.length === 1 ? " square is" : " squares are") + " wrong in " + scopeName()
-        else if (empty) msg = "No mistakes so far in " + scopeName()
-        else msg = "All correct in " + scopeName() + "!"
+        if (wrong.length) msg = wrong.length === 1 ? scopeMsg(root.t("1 square is wrong in this square"), root.t("1 square is wrong in this word"), root.t("1 square is wrong in the puzzle")) : scopeMsg(root.t("%1 squares are wrong in this square", wrong.length), root.t("%1 squares are wrong in this word", wrong.length), root.t("%1 squares are wrong in the puzzle", wrong.length))
+        else if (empty) msg = scopeMsg(root.t("No mistakes so far in this square"), root.t("No mistakes so far in this word"), root.t("No mistakes so far in the puzzle"))
+        else msg = scopeMsg(root.t("All correct in this square!"), root.t("All correct in this word!"), root.t("All correct in the puzzle!"))
     }
     function doReveal() {
         if (!g || done) return
@@ -201,7 +208,7 @@ Item {
         var f = flags
         for (var k = 0; k < cells.length; k++) f = CW.setChar(f, cells[k], ".")
         flags = f
-        msg = "Revealed " + scopeName()
+        msg = scopeMsg(root.t("Revealed this square"), root.t("Revealed this word"), root.t("Revealed the puzzle"))
         afterChange()
     }
 
@@ -221,14 +228,14 @@ Item {
         id: pzReader
         onLine: (t) => { cw.pzText += t }
         onFinished: (code) => {
-            if (code !== 0) { cw.msg = "Could not read " + cw.pzName; return }
+            if (code !== 0) { cw.msg = root.t("Could not read %1", cw.pzName); return }
             try {
                 var p = CW.parsePuz(CW.base64Bytes(cw.pzText))
                 var sz = cw.sizeOf(p.w)
                 var key = "file-" + cw.pzName, old = cw.store.games[key]
                 if (old && old.puz && old.puz.w === p.w && old.puz.h === p.h) { cw.openGame(key); return }   // keep progress
                 cw.startGame(key, p, sz, p.title || cw.pzName.replace(/\.puz$/i, ""))
-            } catch (e) { cw.msg = e.message }
+            } catch (e) { cw.msg = root.t(e.message) }
         }
     }
 
@@ -247,48 +254,48 @@ Item {
 
     AppHeader {
         id: hd
-        title: "Crossword"
-        note: cw.view === "play" ? cw.sizeName(cw.size).toUpperCase() + " · " + cw.minText
-                                 : (cw.view === "clues" ? "CLUE LIST" : "PUZZLES")
+        title: root.t("Crossword")
+        note: cw.view === "play" ? root.t(cw.sizeName(cw.size)).toUpperCase() + " · " + cw.minText
+                                 : (cw.view === "clues" ? root.t("CLUE LIST") : root.t("PUZZLES"))
     }
 
     // ── menu ─────────────────────────────────────────────────────────────────
     Column {
         visible: cw.view === "menu"
         x: 0; y: 140; width: 858; spacing: 10
-        Caps { text: "TODAY'S PUZZLE"; color: "#555" }
+        Caps { text: root.t("TODAY'S PUZZLE"); color: "#555" }
         Item { width: 1; height: 2 }
         Repeater {
             model: CW.SIZE_ORDER
             delegate: Btn {
                 required property string modelData
                 width: 858; height: 92; size: 30
-                label: CW.SIZES[modelData].name + (cw.saves >= 0 && cw.isSolvedDaily(modelData) ? "   ✓ solved" : "")
+                label: root.t(CW.SIZES[modelData].name) + (cw.saves >= 0 && cw.isSolvedDaily(modelData) ? "   " + root.t("✓ solved") : "")
                 filled: cw.saves >= 0 && cw.isSolvedDaily(modelData)
                 onClicked: cw.playDaily(modelData)
             }
         }
         Item { width: 1; height: 8 }
-        Caps { text: "NEW PUZZLE"; color: "#555" }
+        Caps { text: root.t("NEW PUZZLE"); color: "#555" }
         Item { width: 1; height: 2 }
         Row {
             spacing: 16
-            Btn { width: 290; height: 92; size: 30; label: "Size: " + CW.SIZES[CW.SIZE_ORDER[cw.sizeIdx]].name.split(" ")[0]
+            Btn { width: 290; height: 92; size: 30; label: root.t("Size: %1", root.t(CW.SIZES[CW.SIZE_ORDER[cw.sizeIdx]].name).split(" ")[0])
                   onClicked: cw.sizeIdx = (cw.sizeIdx + 1) % CW.SIZE_ORDER.length }
-            Btn { width: 552; height: 92; size: 30; label: "New puzzle"; filled: true; onClicked: cw.playNew() }
+            Btn { width: 552; height: 92; size: 30; label: root.t("New puzzle"); filled: true; onClicked: cw.playNew() }
         }
         Item { width: 1; height: 8 }
         Btn {
             visible: cw.saves >= 0 && cw.store.current !== "" && !!cw.store.games[cw.store.current] && !cw.store.games[cw.store.current].done
             width: 858; height: 92; size: 30
-            label: "Continue: " + (cw.store.games[cw.store.current] ? cw.store.games[cw.store.current].title : "")
+            label: root.t("Continue: %1", cw.store.games[cw.store.current] ? cw.titleText(cw.store.games[cw.store.current].title) : "")
             onClicked: cw.openGame(cw.store.current)
         }
         Item { width: 1; height: 8 }
-        Caps { text: "PUZZLES YOU COPIED TO THE TABLET"; color: "#555" }
+        Caps { text: root.t("PUZZLES YOU COPIED TO THE TABLET"); color: "#555" }
         Text {
             width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(24); color: "#444"
-            text: "Put .puz files in " + cw.folder + " and open this app again."
+            text: root.t("Put .puz files in %1 and open this app again.", cw.folder)
         }
         Item { width: 1; height: 2 }
         Repeater {
@@ -302,14 +309,14 @@ Item {
         Text {
             visible: cw.files.length === 0
             width: 858; font.family: root.sans; font.pixelSize: root.fs(26); color: "#777"
-            text: "No .puz files yet."
+            text: root.t("No .puz files yet.")
         }
         Row {
             spacing: 16; visible: cw.files.length > 5
-            Btn { width: 290; height: 84; size: 28; label: "‹ Prev"; dim: cw.filePage === 0; onClicked: cw.filePage = Math.max(0, cw.filePage - 1) }
+            Btn { width: 290; height: 84; size: 28; label: root.t("‹ Prev"); dim: cw.filePage === 0; onClicked: cw.filePage = Math.max(0, cw.filePage - 1) }
             Text { width: 252; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                    font.family: root.sans; font.pixelSize: root.fs(28); text: (cw.filePage + 1) + " / " + Math.ceil(cw.files.length / 5) }
-            Btn { width: 290; height: 84; size: 28; label: "Next ›"; dim: (cw.filePage + 1) * 5 >= cw.files.length
+            Btn { width: 290; height: 84; size: 28; label: root.t("Next ›"); dim: (cw.filePage + 1) * 5 >= cw.files.length
                   onClicked: cw.filePage = Math.min(Math.ceil(cw.files.length / 5) - 1, cw.filePage + 1) }
         }
         Text {
@@ -317,14 +324,14 @@ Item {
             text: cw.msg; visible: cw.msg !== ""
         }
         Item { width: 1; height: 8 }
-        Caps { text: "SOLVED SO FAR: " + (cw.store.solved || 0); color: "#777" }
+        Caps { text: root.t("SOLVED SO FAR: %1", cw.store.solved || 0); color: "#777" }
     }
 
     // ── grid ─────────────────────────────────────────────────────────────────
     Rectangle {
         visible: cw.view === "play" && cw.g !== null
         x: 0; y: 124; width: 858; height: 124; color: "#f2f2f2"
-        Caps { id: slotTag; x: 24; y: 14; text: cw.curSlot ? cw.sizeName(cw.size).toUpperCase() + "  ·  " + CW.slotLabel(cw.curSlot).toUpperCase() : "" ; color: "#555"; font.pixelSize: root.fs(17) }
+        Caps { id: slotTag; x: 24; y: 14; text: cw.curSlot ? root.t(cw.sizeName(cw.size)).toUpperCase() + "  ·  " + root.t(CW.slotLabel(cw.curSlot)).toUpperCase() : "" ; color: "#555"; font.pixelSize: root.fs(17) }
         Text {
             x: 24; y: 42; width: 810; height: 52; elide: Text.ElideRight
             font.family: root.serif; font.pixelSize: root.fs(38)
@@ -372,16 +379,16 @@ Item {
     Row {
         visible: cw.view === "play" && cw.g !== null
         x: 0; y: Math.min(952, kb.y - 206); spacing: 8
-        Btn { width: 204; height: 84; size: 28; label: "Check"; onClicked: cw.doCheck() }
-        Btn { width: 204; height: 84; size: 28; label: "Reveal"; onClicked: cw.doReveal() }
-        Btn { width: 204; height: 84; size: 26; label: "Scope: " + cw.scope; onClicked: cw.nextScope() }
-        Btn { width: 204; height: 84; size: 28; label: "Clues"; onClicked: { cw.cluePage = Math.floor(Math.max(0, cw.g.slots.indexOf(cw.curSlot)) / 10); cw.view = "clues" } }
+        Btn { width: 204; height: 84; size: 28; label: root.t("Check"); onClicked: cw.doCheck() }
+        Btn { width: 204; height: 84; size: 28; label: root.t("Reveal"); onClicked: cw.doReveal() }
+        Btn { width: 204; height: 84; size: 26; label: cw.scope === "letter" ? root.t("Scope: letter") : cw.scope === "word" ? root.t("Scope: word") : root.t("Scope: puzzle"); onClicked: cw.nextScope() }
+        Btn { width: 204; height: 84; size: 28; label: root.t("Clues"); onClicked: { cw.cluePage = Math.floor(Math.max(0, cw.g.slots.indexOf(cw.curSlot)) / 10); cw.view = "clues" } }
     }
     Row {
         visible: cw.view === "play" && cw.g !== null
         x: 0; y: Math.min(1046, kb.y - 104); spacing: 8
-        Btn { width: 421; height: 84; size: 28; label: "Show mistakes: " + (cw.mistakes ? "on" : "off"); filled: cw.mistakes; onClicked: cw.toggleMistakes() }
-        Btn { width: 429; height: 84; size: 28; label: "‹ Puzzles"; onClicked: { cw.view = "menu"; cw.refreshFiles(); cw.saveGame() } }
+        Btn { width: 421; height: 84; size: 28; label: cw.mistakes ? root.t("Show mistakes: on") : root.t("Show mistakes: off"); filled: cw.mistakes; onClicked: cw.toggleMistakes() }
+        Btn { width: 429; height: 84; size: 28; label: root.t("‹ Puzzles"); onClicked: { cw.view = "menu"; cw.refreshFiles(); cw.saveGame() } }
     }
 
     // ── clue list ────────────────────────────────────────────────────────────
@@ -396,7 +403,7 @@ Item {
                 Text {
                     x: 20; y: 10; width: 818; height: 72; wrapMode: Text.WordWrap; elide: Text.ElideRight
                     font.family: root.sans; font.pixelSize: root.fs(25); color: "black"
-                    text: CW.slotLabel(modelData) + ":  " + modelData.clue
+                    text: root.t(CW.slotLabel(modelData)) + ":  " + modelData.clue
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -413,14 +420,14 @@ Item {
         Item { width: 1; height: 14 }
         Row {
             spacing: 16
-            Btn { width: 290; height: 84; size: 28; label: "‹ Prev"; dim: cw.cluePage === 0; onClicked: cw.cluePage = Math.max(0, cw.cluePage - 1) }
+            Btn { width: 290; height: 84; size: 28; label: root.t("‹ Prev"); dim: cw.cluePage === 0; onClicked: cw.cluePage = Math.max(0, cw.cluePage - 1) }
             Text { width: 252; height: 84; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                    font.family: root.sans; font.pixelSize: root.fs(28); text: cw.g ? (cw.cluePage + 1) + " / " + Math.max(1, Math.ceil(cw.g.slots.length / 10)) : "" }
-            Btn { width: 290; height: 84; size: 28; label: "Next ›"; dim: cw.g ? (cw.cluePage + 1) * 10 >= cw.g.slots.length : true
+            Btn { width: 290; height: 84; size: 28; label: root.t("Next ›"); dim: cw.g ? (cw.cluePage + 1) * 10 >= cw.g.slots.length : true
                   onClicked: cw.cluePage = Math.min(Math.ceil(cw.g.slots.length / 10) - 1, cw.cluePage + 1) }
         }
         Item { width: 1; height: 16 }
-        Btn { width: 858; height: 84; size: 28; label: "‹ Back to the grid"; onClicked: cw.view = "play" }
+        Btn { width: 858; height: 84; size: 28; label: root.t("‹ Back to the grid"); onClicked: cw.view = "play" }
     }
 
     Keyboard {

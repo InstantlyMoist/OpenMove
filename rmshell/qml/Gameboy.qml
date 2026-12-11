@@ -16,8 +16,8 @@ Item {
         { x: 190, y: 440, w: 150, h: 150, keys: [3], label: "▼" },  { x: 340, y: 440, w: 150, h: 150, keys: [3, 0] },
         { x: 720, y: 170, w: 200, h: 200, keys: [4], label: "A", round: true },
         { x: 520, y: 310, w: 200, h: 200, keys: [5], label: "B", round: true },
-        { x: 250, y: 660, w: 200, h: 90,  keys: [6], label: "SELECT", small: true },
-        { x: 504, y: 660, w: 200, h: 90,  keys: [7], label: "START", small: true } ]
+        { x: 250, y: 660, w: 200, h: 90,  keys: [6], label: root.t("SELECT"), small: true },
+        { x: 504, y: 660, w: 200, h: 90,  keys: [7], label: root.t("START"), small: true } ]
     function sync(points) {
         var now = {}
         for (var i = 0; i < points.length; i++) {
@@ -58,15 +58,15 @@ Item {
     Row {
         visible: gbp.playing; x: 40; y: 784; spacing: 10
         Repeater {
-            model: [["‹ Games", "quit"], ["Save", "save"], ["Load", "load"], ["mode", "mode"], ["sound", "sound"]]
+            model: [[root.t("‹ Games"), "quit"], [root.t("Save"), "save"], [root.t("Load"), "load"], ["mode", "mode"], ["sound", "sound"]]
             Rectangle {
                 visible: modelData[1] !== "sound" || (typeof bt !== "undefined" && bt.audio)
                 width: 164; height: 80; radius: 14; border.width: 3
                 color: modelData[1] === "sound" && game.soundOn ? "black" : "white"
                 Text { anchors.centerIn: parent; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: root.fs(26)
                        color: modelData[1] === "sound" && game.soundOn ? "white" : "black"
-                       text: modelData[1] === "mode" ? ["B/W", "Grey", "Colour"][game.mode]
-                           : modelData[1] === "sound" ? (game.soundOn ? "♪ On" : "♪ Off") : modelData[0] }
+                       text: modelData[1] === "mode" ? [root.t("B/W"), root.t("Grey"), root.t("Colour")][game.mode]
+                           : modelData[1] === "sound" ? (game.soundOn ? root.t("♪ On") : root.t("♪ Off")) : modelData[0] }
                 MouseArea {
                     anchors.fill: parent
                     onClicked: {
@@ -82,7 +82,12 @@ Item {
         }
     }
     Text { visible: gbp.playing; x: 40; y: 876; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2; color: "#555"
-           text: (game.message !== "" ? game.message.toUpperCase() : game.rom.replace(/\.(gbc?|GBC?)$/, "").toUpperCase()) + "  ·  " + game.fps + " FPS" }
+           text: root.t("%1  ·  %2 FPS", game.message !== "" ? root.t(game.message).toUpperCase() : game.rom.replace(/\.(gbc?|GBC?)$/, "").toUpperCase(), game.fps) }
+    // messages from GbView (C++):
+    // t: "Saved."
+    // t: "Nothing saved yet: tap Save first."
+    // t: "Couldn't download the games. Check Wi-Fi and try again."
+    // t: "Downloading… %1 left"
     MultiPointTouchArea {
         visible: gbp.playing; enabled: gbp.playing
         x: 0; y: 900; width: 954; height: 796
@@ -110,11 +115,11 @@ Item {
     // ── picker ──
     Item {
         visible: !gbp.playing; x: 48; y: 48; width: 858; height: 1600
-        AppHeader { id: hd; title: "Game Boy"; note: game.games.length ? game.games.length + (game.games.length === 1 ? " GAME" : " GAMES") : "" }
+        AppHeader { id: hd; title: root.t("Game Boy"); note: game.games.length ? (game.games.length === 1 ? root.t("1 GAME") : root.t("%1 GAMES", game.games.length)) : "" }
         Column {
             y: hd.height + 20; width: 858; spacing: 0
             Text { visible: !game.installed; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(28); color: "#444"
-                   text: "The emulator isn't installed. Update OpenMove (Settings › Data & about) to get it." }
+                   text: root.t("The emulator isn't installed. Update OpenMove (Settings › Data & about) to get it.") }
             Repeater {
                 model: game.installed ? game.games.slice(gbp.page * 8, gbp.page * 8 + 8) : []
                 Item {
@@ -127,38 +132,38 @@ Item {
                     Column {
                         x: 92; anchors.verticalCenter: parent.verticalCenter; width: 640
                         Text { width: parent.width; elide: Text.ElideRight; text: modelData.name; font.family: root.serif; font.pixelSize: root.fs(38); font.weight: Font.DemiBold }
-                        Text { text: (modelData.color ? "Game Boy Color" : "Game Boy") + (modelData.saved ? "  ·  saved game" : ""); font.family: root.sans; font.pixelSize: root.fs(20); color: "#666" }
+                        Text { text: modelData.saved ? root.t("%1  ·  saved game", modelData.color ? root.t("Game Boy Color") : root.t("Game Boy")) : (modelData.color ? root.t("Game Boy Color") : root.t("Game Boy")); font.family: root.sans; font.pixelSize: root.fs(20); color: "#666" }
                     }
-                    Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: "PLAY ›"
+                    Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: root.t("PLAY ›")
                            font.family: root.sans; font.pixelSize: root.fs(22); font.weight: Font.Bold; font.letterSpacing: 2 }
                     MouseArea { anchors.fill: parent; onClicked: { root.touch(); game.start(modelData.file) } }
                 }
             }
             Row {
                 visible: game.games.length > 8; spacing: 18; topPadding: 20
-                Btn { width: 200; height: 72; size: 24; label: "‹ Prev"; dim: gbp.page === 0; onClicked: if (gbp.page > 0) gbp.page-- }
+                Btn { width: 200; height: 72; size: 24; label: root.t("‹ Prev"); dim: gbp.page === 0; onClicked: if (gbp.page > 0) gbp.page-- }
                 Text { width: 160; height: 72; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: root.fs(24)
                        text: (gbp.page + 1) + " / " + Math.ceil(game.games.length / 8) }
-                Btn { width: 200; height: 72; size: 24; label: "Next ›"; dim: (gbp.page + 1) * 8 >= game.games.length
+                Btn { width: 200; height: 72; size: 24; label: root.t("Next ›"); dim: (gbp.page + 1) * 8 >= game.games.length
                       onClicked: if ((gbp.page + 1) * 8 < game.games.length) gbp.page++ }
             }
             Item { width: 1; height: 36 }
             Text { visible: game.installed && game.games.length === 0; width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); color: "#777"
-                   text: "No games yet." }
+                   text: root.t("No games yet.") }
             Item { visible: game.installed && game.games.length === 0; width: 1; height: 20 }
             Row {
                 visible: game.installed; spacing: 18
                 Btn { width: 420; height: 88; size: 28; filled: true; dim: game.downloading
-                      label: game.downloading ? "Downloading…" : "Get free games"; onClicked: if (!game.downloading) game.downloadFreeGames() }
-                Btn { width: 220; height: 88; size: 26; label: "Rescan"; onClicked: game.rescan() }
+                      label: game.downloading ? root.t("Downloading…") : root.t("Get free games"); onClicked: if (!game.downloading) game.downloadFreeGames() }
+                Btn { width: 220; height: 88; size: 26; label: root.t("Rescan"); onClicked: game.rescan() }
             }
             Item { width: 1; height: 18 }
             Text { visible: game.installed; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(22); color: "#444"; lineHeight: 1.15
-                   text: (game.message !== "" ? game.message + "\n\n" : "")
-                       + "Free games: Libbet and the Magic Floor (puzzle) and µCity (city builder), homebrew their authors share freely.\n\n"
-                       + "Your own games: copy .gb or .gbc files to " + game.romFolder + " (over USB or SSH), then tap Rescan. "
-                       + "The game's own saves are kept automatically; Save and Load keep a snapshot at any moment.\n\n"
-                       + "E-ink shows about 5 to 10 pictures a second: slow-paced games (puzzles, RPGs, card games) play best." }
+                   text: (game.message !== "" ? root.t(game.message) + "\n\n" : "")
+                       + root.t("Free games: Libbet and the Magic Floor (puzzle) and µCity (city builder), homebrew their authors share freely.") + "\n\n"
+                       + root.t("Your own games: copy .gb or .gbc files to %1 (over USB or SSH), then tap Rescan.", game.romFolder) + " "
+                       + root.t("The game's own saves are kept automatically; Save and Load keep a snapshot at any moment.") + "\n\n"
+                       + root.t("E-ink shows about 5 to 10 pictures a second: slow-paced games (puzzles, RPGs, card games) play best.") }
         }
     }
     property int page: 0

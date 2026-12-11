@@ -32,8 +32,8 @@ Item {
     function cardX(i, n) { var step = Math.min(130, 738 / Math.max(1, n - 1)); return i * step + (738 - (n - 1) * step) / 2 }
     function compX(i, n) { return i * 80 + (786 - (n - 1) * 80) / 2 }
     function addLabel() {
-        if (phase !== 2 || !counts.length || cp >= 3) return "Next hand"
-        return "Add " + counts[cp].res.total + " for " + (counts[cp].owner === 0 ? "you" : "the computer")
+        if (phase !== 2 || !counts.length || cp >= 3) return root.t("Next hand")
+        return counts[cp].owner === 0 ? root.t("Add %1 for you", counts[cp].res.total) : root.t("Add %1 for the computer", counts[cp].res.total)
     }
     function holeX(i) { var row = Math.floor(i / 41), col = i % 41; if (row % 2 === 1) col = 40 - col; return 20 + col * 19.5 }
     function holeY(i) { return 22 + Math.floor(i / 41) * 40 }
@@ -45,15 +45,15 @@ Item {
         dealt1 = d.slice(6, 12)
         keep = [[], []]; crib = []; cut = null; peg = null; picks = []; counts = []; cp = 0
         countOpen = false; compShow = []; phase = 0
-        msg = dealer === 0 ? "You deal. Pick 2 cards to throw into the crib (it counts for you)."
-                           : "The computer deals. Pick 2 cards to throw into the crib (it counts for the computer)."
+        msg = dealer === 0 ? root.t("You deal. Pick 2 cards to throw into the crib (it counts for you).")
+                           : root.t("The computer deals. Pick 2 cards to throw into the crib (it counts for the computer).")
     }
     function nextHand() { handNo++; dealer = handNo % 2 === 0 ? 1 : 0; deal(); save() }
     function newGame() { scores = [0, 0]; handNo = 0; dealer = 1; deal(); save() }   // same rule as nextHand: even hands, dealer 1
     function finish() {
         phase = 3
-        if (scores[0] >= 121) { wins++; msg = "You win the game! Well played." }
-        else { losses++; msg = "The computer wins the game this time. Try again!" }
+        if (scores[0] >= 121) { wins++; msg = root.t("You win the game! Well played.") }
+        else { losses++; msg = root.t("The computer wins the game this time. Try again!") }
         save()
     }
     function togglePick(i) {
@@ -71,23 +71,24 @@ Item {
         var rest = C.deck().filter(function(c) { return !used.some(function(u) { return same(u, c) }) })
         var starter = rest[0]
         keep = [keep0, keep1]; crib = mine.concat(cd); cut = starter
-        var sc = scores.slice(), heelsText = ""
-        if (starter.r === 11) { sc[dealer] += 2; heelsText = " His heels: 2 points for " + (dealer === 0 ? "you." : "the computer.") }
+        var sc = scores.slice(), heels = starter.r === 11
+        if (heels) sc[dealer] += 2
         scores = sc
         var st = C.newPegging(keep, dealer)
         st.scores = sc.slice()
         peg = st; phase = 1
-        msg = "Starter card: " + cardName(starter) + "." + heelsText + " Play cards one at a time, up to 31."
+        msg = !heels ? root.t("Starter card: %1. Play cards one at a time, up to 31.", cardName(starter))
+            : dealer === 0 ? root.t("Starter card: %1. His heels: 2 points for you. Play cards one at a time, up to 31.", cardName(starter))
+            : root.t("Starter card: %1. His heels: 2 points for the computer. Play cards one at a time, up to 31.", cardName(starter))
         if (Math.max(sc[0], sc[1]) >= 121) { finish(); return }
         if (peg.turn === 1) bot.restart()
     }
     function describe(ev) {
-        var who = ev.p === 0 ? "You played " : "The computer played "
-        var t = who + C.name(ev.card) + " (count " + ev.total + ")"
-        if (ev.pts > 0) t += ", scoring " + ev.pts
-        if (ev.go) t += ". Go! " + (ev.p === 0 ? "You score" : "The computer scores") + " 1 for the last card."
-        if (ev.last) t += ". Last card: 1 point."
-        return t + "."
+        var t = ev.p === 0 ? (ev.pts > 0 ? root.t("You played %1 (count %2), scoring %3.", C.name(ev.card), ev.total, ev.pts) : root.t("You played %1 (count %2).", C.name(ev.card), ev.total))
+                           : (ev.pts > 0 ? root.t("The computer played %1 (count %2), scoring %3.", C.name(ev.card), ev.total, ev.pts) : root.t("The computer played %1 (count %2).", C.name(ev.card), ev.total))
+        if (ev.go) t += " " + (ev.p === 0 ? root.t("Go! You score 1 for the last card.") : root.t("Go! The computer scores 1 for the last card."))
+        if (ev.last) t += " " + root.t("Last card: 1 point.")
+        return t
     }
     function playPeg(p, c) {
         var st = C.pegPlay(peg, p, c)
@@ -108,9 +109,13 @@ Item {
             { owner: nd, title: (nd === 0 ? "Your hand" : "The computer's hand"), res: C.scoreHand(keep[nd], cut, false) },
             { owner: dealer, title: (dealer === 0 ? "Your hand" : "The computer's hand"), res: C.scoreHand(keep[dealer], cut, false) },
             { owner: dealer, title: (dealer === 0 ? "Your crib" : "The computer's crib"), res: C.scoreHand(crib, cut, true) }
+            // t: "Your hand"
+            // t: "The computer's hand"
+            // t: "Your crib"
+            // t: "The computer's crib"
         ]
         phase = 2; cp = 0; countOpen = true; compShow = keep[1]
-        msg = "Count the hands. The starter is " + cardName(cut) + "."
+        msg = root.t("Count the hands. The starter is %1.", cardName(cut))
     }
     function addCount() {
         var k = counts[cp], sc = scores.slice()
@@ -118,7 +123,7 @@ Item {
         scores = sc
         cp++
         if (Math.max(sc[0], sc[1]) >= 121) { finish(); return }
-        if (cp >= 3) msg = "Hand over. Tap Next hand to deal again."
+        if (cp >= 3) msg = root.t("Hand over. Tap Next hand to deal again.")
     }
 
     Timer { id: bot; interval: 900; onTriggered: if (cr.phase === 1 && cr.peg && cr.peg.turn === 1) cr.botPeg() }
@@ -130,12 +135,12 @@ Item {
         deal()
     }
 
-    AppHeader { id: hd; title: "Cribbage"; note: "TO 121 · YOU V COMPUTER" + (cr.wins + cr.losses > 0 ? " · " + cr.wins + "-" + cr.losses : "") }
+    AppHeader { id: hd; title: root.t("Cribbage"); note: root.t("TO 121 · YOU V COMPUTER") + (cr.wins + cr.losses > 0 ? " · " + cr.wins + "-" + cr.losses : "") }
 
     // computer's cards (backs while playing, faces when counting)
     Item {
         id: compRow; anchors.top: hd.bottom; anchors.topMargin: 6; width: 858; height: 130
-        Caps { x: 6; y: 0; text: "COMPUTER · " + cr.scores[1] + (cr.dealer === 1 && cr.phase < 3 ? " · DEALER" : ""); color: cr.phase === 1 && cr.peg && cr.peg.turn === 1 ? root.accent : "#555" }
+        Caps { x: 6; y: 0; text: root.t("COMPUTER · %1", cr.scores[1]) + (cr.dealer === 1 && cr.phase < 3 ? " · " + root.t("DEALER") : ""); color: cr.phase === 1 && cr.peg && cr.peg.turn === 1 ? root.accent : "#555" }
         Repeater {
             model: cr.countOpen ? cr.compShow : cr.compCount
             Card { x: cr.compX(index, cr.countOpen ? cr.compShow.length : cr.compCount); y: 26
@@ -155,8 +160,8 @@ Item {
         Rectangle { visible: cr.scores[1] > 0; width: 22; height: 22; radius: 11; color: root.accent; border.color: "white"; border.width: 2
                     x: cr.holeX(Math.min(120, cr.scores[1])) - 2; y: cr.holeY(Math.min(120, cr.scores[1])) - 2 }
     }
-    Caps { anchors.left: board.left; anchors.leftMargin: 6; anchors.top: board.bottom; anchors.topMargin: 4; text: "YOU " + cr.scores[0] + (cr.dealer === 0 && cr.phase < 3 ? " · DEALER" : ""); color: cr.phase === 1 && cr.peg && cr.peg.turn === 0 ? root.accent : "#333" }
-    Caps { anchors.right: board.right; anchors.top: board.bottom; anchors.topMargin: 4; text: "GOAL 121"; color: "#777" }
+    Caps { anchors.left: board.left; anchors.leftMargin: 6; anchors.top: board.bottom; anchors.topMargin: 4; text: root.t("YOU %1", cr.scores[0]) + (cr.dealer === 0 && cr.phase < 3 ? " · " + root.t("DEALER") : ""); color: cr.phase === 1 && cr.peg && cr.peg.turn === 0 ? root.accent : "#333" }
+    Caps { anchors.right: board.right; anchors.top: board.bottom; anchors.topMargin: 4; text: root.t("GOAL 121"); color: "#777" }
 
     // the table
     Rectangle {
@@ -167,28 +172,28 @@ Item {
         Row { visible: cr.phase === 1; x: 40; y: 170; spacing: 6
             Repeater { model: cr.peg ? cr.peg.series : []
                 Card { rank: modelData.r; suit: modelData.s; s: 0.75 } } }
-        Serif { visible: cr.phase === 1; x: 40; y: 360; width: 778; horizontalAlignment: Text.AlignHCenter; text: "Count: " + (cr.peg ? cr.peg.total : 0) + " of 31"; font.pixelSize: root.fs(44); font.weight: Font.DemiBold }
+        Serif { visible: cr.phase === 1; x: 40; y: 360; width: 778; horizontalAlignment: Text.AlignHCenter; text: root.t("Count: %1 of 31", cr.peg ? cr.peg.total : 0); font.pixelSize: root.fs(44); font.weight: Font.DemiBold }
 
         // starter card
         Card { visible: cr.cut !== null && cr.phase > 0; x: 730; y: 14; s: 0.7; rank: cr.cut ? cr.cut.r : 1; suit: cr.cut ? cr.cut.s : 0 }
-        Caps { visible: cr.cut !== null && cr.phase > 0; x: 716; y: 136; width: 120; horizontalAlignment: Text.AlignHCenter; text: "STARTER"; color: "#555"; font.pixelSize: root.fs(16) }
-        Caps { visible: cr.phase === 1; x: 40; y: 420; width: 500; text: "CRIB: " + cr.crib.length + " CARDS · " + (cr.dealer === 0 ? "YOURS" : "THE COMPUTER'S"); color: "#555"; font.pixelSize: root.fs(16) }
+        Caps { visible: cr.cut !== null && cr.phase > 0; x: 716; y: 136; width: 120; horizontalAlignment: Text.AlignHCenter; text: root.t("STARTER"); color: "#555"; font.pixelSize: root.fs(16) }
+        Caps { visible: cr.phase === 1; x: 40; y: 420; width: 500; text: cr.dealer === 0 ? root.t("CRIB: %1 CARDS · YOURS", cr.crib.length) : root.t("CRIB: %1 CARDS · THE COMPUTER'S", cr.crib.length); color: "#555"; font.pixelSize: root.fs(16) }
 
         // counting breakdown
         Item {
             visible: cr.phase === 2 && cr.counts.length > 0
             x: 40; y: 170; width: 778; height: 450
-            Serif { id: ctitle; width: 778; font.pixelSize: root.fs(36); font.weight: Font.DemiBold; text: cr.counts.length ? cr.counts[Math.min(cr.cp, 2)].title : "" }
+            Serif { id: ctitle; width: 778; font.pixelSize: root.fs(36); font.weight: Font.DemiBold; text: cr.counts.length ? root.t(cr.counts[Math.min(cr.cp, 2)].title) : "" }
             Column { id: parts; y: 56; width: 778; spacing: 4
                 Repeater {
                     model: cr.counts.length && cr.cp < 3 ? cr.counts[cr.cp].res.parts : []
                     Row { width: 778; height: 34
-                        Serif { width: 680; text: modelData.label; font.pixelSize: root.fs(25); elide: Text.ElideRight }
+                        Serif { width: 680; text: root.t(modelData.label); font.pixelSize: root.fs(25); elide: Text.ElideRight }
                         Serif { width: 98; horizontalAlignment: Text.AlignRight; text: "+" + modelData.pts; font.pixelSize: root.fs(25); font.weight: Font.DemiBold } } } }
             Serif { x: 0; y: 60 + (cr.counts.length && cr.cp < 3 ? cr.counts[cr.cp].res.parts.length : 0) * 38 + 10; width: 778; horizontalAlignment: Text.AlignRight
-                    visible: cr.cp < 3; text: "Total: " + (cr.counts.length && cr.cp < 3 ? cr.counts[cr.cp].res.total : 0); font.pixelSize: root.fs(36); font.weight: Font.DemiBold }
+                    visible: cr.cp < 3; text: root.t("Total: %1", cr.counts.length && cr.cp < 3 ? cr.counts[cr.cp].res.total : 0); font.pixelSize: root.fs(36); font.weight: Font.DemiBold }
             Serif { anchors.top: parent.top; anchors.topMargin: 60; width: 778; visible: cr.cp >= 3; wrapMode: Text.WordWrap
-                    text: "Every hand has been counted. Tap Next hand to deal again."; font.pixelSize: root.fs(28) }
+                    text: root.t("Every hand has been counted. Tap Next hand to deal again."); font.pixelSize: root.fs(28) }
         }
     }
 
@@ -205,12 +210,12 @@ Item {
                        else if (cr.phase === 1 && cr.legalMine.indexOf(modelData) >= 0) cr.playPeg(0, modelData) } } } }
     }
     Caps { anchors.top: myRow.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"
-           text: cr.phase === 0 ? "TAP 2 CARDS TO THROW THEM INTO THE CRIB" : (cr.phase === 1 ? (cr.peg && cr.peg.turn !== 0 ? "THE COMPUTER IS PLAYING…" : (cr.legalMine.length ? "TAP A CARD TO PLAY IT" : "NO CARD FITS")) : "") }
+           text: cr.phase === 0 ? root.t("TAP 2 CARDS TO THROW THEM INTO THE CRIB") : (cr.phase === 1 ? (cr.peg && cr.peg.turn !== 0 ? root.t("THE COMPUTER IS PLAYING…") : (cr.legalMine.length ? root.t("TAP A CARD TO PLAY IT") : root.t("NO CARD FITS"))) : "") }
 
-    NewBtn { anchors.top: myRow.bottom; anchors.topMargin: 60; anchors.left: parent.left; width: 300; caption: "New game"; busy: cr.handNo > 0 && cr.phase < 3; onConfirmed: cr.newGame() }
+    NewBtn { anchors.top: myRow.bottom; anchors.topMargin: 60; anchors.left: parent.left; width: 300; caption: root.t("New game"); busy: cr.handNo > 0 && cr.phase < 3; onConfirmed: cr.newGame() }
     Btn { anchors.top: myRow.bottom; anchors.topMargin: 60; anchors.right: parent.right; width: 420; filled: cr.phase === 2 || cr.picks.length === 2
           visible: cr.phase === 0 || cr.phase === 2
           dim: cr.phase === 0 && cr.picks.length !== 2
-          label: cr.phase === 0 ? (cr.picks.length === 2 ? "Throw 2 to the crib" : "Pick " + (2 - cr.picks.length) + " more") : cr.addLabel()
+          label: cr.phase === 0 ? (cr.picks.length === 2 ? root.t("Throw 2 to the crib") : root.t("Pick %1 more", 2 - cr.picks.length)) : cr.addLabel()
           onClicked: { if (cr.phase === 0) cr.throwCards(); else if (cr.cp < 3) cr.addCount(); else cr.nextHand() } }
 }

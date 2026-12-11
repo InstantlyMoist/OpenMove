@@ -20,6 +20,7 @@ and restart the launcher (`systemctl restart rmshell`).
 | `location` | name + latitude/longitude (2 decimals is plenty) | weather, rain radar, Night Sky, Air Quality, Earth Live, World Clock |
 | `timezone` | IANA name, e.g. `Europe/Berlin` | the clock. Takes effect after a launcher restart. |
 | `theme` | `newspaper`, `desktop95`, `millennium`, `pocket`, `sakura`, `whiskers`, `terminal`, `onebit`, `bauhaus`, `fieldnotes`, `tiles` | look of the home screen and Apps page (docs/themes.md) |
+| `language` | `en`, `nl`, `de`, `fr`, `es`, or the code of your own language file | language of the launcher and apps (Settings › Language, see [languages.md](languages.md)) |
 | `fonts.size` | `0.85`, `0.92`, `1`, `1.08`, `1.15` | text size (Fonts › Text size); scales text up to 72 px |
 | `fonts.serif`, `fonts.sans` | a font family name, or `""` for the built-in EB Garamond / Noto Sans | the launcher's text font and its label/button font (Settings › Fonts, see below) |
 | `home.top` | `headlines`, `forecast`, `models`, `notebooks` | upper home panel |

@@ -1,13 +1,13 @@
 import QtQuick
 Item {
     id: wc
-    property var cities: [[sys.config.location.name || "Home", sys.config.timezone || "UTC"], ["London", "Europe/London"], ["New York", "America/New_York"],
-                          ["San Francisco", "America/Los_Angeles"], ["São Paulo", "America/Sao_Paulo"], ["Dubai", "Asia/Dubai"],
-                          ["Mumbai", "Asia/Kolkata"], ["Shanghai", "Asia/Shanghai"], ["Tokyo", "Asia/Tokyo"], ["Sydney", "Australia/Sydney"]]
+    property var cities: [[sys.config.location.name || root.t("Home"), sys.config.timezone || "UTC"], [root.t("London"), "Europe/London"], [root.t("New York"), "America/New_York"],
+                          [root.t("San Francisco"), "America/Los_Angeles"], [root.t("São Paulo"), "America/Sao_Paulo"], [root.t("Dubai"), "Asia/Dubai"],
+                          [root.t("Mumbai"), "Asia/Kolkata"], [root.t("Shanghai"), "Asia/Shanghai"], [root.t("Tokyo"), "Asia/Tokyo"], [root.t("Sydney"), "Australia/Sydney"]]
     property int tick: 0
     function utc(m) { return (m >= 0 ? "+" : "−") + Math.floor(Math.abs(m) / 60) + (Math.abs(m) % 60 ? ":" + Math.abs(m) % 60 : "") }
     Timer { interval: 30000; repeat: true; running: true; onTriggered: wc.tick++ }
-    AppHeader { id: hd; title: "World Clock" }
+    AppHeader { id: hd; title: root.t("World Clock") }
     Column {
         anchors.top: hd.bottom; anchors.topMargin: 20
         Repeater {
@@ -25,9 +25,9 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter; spacing: 4; x: night ? 14 : 0
                     Serif { text: modelData[0]; font.pixelSize: root.fs(46); font.weight: Font.DemiBold; color: parent.parent.night ? "white" : "black" }
                     Caps { color: parent.parent.night ? "#bbb" : "#777"; font.pixelSize: root.fs(18); font.letterSpacing: 2
-                           text: (shift > 0 ? "TOMORROW" : shift < 0 ? "YESTERDAY" : "TODAY") + "  ·  "
-                                 + (off === 0 ? "SAME TIME" : (off > 0 ? "+" : "−") + Math.floor(Math.abs(off) / 60) + (Math.abs(off) % 60 ? ":" + Math.abs(off) % 60 : "") + " H")
-                                 + "  ·  " + (night ? "NIGHT" : "DAY") + "  ·  UTC" + wc.utc(off - root.now.getTimezoneOffset()) }
+                           text: (shift > 0 ? root.t("TOMORROW") : shift < 0 ? root.t("YESTERDAY") : root.t("TODAY")) + "  ·  "
+                                 + (off === 0 ? root.t("SAME TIME") : root.t("%1 H", (off > 0 ? "+" : "−") + Math.floor(Math.abs(off) / 60) + (Math.abs(off) % 60 ? ":" + Math.abs(off) % 60 : "")))
+                                 + "  ·  " + (night ? root.t("NIGHT") : root.t("DAY")) + "  ·  UTC" + wc.utc(off - root.now.getTimezoneOffset()) }
                 }
                 Serif { anchors.right: parent.right; anchors.rightMargin: night ? 14 : 0; anchors.verticalCenter: parent.verticalCenter
                         text: sys.timeIn(modelData[1], root.clock24 ? "HH:mm" : "h:mm AP") + (t * 0 ? "" : ""); font.pixelSize: root.fs(root.clock24 ? 92 : 66); font.weight: Font.DemiBold; color: parent.night ? "white" : "black" }

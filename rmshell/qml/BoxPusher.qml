@@ -31,11 +31,25 @@ Item {
     function clearHint() { hintBox = -1; hintTo = -1; hintText = "" }
     function giveHint() {
         if (won) return
-        if (deadList.length) { hintBox = -1; hintText = "No hint: a box is stuck. Undo or restart."; hintTimer.restart(); return }
+        if (deadList.length) { hintBox = -1; hintText = root.t("No hint: a box is stuck. Undo or restart."); hintTimer.restart(); return }
         var h = L.hint(lvl, boxes, player)
-        if (!h) { hintBox = -1; hintText = "No hint: no safe push from here. Undo a move."; hintTimer.restart(); return }
+        if (!h) { hintBox = -1; hintText = root.t("No hint: no safe push from here. Undo a move."); hintTimer.restart(); return }
         hintBox = h.box; hintTo = h.to
-        hintText = "Push the ringed box " + (h.dx > 0 ? "right" : h.dx < 0 ? "left" : h.dy > 0 ? "down" : "up") + (h.left > 0 ? " (" + h.left + (h.left === 1 ? " push" : " pushes") + " to finish)" : "")
+        var dir = h.dx > 0 ? "right" : h.dx < 0 ? "left" : h.dy > 0 ? "down" : "up"
+        hintText = h.left > 0 ? (h.left === 1 ? root.t("Push the ringed box " + dir + " (1 push to finish)") : root.t("Push the ringed box " + dir + " (%1 pushes to finish)", h.left))
+                              : root.t("Push the ringed box " + dir)
+        // t: "Push the ringed box right"
+        // t: "Push the ringed box left"
+        // t: "Push the ringed box down"
+        // t: "Push the ringed box up"
+        // t: "Push the ringed box right (1 push to finish)"
+        // t: "Push the ringed box left (1 push to finish)"
+        // t: "Push the ringed box down (1 push to finish)"
+        // t: "Push the ringed box up (1 push to finish)"
+        // t: "Push the ringed box right (%1 pushes to finish)"
+        // t: "Push the ringed box left (%1 pushes to finish)"
+        // t: "Push the ringed box down (%1 pushes to finish)"
+        // t: "Push the ringed box up (%1 pushes to finish)"
         hints++; hintTimer.restart()
     }
     function start(i) {
@@ -79,10 +93,10 @@ Item {
     Timer { id: hintTimer; interval: 8000; onTriggered: bp.clearHint() }
     Component.onCompleted: { load(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint) }
 
-    AppHeader { id: hd; title: "Box Pusher"; note: bp.stuck ? "BOX STUCK" : bp.won && bp.hints > 0 ? "SOLVED · " + bp.hints + (bp.hints === 1 ? " HINT" : " HINTS") : bp.solvedCount() + " / " + bp.count + " SOLVED" }
+    AppHeader { id: hd; title: root.t("Box Pusher"); note: bp.stuck ? root.t("BOX STUCK") : bp.won && bp.hints > 0 ? root.t("SOLVED") + " · " + (bp.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", bp.hints)) : root.t("%1 / %2 SOLVED", bp.solvedCount(), bp.count) }
     Row { id: nav; anchors.top: hd.bottom; anchors.topMargin: 6; spacing: 10; anchors.horizontalCenter: parent.horizontalCenter
         Btn { width: 130; height: 80; label: "‹"; size: 44; dim: bp.lv === 0; onClicked: if (bp.lv > 0) bp.start(bp.lv - 1) }
-        Btn { width: 440; height: 80; size: 32; label: (bp.best[bp.lv] ? "✓ " : "") + "Level " + (bp.lv + 1) + " / " + bp.count; filled: bp.picker; onClicked: bp.picker = !bp.picker }
+        Btn { width: 440; height: 80; size: 32; label: (bp.best[bp.lv] ? "✓ " : "") + root.t("Level %1 / %2", bp.lv + 1, bp.count); filled: bp.picker; onClicked: bp.picker = !bp.picker }
         Btn { width: 130; height: 80; label: "›"; size: 44; dim: bp.lv >= bp.count - 1; onClicked: if (bp.lv < bp.count - 1) bp.start(bp.lv + 1) } }
     Item {
         id: area; anchors.top: nav.bottom; anchors.topMargin: 10; width: 858; height: 780
@@ -126,8 +140,8 @@ Item {
     Serif { id: st; anchors.top: area.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(34)
             color: bp.won ? root.green : bp.stuck ? root.accent : "#555"; font.weight: bp.won ? Font.DemiBold : Font.Normal
             width: 858; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-            text: bp.hintText !== "" ? bp.hintText : bp.stuck ? "A box is stuck. Undo or restart." : bp.won ? "Solved in " + bp.moves + " moves" + (bp.best[bp.lv] && bp.best[bp.lv].m === bp.moves ? " (best)" : "") + (bp.hints > 0 ? " · " + bp.hints + (bp.hints === 1 ? " hint" : " hints") : "") :
-                  "Moves " + bp.moves + " · Pushes " + bp.pushes + (bp.best[bp.lv] ? " · Best " + bp.best[bp.lv].m : "") }
+            text: bp.hintText !== "" ? bp.hintText : bp.stuck ? root.t("A box is stuck. Undo or restart.") : bp.won ? (bp.best[bp.lv] && bp.best[bp.lv].m === bp.moves ? root.t("Solved in %1 moves (best)", bp.moves) : root.t("Solved in %1 moves", bp.moves)) + (bp.hints > 0 ? " · " + (bp.hints === 1 ? root.t("1 hint") : root.t("%1 hints", bp.hints)) : "") :
+                  root.t("Moves %1 · Pushes %2", bp.moves, bp.pushes) + (bp.best[bp.lv] ? " · " + root.t("Best %1", bp.best[bp.lv].m) : "") }
     Item { anchors.top: st.bottom; anchors.topMargin: 8; anchors.bottom: parent.bottom; width: 858
         Item { id: pad; width: 3 * 112; height: 2 * 104; anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
             Btn { x: 118; y: 0; width: 106; height: 98; label: "↑"; size: 44; onClicked: bp.move(0, -1) }
@@ -136,9 +150,9 @@ Item {
             Btn { x: 236; y: 104; width: 106; height: 98; label: "→"; size: 44; onClicked: bp.move(1, 0) } }
         Column { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 10
             Row { spacing: 10
-                Btn { width: bp.hintsOn && !bp.won ? 215 : 440; height: 98; size: 32; label: bp.won ? (bp.lv < bp.count - 1 ? "Next level ›" : "All done!") : "Undo"; filled: bp.won
+                Btn { width: bp.hintsOn && !bp.won ? 215 : 440; height: 98; size: 32; label: bp.won ? (bp.lv < bp.count - 1 ? root.t("Next level ›") : root.t("All done!")) : root.t("Undo"); filled: bp.won
                       dim: !bp.won && !bp.hist.length; onClicked: bp.won ? (bp.lv < bp.count - 1 ? bp.start(bp.lv + 1) : bp.restart()) : bp.undo() }
-                Btn { visible: bp.hintsOn && !bp.won; width: 215; height: 98; size: 32; label: "Hint"; onClicked: bp.giveHint() } }
-            NewBtn { width: 440; height: 98; size: 32; caption: "Restart level"; filledWhen: bp.stuck; busy: false; onConfirmed: bp.restart() } }
+                Btn { visible: bp.hintsOn && !bp.won; width: 215; height: 98; size: 32; label: root.t("Hint"); onClicked: bp.giveHint() } }
+            NewBtn { width: 440; height: 98; size: 32; caption: root.t("Restart level"); filledWhen: bp.stuck; busy: false; onConfirmed: bp.restart() } }
     }
 }

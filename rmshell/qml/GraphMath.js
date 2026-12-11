@@ -1,5 +1,8 @@
 .pragma library
 // Expression parser for the Graph app (no eval). Returns {f: function(x), err: ""}.
+// errors are shown via root.t() in Graph.qml:
+// t: "unknown '%1'"  // t: "bad character '%1'"  // t: "unfinished expression"  // t: "missing )"
+// t: "%1 needs an argument"  // t: "unexpected '%1'"  // t: "syntax error"
 var FN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, sqrt: Math.sqrt, abs: Math.abs,
            log: Math.log10, ln: Math.log, exp: Math.exp }
 var NAMES = ["sqrt", "sin", "cos", "tan", "abs", "log", "exp", "ln", "pi", "x", "e"]

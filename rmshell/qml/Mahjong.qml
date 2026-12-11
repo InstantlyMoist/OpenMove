@@ -36,7 +36,7 @@ Item {
     }
     function clearHint() { hintA = hintB = -1; hintText = "" }
     function newGame() { tiles = deal(layout()); sel = -1; pairs = 0; hints = 0; clearHint() }
-    function shuffleLeft() { var rest = tiles.filter(function(t) { return !t.gone }); var d = deal(rest); if (!d) { hintText = "Shuffle can't help here. Start a new game."; return }
+    function shuffleLeft() { var rest = tiles.filter(function(t) { return !t.gone }); var d = deal(rest); if (!d) { hintText = root.t("Shuffle can't help here. Start a new game."); return }
         var all = tiles.map(function(t) { return t.gone ? t : null }).filter(function(t) { return t }); tiles = all.concat(d); sel = -1; clearHint() }
     function tap(i) {
         var t = tiles[i]; if (!free(t, tiles)) return
@@ -47,15 +47,16 @@ Item {
     }
     function hint() {
         var h = M.hint(tiles)
-        if (!h) { hintA = hintB = -1; hintText = "No hint: no free matching pair. Shuffle or start again."; return }
+        if (!h) { hintA = hintB = -1; hintText = root.t("No hint: no free matching pair. Shuffle or start again."); return }
         hintA = h.a; hintB = h.b; hints++; hintTimer.restart()
-        hintText = (h.win ? "Take the two ringed tiles" : "Try the two ringed tiles") + (h.freed > 0 ? " (frees " + h.freed + ")" : "")
+        hintText = h.freed > 0 ? (h.win ? root.t("Take the two ringed tiles (frees %1)", h.freed) : root.t("Try the two ringed tiles (frees %1)", h.freed))
+                               : (h.win ? root.t("Take the two ringed tiles") : root.t("Try the two ringed tiles"))
     }
     readonly property int remaining: tiles.filter(function(t) { return !t.gone }).length
     readonly property bool stuck: tiles.length > 0 && M.status(tiles) === "stuck"
     Timer { id: hintTimer; interval: 8000; onTriggered: mj.clearHint() }
     Component.onCompleted: { newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
-    AppHeader { id: hd; title: "Mahjong"; note: mj.stuck ? "NO PAIRS LEFT" : mj.remaining === 0 && mj.hints > 0 ? "CLEARED · " + mj.hints + (mj.hints === 1 ? " HINT" : " HINTS") : mj.remaining + " TILES LEFT" }
+    AppHeader { id: hd; title: root.t("Mahjong"); note: mj.stuck ? root.t("NO PAIRS LEFT") : mj.remaining === 0 && mj.hints > 0 ? root.t("CLEARED") + " · " + (mj.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", mj.hints)) : root.t("%1 TILES LEFT", mj.remaining) }
     Item {
         id: board; anchors.top: hd.bottom; anchors.topMargin: 20; width: 858; height: 8 * mj.th + 30
         Repeater { model: mj.tiles
@@ -77,9 +78,9 @@ Item {
     }
     Serif { anchors.bottom: ctl.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.pixelSize: root.fs(32); font.weight: Font.DemiBold
             color: mj.remaining === 0 ? root.green : mj.stuck ? root.accent : mj.hintText !== "" ? "black" : "#777"
-            text: mj.remaining === 0 ? "Cleared!" : mj.hintText !== "" ? mj.hintText : mj.stuck ? "No pairs left. Shuffle or start again." : "Match free tiles (nothing on top, a free side)" }
+            text: mj.remaining === 0 ? root.t("Cleared!") : mj.hintText !== "" ? mj.hintText : mj.stuck ? root.t("No pairs left. Shuffle or start again.") : root.t("Match free tiles (nothing on top, a free side)") }
     Row { id: ctl; anchors.bottom: parent.bottom; spacing: 18
-        Btn { visible: mj.hintsOn; width: 274; label: "Hint"; dim: mj.remaining === 0; onClicked: mj.hint() }
-        Btn { width: 274; label: "Shuffle"; filled: mj.stuck; onClicked: mj.shuffleLeft() }
-        NewBtn { width: 274; caption: "New game"; filledWhen: mj.remaining === 0; busy: mj.pairs > 0 && mj.remaining > 0; onConfirmed: mj.newGame() } }
+        Btn { visible: mj.hintsOn; width: 274; label: root.t("Hint"); dim: mj.remaining === 0; onClicked: mj.hint() }
+        Btn { width: 274; label: root.t("Shuffle"); filled: mj.stuck; onClicked: mj.shuffleLeft() }
+        NewBtn { width: 274; caption: root.t("New game"); filledWhen: mj.remaining === 0; busy: mj.pairs > 0 && mj.remaining > 0; onConfirmed: mj.newGame() } }
 }

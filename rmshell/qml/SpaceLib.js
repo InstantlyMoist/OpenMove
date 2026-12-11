@@ -5,6 +5,9 @@ var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 function pad2(n) { return (n < 10 ? "0" : "") + n }
 // Time until liftoff as a short countdown: "T-3d 04h 12m", "T-4h 12m", "T-12m".
+// t: "TIME TBD"
+// t: "WINDOW PASSED"
+// t: "T-under 1m"
 function countdown(netIso, nowMs) {
     var t = Date.parse(netIso);
     if (isNaN(t)) return "TIME TBD";

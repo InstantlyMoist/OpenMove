@@ -15,6 +15,9 @@ var NPTS = 48                        // points per attempt when comparing shapes
 
 // ── modes ───────────────────────────────────────────────────────────────────
 // lines: "lower" (x-height band and a descender line) or "caps" (top to baseline only)
+// set names, short names and tips are shown via root.t() in HandwritingPractice.qml:
+// t: "Print letters a-z"  // t: "Print capitals A-Z"  // t: "Digits 0-9"  // t: "Cursive joins"  // t: "Hiragana"  // t: "Katakana"  // t: "Calligraphy (slanted)"
+// t: "Print a-z"  // t: "Print A-Z"  // t: "Digits"  // t: "Cursive"  // t: "Calligraphy"
 var MODES = [
     { id: "lower", name: "Print letters a-z", short: "Print a-z", lines: "lower", slant: 0 },
     { id: "upper", name: "Print capitals A-Z", short: "Print A-Z", lines: "caps", slant: 0 },
@@ -261,6 +264,15 @@ function score(user, model, maxY) {
     return { score: pct, stars: starsOf(pct), parts: parts, tips: tips(parts, user, model, nu, nm), userStrokes: nu, modelStrokes: nm }
 }
 
+// t: "Write the character in the box first."
+// t: "Try to copy the shape. Trace the grey model first."
+// t: "You wrote 1 stroke. The model has %1. Follow the numbers."
+// t: "You wrote %1 strokes. The model has %2. Follow the numbers."
+// t: "Some strokes go the wrong way. Follow the arrows."
+// t: "Write a bit bigger, close to the model."  // t: "Write a little smaller."
+// t: "Lean a little more to the right."  // t: "Lean a little less to the right."
+// t: "Keep your letters between the top and bottom lines."
+// t: "Lovely. That is close to the model."
 function tips(p, user, model, nu, nm) {
     var out = []
     if (!nu) return ["Write the character in the box first."]

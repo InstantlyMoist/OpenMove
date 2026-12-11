@@ -8,14 +8,14 @@ Item {
     readonly property int rise: root.minutesOf(live.weather.sunrise)
     readonly property int set: root.minutesOf(live.weather.sunset)
     readonly property int nowMin: root.now.getHours() * 60 + root.now.getMinutes()
-    AppHeader { id: hd; title: "Sun & Moon" }
+    AppHeader { id: hd; title: root.t("Sun & Moon") }
     Item {
         id: sun; anchors.top: hd.bottom; anchors.topMargin: 20; width: 858; height: 520
         Rectangle { width: parent.width; height: 3; color: "black" }
-        Caps { y: 16; text: "SUN" }
+        Caps { y: 16; text: root.t("SUN") }
         Serif {
             visible: sm.rise < 0; y: 90; x: 20; width: 818; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: root.fs(32); color: "#555"; text: "Sunrise and sunset need a location. Set one in Settings › Weather."
+            font.pixelSize: root.fs(32); color: "#555"; text: root.t("Sunrise and sunset need a location. Set one in Settings › Weather.")
         }
         Canvas {
             visible: sm.rise >= 0
@@ -37,7 +37,7 @@ Item {
         Row {
             y: 380; spacing: 0
             Repeater {
-                model: [["SUNRISE", sm.rise < 0 ? "–" : root.clock(new Date(2000, 0, 1, Math.floor(sm.rise / 60), sm.rise % 60))], ["DAY LENGTH", sm.rise < 0 ? "–" : Math.floor((sm.set - sm.rise) / 60) + "h " + (sm.set - sm.rise) % 60 + "m"], ["SUNSET", sm.set < 0 ? "–" : root.clock(new Date(2000, 0, 1, Math.floor(sm.set / 60), sm.set % 60))]]
+                model: [[root.t("SUNRISE"), sm.rise < 0 ? "–" : root.clock(new Date(2000, 0, 1, Math.floor(sm.rise / 60), sm.rise % 60))], [root.t("DAY LENGTH"), sm.rise < 0 ? "–" : root.t("%1h %2m", Math.floor((sm.set - sm.rise) / 60), (sm.set - sm.rise) % 60)], [root.t("SUNSET"), sm.set < 0 ? "–" : root.clock(new Date(2000, 0, 1, Math.floor(sm.set / 60), sm.set % 60))]]
                 Column { width: 286; spacing: 4
                     Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; color: "#777"; font.pixelSize: root.fs(16) }
                     Serif { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[1]; font.pixelSize: root.fs(56); font.weight: Font.DemiBold } }
@@ -47,7 +47,7 @@ Item {
     Item {
         anchors.top: sun.bottom; anchors.topMargin: 10; width: 858; height: 760
         Rectangle { width: parent.width; height: 3; color: "black" }
-        Caps { y: 16; text: "MOON" }
+        Caps { y: 16; text: root.t("MOON") }
         Canvas {
             id: moon; x: 0; y: 70; width: 340; height: 340
             property real a: sm.age
@@ -68,8 +68,16 @@ Item {
         }
         Column {
             x: 380; y: 90; spacing: 8
-            Serif { text: root.moonName(sm.age).charAt(0) + root.moonName(sm.age).slice(1).toLowerCase(); font.pixelSize: root.fs(54); font.weight: Font.DemiBold }
-            Caps { text: Math.round(sm.illum * 100) + "% LIT  ·  DAY " + Math.floor(sm.age) + " OF 29"; color: "#777" }
+            // t: "New moon"
+            // t: "Waxing crescent"
+            // t: "First quarter"
+            // t: "Waxing gibbous"
+            // t: "Full moon"
+            // t: "Waning gibbous"
+            // t: "Last quarter"
+            // t: "Waning crescent"
+            Serif { text: root.t(root.moonName(sm.age).charAt(0) + root.moonName(sm.age).slice(1).toLowerCase()); font.pixelSize: root.fs(54); font.weight: Font.DemiBold }
+            Caps { text: root.t("%1% LIT  ·  DAY %2 OF 29", Math.round(sm.illum * 100), Math.floor(sm.age)); color: "#777" }
         }
         Column {
             y: 450; spacing: 0
@@ -78,9 +86,9 @@ Item {
                     .map(function(m) { return [m[0], sm.inDays(m[1])] }).sort(function(a, b) { return a[1] - b[1] })
                 Item { width: 858; height: 70
                        Rectangle { width: parent.width; height: 1; color: "#ddd" }
-                       Serif { anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; font.pixelSize: root.fs(38) }
+                       Serif { anchors.verticalCenter: parent.verticalCenter; text: root.t(modelData[0]); font.pixelSize: root.fs(38) }
                        Caps { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; color: "#555"
-                              text: Qt.formatDate(sm.dateIn(modelData[1]), root.setting("region.dateFormat", "dmy") === "mdy" ? "ddd MMM d" : "ddd d MMM").toUpperCase() + "  ·  IN " + Math.round(modelData[1]) + " D" } }
+                              text: root.t("%1  ·  IN %2 D", root.fmtDate(sm.dateIn(modelData[1]), root.setting("region.dateFormat", "dmy") === "mdy" ? "ddd MMM d" : "ddd d MMM").toUpperCase(), Math.round(modelData[1])) } }
             }
         }
     }

@@ -4,6 +4,8 @@
 // the Across Lite (.puz) reader and the play logic (entries, checking, revealing). No Qt or root references.
 
 // Grid sizes: side length and the range of black squares the pattern generator aims for.
+// size names and slot labels are shown via root.t() in Crossword.qml:
+// t: "Mini 5 × 5"  // t: "Medium 9 × 9"  // t: "Large 13 × 13"  // t: "%1 Across"  // t: "%1 Down"
 var SIZES = {
     mini:   { n: 5,  minBlack: 2,  maxBlack: 6,  maxThree: 99, name: "Mini 5 × 5" },
     medium: { n: 9,  minBlack: 16, maxBlack: 24, maxThree: 4,  name: "Medium 9 × 9" },
@@ -465,6 +467,8 @@ function utf8(bytes, from, to) {
 }
 
 // Parses an Across Lite .puz file (byte array). Returns a puzzle object or throws an Error with a message.
+// t: "Not a .puz file"  // t: "Scrambled puzzles are not supported"  // t: "Unusual grid size"
+// t: "File is cut short"  // t: "Clue count does not match the grid"
 function parsePuz(bytes) {
     var magic = utf8(bytes, 2, 13)
     if (magic !== "ACROSS&DOWN") throw new Error("Not a .puz file")

@@ -39,23 +39,27 @@ Item {
         var r = Math.floor(i / 10), c = i % 10
         if (placing) {
             if (canPlace(ships, r, c, nextLen, dir)) { ships = ships.concat([[r, c, nextLen, dir]]); tip = "" }
-            else tip = "A " + nextLen + "-square ship doesn't fit there. Try the other direction or another square."
+            else tip = root.t("A %1-square ship doesn't fit there. Try the other direction or another square.", nextLen)
         } else if (v && v.yourTurn && tab === "fire") sea.act({ type: "fire", cell: i })
     }
 
     Serif {
         id: head; x: 0; y: 0; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
         font.pixelSize: root.fs(40); font.weight: Font.DemiBold
-        text: !v ? "" : placing ? (ships.length < 5 ? "Place your " + nextLen + "-square ship" : "Fleet ready. Confirm it or undo.") : v.msg
+        text: !v ? "" : placing ? (ships.length < 5 ? root.t("Place your %1-square ship", nextLen) : root.t("Fleet ready. Confirm it or undo.")) : root.t(v.msg)
+        // v.msg / v.notice come from NearbyLib.js (sea view):
+        // t: "Victory! The enemy fleet is at the bottom."  // t: "%1 sank your fleet."  // t: "Fleet placed. Waiting for %1 to place theirs…"
+        // t: "Place your fleet: tap a start square, then a direction."  // t: "Your turn. Fire at the enemy grid."  // t: "Waiting for %1 to fire…"
+        // t: "%1 sank a ship of %2!"  // t: "%1 hit!"  // t: "%1 missed."  // t: "%1 left the battle. %2 wins."
     }
     Serif { id: sub; anchors.top: head.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(28); color: sea.tip ? root.accent : "#555"
-            text: sea.tip !== "" ? sea.tip : (placing ? "Tap a square for the start of the ship. Hidden from the other captain." : (v ? v.notice : "")) }
+            text: sea.tip !== "" ? sea.tip : (placing ? root.t("Tap a square for the start of the ship. Hidden from the other captain.") : (v ? root.t(v.notice) : "")) }
 
     Row {
         id: tabs; anchors.top: sub.bottom; anchors.topMargin: 16; spacing: 18; visible: !sea.placing && !!sea.v
-        Btn { width: 420; height: 96; filled: sea.tab === "fire"; label: "Fire at enemy"; onClicked: sea.tab = "fire" }
-        Btn { width: 420; height: 96; filled: sea.tab === "mine"; label: "My fleet"; onClicked: sea.tab = "mine" }
+        Btn { width: 420; height: 96; filled: sea.tab === "fire"; label: root.t("Fire at enemy"); onClicked: sea.tab = "fire" }
+        Btn { width: 420; height: 96; filled: sea.tab === "mine"; label: root.t("My fleet"); onClicked: sea.tab = "mine" }
     }
 
     Grid {
@@ -91,16 +95,16 @@ Item {
         anchors.top: grid.bottom; anchors.topMargin: 18; x: 0; width: 858; spacing: 14
         visible: !!sea.v
         Serif { width: 858; font.pixelSize: root.fs(30); color: "#444"; visible: !sea.placing
-            text: "Enemy ships sunk: " + (sea.v && sea.v.theirSunk.length ? sea.v.theirSunk.join(", ") : "none") + "     Your ships sunk: " + (sea.v && sea.v.mySunk.length ? sea.v.mySunk.join(", ") : "none") }
+            text: root.t("Enemy ships sunk: %1", sea.v && sea.v.theirSunk.length ? sea.v.theirSunk.join(", ") : root.t("none")) + "     " + root.t("Your ships sunk: %1", sea.v && sea.v.mySunk.length ? sea.v.mySunk.join(", ") : root.t("none")) }
         Row {
             spacing: 18; visible: sea.placing
-            Btn { width: 260; height: 96; label: sea.dir === 0 ? "Across" : "Down"; onClicked: sea.dir = 1 - sea.dir }
-            Btn { width: 260; height: 96; label: "Undo"; dim: sea.ships.length === 0; onClicked: if (sea.ships.length) sea.ships = sea.ships.slice(0, -1) }
-            Btn { width: 260; height: 96; label: "Random"; onClicked: { sea.ships = []; sea.act({ type: "auto" }) } }
+            Btn { width: 260; height: 96; label: sea.dir === 0 ? root.t("Across") : root.t("Down"); onClicked: sea.dir = 1 - sea.dir }
+            Btn { width: 260; height: 96; label: root.t("Undo"); dim: sea.ships.length === 0; onClicked: if (sea.ships.length) sea.ships = sea.ships.slice(0, -1) }
+            Btn { width: 260; height: 96; label: root.t("Random"); onClicked: { sea.ships = []; sea.act({ type: "auto" }) } }
         }
         Btn {
             width: 858; height: 110; filled: true; size: 38; visible: sea.placing
-            dim: sea.ships.length < 5; label: "Confirm fleet"
+            dim: sea.ships.length < 5; label: root.t("Confirm fleet")
             onClicked: if (sea.ships.length === 5) sea.act({ type: "place", ships: sea.ships })
         }
     }

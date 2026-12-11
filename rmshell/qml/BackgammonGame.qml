@@ -9,7 +9,16 @@ Item {
     property int sel: -100
     property var turnStart: null
     property var aiQueue: []
-    property string msg: "Roll to start · you are white, moving to the bottom right"
+    property string msg: "Roll to start · you are white, moving to the bottom right"     // English; shown through root.t below
+    // t: "Roll to start · you are white, moving to the bottom right"
+    // t: "Roll to start"
+    // t: "No moves possible"
+    // t: "You win!"
+    // t: "Tablet wins"
+    // t: "Tablet rolls %1–%2"
+    // t: "Tablet rolls %1–%2 · no moves"
+    // t: "Tablet rolls %1–%2 · your roll"
+    // t: "Tablet rolls %1–%2 · no moves · your roll"
     property var score: [0, 0]
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     property int hints: 0
@@ -21,8 +30,11 @@ Item {
         var r = B.hint(st, seqs); if (!r) return
         if (!hintMv) hints++
         hintMv = r.m
-        hintText = "Hint: " + (r.m.f === 24 ? "bring a checker in from the bar" : "move from the red-ringed point")
-                   + (r.m.t === -1 ? " and bear it off" : r.m.f === 24 ? "" : " to the dark-ringed point") + " with the " + r.m.d + ". " + r.why
+        var why = root.t(r.why)
+        hintText = r.m.f === 24 ? (r.m.t === -1 ? root.t("Hint: bring a checker in from the bar and bear it off with the %1. %2", r.m.d, why)
+                                                : root.t("Hint: bring a checker in from the bar with the %1. %2", r.m.d, why))
+                                : (r.m.t === -1 ? root.t("Hint: move from the red-ringed point and bear it off with the %1. %2", r.m.d, why)
+                                                : root.t("Hint: move from the red-ringed point to the dark-ringed point with the %1. %2", r.m.d, why))
         hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: bg.clearHint() }
@@ -56,10 +68,10 @@ Item {
         var t = targets.filter(function(m) { return m.t === idx }); if (t.length) { move(t[0]); return }
         sel = canFrom(idx) ? idx : -100
     }
-    AppHeader { id: hd; title: "Backgammon"; note: "YOU " + bg.score[0] + " · TABLET " + bg.score[1] + (bg.hints > 0 && bg.phase === 3 && bg.msg === "You win!" ? " · " + bg.hints + (bg.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Backgammon"); note: root.t("YOU %1 · TABLET %2", bg.score[0], bg.score[1]) + (bg.hints > 0 && bg.phase === 3 && bg.msg === "You win!" ? " · " + (bg.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", bg.hints)) : "") }
     Row { id: info; anchors.top: hd.bottom; anchors.topMargin: 2; spacing: 30
-        Caps { text: "PIPS  YOU " + B.pips(bg.st, true) + " · TABLET " + B.pips(bg.st, false); color: "#777" }
-        Caps { text: "OFF  " + bg.st.off[0] + " · " + bg.st.off[1]; color: "#777" } }
+        Caps { text: root.t("PIPS  YOU %1 · TABLET %2", B.pips(bg.st, true), B.pips(bg.st, false)); color: "#777" }
+        Caps { text: root.t("OFF  %1 · %2", bg.st.off[0], bg.st.off[1]); color: "#777" } }
     Item {
         id: board; anchors.top: info.bottom; anchors.topMargin: 10; width: 858; height: 1060
         Rectangle { anchors.fill: parent; color: "#efe3c8"; radius: 10; border.width: 3; border.color: "#6b4f2a" }
@@ -110,15 +122,15 @@ Item {
         Rectangle { width: bg.hintOn ? 300 : 400; height: 110; radius: 14
             readonly property bool can: bg.targets.some(function(m) { return m.t === -1 })
             border.color: bg.hintMv !== null && bg.hintMv.t === -1 ? "black" : can ? root.amber : "black"; border.width: bg.hintMv !== null && bg.hintMv.t === -1 ? 9 : 4; color: can ? "#fff3d6" : "white"
-            Serif { anchors.centerIn: parent; text: "Bear off · " + bg.st.off[0] + "/15"; font.pixelSize: root.fs(38); font.weight: Font.DemiBold }
+            Serif { anchors.centerIn: parent; text: root.t("Bear off · %1/15", bg.st.off[0]); font.pixelSize: root.fs(38); font.weight: Font.DemiBold }
             MouseArea { anchors.fill: parent; onClicked: { var t = bg.targets.filter(function(m) { return m.t === -1 }); if (t.length) bg.move(t[0]) } } }
-        Btn { width: bg.hintOn ? 150 : 200; height: 110; label: "Undo"; dim: bg.phase !== 1 || bg.turnStart === bg.st || endMine.running
+        Btn { width: bg.hintOn ? 150 : 200; height: 110; label: root.t("Undo"); dim: bg.phase !== 1 || bg.turnStart === bg.st || endMine.running
               onClicked: if (bg.phase === 1 && bg.turnStart && !endMine.running) { bg.st = bg.turnStart; bg.diceLeft = bg.dice[0] === bg.dice[1] ? [bg.dice[0], bg.dice[0], bg.dice[0], bg.dice[0]] : bg.dice.slice(); bg.sel = -100 } }
-        Btn { width: 150; height: 110; visible: bg.hintOn; label: "Hint"; dim: bg.phase !== 1; onClicked: bg.showHint() }
+        Btn { width: 150; height: 110; visible: bg.hintOn; label: root.t("Hint"); dim: bg.phase !== 1; onClicked: bg.showHint() }
         Btn { width: bg.hintOn ? 190 : 220; height: 110; filled: bg.phase === 0 || bg.phase === 3; dim: bg.phase === 1 || bg.phase === 2; size: 32
-              label: bg.phase === 3 ? "New game" : "Roll"
+              label: bg.phase === 3 ? root.t("New game") : root.t("Roll")
               onClicked: { if (bg.phase === 3) { bg.hints = 0; bg.clearHint(); bg.st = B.start(); bg.dice = []; bg.phase = 0; bg.msg = "Roll to start" } else if (bg.phase === 0) bg.myRoll() } } }
     Serif { anchors.top: offRow.bottom; anchors.topMargin: 16; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(bg.hintText && bg.phase === 1 ? 30 : 36); font.weight: Font.DemiBold
             color: bg.msg === "You win!" ? root.green : "black"
-            text: (bg.hintText && bg.phase === 1 ? bg.hintText : "") || bg.msg || (bg.phase === 1 ? (bg.sel === -100 ? "Tap a checker to move" : "Tap an amber point") : "") }
+            text: (bg.hintText && bg.phase === 1 ? bg.hintText : "") || root.t(bg.msg) || (bg.phase === 1 ? (bg.sel === -100 ? root.t("Tap a checker to move") : root.t("Tap an amber point")) : "") }
 }

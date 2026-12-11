@@ -210,9 +210,11 @@ function parse() {
 }
 
 var CONTINENTS = ["Africa", "Asia", "Europe", "North America", "South America", "Oceania"];
+// t: "Africa"  // t: "Asia"  // t: "Europe"  // t: "North America"  // t: "South America"  // t: "Oceania"
 
 function group(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
 
+// t: "%1 people"  // t: "%1 billion"  // t: "%1 million"
 function popText(m) {
     if (m < 1) return group(Math.round(m * 1000000)) + " people";
     if (m >= 1000) return (m / 1000).toFixed(2) + " billion";
@@ -235,17 +237,17 @@ function makeQuiz(list, n, rnd) {
         var c = pool[Math.floor(rnd() * pool.length)];
         var q, correct, field, distract = [];
         if (kind === 0) {
-            q = "What is the capital of " + c.name + "?"; correct = c.cap;
+            q = "What is the capital of " + c.name + "?"; correct = c.cap;   // t: "What is the capital of %1?"
             field = "cap";
         } else if (kind === 1) {
-            q = "Which country has the capital " + c.cap + "?"; correct = c.name;
+            q = "Which country has the capital " + c.cap + "?"; correct = c.name;   // t: "Which country has the capital %1?"
             field = "name";
         } else if (kind === 2) {
             if (codeCount[c.code] > 1) continue;
-            q = "Which country uses the calling code " + c.code + "?"; correct = c.name;
+            q = "Which country uses the calling code " + c.code + "?"; correct = c.name;   // t: "Which country uses the calling code %1?"
             field = "name";
         } else {
-            q = "Which continent is " + c.name + " in?"; correct = c.cont;
+            q = "Which continent is " + c.name + " in?"; correct = c.cont;   // t: "Which continent is %1 in?"
             field = "cont";
         }
         var pickFrom = field === "cont" ? CONTINENTS : list.map(function (x) { return x[field]; });

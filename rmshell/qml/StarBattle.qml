@@ -22,6 +22,19 @@ Item {
     property var hintRefs: []
     property string hintText: ""
     property int hints: 0
+    // shown via root.t(): sw.msg and hint texts from HintsLogic.js starBattle()
+    // t: "Solved in %1!"  // t: "Keep going"
+    // t: "This star can't be right: no board fits with it. Clear it"
+    // t: "These stars can't all be right. Clear one"
+    // t: "This row has only one free square left, so the star goes here"
+    // t: "This column has only one free square left, so the star goes here"
+    // t: "This colour has only one free square left, so the star goes here"
+    // t: "Working through rows, columns and colours, this is the only square left for a star in its row"
+    // t: "Working through rows, columns and colours, this is the only square left for a star in its column"
+    // t: "Working through rows, columns and colours, this is the only square left for a star in its colour"
+    // t: "Every board that fits the stars so far has a star here"
+    // t: "Reveal: a star can go here"
+    // t: "No hint: nothing is left to place"
     function clearHint() { hintCells = []; hintRefs = []; hintText = ""; hintTimer.stop() }
     function showHint() {
         var h = HL.starBattle(sw.n, sw.reg, sw.st)
@@ -81,19 +94,19 @@ Item {
     }
 
     AppHeader {
-        id: hd; title: "Star Battle"
-        note: (sw.solved && sw.hints ? sw.hints + " HINT" + (sw.hints > 1 ? "S" : "") + " · " : "") + "BEST " + (rec[sw.n] ? sw.secText(rec[sw.n].best) : "–")
+        id: hd; title: root.t("Star Battle")
+        note: (sw.solved && sw.hints ? (sw.hints > 1 ? root.t("%1 HINTS", sw.hints) : root.t("1 HINT")) + " · " : "") + root.t("BEST %1", rec[sw.n] ? sw.secText(rec[sw.n].best) : "–")
     }
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
         width: 858; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22
         font.pixelSize: root.fs(34); color: sw.solved ? root.green : sw.hintText ? "black" : (sw.msg.indexOf("Stars placed") === 0 ? "#555" : root.accent)
-        text: sw.hintText ? sw.hintText : sw.msg
+        text: root.t(sw.hintText ? sw.hintText : sw.msg)
     }
     Serif {
         anchors.top: sub.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter
         font.pixelSize: root.fs(26); color: "#777"
-        text: "One ★ per row, column and colour. Tap: star → cross → empty."
+        text: root.t("One ★ per row, column and colour. Tap: star → cross → empty.")
     }
     Item {
         id: board
@@ -137,9 +150,9 @@ Item {
     }
     Row {
         anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
-        Btn { width: 207; label: "New puzzle"; size: 24; filled: sw.solved; onClicked: sw.newPuzzle() }
+        Btn { width: 207; label: root.t("New puzzle"); size: 24; filled: sw.solved; onClicked: sw.newPuzzle() }
         Btn { width: 207; label: sw.n + " × " + sw.n; size: 24; onClicked: sw.setSize() }
-        Btn { width: 207; label: sw.showErr ? "Mistakes: on" : "Mistakes: off"; size: 24; onClicked: sw.showErr = !sw.showErr }
-        Btn { width: 207; label: "Hint"; size: 24; visible: sw.hintOn && !sw.solved; onClicked: sw.showHint() }
+        Btn { width: 207; label: sw.showErr ? root.t("Mistakes: on") : root.t("Mistakes: off"); size: 24; onClicked: sw.showErr = !sw.showErr }
+        Btn { width: 207; label: root.t("Hint"); size: 24; visible: sw.hintOn && !sw.solved; onClicked: sw.showHint() }
     }
 }

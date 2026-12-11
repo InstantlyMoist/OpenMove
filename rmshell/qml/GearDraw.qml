@@ -48,7 +48,7 @@ Item {
         cv.requestPaint()
     }
 
-    AppHeader { id: hd; title: "Gear Draw"; note: gd.designs.length + " SAVED" }
+    AppHeader { id: hd; title: root.t("Gear Draw"); note: root.t("%1 SAVED", gd.designs.length) }
     Canvas {
         id: cv
         anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
@@ -68,14 +68,14 @@ Item {
     }
     Serif { id: info; anchors.top: cv.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: root.fs(30); color: "#555"
-            text: "R " + gd.bigR + " · r " + gd.smallR + " · d " + gd.pen + " · " + G.loops(gd.bigR, gd.smallR) + " loops"
-                  + (gd.shown >= 0 ? " · design " + (gd.shown + 1) + " of " + gd.designs.length : "") }
+            text: root.t("R %1 · r %2 · d %3 · %4 loops", gd.bigR, gd.smallR, gd.pen, G.loops(gd.bigR, gd.smallR))
+                  + (gd.shown >= 0 ? " · " + root.t("design %1 of %2", gd.shown + 1, gd.designs.length) : "") }
     Column {
         id: ctl; anchors.top: info.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter
         spacing: 8
         Row {
             spacing: 14
-            Serif { width: 250; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(40); text: "Outer R" }
+            Serif { width: 250; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(40); text: root.t("Outer R") }
             Btn { width: 150; label: "-"; size: 44; onClicked: gd.setR(gd.bigR - 5) }
             Btn { width: 150; label: "+"; size: 44; onClicked: gd.setR(gd.bigR + 5) }
             Text { anchors.verticalCenter: parent.verticalCenter; width: 150; horizontalAlignment: Text.AlignHCenter
@@ -83,7 +83,7 @@ Item {
         }
         Row {
             spacing: 14
-            Serif { width: 250; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(40); text: "Inner r" }
+            Serif { width: 250; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(40); text: root.t("Inner r") }
             Btn { width: 150; label: "-"; size: 44; onClicked: gd.setr(gd.smallR - 1) }
             Btn { width: 150; label: "+"; size: 44; onClicked: gd.setr(gd.smallR + 1) }
             Text { anchors.verticalCenter: parent.verticalCenter; width: 150; horizontalAlignment: Text.AlignHCenter
@@ -91,7 +91,7 @@ Item {
         }
         Row {
             spacing: 14
-            Serif { width: 250; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(40); text: "Pen d" }
+            Serif { width: 250; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(40); text: root.t("Pen d") }
             Btn { width: 150; label: "-"; size: 44; onClicked: gd.setd(gd.pen - 3) }
             Btn { width: 150; label: "+"; size: 44; onClicked: gd.setd(gd.pen + 3) }
             Text { anchors.verticalCenter: parent.verticalCenter; width: 150; horizontalAlignment: Text.AlignHCenter
@@ -112,9 +112,9 @@ Item {
     }
     Row {
         anchors.bottom: parent.bottom; spacing: 0
-        Btn { width: 214; label: "Random"; size: 30; onClicked: gd.randomise() }
-        Btn { width: 214; label: "Save"; size: 30; filled: true; onClicked: gd.saveDesign() }
-        Btn { width: 214; label: "‹ Prev"; size: 30; dim: gd.designs.length < 1; onClicked: gd.load(gd.shown < 0 ? gd.designs.length - 1 : gd.shown - 1) }
-        Btn { width: 214; label: "Next ›"; size: 30; dim: gd.designs.length < 1; onClicked: gd.load(gd.shown + 1) }
+        Btn { width: 214; label: root.t("Random"); size: 30; onClicked: gd.randomise() }
+        Btn { width: 214; label: root.t("Save"); size: 30; filled: true; onClicked: gd.saveDesign() }
+        Btn { width: 214; label: root.t("‹ Prev"); size: 30; dim: gd.designs.length < 1; onClicked: gd.load(gd.shown < 0 ? gd.designs.length - 1 : gd.shown - 1) }
+        Btn { width: 214; label: root.t("Next ›"); size: 30; dim: gd.designs.length < 1; onClicked: gd.load(gd.shown + 1) }
     }
 }

@@ -11,7 +11,13 @@ Item {
     property var stack: []                    // earlier states, for Undo
     property var last: null                   // last move made, marked on the board
     property int sel: -1                      // selected point (actual index)
-    property string outcome: ""               // "" while the game goes on, otherwise the result
+    property string outcome: ""               // "" while the game goes on, otherwise the result (English; shown through root.t)
+    // t: "Draw by repetition"
+    // t: "You win!"
+    // t: "Stalemate: you lose"
+    // t: "Tablet wins"
+    // t: "Red wins"
+    // t: "Black wins"
     property string winner: ""                // "r", "b" or "" (draw)
     property string mode: "tablet"            // "tablet" = you against the tablet, "two" = two players
     property int level: 1                     // 0 Easy, 1 Medium, 2 Hard
@@ -112,13 +118,13 @@ Item {
     Component.onDestruction: think.stop()
 
     AppHeader {
-        id: hd; title: "Xiangqi"
-        note: xq.mode === "two" ? "2 PLAYERS" : "W " + xq.rec[0] + " · L " + xq.rec[1]
+        id: hd; title: root.t("Xiangqi")
+        note: xq.mode === "two" ? root.t("2 PLAYERS") : root.t("W %1 · L %2", xq.rec[0], xq.rec[1])
     }
     Serif {
         id: sub; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
         font.pixelSize: root.fs(28); color: "#777"
-        text: "Checkmate the enemy general in its palace"
+        text: root.t("Checkmate the enemy general in its palace")
     }
 
     // The board: lines and palaces are painted once; points are tap targets with pieces on top.
@@ -155,7 +161,7 @@ Item {
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter; y: xq.half + 4 * xq.gap + 30
-            text: "RIVER"; font.family: root.sans; font.pixelSize: root.fs(26); font.letterSpacing: 8; color: "#888"
+            text: root.t("RIVER"); font.family: root.sans; font.pixelSize: root.fs(26); font.letterSpacing: 8; color: "#888"
         }
         Repeater {
             model: 90
@@ -196,33 +202,33 @@ Item {
         id: stl; anchors.top: board.bottom; anchors.topMargin: 8; width: 858; horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap; font.pixelSize: root.fs(38); font.weight: Font.DemiBold
         color: xq.outcome === "You win!" ? root.green : xq.outcome !== "" ? root.accent : "black"
-        text: xq.outcome !== "" ? xq.outcome
-              : xq.thinking ? "Tablet is thinking…"
-              : (xq.inCheckNow ? "Check! " : "")
-                + (xq.mode === "tablet" ? (xq.st.turn === "r" ? "Your move" : "Tablet's move")
-                                        : (xq.st.turn === "r" ? "Red to move" : "Black to move"))
+        text: xq.outcome !== "" ? root.t(xq.outcome)
+              : xq.thinking ? root.t("Tablet is thinking…")
+              : (xq.inCheckNow ? root.t("Check!") + " " : "")
+                + (xq.mode === "tablet" ? (xq.st.turn === "r" ? root.t("Your move") : root.t("Tablet's move"))
+                                        : (xq.st.turn === "r" ? root.t("Red to move") : root.t("Black to move")))
     }
     Serif {
         anchors.top: stl.bottom; anchors.topMargin: 4; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
         font.pixelSize: root.fs(26); color: "#777"
-        text: xq.sel >= 0 ? "Tap a green dot to move there, or a red ring to capture"
-              : xq.myTurn ? "Tap one of your pieces to see where it can go"
-              : "The tablet is playing its move"
+        text: xq.sel >= 0 ? root.t("Tap a green dot to move there, or a red ring to capture")
+              : xq.myTurn ? root.t("Tap one of your pieces to see where it can go")
+              : root.t("The tablet is playing its move")
     }
 
     Row {
         anchors.bottom: row2.top; anchors.bottomMargin: 20; width: 858; spacing: 9
-        Btn { width: 280; label: "‹ Undo"; dim: xq.stack.length === 0 || xq.thinking; onClicked: xq.undo() }
-        Btn { width: 280; label: "Flip board"; onClicked: { xq.flipped = !xq.flipped; xq.save() } }
-        Btn { width: 280; size: 28; label: xq.hanzi ? "Letters" : "Characters"; onClicked: { xq.hanzi = !xq.hanzi; xq.save() } }
+        Btn { width: 280; label: root.t("‹ Undo"); dim: xq.stack.length === 0 || xq.thinking; onClicked: xq.undo() }
+        Btn { width: 280; label: root.t("Flip board"); onClicked: { xq.flipped = !xq.flipped; xq.save() } }
+        Btn { width: 280; size: 28; label: xq.hanzi ? root.t("Letters") : root.t("Characters"); onClicked: { xq.hanzi = !xq.hanzi; xq.save() } }
     }
     Row {
         id: row2
         anchors.bottom: parent.bottom; anchors.bottomMargin: 40; width: 858; spacing: 9
-        Btn { width: 280; label: "New game"; filled: xq.outcome !== ""; onClicked: xq.reset() }
-        Btn { width: 280; size: 28; label: xq.mode === "two" ? "2 players" : "vs Tablet"
+        Btn { width: 280; label: root.t("New game"); filled: xq.outcome !== ""; onClicked: xq.reset() }
+        Btn { width: 280; size: 28; label: xq.mode === "two" ? root.t("2 players") : root.t("vs Tablet")
               onClicked: xq.setMode(xq.mode === "two" ? "tablet" : "two") }
-        Btn { width: 280; size: 28; label: "Level: " + ["Easy", "Medium", "Hard"][xq.level]; dim: xq.mode === "two"
+        Btn { width: 280; size: 28; label: root.t("Level: %1", [root.t("Easy"), root.t("Medium"), root.t("Hard")][xq.level]); dim: xq.mode === "two"
               onClicked: { if (xq.mode === "tablet") { xq.level = (xq.level + 1) % 3; xq.save() } } }
     }
 }

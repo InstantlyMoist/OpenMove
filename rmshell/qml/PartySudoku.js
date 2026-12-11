@@ -13,9 +13,13 @@ function create(puz, sol, ids) {
 
 // A player fills square i with value v (1-9). Only empty squares take a value. Returns { ok, correct, error }.
 function fill(state, id, i, v) {
+    // t: "No such square."
     if (!(i >= 0 && i < 81)) return { ok: false, error: "No such square." }
+    // t: "Pick a number from 1 to 9."
     if (!(v >= 1 && v <= 9)) return { ok: false, error: "Pick a number from 1 to 9." }
+    // t: "That square was given."
     if (state.puz[i]) return { ok: false, error: "That square was given." }
+    // t: "Someone has already filled that square."
     if (state.grid[i]) return { ok: false, error: "Someone has already filled that square." }
     if (v === state.sol[i]) {
         state.grid[i] = v
@@ -24,6 +28,7 @@ function fill(state, id, i, v) {
         return { ok: true, correct: true }
     }
     state.wrong[id] = (state.wrong[id] || 0) + 1
+    // t: "That number does not fit there."
     return { ok: false, correct: false, error: "That number does not fit there." }
 }
 

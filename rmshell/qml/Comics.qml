@@ -137,7 +137,7 @@ Item {
         doc.pages(curPath, function (keys) {
             if (my !== token) return
             pages = isPdf ? keys : CL.pageNames(keys)
-            if (!pages.length) { note = "This book could not be opened. Is it a comic archive or PDF?"; mode = "lib"; return }
+            if (!pages.length) { note = root.t("This book could not be opened. Is it a comic archive or PDF?"); mode = "lib"; return }
             pg = CL.clampPage(e.page || 0, pages.length)
             progress = CL.withProgress(progress, file, { n: pages.length })
             showPage()
@@ -150,7 +150,7 @@ Item {
         doc.clear()
         doc.page(curPath, pages[pg], pageRes, function (p) {
             if (my !== token) return
-            if (p) pageSrc = "file://" + p; else note = "This page could not be read."
+            if (p) pageSrc = "file://" + p; else note = root.t("This page could not be read.")
             if (p && cm.startZoom > 1) { var z = cm.startZoom; cm.startZoom = 1; Qt.callLater(function () { cm.setZoom(z) }) }   // screenshot hook #zoom=
         }, true)
         if (pg + 1 < pages.length) doc.page(curPath, pages[pg + 1], pageRes, function () {})
@@ -233,11 +233,11 @@ Item {
         { title: "Little Nemo 1905-1914", by: "Winsor McCay",
           file: "Little Nemo 1905-1914.pdf",
           url: "https://archive.org/download/LittleNemo1905-1914ByWinsorMccay/little-nemo.pdf",
-          size: "70 MB", note: "Newspaper strip, the whole first run (1905-1914). Public Domain Mark on the Internet Archive." },
+          size: "70 MB", note: root.t("Newspaper strip, the whole first run (1905-1914). Public Domain Mark on the Internet Archive.") },
         { title: "Barney Baxter (Four Color #20)", by: "Dell, 1943",
           file: "Barney Baxter Four Color 20.pdf",
           url: "https://archive.org/download/4c0020DellBarneyBaxter/4c0020%20%5BDell%5D%20%28Barney%20Baxter%29.pdf",
-          size: "5 MB", note: "Golden Age comic book. Public Domain Mark on the Internet Archive." }
+          size: "5 MB", note: root.t("Golden Age comic book. Public Domain Mark on the Internet Archive.") }
     ]
     property string dlFile: ""
     property real dlPct: 0
@@ -246,13 +246,13 @@ Item {
         onProgress: cm.dlPct = dl.total > 0 ? dl.received / dl.total : 0
         onFinished: (ok, msg) => {
             cm.dlFile = ""
-            cm.note = ok ? "Downloaded. It is in your comics library now." : "The download did not work (" + msg + "). Tap Download to try again."
+            cm.note = ok ? root.t("Downloaded. It is in your comics library now.") : root.t("The download did not work (%1). Tap Download to try again.", msg)
             cm.refresh()
         }
     }
     function downloadFree(item) {
         if (dl.running) return
-        if (sys.fileExists(folder + "/" + item.file)) { note = "That comic is already in your library."; return }
+        if (sys.fileExists(folder + "/" + item.file)) { note = root.t("That comic is already in your library."); return }
         dlFile = item.file; dlPct = 0; note = ""
         dl.start(item.url, folder + "/" + item.file, "")
     }
@@ -261,9 +261,9 @@ Item {
     // ── screens ──
     AppHeader {
         id: hd
-        title: cm.mode === "read" ? (cm.cur ? CL.title(cm.cur) : "Comics") : cm.mode === "get" ? "Free comics" : "Comics"
-        note: cm.mode === "read" ? (cm.pages.length ? "PAGE " + (cm.pg + 1) + " OF " + cm.pages.length : "")
-              : cm.mode === "get" ? "PUBLIC DOMAIN" : cm.files.length + (cm.files.length === 1 ? " BOOK" : " BOOKS")
+        title: cm.mode === "read" ? (cm.cur ? CL.title(cm.cur) : root.t("Comics")) : cm.mode === "get" ? root.t("Free comics") : root.t("Comics")
+        note: cm.mode === "read" ? (cm.pages.length ? root.t("PAGE %1 OF %2", cm.pg + 1, cm.pages.length) : "")
+              : cm.mode === "get" ? root.t("PUBLIC DOMAIN") : (cm.files.length === 1 ? root.t("1 BOOK") : root.t("%1 BOOKS", cm.files.length))
         visible: cm.mode !== "read"
     }
 
@@ -277,8 +277,7 @@ Item {
             y: hd.height + 60; anchors.horizontalCenter: parent.horizontalCenter
             width: 700; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; lineHeight: 1.2
             font.family: root.serif; font.pixelSize: root.fs(36); color: "#333"
-            text: "No comics yet.\n\nCopy your comic files (CBZ, CBR, CB7 or PDF) to\n" + cm.folder
-                  + "\nover USB or SSH, then tap Refresh. Or tap Get free comics to download a few public-domain ones."
+            text: root.t("No comics yet.\n\nCopy your comic files (CBZ, CBR, CB7 or PDF) to\n%1\nover USB or SSH, then tap Refresh. Or tap Get free comics to download a few public-domain ones.", cm.folder)
         }
         Text {
             visible: cm.note !== ""
@@ -315,24 +314,24 @@ Item {
                     Text {
                         x: 20; y: 404; width: 370; elide: Text.ElideRight
                         font.family: root.sans; font.pixelSize: root.fs(20); color: cell.prog.page > 0 ? "#444" : "#c0392b"
-                        text: cell.prog.page > 0 && cell.prog.n ? "Page " + (cell.prog.page + 1) + " of " + cell.prog.n
-                              : cell.prog.page > 0 ? "Page " + (cell.prog.page + 1) : "New"
+                        text: cell.prog.page > 0 && cell.prog.n ? root.t("Page %1 of %2", cell.prog.page + 1, cell.prog.n)
+                              : cell.prog.page > 0 ? root.t("Page %1", cell.prog.page + 1) : root.t("New")
                     }
                     MouseArea { anchors.fill: parent; onClicked: cm.openBook(modelData) }
                 }
             }
         }
-        Btn { visible: cm.files.length > cm.perLib && cm.libPage > 0; x: 20; y: 1330; label: "‹ Prev"
+        Btn { visible: cm.files.length > cm.perLib && cm.libPage > 0; x: 20; y: 1330; label: root.t("‹ Prev")
               onClicked: { cm.libPage--; cm.ensureCovers() } }
-        Btn { visible: cm.files.length > cm.perLib && (cm.libPage + 1) * cm.perLib < cm.files.length; x: 638; y: 1330; label: "Next ›"
+        Btn { visible: cm.files.length > cm.perLib && (cm.libPage + 1) * cm.perLib < cm.files.length; x: 638; y: 1330; label: root.t("Next ›")
               onClicked: { cm.libPage++; cm.ensureCovers() } }
-        Btn { x: 20; y: 1460; width: 400; label: "Get free comics"; filled: true; onClicked: { cm.note = ""; cm.mode = "get" } }
-        Btn { x: 438; y: 1460; width: 400; label: "Refresh"; onClicked: { cm.note = ""; cm.refresh() } }
+        Btn { x: 20; y: 1460; width: 400; label: root.t("Get free comics"); filled: true; onClicked: { cm.note = ""; cm.mode = "get" } }
+        Btn { x: 438; y: 1460; width: 400; label: root.t("Refresh"); onClicked: { cm.note = ""; cm.refresh() } }
         Text {
             visible: !doc.helperOk
             anchors.bottom: parent.bottom; anchors.bottomMargin: 580; anchors.left: parent.left; anchors.right: parent.right
             horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(26); color: "#a33"
-            text: "The page reader helper is not installed (" + dp.home + "/rmdoc). Covers and pages will not show until it is."
+            text: root.t("The page reader helper is not installed (%1). Covers and pages will not show until it is.", dp.home + "/rmdoc")
         }
     }
 
@@ -350,12 +349,12 @@ Item {
                     Text { x: 24; y: 18; width: 770; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
                            text: modelData.title + " (" + modelData.by + ")" }
                     Text { x: 24; y: 124; width: 770; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(28); color: "#333"
-                           text: modelData.note + " About " + modelData.size + "." }
+                           text: modelData.note + " " + root.t("About %1.", modelData.size) }
                     Text { x: 24; y: 262; width: 770; font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.DemiBold
                            color: cm.dlFile === modelData.file ? "#b3541e" : parent.have ? "#1e7a3c" : "#444"
-                           text: cm.dlFile === modelData.file ? "Downloading " + Math.round(cm.dlPct * 100) + "% ..."
-                                 : parent.have ? "In your library" : "Not downloaded yet" }
-                    Btn { x: 24; y: 296; width: 300; label: parent.have ? "Have it" : "Download"; filled: !parent.have
+                           text: cm.dlFile === modelData.file ? root.t("Downloading %1% ...", Math.round(cm.dlPct * 100))
+                                 : parent.have ? root.t("In your library") : root.t("Not downloaded yet") }
+                    Btn { x: 24; y: 296; width: 300; label: parent.have ? root.t("Have it") : root.t("Download"); filled: !parent.have
                           enabled: !parent.have && !dl.running
                           onClicked: cm.downloadFree(modelData) }
                 }
@@ -363,10 +362,10 @@ Item {
         }
         Text {
             x: 20; y: 1120; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(26); color: "#444"
-            text: "Nothing downloads until you tap Download. Only comics that are public domain are listed here. Your own comics go in " + cm.folder + "."
+            text: root.t("Nothing downloads until you tap Download. Only comics that are public domain are listed here. Your own comics go in %1.", cm.folder)
         }
         Text { visible: cm.note !== ""; x: 20; y: 1260; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(28); text: cm.note }
-        Btn { x: 20; y: 1460; width: 400; label: "‹ Comics"; onClicked: { cm.note = ""; cm.mode = "lib"; cm.refresh() } }
+        Btn { x: 20; y: 1460; width: 400; label: root.t("‹ Comics"); onClicked: { cm.note = ""; cm.mode = "lib"; cm.refresh() } }
     }
 
     // reader
@@ -418,19 +417,19 @@ Item {
         Text {
             anchors.centerIn: parent; visible: cm.pageSrc === "" && cm.mode === "read"
             font.family: root.serif; font.pixelSize: root.fs(36); color: "#666"
-            text: cm.note !== "" ? cm.note : "Opening…"
+            text: cm.note !== "" ? cm.note : root.t("Opening…")
         }
         MouseArea { anchors.fill: parent; visible: cm.panelMode && cm.panels.length > 1; onClicked: (m) => cm.tapTurn(m.x) }
     }
     Row {
         visible: cm.mode === "read"
         x: 20; y: 1440; spacing: 16
-        Btn { width: 196; height: 96; size: 28; label: "‹ Library"; onClicked: { cm.rememberPage(); cm.mode = "lib"; cm.refresh() } }
-        Btn { width: 196; height: 96; size: 28; label: cm.panelMode ? "Whole page" : "Panels"; filled: cm.panelMode
+        Btn { width: 196; height: 96; size: 28; label: root.t("‹ Library"); onClicked: { cm.rememberPage(); cm.mode = "lib"; cm.refresh() } }
+        Btn { width: 196; height: 96; size: 28; label: cm.panelMode ? root.t("Whole page") : root.t("Panels"); filled: cm.panelMode
               onClicked: cm.togglePanels() }
-        Btn { width: 150; height: 96; size: 28; label: cm.zoom > 1 ? Math.round(cm.zoom * 10) / 10 + "×" : "Zoom"; filled: cm.zoom > 1; dim: cm.panelMode
+        Btn { width: 150; height: 96; size: 28; label: cm.zoom > 1 ? Math.round(cm.zoom * 10) / 10 + "×" : root.t("Zoom"); filled: cm.zoom > 1; dim: cm.panelMode
               onClicked: cm.cycleZoom() }
-        Btn { width: 220; height: 96; size: 26; label: cm.rtl ? "Right to left" : "Left to right"
+        Btn { width: 220; height: 96; size: 26; label: cm.rtl ? root.t("Right to left") : root.t("Left to right")
               onClicked: { cm.rtl = !cm.rtl; cm.rememberPage(); cm.panels = []; cm.panelIdx = 0; if (cm.panelMode && pimg.status === Image.Ready) cm.analyse() } }
     }
     Rectangle { visible: cm.mode === "read" && cm.pages.length > 0; x: 0; y: 1372; width: 858; height: 56; color: "white" }
@@ -439,7 +438,7 @@ Item {
         x: 20; y: 1380; width: 818; horizontalAlignment: Text.AlignHCenter
         font.family: root.sans; font.pixelSize: root.fs(22); color: "#444"
         text: cm.panelMode && cm.panels.length > 1
-              ? "Panel " + (cm.panelIdx + 1) + " of " + cm.panels.length + " on page " + (cm.pg + 1) + ". Tap the right side for the next panel."
-              : "Page " + (cm.pg + 1) + " of " + cm.pages.length + (cm.zoom > 1 ? "   ·   drag to move, double-tap to fit" : "   ·   double-tap to zoom")
+              ? root.t("Panel %1 of %2 on page %3. Tap the right side for the next panel.", cm.panelIdx + 1, cm.panels.length, cm.pg + 1)
+              : root.t("Page %1 of %2", cm.pg + 1, cm.pages.length) + "   ·   " + (cm.zoom > 1 ? root.t("drag to move, double-tap to fit") : root.t("double-tap to zoom"))
     }
 }

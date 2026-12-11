@@ -18,7 +18,7 @@ Item {
     property var hm: null                    // hinted move (see Stuck.js hint()), marked on the board
     property string hmText: ""
     property int hints: 0
-    readonly property string hintNote: hints > 0 ? " \u00b7 " + hints + (hints === 1 ? " HINT" : " HINTS") : ""
+    readonly property string hintNote: hints > 0 ? " \u00b7 " + (hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", hints)) : ""
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     Timer { id: hmT; interval: 8000; onTriggered: ft.clearHm() }
     function clearHm() { hm = null; hmText = "" }
@@ -27,8 +27,19 @@ Item {
         if (isWon()) return
         var h = ST.hint("fortyThieves", { tab: tab, stock: stock, waste: waste, found: found }, {})
         if (h.mv && !hmText) hints++
-        hm = h.mv; hmText = h.text; hmT.restart()
+        hm = h.mv; hmText = root.t(h.text); hmT.restart()
     }
+    // hint texts from Stuck.js hint()/describe() (shown through root.t):
+    // t: "Move the %1 to the foundation"
+    // t: "Move the %1 onto the %2"
+    // t: "Move the %1 to an empty column"
+    // t: "Move the %1 from the waste to the foundation"
+    // t: "Move the %1 from the waste onto the %2"
+    // t: "Move the %1 from the waste to an empty column"
+    // t: "Draw from the stock"
+    // t: "Turn over the stock: then the %1 can be played"
+    // t: "No hint: no clear next step. Try Undo or a different order."
+    // t: "No moves left that get you anywhere. Undo or deal again."
     function hmCard(c, i) { return hm !== null && ((hm.from.k === "tab" && hm.from.c === c && i >= hm.from.i) || (hm.to && hm.to.k === "tab" && hm.to.c === c && i === tab[c].length - 1)) }
     function hmEmpty(c) { return hm !== null && hm.to && hm.to.k === "tab" && hm.to.c === c && tab[c].length === 0 }
     // stuck: no sequence of moves gets anywhere (bounded search in Stuck.js, run once after each change)
@@ -67,7 +78,7 @@ Item {
             if (n) { commit(n, true); return }
             sel = null
             if (col.length) sel = { kind: "tab", c: c }
-            else say("Only a card of the next lower rank in the same suit can go there")
+            else say(root.t("Only a card of the next lower rank in the same suit can go there"))
             return
         }
         if (col.length) sel = { kind: "tab", c: c }
@@ -80,17 +91,17 @@ Item {
     function tapFound(f) {
         if (!sel) return
         var r = FT.move(st(), sel, { kind: "found", f: f })
-        if (r) commit(r, true); else { say("Foundations build up by suit from Ace"); sel = null }
+        if (r) commit(r, true); else { say(root.t("Foundations build up by suit from Ace")); sel = null }
     }
     function drawStock() {
         sel = null
         var g = FT.drawStock(st())
-        if (g) commit(g, false); else say("No redeal: the stock is used up")
+        if (g) commit(g, false); else say(root.t("No redeal: the stock is used up"))
     }
     Timer { id: hintT; interval: 3500; onTriggered: ft.hint = "" }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("fortythieves") || "null"); if (o && o.tab) { tab = o.tab; stock = o.stock; waste = o.waste; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0; counted = isWon() } else newGame() } catch (e) { newGame() }
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
-    AppHeader { id: hd; title: "Forty Thieves"; note: ft.isWon() ? "SOLVED IN " + ft.moves + ft.hintNote : ft.stuck ? "NO MOVES LEFT" : ft.moves + " MOVES" }
+    AppHeader { id: hd; title: root.t("Forty Thieves"); note: ft.isWon() ? root.t("SOLVED IN %1", ft.moves) + ft.hintNote : ft.stuck ? root.t("NO MOVES LEFT") : root.t("%1 MOVES", ft.moves) }
     // top row: stock, waste, then the eight foundations
     Item { id: topRow; anchors.top: hd.bottom; anchors.topMargin: 12; width: 858; height: 111
         Repeater { model: 10
@@ -118,9 +129,9 @@ Item {
                     Card { y: index * (ft.tab[colBox.c].length > 12 ? 26 : 40); rank: modelData.r; suit: modelData.s; s: 0.66
                            picked: ft.sel !== null && ft.sel.kind === "tab" && ft.sel.c === colBox.c && index === ft.tab[colBox.c].length - 1
                            Rectangle { visible: ft.hmCard(colBox.c, index); anchors.fill: parent; anchors.margins: -4; radius: 10; color: "transparent"; border.width: 5; border.color: root.accent } } } } } }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (ft.hmText || ft.hint || (ft.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: root.fs(18) }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 12; width: 858; horizontalAlignment: Text.AlignHCenter; text: (ft.hmText || ft.hint || (ft.stuck ? root.t("No moves left that get you anywhere. Undo or deal again.") : "")).toUpperCase(); color: root.accent; font.pixelSize: root.fs(18) }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
-        NewBtn { width: 274; caption: "New deal"; filledWhen: ft.isWon() || ft.stuck; busy: ft.moves > 0 && !ft.isWon(); onConfirmed: ft.newGame() }
-        Btn { width: 274; label: "Undo"; dim: !ft.undoStack.length; onClicked: ft.undo() }
-        Btn { visible: ft.hintOn; width: 274; label: "Hint"; onClicked: ft.showHint() } }
+        NewBtn { width: 274; caption: root.t("New deal"); filledWhen: ft.isWon() || ft.stuck; busy: ft.moves > 0 && !ft.isWon(); onConfirmed: ft.newGame() }
+        Btn { width: 274; label: root.t("Undo"); dim: !ft.undoStack.length; onClicked: ft.undo() }
+        Btn { visible: ft.hintOn; width: 274; label: root.t("Hint"); onClicked: ft.showHint() } }
 }

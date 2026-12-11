@@ -24,6 +24,11 @@ Item {
     function showHint() {
         if (hintText !== "") { hintT.restart(); return }
         if (!myTurn) { hintText = "No hint: wait for your turn."; hintT.restart(); return }
+        // hintText stays English and is translated where it is shown; HD.liars reasons (HintsDice.js):
+        // t: "No hint: wait for your turn."
+        // t: "Call Liar: %1 %2 is true only about %3 of the time given the dice you can see."
+        // t: "Open with %1 %2: you hold %3 and the other %4 dice should add about %5, so it is about %6 likely."
+        // t: "Bid %1 %2: about %3 likely with the dice you hold. The current bid of %4 %5 is only about %6."
         var r = HD.liars(LL, bid, dice[0], totalDice())
         hintAct = r.act; hintText = r.reason; hints++
         if (r.act === "bid") { bq = r.q; bf = r.f; hintFace = r.f }
@@ -33,6 +38,13 @@ Item {
     Timer { interval: 600; repeat: true; running: root.page.indexOf("#hint") > 0 && ld.hints === 0; onTriggered: if (ld.myTurn) ld.showHint() }
 
     function totalDice() { var t = 0; for (var p = 0; p < dice.length; p++) t += dice[p].length; return t }
+    // t: "ones"
+    // t: "twos"
+    // t: "threes"
+    // t: "fours"
+    // t: "fives"
+    // t: "sixes"
+    // t: "You"
     function faceName(f) { return ["", "ones", "twos", "threes", "fours", "fives", "sixes"][f] }
     function save() { sys.writeData("liarsdice", JSON.stringify({ wins: wins, losses: losses })) }
     function rerollAll() {
@@ -58,7 +70,7 @@ Item {
         suggestBuilder()
         if (cur !== 0) bt.restart()
     }
-    function startGame() { hints = 0; msg = "New game. Roll and bid."; newRound(0) }
+    function startGame() { hints = 0; msg = root.t("New game. Roll and bid."); newRound(0) }
     function nextRound() {
         if (phase === "over") { startGame(); return }
         newRound(starter)
@@ -66,7 +78,7 @@ Item {
     function submit(q, f, p) {
         clearHint()
         bid = { q: q, f: f, by: p }
-        msg = names[p] + " bids " + q + " " + faceName(f)
+        msg = root.t("%1 bids %2 %3", root.t(names[p]), q, root.t(faceName(f)))
         cur = LL.nextAlive(dice, p)
         suggestBuilder()
         if (cur !== 0) bt.restart()
@@ -76,14 +88,14 @@ Item {
         clearHint()
         var caller = cur, r = LL.reveal(dice, bid)
         var loser = r.bidderRight ? caller : bid.by
-        var head = names[caller] + " calls liar! " + names[bid.by] + " bid " + bid.q + " " + faceName(bid.f) + ". There are " + r.actual + ". "
+        var head = root.t("%1 calls liar! %2 bid %3 %4. There are %5.", root.t(names[caller]), root.t(names[bid.by]), bid.q, root.t(faceName(bid.f)), r.actual) + " "
         dice = dice.map(function (a, i) { return i === loser ? a.slice(0, -1) : a })
-        msg = head + (r.bidderRight ? "The bid was true, " + names[caller] + " loses a die." : "The bid was false, " + names[bid.by] + " loses a die.")
-        if (dice[loser].length === 0) msg += " " + names[loser] + " is out."
+        msg = head + (r.bidderRight ? root.t("The bid was true, %1 loses a die.", root.t(names[caller])) : root.t("The bid was false, %1 loses a die.", root.t(names[bid.by])))
+        if (dice[loser].length === 0) msg += " " + root.t("%1 is out.", root.t(names[loser]))
         cur = caller
-        if (dice[0].length === 0) { phase = "over"; losses++; msg = msg + " You are out." ; save(); return }
+        if (dice[0].length === 0) { phase = "over"; losses++; msg = msg + " " + root.t("You are out.") ; save(); return }
         var others = 0; for (var p = 1; p < dice.length; p++) if (dice[p].length) others++
-        if (others === 0) { phase = "over"; wins++; msg = msg + " You win the game."; save(); return }
+        if (others === 0) { phase = "over"; wins++; msg = msg + " " + root.t("You win the game."); save(); return }
         phase = "reveal"
         starter = dice[loser].length ? loser : LL.nextAlive(dice, loser)
     }
@@ -100,7 +112,7 @@ Item {
     function plus() { bq = Math.min(totalDice(), bq + 1) }
     function minus() { bq = Math.max(1, bq - 1) }
     function placeBid() {
-        if (!LL.legal(bq, bf, bid)) { msg = "Raise the quantity, or the same quantity with a higher face"; return }
+        if (!LL.legal(bq, bf, bid)) { msg = root.t("Raise the quantity, or the same quantity with a higher face"); return }
         submit(bq, bf, 0)
     }
 
@@ -110,7 +122,7 @@ Item {
     }
     Timer { id: bt; interval: 1100; repeat: false; onTriggered: ld.botAct() }
 
-    AppHeader { id: hd; title: "Liar's Dice"; note: ld.wins + " WON · " + ld.losses + " LOST" + (ld.phase === "over" && ld.hints > 0 ? " · " + ld.hints + (ld.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Liar's Dice"); note: ld.phase === "over" && ld.hints > 0 ? (ld.hints === 1 ? root.t("%1 WON · %2 LOST · 1 HINT", ld.wins, ld.losses) : root.t("%1 WON · %2 LOST · %3 HINTS", ld.wins, ld.losses, ld.hints)) : root.t("%1 WON · %2 LOST", ld.wins, ld.losses) }
 
     // Seats
     Repeater {
@@ -119,9 +131,9 @@ Item {
             readonly property int seat: index
             x: 0; y: 130 + index * 58; width: 858; height: 52; radius: 10; border.width: 2; border.color: "black"
             color: ld.cur === seat && ld.phase === "play" ? "#fbe8bf" : "white"
-            Caps { x: 24; anchors.verticalCenter: parent.verticalCenter; text: ld.names[seat].toUpperCase(); color: ld.dice[seat].length ? "black" : "#aaa" }
+            Caps { x: 24; anchors.verticalCenter: parent.verticalCenter; text: root.t(ld.names[seat]).toUpperCase(); color: ld.dice[seat].length ? "black" : "#aaa" }
             Caps { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; color: "#666"
-                   text: ld.dice[seat].length ? ld.dice[seat].length + (ld.dice[seat].length === 1 ? " DIE" : " DICE") : "OUT" }
+                   text: ld.dice[seat].length ? (ld.dice[seat].length === 1 ? root.t("1 DIE") : root.t("%1 DICE", ld.dice[seat].length)) : root.t("OUT") }
         }
     }
 
@@ -134,12 +146,12 @@ Item {
             Text { anchors.verticalCenter: parent.verticalCenter; text: "×"; font.family: root.sans; font.pixelSize: root.fs(80) }
             Die { anchors.verticalCenter: parent.verticalCenter; width: 110; height: 110; v: ld.bid ? ld.bid.f : 0 }
         }
-        Text { anchors.centerIn: parent; visible: ld.bid === null; text: "No bid yet"; font.family: root.serif; font.pixelSize: root.fs(56); color: "#555" }
+        Text { anchors.centerIn: parent; visible: ld.bid === null; text: root.t("No bid yet"); font.family: root.serif; font.pixelSize: root.fs(56); color: "#555" }
     }
 
     Text { x: 29; y: 510; width: 800; height: 140; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-           text: ld.hintText !== "" ? ld.hintText : ld.msg; font.family: root.serif; font.pixelSize: root.fs(30); color: ld.hintText !== "" ? root.accent : "black" }
-    Btn { x: 279; y: 780; width: 300; height: 90; size: 32; label: "Hint"; visible: ld.hintsOn && ld.myTurn; onClicked: ld.showHint() }
+           text: ld.hintText !== "" ? root.t(ld.hintText) : ld.msg; font.family: root.serif; font.pixelSize: root.fs(30); color: ld.hintText !== "" ? root.accent : "black" }
+    Btn { x: 279; y: 780; width: 300; height: 90; size: 32; label: root.t("Hint"); visible: ld.hintsOn && ld.myTurn; onClicked: ld.showHint() }
 
     // Other seats' dice, revealed after a challenge
     Repeater {
@@ -147,7 +159,7 @@ Item {
         Item {
             readonly property int seat: index + 1
             x: 24; y: 660 + index * 74; width: 810; height: 70; visible: ld.phase !== "play"
-            Caps { anchors.verticalCenter: parent.verticalCenter; width: 200; text: ld.names[seat].toUpperCase() }
+            Caps { anchors.verticalCenter: parent.verticalCenter; width: 200; text: root.t(ld.names[seat]).toUpperCase() }
             Row {
                 x: 220; anchors.verticalCenter: parent.verticalCenter; spacing: 8
                 Repeater { model: ld.dice[seat]; Die { width: 56; height: 56; v: modelData; held: ld.bid !== null && modelData === ld.bid.f } }
@@ -161,7 +173,7 @@ Item {
         Repeater { model: ld.dice[0]; Die { width: 120; height: 120; v: modelData } }
     }
     Caps { x: 0; y: 1040; width: 858; horizontalAlignment: Text.AlignHCenter; color: "#777"; visible: !ld.myTurn && ld.phase === "play"
-           text: ld.names[ld.cur].toUpperCase() + " IS THINKING..." }
+           text: root.t("%1 IS THINKING...", root.t(ld.names[ld.cur]).toUpperCase()) }
 
     // Bidding controls
     Row {
@@ -179,12 +191,12 @@ Item {
     }
     Item {
         x: 0; y: 1300; width: 858; height: 110; visible: ld.myTurn
-        Btn { x: 0; width: 420; height: 110; size: 42; filled: true; label: "Bid " + ld.bq + " × " + ld.bf; dim: !LL.legal(ld.bq, ld.bf, ld.bid)
+        Btn { x: 0; width: 420; height: 110; size: 42; filled: true; label: root.t("Bid %1 × %2", ld.bq, ld.bf); dim: !LL.legal(ld.bq, ld.bf, ld.bid)
               onClicked: ld.placeBid()
               Rectangle { visible: ld.hintAct === "bid"; anchors.fill: parent; anchors.margins: -7; radius: 20; color: "transparent"; border.width: 6; border.color: root.accent } }
-        Btn { x: 438; width: 420; height: 110; size: 42; label: "Liar!"; dim: ld.bid === null; onClicked: ld.challenge()
+        Btn { x: 438; width: 420; height: 110; size: 42; label: root.t("Liar!"); dim: ld.bid === null; onClicked: ld.challenge()
               Rectangle { visible: ld.hintAct === "liar"; anchors.fill: parent; anchors.margins: -7; radius: 20; color: "transparent"; border.width: 6; border.color: root.accent } }
     }
     Btn { visible: ld.phase !== "play"; x: 0; y: 1170; width: 858; height: 110; size: 40; filled: true
-          label: ld.phase === "over" ? "New game" : "Next round"; onClicked: ld.nextRound() }
+          label: ld.phase === "over" ? root.t("New game") : root.t("Next round"); onClicked: ld.nextRound() }
 }

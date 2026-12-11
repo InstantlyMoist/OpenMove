@@ -84,6 +84,8 @@ function check(n, trees, rows, cols, tents) {
     for (i = 0; i < n; i++) { if (rowCnt[i] !== rows[i]) rowOk = false; if (colCnt[i] !== cols[i]) colOk = false; }
     var ok = !touch && T.length === treeCount && matched === T.length && rowOk && colOk;
     var msg = "";
+    // t: "Tents cannot touch, even diagonally"  // t: "More tents than trees"  // t: "Each tent needs its own tree beside it"
+    // t: "Every tree needs a tent"  // t: "Tent counts must match the numbers"
     if (touch) msg = "Tents cannot touch, even diagonally";
     else if (T.length > treeCount) msg = "More tents than trees";
     else if (matched < T.length) msg = "Each tent needs its own tree beside it";

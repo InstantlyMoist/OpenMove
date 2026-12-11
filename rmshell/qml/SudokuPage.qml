@@ -21,7 +21,19 @@ Item {
     function showHint() {
         var h = HG.sudoku(root.sdkVal, root.sdkSol, root.sdkGiven, root.sdkSel)
         if (!hintText) root.sdkHints++
-        hintCells = h.cells; hintText = h.text
+        hintCells = h.cells; hintText = root.t(h.text)
+        // hint texts from HintsGrid.js (sudoku), shown through root.t:
+        // t: "Only %1 fits here: 1-9 minus its row, column and box"
+        // t: "This %1 is wrong. Only %2 fits here: 1-9 minus its row, column and box"
+        // t: "Only this square in its row can be %1: the others are blocked"
+        // t: "Only this square in its column can be %1: the others are blocked"
+        // t: "Only this square in its box can be %1: the others are blocked"
+        // t: "This %1 is wrong. Only this square in its row can be %2: the others are blocked"
+        // t: "This %1 is wrong. Only this square in its column can be %2: the others are blocked"
+        // t: "This %1 is wrong. Only this square in its box can be %2: the others are blocked"
+        // t: "This %1 is wrong. Clear it and try again"
+        // t: "Reveal: this square is %1"
+        // t: "No hint: nothing is left to fill"
         hintTimer.restart()
     }
     Timer { id: hintTimer; interval: 8000; onTriggered: sp.clearHint() }
@@ -99,7 +111,10 @@ Item {
         settle.restart()
     }
     Timer { id: settle; interval: 350; onTriggered: sp.finishPen() }
-    AppHeader { id: sdh; title: "Sudoku"; back: "home"; note: root.sdkSolved() ? "SOLVED" + (root.sdkHints ? " · " + root.sdkHints + " HINT" + (root.sdkHints > 1 ? "S" : "") : "") : root.caps(root.sdkLevels[root.sdkLevel][0]) }
+    AppHeader { id: sdh; title: root.t("Sudoku"); back: "home"; note: root.sdkSolved() ? root.t("SOLVED") + (root.sdkHints ? " · " + (root.sdkHints > 1 ? root.t("%1 HINTS", root.sdkHints) : root.t("1 HINT")) : "") : root.caps(root.t(root.sdkLevels[root.sdkLevel][0])) }
+    // t: "Easy"
+    // t: "Medium"
+    // t: "Hard"
     Item {
         id: board
         anchors.top: sdh.bottom; anchors.topMargin: 20; width: 858; height: 858
@@ -167,16 +182,16 @@ Item {
             model: 9
             Button { width: (858 - 8 * 9) / 10; height: 100; size: 44; label: index + 1; onClicked: sp.press(index + 1) }
         }
-        Button { width: (858 - 8 * 9) / 10; height: 100; size: 30; label: "Del"; onClicked: sp.press(0) }
+        Button { width: (858 - 8 * 9) / 10; height: 100; size: 30; label: root.t("Del"); onClicked: sp.press(0) }
     }
     Row {
         id: btnRow
         anchors.top: pad.bottom; anchors.topMargin: 18; spacing: 12
-        Button { width: (858 - 36) / 4; label: "New · " + root.sdkLevels[root.sdkLevel][0]; size: 24; filled: true; onClicked: { root.sdkHints = 0; root.sdkNew() } }
-        Button { width: (858 - 36) / 4; label: "Level"; size: 26; onClicked: root.sdkLevel = (root.sdkLevel + 1) % 3 }
-        Button { width: (858 - 36) / 4; label: "Check"; size: 26
+        Button { width: (858 - 36) / 4; label: root.t("New · %1", root.t(root.sdkLevels[root.sdkLevel][0])); size: 24; filled: true; onClicked: { root.sdkHints = 0; root.sdkNew() } }
+        Button { width: (858 - 36) / 4; label: root.t("Level"); size: 26; onClicked: root.sdkLevel = (root.sdkLevel + 1) % 3 }
+        Button { width: (858 - 36) / 4; label: root.t("Check"); size: 26
                  onClicked: { var w = []; for (var i = 0; i < 81; i++) if (root.sdkVal[i] && root.sdkVal[i] !== root.sdkSol[i]) w.push(i); root.sdkWrong = w } }
-        Button { width: (858 - 36) / 4; label: "Hint"; size: 26; visible: root.setting("games.hints", true) !== false && !root.sdkSolved(); onClicked: sp.showHint() }
+        Button { width: (858 - 36) / 4; label: root.t("Hint"); size: 26; visible: root.setting("games.hints", true) !== false && !root.sdkSolved(); onClicked: sp.showHint() }
     }
     Text {
         anchors.top: btnRow.bottom; anchors.topMargin: 22; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap

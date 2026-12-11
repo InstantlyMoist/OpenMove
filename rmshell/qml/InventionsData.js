@@ -103,6 +103,7 @@ var ROWS = [
 ["Hard disk drive", "IBM team behind the RAMAC 305", 1956, "Computing", "IBM's RAMAC 305 was the first commercial hard disk drive. It stored about 5 megabytes on 50 large disks."]
 ];
 
+// t: "All"  // t: "Home"  // t: "Transport"  // t: "Communication"  // t: "Health"  // t: "Science"  // t: "Food"  // t: "Entertainment"  // t: "Computing"
 var CATS = ["All", "Home", "Transport", "Communication", "Health", "Science", "Food", "Entertainment", "Computing"];
 
 function build() {

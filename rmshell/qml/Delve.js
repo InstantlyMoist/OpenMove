@@ -112,7 +112,7 @@ function gainXp(s, n) {
     s.xp += n
     while (s.xp >= 8 * s.lvl * s.lvl) {
         s.lvl++; s.maxHp += 4; s.hp += 4
-        log(s, "You reach level " + s.lvl + ".")
+        log(s, "You reach level " + s.lvl + ".")   // t: "You reach level %1."
     }
 }
 
@@ -121,14 +121,14 @@ function hurt(s, n, cause) {
     s.hp -= n
     if (s.hp <= 0) {
         s.hp = 0; s.over = true; s.dead = true
-        s.cause = "Killed by " + cause + " on depth " + s.depth
-        log(s, "You die.")
+        s.cause = "Killed by " + cause + " on depth " + s.depth   // t: "Killed by %1 on depth %2"
+        log(s, "You die.")   // t: "You die."
     }
 }
 
 function slay(s, i) {
     var m = s.mons[i], def = monDef(m.k)
-    log(s, "You slay the " + def.name + ".")
+    log(s, "You slay the " + def.name + ".")   // t: "You slay the %1."
     gainXp(s, def.xp)
     s.kills++
     s.mons.splice(i, 1)
@@ -137,19 +137,19 @@ function slay(s, i) {
 function playerHit(s, i) {
     var m = s.mons[i], def = monDef(m.k)
     m.awake = true
-    if (rnd(s) > 0.85) { log(s, "You miss the " + def.name + "."); return }
+    if (rnd(s) > 0.85) { log(s, "You miss the " + def.name + "."); return }   // t: "You miss the %1."
     var dmg = Math.max(1, playerAttack(s) + rndInt(s, 3) - def.df)
     m.hp -= dmg
-    if (m.hp > 0) { log(s, "You hit the " + def.name + " for " + dmg + "."); return }
+    if (m.hp > 0) { log(s, "You hit the " + def.name + " for " + dmg + "."); return }   // t: "You hit the %1 for %2."
     slay(s, i)
 }
 
 function monsterHit(s, m) {
     var def = monDef(m.k), name = "The " + def.name
-    if (rnd(s) > 0.75) { log(s, name + " misses you."); return }
+    if (rnd(s) > 0.75) { log(s, name + " misses you."); return }   // t: "The %1 misses you."
     var dmg = rndRange(s, def.atk[0], def.atk[1]) - armourBonus(s)
-    if (dmg <= 0) { log(s, name + " hits, but your armour holds."); return }
-    log(s, name + " hits you for " + dmg + ".")
+    if (dmg <= 0) { log(s, name + " hits, but your armour holds."); return }   // t: "The %1 hits, but your armour holds."
+    log(s, name + " hits you for " + dmg + ".")   // t: "The %1 hits you for %2."
     hurt(s, dmg, "a " + def.name)
 }
 
@@ -336,7 +336,7 @@ function endTurn(s) {
     if (s.over) return
     s.turn++
     s.food--
-    if (s.food === 150) log(s, "You are getting hungry.")
+    if (s.food === 150) log(s, "You are getting hungry.")   // t: "You are getting hungry."
     if (s.food <= 0 && s.turn % 10 === 0) hurt(s, 1, "starvation")
     if (!s.over && s.hp < s.maxHp && s.turn % 9 === 0) s.hp++
     monstersAct(s)
@@ -347,13 +347,13 @@ function endTurn(s) {
 function stepTurn(s, dx, dy) {
     if (!dx && !dy) return false
     var nx = s.px + dx, ny = s.py + dy
-    if (!inside(nx, ny) || !diagOk(s, s.px, s.py, nx, ny)) { log(s, "The way is blocked."); return false }
+    if (!inside(nx, ny) || !diagOk(s, s.px, s.py, nx, ny)) { log(s, "The way is blocked."); return false }   // t: "The way is blocked."
     var mi = monAt(s, nx, ny)
     if (mi >= 0) { playerHit(s, mi); return true }
-    if (!walkable(s, nx, ny)) { log(s, "A wall blocks the way."); return false }
+    if (!walkable(s, nx, ny)) { log(s, "A wall blocks the way."); return false }   // t: "A wall blocks the way."
     s.px = nx; s.py = ny
     var here = itemsAt(s, nx, ny)
-    if (here.length) log(s, "You see " + itemName(s, here[0].it) + " here.")
+    if (here.length) log(s, "You see " + itemName(s, here[0].it) + " here.")   // t: "You see %1 here."
     return true
 }
 
@@ -362,10 +362,10 @@ function stepTurn(s, dx, dy) {
 function walk(s, tx, ty) {
     if (tx === s.px && ty === s.py) return false
     var path = findPath(s, tx, ty)
-    if (!path) { log(s, "No known way there."); return false }
+    if (!path) { log(s, "No known way there."); return false }   // t: "No known way there."
     var moved = false
     for (var i = 0; i < path.length && i < 120 && !s.over; i++) {
-        if (moved && anyVisibleMonster(s)) { log(s, "You stop: something is in view."); break }
+        if (moved && anyVisibleMonster(s)) { log(s, "You stop: something is in view."); break }   // t: "You stop: something is in view."
         var hpBefore = s.hp
         if (!stepTurn(s, path[i][0] - s.px, path[i][1] - s.py)) break
         moved = true
@@ -378,44 +378,44 @@ function walk(s, tx, ty) {
 
 function pickup(s) {
     var here = itemsAt(s, s.px, s.py)
-    if (!here.length) { log(s, "There is nothing here to pick up."); return false }
+    if (!here.length) { log(s, "There is nothing here to pick up."); return false }   // t: "There is nothing here to pick up."
     var f = here[0]
     if (f.it.cat === "relic") {
         s.items.splice(s.items.indexOf(f), 1)
         s.won = true; s.over = true
-        log(s, "You lift the Heartstone. The dungeon falls silent.")
+        log(s, "You lift the Heartstone. The dungeon falls silent.")   // t: "You lift the Heartstone. The dungeon falls silent."
         return false
     }
-    if (s.pack.length >= PACK_MAX) { log(s, "Your pack is full."); return false }
+    if (s.pack.length >= PACK_MAX) { log(s, "Your pack is full."); return false }   // t: "Your pack is full."
     s.items.splice(s.items.indexOf(f), 1)
     s.pack.push(f.it)
-    log(s, "You pick up " + itemName(s, f.it) + ".")
+    log(s, "You pick up " + itemName(s, f.it) + ".")   // t: "You pick up %1."
     return true
 }
 
 function quaff(s, k) {
     var p = find(POTIONS, k)
-    log(s, "It was a potion of " + p.name.toLowerCase() + ".")
-    if (k === "heal") { s.hp = Math.min(s.maxHp, s.hp + 15); log(s, "You feel better.") }
+    log(s, "It was a potion of " + p.name.toLowerCase() + ".")   // t: "It was a potion of %1."
+    if (k === "heal") { s.hp = Math.min(s.maxHp, s.hp + 15); log(s, "You feel better.") }   // t: "You feel better."
     else if (k === "harm") hurt(s, 8, "a potion of poison")
-    else if (k === "vigour") { s.maxHp += 5; s.hp = Math.min(s.maxHp, s.hp + 10); log(s, "You feel sturdier.") }
-    else if (k === "sight") { for (var i = 0; i < W * H; i++) s.seen[i] = 1; log(s, "You can picture the whole level.") }
+    else if (k === "vigour") { s.maxHp += 5; s.hp = Math.min(s.maxHp, s.hp + 10); log(s, "You feel sturdier.") }   // t: "You feel sturdier."
+    else if (k === "sight") { for (var i = 0; i < W * H; i++) s.seen[i] = 1; log(s, "You can picture the whole level.") }   // t: "You can picture the whole level."
 }
 
 function read(s, k) {
     var sc = find(SCROLLS, k)
-    log(s, "It was a scroll of " + sc.name.toLowerCase() + ".")
+    log(s, "It was a scroll of " + sc.name.toLowerCase() + ".")   // t: "It was a scroll of %1."
     if (k === "blink") {
         var f = freeTile(s, 0)
-        if (f) { s.px = f.x; s.py = f.y; log(s, "You blink somewhere else.") }
+        if (f) { s.px = f.x; s.py = f.y; log(s, "You blink somewhere else.") }   // t: "You blink somewhere else."
     } else if (k === "lamp") {
         for (var dy = -10; dy <= 10; dy++) for (var dx = -10; dx <= 10; dx++)
             if (inside(s.px + dx, s.py + dy)) s.seen[(s.py + dy) * W + s.px + dx] = 1
-        log(s, "Light fills the area around you.")
+        log(s, "Light fills the area around you.")   // t: "Light fills the area around you."
     } else if (k === "sharp") {
-        if (s.weapon) { s.weapon.plus = (s.weapon.plus || 0) + 1; log(s, "Your weapon gleams.") }
-        else if (s.armour) { s.armour.plus = (s.armour.plus || 0) + 1; log(s, "Your armour gleams.") }
-        else log(s, "Nothing happens.")
+        if (s.weapon) { s.weapon.plus = (s.weapon.plus || 0) + 1; log(s, "Your weapon gleams.") }   // t: "Your weapon gleams."
+        else if (s.armour) { s.armour.plus = (s.armour.plus || 0) + 1; log(s, "Your armour gleams.") }   // t: "Your armour gleams."
+        else log(s, "Nothing happens.")   // t: "Nothing happens."
     } else if (k === "thunder") {
         var hit = 0
         for (var i = s.mons.length - 1; i >= 0; i--) {
@@ -424,7 +424,7 @@ function read(s, k) {
             hit++; m.awake = true; m.hp -= 7
             if (m.hp <= 0) slay(s, i)
         }
-        log(s, hit ? "Thunder rolls across the room." : "The thunder finds nothing to hit.")
+        log(s, hit ? "Thunder rolls across the room." : "The thunder finds nothing to hit.")   // t: "Thunder rolls across the room."  // t: "The thunder finds nothing to hit."
     }
 }
 
@@ -437,14 +437,14 @@ function useItem(s, i) {
         s[slot] = it
         s.pack.splice(i, 1)
         if (old) s.pack.push(old)
-        log(s, "You equip the " + itemName(s, it) + ".")
+        log(s, "You equip the " + itemName(s, it) + ".")   // t: "You equip the %1."
         return true
     }
     if (it.cat === "food") {
         s.pack.splice(i, 1)
         s.food = Math.min(NUTRITION_MAX, s.food + 500)
         s.hp = Math.min(s.maxHp, s.hp + 5)
-        log(s, "That was good bread.")
+        log(s, "That was good bread.")   // t: "That was good bread."
         return true
     }
     if (it.cat === "potion") {
@@ -463,12 +463,12 @@ function useItem(s, i) {
 }
 
 function stairs(s) {
-    if (s.map[s.py * W + s.px] !== DOWN) { log(s, "There are no stairs here."); return }
+    if (s.map[s.py * W + s.px] !== DOWN) { log(s, "There are no stairs here."); return }   // t: "There are no stairs here."
     s.depth++
     s.maxDepth = Math.max(s.maxDepth, s.depth)
     s.turn++
     makeLevel(s)
-    log(s, "You go down to depth " + s.depth + ".")
+    log(s, "You go down to depth " + s.depth + ".")   // t: "You go down to depth %1."
 }
 
 // Every player action goes through here. Returns a new state.
@@ -477,7 +477,7 @@ function act(state, a) {
     if (s.over) return s
     var spent = false
     if (a.type === "move") spent = stepTurn(s, a.dx, a.dy)
-    else if (a.type === "wait") { log(s, "You wait."); spent = true }
+    else if (a.type === "wait") { log(s, "You wait."); spent = true }   // t: "You wait."
     else if (a.type === "walk") { walk(s, a.x, a.y); return s }
     else if (a.type === "pickup") spent = pickup(s)
     else if (a.type === "use") spent = useItem(s, a.i)
@@ -498,7 +498,7 @@ function newGame(seed, daily) {
     POTIONS.forEach(function (p, i) { s.look.potion[p.k] = colours[i] })
     SCROLLS.forEach(function (p, i) { s.look.scroll[p.k] = titles[i] })
     makeLevel(s)
-    log(s, "You climb down into the Delve. Find the Heartstone on depth " + MAX_DEPTH + ".")
+    log(s, "You climb down into the Delve. Find the Heartstone on depth " + MAX_DEPTH + ".")   // t: "You climb down into the Delve. Find the Heartstone on depth %1."
     return s
 }
 
@@ -535,6 +535,7 @@ function view(s) {
 }
 
 function hungerWord(s) {
+    // t: "Fed"  // t: "Peckish"  // t: "Hungry"  // t: "Starving"
     if (s.food > 600) return "Fed"
     if (s.food > 150) return "Peckish"
     if (s.food > 0) return "Hungry"
@@ -553,6 +554,7 @@ function score(s) {
 
 function summary(s) {
     var out = []
+    // t: "You took the Heartstone and climbed out of the Delve."  // t: "The run is over."  // t: "Deepest depth: %1 of %2"  // t: "Character level: %1"  // t: "Monsters slain: %1"  // t: "Turns taken: %1"  // t: "Score: %1"  // t: "Daily dungeon"
     if (s.won) out.push("You took the Heartstone and climbed out of the Delve.")
     else out.push(s.cause || "The run is over.")
     out.push("Deepest depth: " + s.maxDepth + " of " + MAX_DEPTH)
@@ -580,26 +582,27 @@ function restore(text) {
 
 // Short text for the pack screen.
 var POTION_TEXT = {
-    heal: "It restores 15 hit points.", harm: "It is poison: it costs 8 hit points.",
-    vigour: "It raises your maximum hit points by 5.", sight: "It shows you the whole level."
+    heal: "It restores 15 hit points.", harm: "It is poison: it costs 8 hit points.",   // t: "It restores 15 hit points."  // t: "It is poison: it costs 8 hit points."
+    vigour: "It raises your maximum hit points by 5.", sight: "It shows you the whole level."   // t: "It raises your maximum hit points by 5."  // t: "It shows you the whole level."
 }
 var SCROLL_TEXT = {
-    blink: "It moves you to another spot on this level.", lamp: "It lights up the area around you.",
-    sharp: "It sharpens your weapon, or your armour if you have no weapon.", thunder: "It hits every monster you can see for 7."
+    blink: "It moves you to another spot on this level.", lamp: "It lights up the area around you.",   // t: "It moves you to another spot on this level."  // t: "It lights up the area around you."
+    sharp: "It sharpens your weapon, or your armour if you have no weapon.", thunder: "It hits every monster you can see for 7."   // t: "It sharpens your weapon, or your armour if you have no weapon."  // t: "It hits every monster you can see for 7."
 }
 function useWord(it) {
+    // t: "Drink"  // t: "Read"  // t: "Eat"  // t: "Equip"
     if (it.cat === "potion") return "Drink"
     if (it.cat === "scroll") return "Read"
     if (it.cat === "food") return "Eat"
     return "Equip"
 }
 function describe(s, it) {
-    if (it.cat === "potion") return s.known["potion:" + it.k] ? POTION_TEXT[it.k] : "An unknown potion. Drinking it tells you what it does."
-    if (it.cat === "scroll") return s.known["scroll:" + it.k] ? SCROLL_TEXT[it.k] : "An unknown scroll. Reading it tells you what it does."
-    if (it.cat === "food") return "Bread. It fills you up and heals a little."
-    if (it.cat === "weapon") return "Hold it in place of your " + (s.weapon ? itemName(s, s.weapon) : "bare hands") + "."
-    if (it.cat === "armour") return "Wear it in place of your " + (s.armour ? itemName(s, s.armour) : "bare skin") + "."
-    return "The Heartstone. Take it and you win."
+    if (it.cat === "potion") return s.known["potion:" + it.k] ? POTION_TEXT[it.k] : "An unknown potion. Drinking it tells you what it does."   // t: "An unknown potion. Drinking it tells you what it does."
+    if (it.cat === "scroll") return s.known["scroll:" + it.k] ? SCROLL_TEXT[it.k] : "An unknown scroll. Reading it tells you what it does."   // t: "An unknown scroll. Reading it tells you what it does."
+    if (it.cat === "food") return "Bread. It fills you up and heals a little."   // t: "Bread. It fills you up and heals a little."
+    if (it.cat === "weapon") return "Hold it in place of your " + (s.weapon ? itemName(s, s.weapon) : "bare hands") + "."   // t: "Hold it in place of your %1."
+    if (it.cat === "armour") return "Wear it in place of your " + (s.armour ? itemName(s, s.armour) : "bare skin") + "."   // t: "Wear it in place of your %1."
+    return "The Heartstone. Take it and you win."   // t: "The Heartstone. Take it and you win."
 }
 
 if (typeof module !== "undefined") module.exports = {

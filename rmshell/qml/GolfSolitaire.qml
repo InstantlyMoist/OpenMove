@@ -16,7 +16,7 @@ Item {
     property var hm: null                    // hinted step (see CardHints.js), marked on the board
     property string hmText: ""
     property int hints: 0
-    readonly property string hintNote: hints > 0 ? " \u00b7 " + hints + (hints === 1 ? " HINT" : " HINTS") : ""
+    readonly property string hintNote: hints > 0 ? " \u00b7 " + (hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", hints)) : ""
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     Timer { id: hmT; interval: 8000; onTriggered: gf.clearHm() }
     function clearHm() { hm = null; hmText = "" }
@@ -27,7 +27,10 @@ Item {
         if (done) return
         var h = HI.golf(cols, stock, waste), ok = h.col !== undefined || h.draw === true
         if (ok && !hmText) hints++
-        hm = ok ? h : null; hmText = h.text; hmT.restart()
+        // hint lines from CardHints.golf():
+        // t: "Play the %1 on the %2: it starts a run of %3"  // t: "Play the %1 on the %2"  // t: "Draw from the stock: no column card fits"
+        // t: "No hint: no column card fits the waste"
+        hm = ok ? h : null; hmText = root.t(h.text); hmT.restart()
     }
     property var hist: []
     readonly property int rem: cols.reduce(function(a, c) { return a + c.length }, 0)
@@ -79,8 +82,8 @@ Item {
                      if (holes.length >= 9) holes = [] } } catch (e) {}
         deal()
     }
-    AppHeader { id: hd; title: "Golf Solitaire"; note: (gf.stuck ? "NO MOVES LEFT" : "HOLE " + Math.min(gf.holeNo, 9) + "/9 · " + gf.rem) + (gf.done ? gf.hintNote : "") }
-    Caps { id: cap; anchors.top: hd.bottom; anchors.topMargin: 16; x: 24; width: 810; wrapMode: Text.WordWrap; font.pixelSize: root.fs(20); color: "#777"; text: "BOTTOM CARDS · ONE UP OR DOWN FROM THE WASTE" }
+    AppHeader { id: hd; title: root.t("Golf Solitaire"); note: (gf.stuck ? root.t("NO MOVES LEFT") : root.t("HOLE %1/9 · %2", Math.min(gf.holeNo, 9), gf.rem)) + (gf.done ? gf.hintNote : "") }
+    Caps { id: cap; anchors.top: hd.bottom; anchors.topMargin: 16; x: 24; width: 810; wrapMode: Text.WordWrap; font.pixelSize: root.fs(20); color: "#777"; text: root.t("BOTTOM CARDS · ONE UP OR DOWN FROM THE WASTE") }
     Item { id: board; anchors.top: cap.bottom; anchors.topMargin: 26; width: 858; height: 430
         Repeater { model: 7
             Item { id: colItem; readonly property int ci: index
@@ -100,25 +103,25 @@ Item {
                 Text { anchors.centerIn: parent; text: "×"; font.family: "DejaVu Sans"; font.pixelSize: 70; color: "#bbb" } }
             Card { visible: gf.stock.length > 0; up: false; s: 1.33 }
             Rectangle { visible: gf.hm !== null && gf.hm.draw === true; anchors.fill: parent; anchors.margins: -6; radius: 18; color: "transparent"; border.width: 5; border.color: root.accent }
-            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: "STOCK " + gf.stock.length; color: "#777"; font.pixelSize: root.fs(18) }
+            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: root.t("STOCK %1", gf.stock.length); color: "#777"; font.pixelSize: root.fs(18) }
             MouseArea { anchors.fill: parent; onClicked: gf.draw() } }
         Item { width: 160; height: 224
             Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border.color: "#ddd"; border.width: 3 }
             Card { visible: gf.wtop !== null; rank: gf.wtop ? gf.wtop.r : 1; suit: gf.wtop ? gf.wtop.s : 0; s: 1.33 }
-            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: "WASTE"; color: "#777"; font.pixelSize: root.fs(18) } }
+            Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: root.t("WASTE"); color: "#777"; font.pixelSize: root.fs(18) } }
     }
     Serif { id: info; anchors.top: piles.bottom; anchors.topMargin: 56; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(32); wrapMode: Text.WordWrap
             color: gf.done ? (gf.rem === 0 ? root.green : root.accent) : "#333"
-            text: gf.roundOver ? "Round over: " + gf.total + " strokes" + (gf.best === gf.total ? " · new best!" : "")
-                : gf.done ? (gf.rem === 0 ? "Hole cleared! Score 0" : "No moves left · score " + gf.rem) : "Strokes this hole = cards left" }
+            text: gf.roundOver ? (gf.best === gf.total ? root.t("Round over: %1 strokes · new best!", gf.total) : root.t("Round over: %1 strokes", gf.total))
+                : gf.done ? (gf.rem === 0 ? root.t("Hole cleared! Score 0") : root.t("No moves left · score %1", gf.rem)) : root.t("Strokes this hole = cards left") }
     Serif { anchors.top: info.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(27); color: "#666"; wrapMode: Text.WordWrap
-            text: "Holes: " + (gf.holes.length ? gf.holes.join(" · ") : "–") + "  (total " + gf.total + ")\nBest round " + (gf.best ? gf.best : "–") + " · best hole " + (gf.bestHole >= 0 ? gf.bestHole : "–") + " · rounds " + gf.rounds }
-    Caps { anchors.bottom: btnRow.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; visible: (gf.stuck && !gf.roundOver) || gf.hmText !== ""; text: gf.hmText !== "" ? gf.hmText.toUpperCase() : "NO MOVES LEFT. ON TO THE NEXT HOLE."; color: root.accent; font.pixelSize: root.fs(18) }
+            text: root.t("Holes: %1  (total %2)\nBest round %3 · best hole %4 · rounds %5", gf.holes.length ? gf.holes.join(" · ") : "–", gf.total, gf.best ? gf.best : "–", gf.bestHole >= 0 ? gf.bestHole : "–", gf.rounds) }
+    Caps { anchors.bottom: btnRow.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; visible: (gf.stuck && !gf.roundOver) || gf.hmText !== ""; text: gf.hmText !== "" ? gf.hmText.toUpperCase() : root.t("NO MOVES LEFT. ON TO THE NEXT HOLE."); color: root.accent; font.pixelSize: root.fs(18) }
     Row { id: btnRow; anchors.bottom: parent.bottom; spacing: 12
-        Btn { width: gf.hintOn ? 205 : 274; label: "Undo"; dim: gf.done || gf.hist.length === 0; onClicked: gf.undo() }
-        Btn { visible: gf.hintOn; width: 205; label: "Hint"; dim: gf.done; size: 30; onClicked: gf.showHint() }
-        Btn { width: gf.hintOn ? 205 : 274; label: "New round"; size: 30; onClicked: gf.newRound() }
-        Btn { width: gf.hintOn ? 205 : 274; label: gf.roundOver ? "New round" : "Next hole"; filled: gf.done; dim: !gf.done; size: 30
+        Btn { width: gf.hintOn ? 205 : 274; label: root.t("Undo"); dim: gf.done || gf.hist.length === 0; onClicked: gf.undo() }
+        Btn { visible: gf.hintOn; width: 205; label: root.t("Hint"); dim: gf.done; size: 30; onClicked: gf.showHint() }
+        Btn { width: gf.hintOn ? 205 : 274; label: root.t("New round"); size: 30; onClicked: gf.newRound() }
+        Btn { width: gf.hintOn ? 205 : 274; label: gf.roundOver ? root.t("New round") : root.t("Next hole"); filled: gf.done; dim: !gf.done; size: 30
               onClicked: { if (gf.roundOver) gf.newRound(); else if (gf.done) gf.deal() } }
     }
 }

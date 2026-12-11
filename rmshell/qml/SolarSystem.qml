@@ -26,9 +26,10 @@ Item {
 
     function save() { sys.writeData("solar", JSON.stringify(rec)) }
     function factRows(b) {
-        var r = [["Type", b.k === "star" ? "Star" : b.k === "planet" ? "Planet" : b.k === "dwarf" ? "Dwarf planet" : "Moon of " + b.par]]
-        if (b.au !== undefined) r.push(["From the Sun", b.au + " AU · " + S.group(Math.round(b.au * 149.6)) + " million km"])
-        r.push(["Diameter", S.kmText(b.dia) + " · " + S.earthRatio(b.dia) + " Earth"])
+        // row names stay English (one is compared below) and are translated where shown
+        var r = [["Type", b.k === "star" ? root.t("Star") : b.k === "planet" ? root.t("Planet") : b.k === "dwarf" ? root.t("Dwarf planet") : root.t("Moon of %1", b.par)]]
+        if (b.au !== undefined) r.push(["From the Sun", root.t("%1 AU · %2 million km", b.au, S.group(Math.round(b.au * 149.6)))])
+        r.push(["Diameter", root.t("%1 · %2 Earth", S.kmText(b.dia), S.earthRatio(b.dia))])
         r.push(["Orbit length", b.per])
         if (b.moons !== undefined) r.push(["Known moons", String(b.moons)])
         if (b.temp) r.push(["Temperature", b.temp])
@@ -61,25 +62,25 @@ Item {
     }
 
     AppHeader {
-        id: hd; title: "Solar System"
-        note: ss.screen === "quiz" ? "Q " + (ss.qi + 1) + "/10 · SCORE " + ss.score
+        id: hd; title: root.t("Solar System")
+        note: ss.screen === "quiz" ? root.t("Q %1/10 · SCORE %2", ss.qi + 1, ss.score)
             : ss.screen === "detail" && ss.cur ? ss.cur.n.toUpperCase()
-            : ss.screen === "qend" ? "BEST " + ss.rec.best + "/10" : "8 PLANETS"
+            : ss.screen === "qend" ? root.t("BEST %1/10", ss.rec.best) : root.t("8 PLANETS")
     }
 
     // ---- menu ----
     Column {
         visible: ss.screen === "menu"; anchors.top: hd.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; spacing: 26
-        Btn { width: 800; height: 120; size: 40; label: "Orbit map"; onClicked: ss.screen = "orbits" }
-        Btn { width: 800; height: 120; size: 40; label: "Sun & planets"; onClicked: ss.setFilter("sun") }
-        Btn { width: 800; height: 120; size: 40; label: "Dwarf planets"; onClicked: ss.setFilter("dwarf") }
-        Btn { width: 800; height: 120; size: 40; label: "Moons"; onClicked: ss.setFilter("moon") }
-        Btn { width: 800; height: 120; size: 40; label: "Size comparison"; onClicked: ss.screen = "scale" }
-        Btn { width: 800; height: 120; size: 40; label: "Quiz · 10 questions"; filled: true; onClicked: ss.startQuiz() }
+        Btn { width: 800; height: 120; size: 40; label: root.t("Orbit map"); onClicked: ss.screen = "orbits" }
+        Btn { width: 800; height: 120; size: 40; label: root.t("Sun & planets"); onClicked: ss.setFilter("sun") }
+        Btn { width: 800; height: 120; size: 40; label: root.t("Dwarf planets"); onClicked: ss.setFilter("dwarf") }
+        Btn { width: 800; height: 120; size: 40; label: root.t("Moons"); onClicked: ss.setFilter("moon") }
+        Btn { width: 800; height: 120; size: 40; label: root.t("Size comparison"); onClicked: ss.screen = "scale" }
+        Btn { width: 800; height: 120; size: 40; label: root.t("Quiz · 10 questions"); filled: true; onClicked: ss.startQuiz() }
         Item { width: 1; height: 16 }
-        Caps { width: 800; horizontalAlignment: Text.AlignHCenter; text: "YOUR QUIZ RECORD"; color: "#777" }
+        Caps { width: 800; horizontalAlignment: Text.AlignHCenter; text: root.t("YOUR QUIZ RECORD"); color: "#777" }
         Serif { width: 800; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(36)
-                text: "Best score: " + ss.rec.best + " / 10 · played " + ss.rec.played }
+                text: root.t("Best score: %1 / 10 · played %2", ss.rec.best, ss.rec.played) }
     }
 
     // ---- orbit map: log-scale distances ----
@@ -111,17 +112,17 @@ Item {
             }
         }
         Serif { x: 29; y: 880; width: 800; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); color: "#333"
-                text: "Distances use a log scale, so the rings are not evenly spaced. Each ring is a planet's average distance from the Sun. Blue is Earth. Tap a planet for its details. Planets are spread around the ring for clarity; their real positions change constantly." }
-        Btn { x: 329; y: 1200; width: 200; height: 96; label: "‹ Menu"; onClicked: ss.screen = "menu" }
+                text: root.t("Distances use a log scale, so the rings are not evenly spaced. Each ring is a planet's average distance from the Sun. Blue is Earth. Tap a planet for its details. Planets are spread around the ring for clarity; their real positions change constantly.") }
+        Btn { x: 329; y: 1200; width: 200; height: 96; label: root.t("‹ Menu"); onClicked: ss.screen = "menu" }
     }
 
     // ---- browse lists ----
     Item {
         visible: ss.screen === "browse"; anchors.top: hd.bottom; anchors.topMargin: 16; width: 858; height: 1300
         Row { id: fr; x: 29; spacing: 14
-            Btn { width: 262; height: 84; size: 30; label: "Sun & planets"; filled: ss.filt === "sun"; onClicked: ss.setFilter("sun") }
-            Btn { width: 262; height: 84; size: 30; label: "Dwarfs"; filled: ss.filt === "dwarf"; onClicked: ss.setFilter("dwarf") }
-            Btn { width: 262; height: 84; size: 30; label: "Moons"; filled: ss.filt === "moon"; onClicked: ss.setFilter("moon") } }
+            Btn { width: 262; height: 84; size: 30; label: root.t("Sun & planets"); filled: ss.filt === "sun"; onClicked: ss.setFilter("sun") }
+            Btn { width: 262; height: 84; size: 30; label: root.t("Dwarfs"); filled: ss.filt === "dwarf"; onClicked: ss.setFilter("dwarf") }
+            Btn { width: 262; height: 84; size: 30; label: root.t("Moons"); filled: ss.filt === "moon"; onClicked: ss.setFilter("moon") } }
         Repeater {
             model: ss.pageItems
             Item {
@@ -129,19 +130,19 @@ Item {
                 Serif { x: 29; anchors.verticalCenter: parent.verticalCenter; width: 420; elide: Text.ElideRight; font.pixelSize: root.fs(40); text: modelData.n }
                 Serif { anchors.right: parent.right; anchors.rightMargin: 29; anchors.verticalCenter: parent.verticalCenter; width: 380
                         horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; font.pixelSize: root.fs(28); color: "#555"
-                        text: (modelData.par ? "Moon of " + modelData.par + " · " : "") + S.kmText(modelData.dia) }
+                        text: (modelData.par ? root.t("Moon of %1", modelData.par) + " · " : "") + S.kmText(modelData.dia) }
                 Rectangle { x: 29; y: parent.height - 2; width: 800; height: 2; color: "#ddd" }
                 MouseArea { anchors.fill: parent; onClicked: ss.openFrom(index) }
             }
         }
         Row {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; spacing: 14
-            Btn { width: 250; label: "‹ Prev"; dim: ss.pageNo === 0; onClicked: ss.pageNo = Math.max(0, ss.pageNo - 1) }
-            Btn { width: 200; label: "Menu"; onClicked: ss.screen = "menu" }
-            Btn { width: 250; label: "Next ›"; dim: ss.pageNo >= ss.pages - 1; onClicked: ss.pageNo = Math.min(ss.pages - 1, ss.pageNo + 1) }
+            Btn { width: 250; label: root.t("‹ Prev"); dim: ss.pageNo === 0; onClicked: ss.pageNo = Math.max(0, ss.pageNo - 1) }
+            Btn { width: 200; label: root.t("Menu"); onClicked: ss.screen = "menu" }
+            Btn { width: 250; label: root.t("Next ›"); dim: ss.pageNo >= ss.pages - 1; onClicked: ss.pageNo = Math.min(ss.pages - 1, ss.pageNo + 1) }
         }
         Serif { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 170
-                font.pixelSize: root.fs(28); color: "#555"; text: "Page " + (ss.pageNo + 1) + " of " + ss.pages }
+                font.pixelSize: root.fs(28); color: "#555"; text: root.t("Page %1 of %2", ss.pageNo + 1, ss.pages) }
     }
 
     // ---- detail ----
@@ -154,27 +155,34 @@ Item {
                 model: ss.facts
                 Item {
                     width: 858; height: modelData[0] === "Did you know" ? 150 : 96
-                    Caps { x: 29; width: 240; anchors.verticalCenter: parent.verticalCenter; text: modelData[0].toUpperCase(); color: "#555"; font.pixelSize: root.fs(18) }
+                    Caps { x: 29; width: 240; anchors.verticalCenter: parent.verticalCenter; text: root.t(modelData[0]).toUpperCase(); color: "#555"; font.pixelSize: root.fs(18) }
+                    // t: "Type"
+                    // t: "From the Sun"
+                    // t: "Diameter"
+                    // t: "Orbit length"
+                    // t: "Known moons"
+                    // t: "Temperature"
+                    // t: "Did you know"
                     Serif { x: 290; width: 540; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(32); text: modelData[1] }
                     Rectangle { x: 29; y: parent.height - 2; width: 800; height: 2; color: "#ddd" }
                 }
             }
         }
-        Caps { x: 29; y: 900; text: "SIZE, LOG SCALE (EARTH IN BLUE)"; color: "#555"; font.pixelSize: root.fs(18) }
+        Caps { x: 29; y: 900; text: root.t("SIZE, LOG SCALE (EARTH IN BLUE)"); color: "#555"; font.pixelSize: root.fs(18) }
         Rectangle { x: 29; y: 940; width: ss.cur ? S.logWidth(ss.cur.dia, 800) : 0; height: 56; color: "black" }
         Rectangle { x: 29 + (ss.cur ? S.logWidth(S.EARTH, 800) : 0) - 3; y: 926; width: 6; height: 84; color: root.blue }
         Row {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; spacing: 14
-            Btn { width: 250; label: "‹ Prev"; dim: ss.idx === 0; onClicked: ss.move(-1) }
-            Btn { width: 200; label: "Back"; onClicked: ss.screen = "browse" }
-            Btn { width: 250; label: "Next ›"; dim: ss.idx >= ss.list.length - 1; onClicked: ss.move(1) }
+            Btn { width: 250; label: root.t("‹ Prev"); dim: ss.idx === 0; onClicked: ss.move(-1) }
+            Btn { width: 200; label: root.t("Back"); onClicked: ss.screen = "browse" }
+            Btn { width: 250; label: root.t("Next ›"); dim: ss.idx >= ss.list.length - 1; onClicked: ss.move(1) }
         }
     }
 
     // ---- size comparison (log bars) ----
     Item {
         visible: ss.screen === "scale"; anchors.top: hd.bottom; anchors.topMargin: 20; width: 858; height: 1300
-        Caps { x: 29; text: "DIAMETER · LOG SCALE"; color: "#777" }
+        Caps { x: 29; text: root.t("DIAMETER · LOG SCALE"); color: "#777" }
         Repeater {
             model: ss.scaleList
             Item {
@@ -188,8 +196,8 @@ Item {
             }
         }
         Serif { x: 29; y: 1010; width: 800; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); color: "#333"
-                text: "The Sun is about 109 Earths across, yet Jupiter is about 11. Mars is about half of Earth. Bars use a log scale, so a wide difference in size still shows as a short gap." }
-        Btn { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 300; label: "‹ Menu"; onClicked: ss.screen = "menu" }
+                text: root.t("The Sun is about 109 Earths across, yet Jupiter is about 11. Mars is about half of Earth. Bars use a log scale, so a wide difference in size still shows as a short gap.") }
+        Btn { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 300; label: root.t("‹ Menu"); onClicked: ss.screen = "menu" }
     }
 
     // ---- quiz ----
@@ -210,10 +218,10 @@ Item {
         }
         Serif { x: 29; width: 800; anchors.top: qtx.bottom; anchors.topMargin: 560; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(32)
                 color: ss.picked < 0 ? "#555" : ss.picked === ss.q.ans ? root.green : root.accent
-                text: ss.picked < 0 ? "Tap the answer" : ss.picked === ss.q.ans ? "Correct!" : "Not quite: " + ss.q.opts[ss.q.ans] }
+                text: ss.picked < 0 ? root.t("Tap the answer") : ss.picked === ss.q.ans ? root.t("Correct!") : root.t("Not quite: %1", ss.q.opts[ss.q.ans]) }
         Btn { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 500; height: 110
               size: 36; filled: ss.picked >= 0; dim: ss.picked < 0
-              label: ss.qi >= ss.qs.length - 1 ? "See score" : "Next question ›"; onClicked: if (ss.picked >= 0) ss.next() }
+              label: ss.qi >= ss.qs.length - 1 ? root.t("See score") : root.t("Next question ›"); onClicked: if (ss.picked >= 0) ss.next() }
     }
 
     // ---- quiz end ----
@@ -222,9 +230,9 @@ Item {
         Serif { width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(140); font.weight: Font.DemiBold
                 color: ss.score >= 8 ? root.green : ss.score >= 5 ? "black" : root.accent; text: ss.score + " / 10" }
         Serif { y: 200; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(40)
-                text: (ss.score >= 8 ? "Stellar!" : ss.score >= 5 ? "Well done" : "Keep exploring") + "\nBest so far: " + ss.rec.best + " / 10" }
+                text: (ss.score >= 8 ? root.t("Stellar!") : ss.score >= 5 ? root.t("Well done") : root.t("Keep exploring")) + "\n" + root.t("Best so far: %1 / 10", ss.rec.best) }
         Column { y: 420; anchors.horizontalCenter: parent.horizontalCenter; spacing: 26
-            Btn { width: 600; height: 120; size: 38; filled: true; label: "Play again"; onClicked: ss.startQuiz() }
-            Btn { width: 600; height: 120; size: 38; label: "Menu"; onClicked: ss.screen = "menu" } }
+            Btn { width: 600; height: 120; size: 38; filled: true; label: root.t("Play again"); onClicked: ss.startQuiz() }
+            Btn { width: 600; height: 120; size: 38; label: root.t("Menu"); onClicked: ss.screen = "menu" } }
     }
 }

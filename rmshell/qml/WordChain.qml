@@ -17,7 +17,7 @@ Item {
     property string hintWord: ""          // suggested word while its mark shows
     property string hintKey: ""
     readonly property bool hintsOn: root.setting("games.hints", true) !== false
-    property string msg: "Type any word to open the chain"
+    property string msg: root.t("Type any word to open the chain")
     readonly property int count: chain.length
     readonly property var recent: chain.slice(Math.max(0, chain.length - 7))
 
@@ -27,12 +27,12 @@ Item {
         return Object.keys(idx.set).length > 0
     }
     function newGame() {
-        if (!ensureIdx()) { msg = "Word list unavailable"; return }
+        if (!ensureIdx()) { msg = root.t("Word list unavailable"); return }
         used = ({}); chain = []; required = ""; over = false; hints = 0; hintKey = ""; clearHint()
-        msg = "Type any word to open the chain"
+        msg = root.t("Type any word to open the chain")
     }
     function endGame(text, youWon) {
-        over = true; msg = text + (youWon && hints > 0 ? " (" + hints + (hints === 1 ? " hint" : " hints") + " used)" : "")
+        over = true; msg = text + (youWon && hints > 0 ? " " + (hints === 1 ? root.t("(1 hint used)") : root.t("(%1 hints used)", hints)) : "")
         clearHint()
         if (youWon) wins++; else losses++
         if (chain.length > best) best = chain.length
@@ -40,58 +40,58 @@ Item {
     }
     // The player's word. Returns true when accepted.
     function play(raw) {
-        if (over) { msg = "Game over. Tap New game"; return false }
+        if (over) { msg = root.t("Game over. Tap New game"); return false }
         var w = raw.trim().toLowerCase()
         if (!w.length) return false
         clearHint()
         var why = WC.check(idx, w, required, used)
-        if (why) { msg = why; return false }
+        if (why) { msg = root.t(why); return false }
         var u = used; u[w] = true; used = u
         chain = chain.concat([{ who: "you", w: w }])
         required = w[w.length - 1]
         var r = WC.reply(idx, required, used, level, Math.random)
-        if (!r) { endGame("Tablet has no word starting with " + required.toUpperCase() + ". You win!", true); return true }
+        if (!r) { endGame(root.t("Tablet has no word starting with %1. You win!", required.toUpperCase()), true); return true }
         var u2 = used; u2[r] = true; used = u2
         chain = chain.concat([{ who: "tablet", w: r }])
         required = r[r.length - 1]
-        msg = "Tablet played " + r.toUpperCase() + ". Your word starts with " + required.toUpperCase()
+        msg = root.t("Tablet played %1. Your word starts with %2", r.toUpperCase(), required.toUpperCase())
         save()
         return true
     }
     function clearHint() { hintWord = ""; hintT.stop() }
     function hint() {
-        if (over) { msg = "Game over. Tap New game"; return }
+        if (over) { msg = root.t("Game over. Tap New game"); return }
         if (!ensureIdx()) return
         var w = WC.suggest(idx, required, used, FL.answers.concat(JB.BANK))
-        if (!w) { msg = "No hint: no word starts with " + required.toUpperCase(); return }
+        if (!w) { msg = root.t("No hint: no word starts with %1", required.toUpperCase()); return }
         var key = chain.length + ":" + w
         if (hintKey !== key) { hintKey = key; hints++ }
         hintWord = w; hintT.restart()
-        msg = "Try " + w.toUpperCase() + ". It ends in " + w[w.length - 1].toUpperCase() + ", a hard letter for the tablet to follow"
+        msg = root.t("Try %1. It ends in %2, a hard letter for the tablet to follow", w.toUpperCase(), w[w.length - 1].toUpperCase())
     }
     Timer { id: hintT; interval: 8000; onTriggered: wc.hintWord = "" }
-    function giveUp() { if (!over) endGame("You gave up. Tablet wins", false) }
-    function setLevel(l) { level = l; save(); msg = (l === "hard" ? "Hard" : "Easy") + " tablet. Start a new game to use it" }
+    function giveUp() { if (!over) endGame(root.t("You gave up. Tablet wins"), false) }
+    function setLevel(l) { level = l; save(); msg = l === "hard" ? root.t("Hard tablet. Start a new game to use it") : root.t("Easy tablet. Start a new game to use it") }
     Component.onCompleted: {
         try { var o = JSON.parse(sys.readData("wordchain") || "null"); if (o) { best = o.best || 0; wins = o.wins || 0; losses = o.losses || 0; level = o.level || "easy" } } catch (e) {}
         newGame()
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint)
     }
 
-    AppHeader { id: hd; title: "Word Chain"; note: "BEST " + wc.best + " · " + wc.wins + " W · " + wc.losses + " L" }
+    AppHeader { id: hd; title: root.t("Word Chain"); note: root.t("BEST %1 · %2 W · %3 L", wc.best, wc.wins, wc.losses) }
 
     Row {
         id: ctlRow
         y: hd.y + hd.height + 16; x: 19; spacing: 10
-        Btn { width: wc.hintsOn ? 200 : 260; label: "Tablet: " + (wc.level === "hard" ? "Hard" : "Easy"); size: wc.hintsOn ? 24 : 28; onClicked: wc.setLevel(wc.level === "hard" ? "easy" : "hard") }
-        Btn { width: wc.hintsOn ? 200 : 260; label: "New game"; size: wc.hintsOn ? 24 : 28; filled: wc.over; onClicked: wc.newGame() }
-        Btn { width: wc.hintsOn ? 200 : 260; label: "Give up"; size: wc.hintsOn ? 24 : 28; dim: wc.over || wc.count === 0; onClicked: wc.giveUp() }
-        Btn { width: 200; label: "Hint"; size: 24; visible: wc.hintsOn; dim: wc.over; onClicked: wc.hint() }
+        Btn { width: wc.hintsOn ? 200 : 260; label: wc.level === "hard" ? root.t("Tablet: Hard") : root.t("Tablet: Easy"); size: wc.hintsOn ? 24 : 28; onClicked: wc.setLevel(wc.level === "hard" ? "easy" : "hard") }
+        Btn { width: wc.hintsOn ? 200 : 260; label: root.t("New game"); size: wc.hintsOn ? 24 : 28; filled: wc.over; onClicked: wc.newGame() }
+        Btn { width: wc.hintsOn ? 200 : 260; label: root.t("Give up"); size: wc.hintsOn ? 24 : 28; dim: wc.over || wc.count === 0; onClicked: wc.giveUp() }
+        Btn { width: 200; label: root.t("Hint"); size: 24; visible: wc.hintsOn; dim: wc.over; onClicked: wc.hint() }
     }
 
     Caps {
         y: ctlRow.y + 120; width: 858; horizontalAlignment: Text.AlignHCenter; color: "#777"
-        text: wc.over ? "GAME OVER · " + wc.count + " WORDS" : wc.count + " WORDS IN THE CHAIN"
+        text: wc.over ? root.t("GAME OVER · %1 WORDS", wc.count) : root.t("%1 WORDS IN THE CHAIN", wc.count)
     }
 
     Column {
@@ -101,7 +101,7 @@ Item {
             width: 858; horizontalAlignment: Text.AlignHCenter
             visible: !wc.over
             font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.DemiBold; font.letterSpacing: 3; color: "#777"
-            text: wc.count === 0 ? "YOUR WORD CAN START WITH ANY LETTER" : "NEXT WORD STARTS WITH"
+            text: wc.count === 0 ? root.t("YOUR WORD CAN START WITH ANY LETTER") : root.t("NEXT WORD STARTS WITH")
         }
         Text {
             width: 858; horizontalAlignment: Text.AlignHCenter
@@ -121,7 +121,7 @@ Item {
                 spacing: 24
                 Text {
                     width: 150; font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.DemiBold; font.letterSpacing: 2
-                    color: modelData.who === "you" ? "black" : "#777"; text: modelData.who === "you" ? "YOU" : "TABLET"
+                    color: modelData.who === "you" ? "black" : "#777"; text: modelData.who === "you" ? root.t("YOU") : root.t("TABLET")
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Text {
@@ -139,7 +139,7 @@ Item {
         y: 934; width: 858; horizontalAlignment: Text.AlignHCenter
         font.family: root.serif; font.pixelSize: root.fs(56); font.weight: Font.DemiBold
         color: kb.text.length ? "black" : wc.hintWord !== "" ? root.accent : "#777"
-        text: kb.text.length ? kb.text.toUpperCase() : wc.hintWord !== "" ? wc.hintWord.toUpperCase() : "type a word"
+        text: kb.text.length ? kb.text.toUpperCase() : wc.hintWord !== "" ? wc.hintWord.toUpperCase() : root.t("type a word")
     }
 
     Serif {

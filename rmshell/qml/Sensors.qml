@@ -61,7 +61,7 @@ Item {
     function resetZero() { offRoll = 0; offPitch = 0; offEdge = 0; save() }
     function tmp(c) { return fmt(root.imperial ? c * 9 / 5 + 32 : c, 1) + " " + root.tempUnit() }
     function fmt(v, d) { if (isNaN(v)) return "–"; var t = v.toFixed(d); return /^-0(\.0+)?$/.test(t) ? t.slice(1) : t }
-    function mins(m) { return isNaN(m) || m <= 0 ? "–" : Math.floor(m / 3600) + " h " + Math.floor(m % 3600 / 60) + " min" }
+    function mins(m) { return isNaN(m) || m <= 0 ? "–" : root.t("%1 h %2 min", Math.floor(m / 3600), Math.floor(m % 3600 / 60)) }
 
     Component.onCompleted: {
         try { var o = JSON.parse(sys.readData("sensors") || "null")
@@ -73,18 +73,18 @@ Item {
     Timer { running: sn.tab === 0 && !sn.held; interval: 450; repeat: true; onTriggered: sn.readAccel() }
     Timer { running: sn.tab === 2; interval: 2000; repeat: true; onTriggered: { sn.readAccel(); sn.readInfo() } }
 
-    AppHeader { id: hd; title: "Sensors"; note: ["SPIRIT LEVEL", "RULER", "DEVICE"][sn.tab] }
+    AppHeader { id: hd; title: root.t("Sensors"); note: [root.t("SPIRIT LEVEL"), root.t("RULER"), root.t("DEVICE")][sn.tab] }
 
     Row {
         id: tabs; y: hd.y + hd.height + 8; spacing: 18
-        Repeater { model: ["Level", "Ruler", "Device"]
+        Repeater { model: [root.t("Level"), root.t("Ruler"), root.t("Device")]
             Btn { width: 274; label: modelData; filled: sn.tab === index; onClicked: sn.tab = index } }
     }
 
     // ───────────── LEVEL ─────────────
     Item {
         visible: sn.tab === 0; y: tabs.y + 120; width: 858; height: 1300
-        Serif { visible: !sn.accelOk; width: 858; horizontalAlignment: Text.AlignHCenter; text: "Accelerometer not readable"; color: root.accent }
+        Serif { visible: !sn.accelOk; width: 858; horizontalAlignment: Text.AlignHCenter; text: root.t("Accelerometer not readable"); color: root.accent }
 
         // flat: bubble
         Item {
@@ -107,10 +107,10 @@ Item {
             }
             Serif { y: 20 + parent.r * 2 + 30; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(64); font.weight: Font.DemiBold
                 color: parent.level ? root.green : "black"
-                text: parent.level ? "Level" : sn.fmt(Math.sqrt(sn.roll*sn.roll + sn.pitch*sn.pitch), 1) + "°" }
+                text: parent.level ? root.t("Level") : sn.fmt(Math.sqrt(sn.roll*sn.roll + sn.pitch*sn.pitch), 1) + "°" }
             Row { y: 20 + parent.r * 2 + 130; anchors.horizontalCenter: parent.horizontalCenter; spacing: 60
-                Caps { text: "LEFT–RIGHT  " + sn.fmt(sn.roll, 1) + "°"; font.pixelSize: root.fs(22) }
-                Caps { text: "FRONT–BACK  " + sn.fmt(sn.pitch, 1) + "°"; font.pixelSize: root.fs(22) } }
+                Caps { text: root.t("LEFT–RIGHT  %1°", sn.fmt(sn.roll, 1)); font.pixelSize: root.fs(22) }
+                Caps { text: root.t("FRONT–BACK  %1°", sn.fmt(sn.pitch, 1)); font.pixelSize: root.fs(22) } }
         }
 
         // on an edge: angle finder
@@ -119,11 +119,11 @@ Item {
             readonly property real v: sn.held ? sn.heldValue : sn.edge
             readonly property real off: ((v % 90) + 90) % 90 > 45 ? ((v % 90) + 90) % 90 - 90 : ((v % 90) + 90) % 90
             readonly property bool plumb: Math.abs(off) < 0.5
-            Caps { width: 858; horizontalAlignment: Text.AlignHCenter; text: "STAND THE TABLET ON AN EDGE, OR HOLD IT AGAINST A SURFACE"; color: "#777"; font.pixelSize: root.fs(18) }
+            Caps { width: 858; horizontalAlignment: Text.AlignHCenter; text: root.t("STAND THE TABLET ON AN EDGE, OR HOLD IT AGAINST A SURFACE"); color: "#777"; font.pixelSize: root.fs(18) }
             Text { y: 50; width: 858; horizontalAlignment: Text.AlignHCenter; font.family: root.serif; font.pixelSize: root.fs(220); font.weight: Font.DemiBold
                 color: parent.plumb ? root.green : "black"; text: sn.fmt(Math.abs(parent.v), 1) + "°" }
             Serif { y: 330; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(36); color: parent.plumb ? root.green : "#555"
-                text: parent.plumb ? "Plumb / level" : "Off by " + sn.fmt(Math.abs(parent.off), 1) + "° from the nearest right angle" }
+                text: parent.plumb ? root.t("Plumb / level") : root.t("Off by %1° from the nearest right angle", sn.fmt(Math.abs(parent.off), 1)) }
             // a line that stays vertical in the world
             Rectangle { x: 429 - 3; y: 420; width: 6; height: 300; color: root.accent; transformOrigin: Item.Center; rotation: -parent.v
                 Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 30; height: 30; radius: 15; color: root.accent } }
@@ -131,12 +131,12 @@ Item {
         }
 
         Serif { y: 900; x: 30; width: 798; wrapMode: Text.WordWrap; font.pixelSize: root.fs(27); color: "#666"
-            text: sn.flat ? "Lay the tablet on its back on the surface. The bubble drifts to the high side. Total tilt from flat: " + sn.fmt(sn.tilt, 1) + "°."
-                          : "Hold an edge of the tablet against a wall, shelf or picture frame to read its angle. Hold freezes the reading so you can look at it." }
+            text: sn.flat ? root.t("Lay the tablet on its back on the surface. The bubble drifts to the high side. Total tilt from flat: %1°.", sn.fmt(sn.tilt, 1))
+                          : root.t("Hold an edge of the tablet against a wall, shelf or picture frame to read its angle. Hold freezes the reading so you can look at it.") }
         Row { y: 1040; spacing: 18
-            Btn { width: 274; label: sn.held ? "Release" : "Hold"; filled: sn.held; onClicked: { sn.heldValue = sn.edge; sn.held = !sn.held } }
-            Btn { width: 274; label: "Set zero here"; onClicked: sn.zero() }
-            Btn { width: 274; label: "Reset zero"; dim: sn.offRoll === 0 && sn.offPitch === 0 && sn.offEdge === 0; onClicked: sn.resetZero() } }
+            Btn { width: 274; label: sn.held ? root.t("Release") : root.t("Hold"); filled: sn.held; onClicked: { sn.heldValue = sn.edge; sn.held = !sn.held } }
+            Btn { width: 274; label: root.t("Set zero here"); onClicked: sn.zero() }
+            Btn { width: 274; label: root.t("Reset zero"); dim: sn.offRoll === 0 && sn.offPitch === 0 && sn.offEdge === 0; onClicked: sn.resetZero() } }
     }
 
     // ───────────── RULER ─────────────
@@ -157,15 +157,15 @@ Item {
                 Text { visible: index % 8 === 0; x: -implicitWidth - 10; anchors.verticalCenter: parent.verticalCenter
                        text: index / 8; font.family: root.sans; font.pixelSize: root.fs(32); font.weight: Font.DemiBold; color: root.blue } } }
         Column { anchors.centerIn: parent; spacing: 14; width: 520
-            Caps { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "CM LEFT · INCHES RIGHT"; color: "#777" }
+            Caps { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.t("CM LEFT · INCHES RIGHT"); color: "#777" }
             Serif { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(26); color: "#666"
-                text: "Zero is at the top tick. " + (ruler.mm / 10).toFixed(1) + " cm of scale. If a real ruler disagrees, nudge the calibration." }
+                text: root.t("Zero is at the top tick. %1 cm of scale. If a real ruler disagrees, nudge the calibration.", (ruler.mm / 10).toFixed(1)) }
             Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 14
                 Btn { width: 120; label: "−"; onClicked: { sn.pxPerMm = Math.max(9, sn.pxPerMm - 0.02); sn.save() } }
                 Caps { width: 200; height: 96; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter
-                       text: (sn.pxPerMm * 25.4).toFixed(1) + " PPI" }
+                       text: root.t("%1 PPI", (sn.pxPerMm * 25.4).toFixed(1)) }
                 Btn { width: 120; label: "+"; onClicked: { sn.pxPerMm = Math.min(12, sn.pxPerMm + 0.02); sn.save() } } }
-            Btn { anchors.horizontalCenter: parent.horizontalCenter; width: 300; label: "Reset to 264"; size: 26
+            Btn { anchors.horizontalCenter: parent.horizontalCenter; width: 300; label: root.t("Reset to 264"); size: 26
                   dim: Math.abs(sn.pxPerMm - 264 / 25.4) < 0.001; onClicked: { sn.pxPerMm = 264 / 25.4; sn.save() } }
         }
     }
@@ -175,15 +175,22 @@ Item {
         visible: sn.tab === 2; y: tabs.y + 124; width: 858; spacing: 0
         Repeater {
             model: [
-                ["ROOM TEMPERATURE", sn.tmp(sn.info.atemp), "Motion-chip sensor. Reads a little high while charging or after heavy use."],
-                ["BATTERY TEMPERATURE", sn.tmp(sn.info.btemp), "CPU " + sn.tmp(sn.info.cpu)],
-                ["BATTERY", sn.fmt(sn.info.cap, 0) + " %  ·  " + (sn.info.status || "–"),
-                    sn.info.status === "Charging" ? (sn.info.ttf > 0 ? "Full in " + sn.mins(sn.info.ttf) : "Topping up") : (sn.info.tte > 0 ? "Empty in about " + sn.mins(sn.info.tte) : "Estimating time left")],
-                ["BATTERY HEALTH", sn.fmt(sn.info.full / sn.info.design * 100, 0) + " % of design",
-                    sn.fmt(sn.info.cycles, 0) + " charge cycles · " + (sn.info.health || "–") + " · " + sn.fmt(sn.info.volt, 2) + " V · " + sn.fmt(sn.info.full / 1000, 0) + " mAh"],
-                ["PEN", sn.fmt(sn.info.pen, 0) + " %", "Marker battery, as last reported by the pen"],
-                ["MOTION", sn.flat ? "Lying flat" : Math.abs(sn.gx) > Math.abs(sn.gy) ? "Landscape" : "Portrait",
-                    "x " + sn.fmt(sn.gx, 2) + " g · y " + sn.fmt(sn.gy, 2) + " g · z " + sn.fmt(sn.gz, 2) + " g · tilt " + sn.fmt(sn.tilt, 0) + "°"]
+                [root.t("ROOM TEMPERATURE"), sn.tmp(sn.info.atemp), root.t("Motion-chip sensor. Reads a little high while charging or after heavy use.")],
+                [root.t("BATTERY TEMPERATURE"), sn.tmp(sn.info.btemp), root.t("CPU %1", sn.tmp(sn.info.cpu))],
+                [root.t("BATTERY"), sn.fmt(sn.info.cap, 0) + " %  ·  " + root.t(sn.info.status || "–"),
+                    sn.info.status === "Charging" ? (sn.info.ttf > 0 ? root.t("Full in %1", sn.mins(sn.info.ttf)) : root.t("Topping up")) : (sn.info.tte > 0 ? root.t("Empty in about %1", sn.mins(sn.info.tte)) : root.t("Estimating time left"))],
+                [root.t("BATTERY HEALTH"), root.t("%1 % of design", sn.fmt(sn.info.full / sn.info.design * 100, 0)),
+                    root.t("%1 charge cycles · %2 · %3 V · %4 mAh", sn.fmt(sn.info.cycles, 0), root.t(sn.info.health || "–"), sn.fmt(sn.info.volt, 2), sn.fmt(sn.info.full / 1000, 0))],
+                [root.t("PEN"), sn.fmt(sn.info.pen, 0) + " %", root.t("Marker battery, as last reported by the pen")],
+                [root.t("MOTION"), sn.flat ? root.t("Lying flat") : Math.abs(sn.gx) > Math.abs(sn.gy) ? root.t("Landscape") : root.t("Portrait"),
+                    root.t("x %1 g · y %2 g · z %3 g · tilt %4°", sn.fmt(sn.gx, 2), sn.fmt(sn.gy, 2), sn.fmt(sn.gz, 2), sn.fmt(sn.tilt, 0))]
+                // battery status and health as the kernel reports them:
+                // t: "Charging"
+                // t: "Discharging"
+                // t: "Full"
+                // t: "Not charging"
+                // t: "Unknown"
+                // t: "Good"
             ]
             Item { width: 858; height: 186
                 Rectangle { width: 858; height: 1; color: "#ccc" }
@@ -192,6 +199,6 @@ Item {
                 Serif { x: 10; y: 130; width: 838; elide: Text.ElideRight; text: modelData[2]; font.pixelSize: root.fs(24); color: "#666" } }
         }
         Caps { topPadding: 20; width: 858; horizontalAlignment: Text.AlignHCenter; color: "#666"; font.pixelSize: root.fs(18)
-               text: "UPDATES EVERY 2 SECONDS WHILE OPEN" }
+               text: root.t("UPDATES EVERY 2 SECONDS WHILE OPEN") }
     }
 }

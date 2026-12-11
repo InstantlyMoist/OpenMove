@@ -18,15 +18,22 @@ Item {
     function clearHint() { hintHold = [false, false, false, false, false]; hintText = ""; hintT.stop() }
     function showHint() {
         if (hintText !== "") { hintT.restart(); return }
-        if (phase !== 1) { hintText = "No hint: deal a hand first."; hintT.restart(); return }
+        if (phase !== 1) { hintText = root.t("No hint: deal a hand first."); hintT.restart(); return }
         var r = HP.hint(hand, bet)
-        hintHold = r.hold; hintText = r.reason; hints++; hintT.restart()
+        hintHold = r.hold; hintText = root.t(r.reason); hints++; hintT.restart()
     }
+    // pieces HintsPoker.js describe() puts into its hint sentences (the filled-in parts are looked up too):
+    // t: "a royal flush"  // t: "a straight flush"  // t: "four of a kind"  // t: "a full house"  // t: "a flush"  // t: "a straight"
+    // t: "three of a kind"  // t: "two pair"  // t: "a pair"  // t: "a high pair of %1"  // t: "a low pair of %1"
+    // t: "%1 to a royal flush"  // t: "%1 to a straight flush"  // t: "four to a flush"  // t: "%1 suited cards"  // t: "four to a straight"
+    // t: "a single high card"  // t: "%1 high cards"
+    // t: "twos"  // t: "threes"  // t: "fours"  // t: "fives"  // t: "sixes"  // t: "sevens"  // t: "eights"  // t: "nines"  // t: "tens"
+    // t: "jacks"  // t: "queens"  // t: "kings"  // t: "aces"
     Timer { id: hintT; interval: 8000; onTriggered: vp.clearHint() }
     Timer { interval: 500; running: root.page.indexOf("#hint") > 0; onTriggered: { if (vp.phase === 0) vp.deal(); vp.showHint() } }
     // Jacks or Better, 9/6 full pay
-    readonly property var pays: [["Royal flush", 9, 250], ["Straight flush", 8, 50], ["Four of a kind", 7, 25], ["Full house", 6, 9], ["Flush", 5, 6],
-                                 ["Straight", 4, 4], ["Three of a kind", 3, 3], ["Two pair", 2, 2], ["Jacks or better", 1, 1]]
+    readonly property var pays: [[root.t("Royal flush"), 9, 250], [root.t("Straight flush"), 8, 50], [root.t("Four of a kind"), 7, 25], [root.t("Full house"), 6, 9], [root.t("Flush"), 5, 6],
+                                 [root.t("Straight"), 4, 4], [root.t("Three of a kind"), 3, 3], [root.t("Two pair"), 2, 2], [root.t("Jacks or better"), 1, 1]]
     function payCat(cards) {
         var sc = C.eval5(cards), cat = C.category(sc)
         if (cat === 1) { var v = cards.map(function(c) { return c.r === 1 ? 14 : c.r }); var pr = 0
@@ -48,7 +55,7 @@ Item {
         lastWin = row ? (lastCat === 9 && bet === 5 ? 4000 : row[2] * bet) : 0
         if (lastWin) bank.add(lastWin)
     }
-    AppHeader { id: hd; title: "Video Poker"; note: bank.chips + " CHIPS" + (vp.hints > 0 ? " · " + vp.hints + (vp.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Video Poker"); note: root.t("%1 CHIPS", bank.chips) + (vp.hints > 0 ? " · " + (vp.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", vp.hints)) : "") }
     Column {
         id: table; anchors.top: hd.bottom; anchors.topMargin: 10
         Repeater {
@@ -69,7 +76,7 @@ Item {
     }
     Text { id: result; anchors.top: table.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter
            font.family: root.serif; font.pixelSize: root.fs(60); font.weight: Font.DemiBold; color: vp.lastWin ? "#178a3c" : "black"
-           text: vp.phase === 0 ? "Jacks or Better" : vp.phase === 1 ? "Tap the cards to hold" : vp.lastWin ? "Win " + vp.lastWin : "No win" }
+           text: vp.phase === 0 ? root.t("Jacks or Better") : vp.phase === 1 ? root.t("Tap the cards to hold") : vp.lastWin ? root.t("Win %1", vp.lastWin) : root.t("No win") }
     Row {
         id: cards; anchors.top: result.bottom; anchors.topMargin: 30; spacing: 14
         Repeater {
@@ -78,16 +85,16 @@ Item {
                 Card { rank: modelData ? modelData.r : 1; suit: modelData ? modelData.s : 0; up: modelData !== null; s: 1.33; picked: vp.hold[index]
                        Rectangle { visible: vp.hintHold[index]; anchors.fill: parent; anchors.margins: -8; radius: 18; color: "transparent"; border.width: 6; border.color: "black" }
                        MouseArea { anchors.fill: parent; onClicked: if (vp.phase === 1) { vp.clearHint(); var h = vp.hold.slice(); h[index] = !h[index]; vp.hold = h } } }
-                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: vp.hold[index] ? "HELD" : vp.hintHold[index] ? "HOLD" : " "; color: root.accent } }
+                Caps { anchors.horizontalCenter: parent.horizontalCenter; text: vp.hold[index] ? root.t("HELD") : vp.hintHold[index] ? root.t("HOLD") : " "; color: root.accent } }
         }
     }
     Serif { anchors.top: cards.bottom; anchors.topMargin: 16; width: 858; height: 110; visible: vp.hintText !== ""; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap
             text: vp.hintText; font.pixelSize: root.fs(30); color: root.accent }
     Row {
         anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: vp.hintsOn && vp.phase === 1 ? 180 : 200; label: "Bet " + vp.bet; dim: vp.phase === 1; onClicked: if (vp.phase !== 1) vp.bet = vp.bet % 5 + 1 }
-        Btn { visible: vp.hintsOn && vp.phase === 1; width: 180; label: "Hint"; onClicked: vp.showHint() }
-        Btn { visible: bank.chips >= vp.bet || vp.phase === 1; width: vp.hintsOn && vp.phase === 1 ? 462 : 640; filled: true; size: 36; label: vp.phase === 1 ? "Draw" : "Deal"; onClicked: vp.phase === 1 ? vp.drawCards() : vp.deal() }
-        Btn { visible: bank.chips < vp.bet && vp.phase !== 1; width: 640; size: 30; label: "Refill 1000 chips"; onClicked: bank.add(1000 - bank.chips) }
+        Btn { width: vp.hintsOn && vp.phase === 1 ? 180 : 200; label: root.t("Bet %1", vp.bet); dim: vp.phase === 1; onClicked: if (vp.phase !== 1) vp.bet = vp.bet % 5 + 1 }
+        Btn { visible: vp.hintsOn && vp.phase === 1; width: 180; label: root.t("Hint"); onClicked: vp.showHint() }
+        Btn { visible: bank.chips >= vp.bet || vp.phase === 1; width: vp.hintsOn && vp.phase === 1 ? 462 : 640; filled: true; size: 36; label: vp.phase === 1 ? root.t("Draw") : root.t("Deal"); onClicked: vp.phase === 1 ? vp.drawCards() : vp.deal() }
+        Btn { visible: bank.chips < vp.bet && vp.phase !== 1; width: 640; size: 30; label: root.t("Refill 1000 chips"); onClicked: bank.add(1000 - bank.chips) }
     }
 }

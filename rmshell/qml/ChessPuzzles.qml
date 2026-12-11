@@ -29,7 +29,7 @@ Item {
     property var stats: ({ solved: 0, tried: 0, streak: 0, best: 0, rating: PL.START_RATING, seen: [], daily: "", dailyWin: false })
     readonly property var themes: PL.themeList(Data.PUZZLES, 20)
     readonly property int themePages: Math.max(1, Math.ceil(themes.length / 8))
-    readonly property string today: Qt.formatDate(new Date(), "yyyy-MM-dd")
+    readonly property string today: root.fmtDate(new Date(), "yyyy-MM-dd")
     readonly property bool dailyDone: stats.daily === today
     readonly property bool flip: !meWhite
     readonly property bool inCheck: board !== null && !finished && Ch.status(board) === "check"
@@ -72,24 +72,24 @@ Item {
     function restart() {
         var st = PL.startState(Ch, pz)
         promo = null; sel = -1; targets = []; finished = false; tone = 0; ratingNote = ""; mistake = false
-        if (!st) { board = null; finished = true; msg = "This puzzle could not be loaded. Tap Next."; return }
+        if (!st) { board = null; finished = true; msg = root.t("This puzzle could not be loaded. Tap Next."); return }
         board = st
         meWhite = st.w
         step = 1
         var o = PL.parseUci(pz.moves[0])
         lastMv = { f: o.f, t: o.t }
-        msg = "Find the best move for " + (meWhite ? "White" : "Black") + "."
+        msg = meWhite ? root.t("Find the best move for White.") : root.t("Find the best move for Black.")
     }
     function startDaily() { begin("daily", PL.dailyIndex(Data.PUZZLES, today), dailyDone) }
     function startRated() {
         var i = PL.pickRated(Data.PUZZLES, stats.rating, stats.seen, Math.random)
-        if (i < 0) { msg = notice = "No puzzles left. Try a theme."; return }
+        if (i < 0) { msg = notice = root.t("No puzzles left. Try a theme."); return }
         begin("rated", i, false)
     }
     function startTheme(key, label) { themeKey = key; themeName = label; nextTheme() }
     function nextTheme() {
         var i = PL.pickTheme(Data.PUZZLES, themeKey, stats.rating, stats.seen, Math.random)
-        if (i < 0) { msg = notice = "No puzzles for this theme."; screen = "themes"; return }
+        if (i < 0) { msg = notice = root.t("No puzzles for this theme."); screen = "themes"; return }
         begin("theme", i, false)
     }
     function next() {
@@ -107,7 +107,7 @@ Item {
         if (mode === "rated") {
             p.rating = PL.newRating(stats.rating, pz.rating, win)
             var d = p.rating - stats.rating
-            ratingNote = "Puzzle rating " + stats.rating + " → " + p.rating + " (" + (d >= 0 ? "+" : "") + d + ")"
+            ratingNote = root.t("Puzzle rating %1 → %2 (%3)", stats.rating, p.rating, (d >= 0 ? "+" : "") + d)
         }
         if (mode === "daily") { p.daily = today; p.dailyWin = win }
         patch(p)
@@ -123,7 +123,7 @@ Item {
             mistake = true
             if (!scored) record(false)
             tone = 2
-            msg = "Not quite. Try again, or tap Solution to see the answer."
+            msg = root.t("Not quite. Try again, or tap Solution to see the answer.")
             return
         }
         board = after
@@ -137,11 +137,11 @@ Item {
             finished = true
             if (!scored) record(true)
             tone = mistake ? 0 : 1
-            msg = mistake ? "Solved, but the first try was wrong." : "Correct!"
+            msg = mistake ? root.t("Solved, but the first try was wrong.") : root.t("Correct!")
             return
         }
         tone = 0
-        msg = "Good. Find the next move."
+        msg = root.t("Good. Find the next move.")
     }
     function showSolution() {
         if (finished || !board) return
@@ -153,7 +153,7 @@ Item {
         finished = true
         if (!scored) record(false)
         tone = 0
-        msg = "Here is the solution. Tap Next for another puzzle."
+        msg = root.t("Here is the solution. Tap Next for another puzzle.")
     }
     function tap(i) {
         if (finished || promo !== null || board === null) return
@@ -184,26 +184,26 @@ Item {
         visible: app.screen === "menu"
         Caps { anchors.bottom: bDaily.top; anchors.bottomMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; color: "#a00"; text: app.notice }
         Caps { id: statLine; y: hd.y + hd.height + 24; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"
-               text: "Solved " + app.stats.solved + " of " + app.stats.tried + "   ·   Streak " + app.stats.streak + "   ·   Best " + app.stats.best }
+               text: root.t("Solved %1 of %2", app.stats.solved, app.stats.tried) + "   ·   " + root.t("Streak %1", app.stats.streak) + "   ·   " + root.t("Best %1", app.stats.best) }
         Text { id: ratingBig; anchors.top: statLine.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter
                text: app.stats.rating; font.family: root.serif; font.pixelSize: root.fs(110); font.weight: Font.DemiBold }
-        Caps { anchors.top: ratingBig.bottom; anchors.horizontalCenter: parent.horizontalCenter; text: "Your puzzle rating"; color: "#555" }
+        Caps { anchors.top: ratingBig.bottom; anchors.horizontalCenter: parent.horizontalCenter; text: root.t("Your puzzle rating"); color: "#555" }
         Btn { id: bDaily; anchors.top: parent.top; anchors.topMargin: 480; anchors.horizontalCenter: parent.horizontalCenter; width: 780; height: 110
-              filled: true; label: "Daily puzzle"; size: 40; onClicked: app.startDaily() }
+              filled: true; label: root.t("Daily puzzle"); size: 40; onClicked: app.startDaily() }
         Serif { anchors.top: bDaily.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                 font.pixelSize: root.fs(30); color: "#444"
-                text: app.dailyDone ? (app.stats.dailyWin ? "Solved today. You can try it again for practice." : "Missed today. You can still try it.") : "One new puzzle every day." }
+                text: app.dailyDone ? (app.stats.dailyWin ? root.t("Solved today. You can try it again for practice.") : root.t("Missed today. You can still try it.")) : root.t("One new puzzle every day.") }
         Btn { id: bRated; anchors.top: bDaily.bottom; anchors.topMargin: 110; anchors.horizontalCenter: parent.horizontalCenter; width: 780; height: 110
-              label: "Rated puzzles"; size: 40; onClicked: app.startRated() }
+              label: root.t("Rated puzzles"); size: 40; onClicked: app.startRated() }
         Serif { anchors.top: bRated.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                font.pixelSize: root.fs(30); color: "#444"; text: "Your rating goes up when you solve a puzzle and down when you miss one." }
+                font.pixelSize: root.fs(30); color: "#444"; text: root.t("Your rating goes up when you solve a puzzle and down when you miss one.") }
         Btn { id: bTheme; anchors.top: bRated.bottom; anchors.topMargin: 110; anchors.horizontalCenter: parent.horizontalCenter; width: 780; height: 110
-              label: "By theme"; size: 40; onClicked: { app.themePage = 0; app.screen = "themes" } }
+              label: root.t("By theme"); size: 40; onClicked: { app.themePage = 0; app.screen = "themes" } }
         Serif { anchors.top: bTheme.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                font.pixelSize: root.fs(30); color: "#444"; text: "Practise forks, pins, mates and more." }
+                font.pixelSize: root.fs(30); color: "#444"; text: root.t("Practise forks, pins, mates and more.") }
         Serif { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; width: 780; horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap; font.pixelSize: root.fs(24); color: "#666"
-                text: "Puzzles from the Lichess puzzle database (lichess.org), CC0 licence. Each puzzle starts after the opponent's first move." }
+                text: root.t("Puzzles from the Lichess puzzle database (lichess.org), CC0 licence. Each puzzle starts after the opponent's first move.") }
     }
 
     // ---- theme picker ----
@@ -213,35 +213,35 @@ Item {
         visible: app.screen === "themes"
         Caps { anchors.top: themeHead.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; color: "#a00"; text: app.notice }
         Caps { id: themeHead; y: hd.y + hd.height + 24; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"
-               text: "Pick a theme (page " + (app.themePage + 1) + " of " + app.themePages + ")" }
+               text: root.t("Pick a theme (page %1 of %2)", app.themePage + 1, app.themePages) }
         Repeater {
             model: app.themes.slice(app.themePage * 8, app.themePage * 8 + 8)
             Btn {
                 readonly property var entry: modelData
                 x: (858 - width) / 2; y: themeHead.y + 60 + index * 112
                 width: 780; height: 96; size: 36
-                label: entry.label + "  (" + entry.count + ")"
+                label: root.t(entry.label) + "  (" + entry.count + ")"
                 onClicked: app.startTheme(entry.key, entry.label)
             }
         }
         Btn { anchors.bottom: parent.bottom; anchors.bottomMargin: 220; anchors.left: parent.left; anchors.leftMargin: 29; width: 300
-              label: "‹ Prev"; dim: app.themePage === 0; onClicked: if (app.themePage > 0) app.themePage-- }
+              label: root.t("‹ Prev"); dim: app.themePage === 0; onClicked: if (app.themePage > 0) app.themePage-- }
         Btn { anchors.bottom: parent.bottom; anchors.bottomMargin: 220; anchors.right: parent.right; anchors.rightMargin: 29; width: 300
-              label: "Next ›"; dim: app.themePage >= app.themePages - 1; onClicked: if (app.themePage < app.themePages - 1) app.themePage++ }
+              label: root.t("Next ›"); dim: app.themePage >= app.themePages - 1; onClicked: if (app.themePage < app.themePages - 1) app.themePage++ }
         Btn { anchors.bottom: parent.bottom; anchors.bottomMargin: 60; anchors.horizontalCenter: parent.horizontalCenter; width: 300
-              label: "‹ Menu"; onClicked: app.screen = "menu" }
+              label: root.t("‹ Menu"); onClicked: app.screen = "menu" }
     }
 
     // ---- playing ----
-    AppHeader { id: hd; title: "Chess Puzzles"
-                note: app.screen === "play" ? (app.mode === "daily" ? "DAILY" : app.mode === "theme" ? app.themeName.toUpperCase() : "RATED")
-                                             : "RATING " + app.stats.rating }
+    AppHeader { id: hd; title: root.t("Chess Puzzles")
+                note: app.screen === "play" ? (app.mode === "daily" ? root.t("DAILY") : app.mode === "theme" ? root.t(app.themeName).toUpperCase() : root.t("RATED"))
+                                             : root.t("RATING %1", app.stats.rating) }
     Item {
         id: playGroup
         anchors.fill: parent
         visible: app.screen === "play"
         Caps { id: info; y: hd.y + hd.height + 8; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"
-               text: app.pz ? "You play " + (app.meWhite ? "White" : "Black") + "   ·   Puzzle rating " + app.pz.rating : "" }
+               text: app.pz ? (app.meWhite ? root.t("You play White") : root.t("You play Black")) + "   ·   " + root.t("Puzzle rating %1", app.pz.rating) : "" }
         Grid {
             id: boardGrid; anchors.top: info.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; columns: 8
             Repeater {
@@ -290,12 +290,12 @@ Item {
             }
         }
         Serif { anchors.top: promoRow.visible ? promoRow.bottom : noteLine.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
-                visible: app.promo !== null; font.pixelSize: root.fs(30); color: "#444"; text: "Choose the piece to promote to." }
+                visible: app.promo !== null; font.pixelSize: root.fs(30); color: "#444"; text: root.t("Choose the piece to promote to.") }
         Row {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 60; anchors.horizontalCenter: parent.horizontalCenter; spacing: 19
-            Btn { width: 240; label: "‹ Menu"; onClicked: app.screen = "menu" }
-            Btn { width: 240; label: "Retry"; dim: app.board === null; onClicked: { if (app.pz) app.restart() } }
-            Btn { width: 240; label: app.finished ? "Next ›" : "Solution"; dim: app.board === null && !app.finished
+            Btn { width: 240; label: root.t("‹ Menu"); onClicked: app.screen = "menu" }
+            Btn { width: 240; label: root.t("Retry"); dim: app.board === null; onClicked: { if (app.pz) app.restart() } }
+            Btn { width: 240; label: app.finished ? root.t("Next ›") : root.t("Solution"); dim: app.board === null && !app.finished
                   onClicked: app.finished ? app.next() : app.showSolution() }
         }
     }

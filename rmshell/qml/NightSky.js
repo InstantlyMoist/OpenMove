@@ -187,6 +187,10 @@ function moonPos(d, sun) {
     return q;
 }
 
+// Sun, Moon, planet and moon phase names are shown via root.t() in NightSky.qml (star names are not translated):
+// t: "Sun"  // t: "Moon"  // t: "Mercury"  // t: "Venus"  // t: "Mars"  // t: "Jupiter"  // t: "Saturn"
+// t: "New moon"  // t: "Waxing crescent"  // t: "First quarter"  // t: "Waxing gibbous"
+// t: "Full moon"  // t: "Waning gibbous"  // t: "Last quarter"  // t: "Waning crescent"
 var PLANET_INFO = {
     Mercury: { mag: 0.0, col: "#555555" }, Venus: { mag: -4.0, col: "#e09a00" }, Mars: { mag: 0.5, col: "#d4141c" },
     Jupiter: { mag: -2.0, col: "#1f5fbf" }, Saturn: { mag: 0.7, col: "#8a6a00" }

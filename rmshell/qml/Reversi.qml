@@ -65,21 +65,23 @@ Item {
         if (over || turn !== 1 || thinking || ftf) return
         var h = GH.rvHint(b); if (!h) return
         if (hintCell < 0) hints++
-        hintCell = h.cell; hintText = "Hint: " + h.why; hintT.restart()
+        hintCell = h.cell; hintText = root.t("Hint: %1", root.t(h.why)); hintT.restart()
     }
+    // GameHints.js rvHint() reasons:  // t: "Takes a corner"
+    // t: "Flips %1 disc and keeps your position safe"  // t: "Flips %1 discs and keeps your position safe"
     Timer { id: hintT; interval: 8000; onTriggered: rv.clearHint() }
     onBChanged: clearHint()
-    AppHeader { id: hd; title: "Reversi"; note: rv.ftf ? "FACE TO FACE" : rv.hints > 0 && rv.over && rv.count(1) > rv.count(2) ? rv.hints + (rv.hints === 1 ? " HINT" : " HINTS") : "" }
+    AppHeader { id: hd; title: root.t("Reversi"); note: rv.ftf ? root.t("FACE TO FACE") : rv.hints > 0 && rv.over && rv.count(1) > rv.count(2) ? (rv.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", rv.hints)) : "" }
     Item {
         id: topBand; visible: rv.ftf; anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: 110
         rotation: 180; transformOrigin: Item.Center
         Column { anchors.centerIn: parent; spacing: 4
             Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(64); font.weight: Font.DemiBold; text: rv.count(2) }
-            Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "WHITE" + (rv.turn === 2 && !rv.over ? " · your move, tap a square" : rv.over ? "" : " · waiting for black")
+            Caps { anchors.horizontalCenter: parent.horizontalCenter; text: rv.turn === 2 && !rv.over ? root.t("WHITE · your move, tap a square") : rv.over ? root.t("WHITE") : root.t("WHITE · waiting for black")
                    color: rv.turn === 2 && !rv.over ? root.accent : "#777" } }
     }
     Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 10; spacing: 0; visible: !rv.ftf
-        Repeater { model: [["YOU · BLACK", 1], ["TABLET · WHITE", 2]]
+        Repeater { model: [[root.t("YOU · BLACK"), 1], [root.t("TABLET · WHITE"), 2]]
             Column { width: 429
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; color: rv.turn === modelData[1] && !rv.over ? root.accent : "#777" }
                 Serif { anchors.horizontalCenter: parent.horizontalCenter; text: rv.count(modelData[1]); font.pixelSize: root.fs(72); font.weight: Font.DemiBold } } } }
@@ -96,12 +98,12 @@ Item {
     }
     Serif { anchors.top: board.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(rv.ftf ? 46 : rv.hintText && !rv.over && !rv.thinking ? 38 : 54); font.weight: Font.DemiBold
-            text: rv.ftf ? (rv.over ? (rv.count(1) > rv.count(2) ? "Black wins!" : rv.count(1) < rv.count(2) ? "White wins!" : "Draw")
-                            : "Black " + rv.count(1) + (rv.turn === 1 ? " · your move, tap a square" : " · waiting for white")
-                              + (rv.passed ? " · " + (rv.passed === 1 ? "black" : "white") + " had no move" : ""))
-            : rv.over ? (rv.count(1) > rv.count(2) ? "You win!" : rv.count(1) < rv.count(2) ? "Tablet wins" : "Draw") : rv.thinking ? "Thinking…" : rv.hintText || "Your move" }
+            text: rv.ftf ? (rv.over ? (rv.count(1) > rv.count(2) ? root.t("Black wins!") : rv.count(1) < rv.count(2) ? root.t("White wins!") : root.t("Draw"))
+                            : (rv.turn === 1 ? root.t("Black %1 · your move, tap a square", rv.count(1)) : root.t("Black %1 · waiting for white", rv.count(1)))
+                              + (rv.passed ? (rv.passed === 1 ? root.t(" · black had no move") : root.t(" · white had no move")) : ""))
+            : rv.over ? (rv.count(1) > rv.count(2) ? root.t("You win!") : rv.count(1) < rv.count(2) ? root.t("Tablet wins") : root.t("Draw")) : rv.thinking ? root.t("Thinking…") : rv.hintText || root.t("Your move") }
     Row { anchors.bottom: parent.bottom; spacing: 14
-        Btn { width: 200; size: 26; label: "New game"; filled: rv.over; onClicked: rv.reset() }
-        Btn { width: 200; size: 26; visible: rv.hintOn && !rv.ftf; label: "Hint"; dim: rv.over || rv.turn !== 1 || rv.thinking; onClicked: rv.showHint() }
-        Btn { width: 200; size: 26; label: rv.ftf ? "Vs tablet" : "Face to face"; onClicked: rv.toggleFtf() } }
+        Btn { width: 200; size: 26; label: root.t("New game"); filled: rv.over; onClicked: rv.reset() }
+        Btn { width: 200; size: 26; visible: rv.hintOn && !rv.ftf; label: root.t("Hint"); dim: rv.over || rv.turn !== 1 || rv.thinking; onClicked: rv.showHint() }
+        Btn { width: 200; size: 26; label: rv.ftf ? root.t("Vs tablet") : root.t("Face to face"); onClicked: rv.toggleFtf() } }
 }

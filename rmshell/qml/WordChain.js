@@ -18,11 +18,11 @@ function build(text) {
 
 // "" if w may be played now, otherwise a short reason. `required` is "" for the opening word.
 function check(idx, w, required, used) {
-    if (w.length < 3) return "Words need at least 3 letters"
-    if (!/^[a-z]+$/.test(w)) return "Letters only, please"
-    if (required && w[0] !== required) return "Must start with " + required.toUpperCase()
-    if (used[w]) return w.toUpperCase() + " is already played"
-    if (!idx.set[w]) return w.toUpperCase() + " is not in the word list"
+    if (w.length < 3) return "Words need at least 3 letters"   // t: "Words need at least 3 letters"
+    if (!/^[a-z]+$/.test(w)) return "Letters only, please"   // t: "Letters only, please"
+    if (required && w[0] !== required) return "Must start with " + required.toUpperCase()   // t: "Must start with %1"
+    if (used[w]) return w.toUpperCase() + " is already played"   // t: "%1 is already played"
+    if (!idx.set[w]) return w.toUpperCase() + " is not in the word list"   // t: "%1 is not in the word list"
     return ""
 }
 

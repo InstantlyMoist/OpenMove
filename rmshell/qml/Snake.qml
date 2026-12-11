@@ -28,7 +28,7 @@ Item {
     }
     Component.onCompleted: { try { best = JSON.parse(sys.readData("snake") || "{}").best || 0 } catch (e) {} }
     Timer { interval: [520, 380, 260][sn.speed]; repeat: true; running: sn.alive; onTriggered: sn.step() }
-    AppHeader { id: hd; title: "Snake"; note: sn.score + "  ·  BEST " + sn.best }
+    AppHeader { id: hd; title: root.t("Snake"); note: root.t("%1  ·  BEST %2", sn.score, sn.best) }
     Rectangle {
         id: field; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
         width: sn.cols * sn.cell + 8; height: sn.rows * sn.cell + 8; border.width: 4; color: "white"
@@ -37,8 +37,8 @@ Item {
                         radius: index === 0 ? 14 : 6; color: index === 0 ? "#0d5c27" : root.green } }
         Rectangle { visible: sn.food >= 0; x: 4 + (sn.food % sn.cols) * sn.cell + 8; y: 4 + Math.floor(sn.food / sn.cols) * sn.cell + 8; width: sn.cell - 16; height: width; radius: width / 2; color: root.accent }
         Column { anchors.centerIn: parent; visible: !sn.alive; spacing: 10
-            Serif { anchors.horizontalCenter: parent.horizontalCenter; text: sn.body.length ? "Game over · " + sn.score : "Snake"; font.pixelSize: root.fs(70); font.weight: Font.DemiBold }
-            Caps { anchors.horizontalCenter: parent.horizontalCenter; text: "SWIPE ON THE FIELD OR USE THE ARROWS"; color: "#777" } }
+            Serif { anchors.horizontalCenter: parent.horizontalCenter; text: sn.body.length ? root.t("Game over · %1", sn.score) : root.t("Snake"); font.pixelSize: root.fs(70); font.weight: Font.DemiBold }
+            Caps { anchors.horizontalCenter: parent.horizontalCenter; text: root.t("SWIPE ON THE FIELD OR USE THE ARROWS"); color: "#777" } }
         MouseArea {                              // swipe to steer
             anchors.fill: parent; property real sx; property real sy
             onPressed: { sx = mouse.x; sy = mouse.y }
@@ -52,7 +52,7 @@ Item {
         Btn { x: 90; y: 108; width: 200; height: 100; size: 50; label: "←"; onClicked: sn.turn(3) }
         Btn { x: 510; y: 108; width: 200; height: 100; size: 50; label: "→"; onClicked: sn.turn(1) }
         Btn { x: 300; y: 216; width: 200; height: 100; size: 50; label: "↓"; onClicked: sn.turn(2) }
-        Btn { x: 0; y: 216; width: 180; height: 100; size: 24; label: ["Slow", "Normal", "Fast"][sn.speed]; onClicked: sn.speed = (sn.speed + 1) % 3 }
-        Btn { x: 678; y: 216; width: 180; height: 100; size: 28; filled: !sn.alive; label: sn.alive ? "Restart" : "Start"; onClicked: sn.reset() }
+        Btn { x: 0; y: 216; width: 180; height: 100; size: 24; label: [root.t("Slow"), root.t("Normal"), root.t("Fast")][sn.speed]; onClicked: sn.speed = (sn.speed + 1) % 3 }
+        Btn { x: 678; y: 216; width: 180; height: 100; size: 28; filled: !sn.alive; label: sn.alive ? root.t("Restart") : root.t("Start"); onClicked: sn.reset() }
     }
 }

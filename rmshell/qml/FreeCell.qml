@@ -13,7 +13,7 @@ Item {
     property var hm: null                    // hinted move (see Stuck.js hint()), marked on the board
     property string hmText: ""
     property int hints: 0
-    readonly property string hintNote: hints > 0 ? " \u00b7 " + hints + (hints === 1 ? " HINT" : " HINTS") : ""
+    readonly property string hintNote: hints > 0 ? " \u00b7 " + (hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", hints)) : ""
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     Timer { id: hmT; interval: 8000; onTriggered: fc.clearHm() }
     function clearHm() { hm = null; hmText = "" }
@@ -22,7 +22,10 @@ Item {
         if (won) return
         var h = ST.hint("freecell", { tab: tab, cells: cells, found: found }, {})
         if (h.mv && !hmText) hints++
-        hm = h.mv; hmText = h.text; hmT.restart()
+        // hint lines from Stuck.js describe():
+        // t: "Move the %1 to the foundation"  // t: "Move the %1 to a free cell"  // t: "Move the %1 onto the %2"  // t: "Move the %1 to an empty column"
+        // t: "No hint: no clear next step. Try Undo or a different order."  // t: "No moves left that get you anywhere. Undo or deal again."
+        hm = h.mv; hmText = root.t(h.text); hmT.restart()
     }
     function hmCard(c, i) { return hm !== null && ((hm.from.k === "tab" && hm.from.c === c && i >= hm.from.i) || (hm.to && hm.to.k === "tab" && hm.to.c === c && i === tab[c].length - 1)) }
     function hmEmpty(c) { return hm !== null && hm.to && hm.to.k === "tab" && hm.to.c === c && tab[c].length === 0 }
@@ -47,8 +50,8 @@ Item {
     function toTab(c) {
         var mv = picked(); if (!mv.length || (sel.src === "tab" && sel.col === c)) return false
         var top = tab[c][tab[c].length - 1]
-        if (top && !(red(top) !== red(mv[0]) && top.r === mv[0].r + 1)) { hint = "Needs the opposite colour, one rank higher"; hintT.restart(); return false }
-        if (mv.length > cap(!top)) { hint = "Only " + cap(!top) + " cards can move at once now"; hintT.restart(); return false }
+        if (top && !(red(top) !== red(mv[0]) && top.r === mv[0].r + 1)) { hint = root.t("Needs the opposite colour, one rank higher"); hintT.restart(); return false }
+        if (mv.length > cap(!top)) { hint = root.t("Only %1 cards can move at once now", cap(!top)); hintT.restart(); return false }
         snap(); var r = take(); r[0][c] = r[0][c].concat(mv); commit(r[0], r[1]); return true
     }
     function toCell(k) { var mv = picked(); if (mv.length !== 1 || cells[k]) return false; snap(); var r = take(); r[1][k] = mv[0]; commit(r[0], r[1]); return true }
@@ -62,12 +65,12 @@ Item {
     function tapTab(c, i) {
         if (sel) { if (sel.src === "tab" && sel.col === c && sel.idx === i) { if (!toFound()) { var k = cells.indexOf(null); if (k < 0 || !toCell(k)) sel = null } return }
                    if (toTab(c)) return }
-        if (i >= 0 && seq(c, i)) sel = { src: "tab", col: c, idx: i }; else { sel = null; if (i >= 0) { hint = "That isn't an ordered run"; hintT.restart() } }
+        if (i >= 0 && seq(c, i)) sel = { src: "tab", col: c, idx: i }; else { sel = null; if (i >= 0) { hint = root.t("That isn't an ordered run"); hintT.restart() } }
     }
     Timer { id: hintT; interval: 3500; onTriggered: fc.hint = "" }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("freecell") || "null"); if (o && o.tab) { tab = o.tab; cells = o.cells; found = o.found; moves = o.moves } else newGame() } catch (e) { newGame() }
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
-    AppHeader { id: hd; title: "FreeCell"; note: fc.won ? "SOLVED IN " + fc.moves + fc.hintNote : fc.stuck ? "NO MOVES LEFT" : fc.moves + " MOVES" }
+    AppHeader { id: hd; title: root.t("FreeCell"); note: fc.won ? root.t("SOLVED IN %1", fc.moves) + fc.hintNote : fc.stuck ? root.t("NO MOVES LEFT") : root.t("%1 MOVES", fc.moves) }
     Row { id: topRow; anchors.top: hd.bottom; anchors.topMargin: 10; spacing: 6
         Repeater { model: 4
             Item { width: 102; height: 143
@@ -100,10 +103,10 @@ Item {
                            Rectangle { visible: fc.hmCard(parent.parent.c, index); anchors.fill: parent; anchors.margins: -5; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
                            MouseArea { anchors.fill: parent; onClicked: fc.tapTab(parent.parent.c, index) } } } } }
     }
-    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: (fc.hmText || fc.hint || (fc.stuck ? "No moves left that get you anywhere. Undo or deal again." : "")).toUpperCase(); color: root.accent; font.pixelSize: root.fs(19) }
+    Caps { anchors.bottom: btns.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; text: (fc.hmText || fc.hint || (fc.stuck ? root.t("No moves left that get you anywhere. Undo or deal again.") : "")).toUpperCase(); color: root.accent; font.pixelSize: root.fs(19) }
     Row { id: btns; anchors.bottom: parent.bottom; spacing: 18
-        NewBtn { width: fc.hintOn ? 201 : 274; caption: "New deal"; filledWhen: fc.won || fc.stuck; busy: fc.moves > 0 && !fc.won; onConfirmed: fc.newGame() }
-        Btn { width: fc.hintOn ? 201 : 274; label: "Undo"; dim: !fc.undoStack.length; onClicked: if (fc.undoStack.length) { var u = fc.undoStack.slice(), o = JSON.parse(u.pop()); fc.tab = o.tab; fc.cells = o.cells; fc.found = o.found; fc.moves = o.moves; fc.undoStack = u; fc.sel = null; fc.save() } }
-        Btn { width: fc.hintOn ? 201 : 274; label: "Auto home"; onClicked: fc.autoAll() }
-        Btn { visible: fc.hintOn; width: 201; label: "Hint"; onClicked: fc.showHint() } }
+        NewBtn { width: fc.hintOn ? 201 : 274; caption: root.t("New deal"); filledWhen: fc.won || fc.stuck; busy: fc.moves > 0 && !fc.won; onConfirmed: fc.newGame() }
+        Btn { width: fc.hintOn ? 201 : 274; label: root.t("Undo"); dim: !fc.undoStack.length; onClicked: if (fc.undoStack.length) { var u = fc.undoStack.slice(), o = JSON.parse(u.pop()); fc.tab = o.tab; fc.cells = o.cells; fc.found = o.found; fc.moves = o.moves; fc.undoStack = u; fc.sel = null; fc.save() } }
+        Btn { width: fc.hintOn ? 201 : 274; label: root.t("Auto home"); onClicked: fc.autoAll() }
+        Btn { visible: fc.hintOn; width: 201; label: root.t("Hint"); onClicked: fc.showHint() } }
 }

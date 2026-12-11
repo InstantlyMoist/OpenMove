@@ -29,6 +29,7 @@ function pick(p, rnd) {
     return null
 }
 var ranks = [["Newbie", 0], ["Novice", 3], ["Good", 9], ["Solid", 16], ["Nice", 24], ["Great", 33], ["Amazing", 45], ["Genius", 60]]
+// t: "Newbie"  // t: "Novice"  // t: "Good"  // t: "Solid"  // t: "Nice"  // t: "Great"  // t: "Amazing"  // t: "Genius"
 function rank(score, max) {
     var pct = max ? 100 * score / max : 0, r = 0
     for (var i = 0; i < ranks.length; i++) if (pct >= ranks[i][1]) r = i

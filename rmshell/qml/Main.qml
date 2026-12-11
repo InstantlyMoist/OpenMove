@@ -25,6 +25,18 @@ Rectangle {
     // Settings › Fonts › Size: text up to 72 px scales by fonts.size; bigger display text (the clock) stays put
     readonly property real textScale: Math.max(0.7, Math.min(1.4, Number(setting("fonts.size", 1)) || 1))
     function fs(n) { return n > 72 || textScale === 1 ? n : Math.round(n * textScale) }
+    // ── language: root.t(text, args…) gives it in the chosen language (i18n.h). Reading i18n.lang
+    // here makes every binding that calls t() update when the language changes.
+    function t(s) {
+        if (i18n.lang === "en" && arguments.length < 2) return s.indexOf("##") < 0 ? s : s.slice(0, s.indexOf("##"))
+        return i18n.t(s, Array.prototype.slice.call(arguments, 1))
+    }
+    Binding { target: i18n; property: "lang"; value: root.setting("language", "en") }
+    // number words that library sentences put in the middle ("Takes two pieces"); filled-in parts are looked up too
+    // t: "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"
+    // dates with day and month names in the chosen language: use instead of Qt.formatDate/formatDateTime/formatTime
+    readonly property var loc: Qt.locale(i18n.lang === "en" ? "en_GB" : i18n.lang)
+    function fmtDate(d, f) { return new Date(d).toLocaleString(root.loc, f === undefined ? "d MMMM yyyy" : f) }
     function fontOr(f, dflt) { return f && typeof fonts !== "undefined" && fonts.families.indexOf(f) >= 0 ? f : dflt }
 
     function touch() { lastInput = Date.now() }
@@ -89,7 +101,7 @@ Rectangle {
         if (page === "home" || page.indexOf("apps") === 0) return p
         return p === "apps" || p === "home" ? appFrom : p
     }
-    function backLabel(p) { return backTo(p) === "home" ? "‹ Home" : "‹ Apps" }
+    function backLabel(p) { return backTo(p) === "home" ? root.t("‹ Home") : root.t("‹ Apps") }
     function mustStayAwake() {
         return awakePages.indexOf(page) >= 0 || appKeepAwake || player.state === "playing" || player.state === "loading" || web.running || llm.status === "thinking" || engine.busy
             || (sys.charging && !sys.lidClosed && setting("power.awakeCharging", false))
@@ -145,21 +157,26 @@ Rectangle {
     }
 
 
+    // live.ago gives "now", "%1 min", "%1 h", "%1 d": show it as root.t(root.ago(x))
+    // t: "now"
+    // t: "%1 min"
+    // t: "%1 h"
+    // t: "%1 d"
     function ago(iso) { var tick = root.now; return live.ago(iso) }   // re-evaluated every minute
     // ── region formatting (Settings › Location & region). Use these instead of hard-coding units. ──
     readonly property bool clock24: setting("region.clock24", true)
     readonly property bool imperial: setting("region.units", "metric") === "imperial"
     readonly property int weekStart: setting("region.weekStart", 1)          // 0 Sunday, 1 Monday, 6 Saturday
-    function clock(d) { return Qt.formatTime(d, F.clockPattern(clock24)) }
+    function clock(d) { return root.fmtDate(d, F.clockPattern(clock24)) }
     function temp(c) { return F.temp(c, imperial) }
     function tempUnit() { return F.tempUnit(imperial) }
     function dist(km, digits) { return F.dist(km, imperial, digits) }
     function speed(kmh) { return F.speed(kmh, imperial) }
     function rain(mm) { return F.rain(mm, imperial) }
-    function shortDate(d) { return Qt.formatDate(d, F.datePattern("short", setting("region.dateFormat", "dmy"))) }
-    function longDate(d) { return Qt.formatDate(d, F.datePattern("long", setting("region.dateFormat", "dmy"))) }
+    function shortDate(d) { return root.fmtDate(d, F.datePattern("short", setting("region.dateFormat", "dmy"))) }
+    function longDate(d) { return root.fmtDate(d, F.datePattern("long", setting("region.dateFormat", "dmy"))) }
     function fullDate(d) {              // date with the month spelled out (home masthead)
-        return Qt.formatDate(d, F.datePattern("full", setting("region.dateFormat", "dmy")))
+        return root.fmtDate(d, F.datePattern("full", setting("region.dateFormat", "dmy")))
     }
     function hm(s) {                    // "07:45" (as delivered by the weather feed) in the chosen clock style
         var m = minutesOf(s)
@@ -168,8 +185,11 @@ Rectangle {
     function hourLabel(h) { return F.hourLabel(h, clock24) }   // "15" -> "15" or "3p"
     function distM(m) { return F.distM(m, imperial) }          // metres: short distances in m / ft, long ones in km / mi
     function statusLine() {
-        var s = sys.battery >= 0 ? "Battery " + sys.battery + "%" + (sys.charging ? " · charging" : "") : ""
-        return s + (s ? "   ·   " : "") + sys.network + (browser.portal ? "   ·   Wi-Fi needs a login" : "")
+        var s = sys.battery >= 0 ? (sys.charging ? root.t("Battery %1% · charging", sys.battery) : root.t("Battery %1%", sys.battery)) : ""
+        // t: "Wi-Fi off"
+        // t: "Wi-Fi: no connection"
+        // t: "Wi-Fi %1"
+        return s + (s ? "   ·   " : "") + root.t(sys.network) + (browser.portal ? "   ·   " + root.t("Wi-Fi needs a login") : "")
     }
 
     Loader {
@@ -214,6 +234,216 @@ Rectangle {
     function dayOfYear(d) { return F.dayOfYear(d) }
     function moonAge(d) { return Astro.moonAge(d) }
     function moonName(a) { return Astro.moonName(a) }
+    // App, group and tab names are translated where they are shown (AppsPage, HomePage, themes/*), not here:
+    // the English names double as ids. The lines below list them as keys for scripts/i18n.js.
+    // t: "Notes"
+    // t: "News"
+    // t: "Weather"
+    // t: "Calendar"
+    // t: "Timer"
+    // t: "Sudoku"
+    // t: "Calculator"
+    // t: "System"
+    // t: "All apps"
+    // t: "Apps"
+    // t: "Everyday"
+    // t: "Notebooks"
+    // t: "Chat (AI)"
+    // t: "Music"
+    // t: "Radio"
+    // t: "Shopping"
+    // t: "Habits"
+    // t: "Tally"
+    // t: "Sensors"
+    // t: "Converter"
+    // t: "Tip & Split"
+    // t: "Currency"
+    // t: "Graph"
+    // t: "Flashcards"
+    // t: "Typing"
+    // t: "Recipes"
+    // t: "Maps"
+    // t: "Tablet Link"
+    // t: "Handwriting"
+    // t: "Time"
+    // t: "Stopwatch"
+    // t: "Pomodoro"
+    // t: "World Clock"
+    // t: "Countdowns"
+    // t: "Desk Clock"
+    // t: "Chess Clock"
+    // t: "Calm"
+    // t: "Journal"
+    // t: "Breathe"
+    // t: "Quotes"
+    // t: "Dice & Coin"
+    // t: "Oracle Ball"
+    // t: "Settings"
+    // t: "Themes"
+    // t: "Fonts"
+    // t: "Sleep"
+    // t: "Know"
+    // t: "Live"
+    // t: "Air Quality"
+    // t: "112 Nearby"
+    // t: "Markets"
+    // t: "Earth Live"
+    // t: "Launches"
+    // t: "Hacker News"
+    // t: "Read & learn"
+    // t: "Books"
+    // t: "Comics"
+    // t: "Sheet Music"
+    // t: "Browser"
+    // t: "Offline Wikipedia"
+    // t: "Ask Wiki"
+    // t: "Random Article"
+    // t: "On This Day"
+    // t: "Countries"
+    // t: "History"
+    // t: "Inventions"
+    // t: "Dinosaurs"
+    // t: "Solar System"
+    // t: "Night Sky"
+    // t: "Sun & Moon"
+    // t: "Periodic Table"
+    // t: "Math"
+    // t: "Survival"
+    // t: "Survival Guide"
+    // t: "First Aid"
+    // t: "Wild Edibles"
+    // t: "Field Nav"
+    // t: "Knots"
+    // t: "Morse Code"
+    // t: "Games"
+    // t: "Board"
+    // t: "Chess"
+    // t: "Chess Puzzles"
+    // t: "Shogi"
+    // t: "Xiangqi"
+    // t: "Draughts"
+    // t: "Checkers"
+    // t: "Backgammon"
+    // t: "Go 9×9"
+    // t: "Go"
+    // t: "Mill"
+    // t: "Mancala"
+    // t: "Reversi"
+    // t: "Hex"
+    // t: "Walls"
+    // t: "Breakthrough"
+    // t: "Konane"
+    // t: "Four in a Row"
+    // t: "Gomoku"
+    // t: "Fox & Geese"
+    // t: "Nim"
+    // t: "Dots & Boxes"
+    // t: "Sea Battle"
+    // t: "Noughts 3D"
+    // t: "Ult. Noughts"
+    // t: "Noughts"
+    // t: "Action & fun"
+    // t: "Doom"
+    // t: "Game Boy"
+    // t: "NES"
+    // t: "Game Gear"
+    // t: "Delve"
+    // t: "Text Adventures"
+    // t: "Adventure"
+    // t: "Story Time"
+    // t: "Snake"
+    // t: "Colour Echo"
+    // t: "Life"
+    // t: "Cell Rules"
+    // t: "Fractals"
+    // t: "Gear Draw"
+    // t: "Pixel Art"
+    // t: "Together"
+    // t: "Play nearby"
+    // t: "Party nearby"
+    // t: "Draw Together"
+    // t: "Party Games"
+    // t: "Cards"
+    // t: "Card games"
+    // t: "Hearts"
+    // t: "Crazy Eights"
+    // t: "Gin Rummy"
+    // t: "Spades"
+    // t: "Cribbage"
+    // t: "Euchre"
+    // t: "Solitaire"
+    // t: "Klondike"
+    // t: "Spider"
+    // t: "FreeCell"
+    // t: "Yukon"
+    // t: "Forty Thieves"
+    // t: "Canfield"
+    // t: "Baker's Dozen"
+    // t: "Pyramid"
+    // t: "Golf"
+    // t: "TriPeaks"
+    // t: "Accordion"
+    // t: "Clock"
+    // t: "Casino & dice"
+    // t: "Blackjack"
+    // t: "Hold'em"
+    // t: "Video Poker"
+    // t: "Roulette"
+    // t: "Craps"
+    // t: "Keno"
+    // t: "Chuck-a-Luck"
+    // t: "Liar's Dice"
+    // t: "Yacht"
+    // t: "Farkle"
+    // t: "Pig"
+    // t: "Puzzles"
+    // t: "Number & grid"
+    // t: "Killer Sudoku"
+    // t: "Kakuro"
+    // t: "Calcudoku"
+    // t: "Futoshiki"
+    // t: "Skyscrapers"
+    // t: "Nonograms"
+    // t: "Binary"
+    // t: "Hitori"
+    // t: "Star Battle"
+    // t: "Tents"
+    // t: "Light Up"
+    // t: "Bridges"
+    // t: "Mines"
+    // t: "Spatial & colour"
+    // t: "Box Pusher"
+    // t: "Traffic Jam"
+    // t: "Pipes"
+    // t: "Water Sort"
+    // t: "Maze"
+    // t: "Lights Out"
+    // t: "2048"
+    // t: "Colour Clear"
+    // t: "Flood Fill"
+    // t: "Knight's Tour"
+    // t: "Eight Queens"
+    // t: "Hanoi"
+    // t: "Slide Puzzle"
+    // t: "Peg Solitaire"
+    // t: "Mahjong"
+    // t: "Code Breaker"
+    // t: "Memory"
+    // t: "Words"
+    // t: "Word games"
+    // t: "Crossword"
+    // t: "Five Letters"
+    // t: "Word Hive"
+    // t: "Word Grid"
+    // t: "Word Ladder"
+    // t: "Jumble"
+    // t: "Cryptogram"
+    // t: "Word Chain"
+    // t: "Ghost"
+    // t: "Word Search"
+    // t: "Hangman"
+    // t: "Quiz"
+    // t: "Trivia"
     readonly property var apps: [
         { n: "01", label: "Notes",      page: "notes" },
         { n: "02", label: "News",       page: "news" },
@@ -350,6 +580,9 @@ Rectangle {
     property int sdkSel: -1
     property int sdkHints: 0                 // hints taken on the current board (kept when the page is left)
     property int sdkLevel: 1
+    // t: "Easy"
+    // t: "Medium"
+    // t: "Hard"
     readonly property var sdkLevels: [["Easy", 40], ["Medium", 32], ["Hard", 27]]
     function sdkNew() {
         var g = Sudoku.generate(sdkLevels[sdkLevel][1])
@@ -378,7 +611,7 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter; y: 24; width: 860; height: 88; radius: 16; color: "black"
         property string file: ""
         Text { anchors.centerIn: parent; width: 820; elide: Text.ElideMiddle; horizontalAlignment: Text.AlignHCenter; color: "white"
-               font.family: root.sans; font.pixelSize: root.fs(28); font.weight: Font.DemiBold; text: "Received over Bluetooth: " + btNote.file }
+               font.family: root.sans; font.pixelSize: root.fs(28); font.weight: Font.DemiBold; text: root.t("Received over Bluetooth: %1", btNote.file) }
         MouseArea { anchors.fill: parent; onClicked: btNote.visible = false }
         Timer { id: btNoteT; interval: 6000; onTriggered: btNote.visible = false }
         Connections { target: bt; function onFileReceived(path) { btNote.file = path.split("/").pop(); btNote.visible = true; btNoteT.restart() } }

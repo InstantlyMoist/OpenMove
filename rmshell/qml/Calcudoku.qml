@@ -78,7 +78,17 @@ Item {
         if (solved) return
         var h = HG.calcudoku(n, puz.cages, cageOf, vals, puz.unique === false ? null : puz.sol, sel)
         if (!hintText && h.kind !== "none") { hints++; save() }
-        hintCells = h.cells; hintText = h.text
+        hintCells = h.cells; hintText = root.t(h.text)
+        // hint texts from HintsGrid.js (calcudoku), shown through root.t:
+        // t: "Only %1 fits here: its row, column and cage rule out the rest"
+        // t: "This %1 is wrong. Only %2 fits here: its row, column and cage rule out the rest"
+        // t: "Only this square in its row can be %1: the others are blocked"
+        // t: "Only this square in its column can be %1: the others are blocked"
+        // t: "This %1 is wrong. Only this square in its row can be %2: the others are blocked"
+        // t: "This %1 is wrong. Only this square in its column can be %2: the others are blocked"
+        // t: "This %1 is wrong. Clear it and try again"
+        // t: "Reveal: this square is %1"
+        // t: "No hint: nothing is left to fill"
         hintTimer.restart()
     }
     Timer { id: hintTimer; interval: 8000; onTriggered: cd.clearHint() }
@@ -86,12 +96,12 @@ Item {
     onSelChanged: clearHint()
     Component.onCompleted: { load(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
 
-    AppHeader { id: hd; title: "Calcudoku"; note: cd.n + "×" + cd.n + " · SOLVED " + (cd.stats[cd.n] || 0) }
+    AppHeader { id: hd; title: root.t("Calcudoku"); note: cd.n + "×" + cd.n + " · " + root.t("SOLVED %1", cd.stats[cd.n] || 0) }
     Row { id: sizes; anchors.top: hd.bottom; anchors.topMargin: 6; spacing: 12; anchors.horizontalCenter: parent.horizontalCenter
         Repeater { model: [4, 5, 6]
             Btn { width: 150; height: 80; size: 30; label: modelData + "×" + modelData; filled: cd.n === modelData
                   onClicked: if (cd.n !== modelData || cd.solved) cd.mk(modelData) } }
-        Btn { width: 220; height: 80; size: 30; label: "New puzzle"; onClicked: cd.mk(cd.n) } }
+        Btn { width: 220; height: 80; size: 30; label: root.t("New puzzle"); onClicked: cd.mk(cd.n) } }
     Rectangle {
         id: board; anchors.top: sizes.bottom; anchors.topMargin: 14; width: 858; height: 858; color: "white"
         Repeater { model: cd.n * cd.n
@@ -137,13 +147,13 @@ Item {
     Serif { id: msg; anchors.top: board.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(cd.hintText ? 30 : 36)
             color: cd.solved ? root.green : cd.hintText ? "black" : cd.bad.length ? root.accent : "#777"; font.weight: cd.solved ? Font.DemiBold : Font.Normal
-            text: cd.solved ? "Solved!" + (cd.hints ? "  (" + cd.hints + " hint" + (cd.hints > 1 ? "s" : "") + ")" : "") :
-                  cd.hintText ? cd.hintText : cd.bad.length ? "Red cells break a rule" : "Tap a cell, then a digit" }
+            text: cd.solved ? root.t("Solved!") + (cd.hints ? "  " + (cd.hints > 1 ? root.t("(%1 hints)", cd.hints) : root.t("(1 hint)")) : "") :
+                  cd.hintText ? cd.hintText : cd.bad.length ? root.t("Red cells break a rule") : root.t("Tap a cell, then a digit") }
     Row { id: pad; anchors.top: msg.bottom; anchors.topMargin: 6; spacing: 8; anchors.horizontalCenter: parent.horizontalCenter
         Repeater { model: cd.n
             Btn { width: (858 - 8 * (cd.n - 1)) / cd.n; height: 88; size: 40; label: index + 1; onClicked: cd.put(index + 1) } } }
     Row { anchors.top: pad.bottom; anchors.topMargin: 8; spacing: 8; anchors.horizontalCenter: parent.horizontalCenter
-        Btn { width: 276; height: 88; size: 30; label: cd.noteMode ? "Notes: ON" : "Notes: off"; filled: cd.noteMode; onClicked: cd.noteMode = !cd.noteMode }
-        Btn { width: 276; height: 88; size: 30; label: "Erase"; onClicked: cd.put(0) }
-        Btn { width: 282; height: 88; size: 30; label: "Hint"; visible: root.setting("games.hints", true) !== false && !cd.solved; onClicked: cd.hint() } }
+        Btn { width: 276; height: 88; size: 30; label: cd.noteMode ? root.t("Notes: ON") : root.t("Notes: off"); filled: cd.noteMode; onClicked: cd.noteMode = !cd.noteMode }
+        Btn { width: 276; height: 88; size: 30; label: root.t("Erase"); onClicked: cd.put(0) }
+        Btn { width: 282; height: 88; size: 30; label: root.t("Hint"); visible: root.setting("games.hints", true) !== false && !cd.solved; onClicked: cd.hint() } }
 }

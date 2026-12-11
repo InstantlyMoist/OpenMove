@@ -89,7 +89,7 @@ Item {
             }
             Text { anchors.centerIn: parent; visible: pad.strokes.length === 0; horizontalAlignment: Text.AlignHCenter; color: "#999"
                    font.family: root.sans; font.pixelSize: root.fs(28); lineHeight: 1.3
-                   text: (kb.hwDigits ? "Write one digit" : "Write one letter") + "\nthen pause\nSwipe right: space   Swipe left: delete" }
+                   text: (kb.hwDigits ? root.t("Write one digit") : root.t("Write one letter")) + "\n" + root.t("then pause") + "\n" + root.t("Swipe right: space   Swipe left: delete") }
             MouseArea {
                 anchors.fill: parent
                 onPressed: (m) => { settle.stop(); pad.strokes.push([{ x: m.x, y: m.y }]); ink.requestPaint() }
@@ -105,8 +105,8 @@ Item {
             Btn { visible: !kb.hwOn; width: visible ? 78 : 0; height: kb.kh; size: 40; label: ","; onClicked: kb.type(",") }
             Btn { visible: kb.hwOn; width: visible ? 78 : 0; height: kb.kh; size: 36; label: kb.writing ? "⌨" : "✎"; filled: kb.writing
                   onClicked: { kb.writing = !kb.writing; kb.symbols = false; pad.clear(); settle.stop() } }
-            Btn { width: 262; height: kb.kh; size: 26; label: "space"; onClicked: kb.type(" ") }
+            Btn { width: 262; height: kb.kh; size: 26; label: root.t("space"); onClicked: kb.type(" ") }
             Btn { width: 78; height: kb.kh; size: 40; label: "."; onClicked: { kb.type("."); kb.shift = true } }
-            Btn { width: 192; height: kb.kh; size: 30; label: "Send"; filled: kb.text.trim().length > 0; onClicked: kb.enter() } }
+            Btn { width: 192; height: kb.kh; size: 30; label: root.t("Send"); filled: kb.text.trim().length > 0; onClicked: kb.enter() } }
     }
 }

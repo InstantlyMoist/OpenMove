@@ -17,7 +17,8 @@ Item {
         if (over || turn !== 1) return
         var r = GH.dbHint(k, h, v); if (!r) return
         if (!hintEdge) hints++
-        hintEdge = { kind: r.kind, i: r.i }; hintText = "Hint: " + r.why; hintT.restart()
+        hintEdge = { kind: r.kind, i: r.i }; hintText = root.t("Hint: %1", root.t(r.why)); hintT.restart()
+        // t: "Completes a box, and you go again"  // t: "A safe line: it gives no box away"  // t: "Gives away the fewest boxes (%1)"
     }
     Timer { id: hintT; interval: 8000; onTriggered: db.clearHint() }
     onHChanged: clearHint()
@@ -63,9 +64,9 @@ Item {
     Timer { id: ai; interval: 500; onTriggered: db.aiMove() }
     Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
     readonly property real step: 820 / k
-    AppHeader { id: hd; title: "Dots & Boxes"; note: db.hints > 0 && db.over && db.score[0] > db.score[1] ? db.hints + (db.hints === 1 ? " HINT" : " HINTS") : "" }
+    AppHeader { id: hd; title: root.t("Dots & Boxes"); note: db.hints > 0 && db.over && db.score[0] > db.score[1] ? (db.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", db.hints)) : "" }
     Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 10
-        Repeater { model: [["YOU", 0, root.blue], ["TABLET", 1, root.accent]]
+        Repeater { model: [[root.t("YOU"), 0, root.blue], [root.t("TABLET"), 1, root.accent]]
             Column { width: 429
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0] + (db.turn === modelData[1] + 1 && !db.over ? " ●" : ""); color: modelData[2] }
                 Serif { anchors.horizontalCenter: parent.horizontalCenter; text: db.score[modelData[1]]; font.pixelSize: root.fs(72); font.weight: Font.DemiBold; color: modelData[2] } } } }
@@ -91,8 +92,8 @@ Item {
     }
     Serif { anchors.top: board.bottom; anchors.topMargin: 50; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(db.hintText && !db.over && db.turn === 1 ? 36 : 50); font.weight: Font.DemiBold
-            text: db.over ? (db.score[0] > db.score[1] ? "You win!" : db.score[0] < db.score[1] ? "Tablet wins" : "Draw") : db.turn === 1 ? (db.hintText || "Draw a line · finish a box to go again") : "Tablet's turn…" }
+            text: db.over ? (db.score[0] > db.score[1] ? root.t("You win!") : db.score[0] < db.score[1] ? root.t("Tablet wins") : root.t("Draw")) : db.turn === 1 ? (db.hintText || root.t("Draw a line · finish a box to go again")) : root.t("Tablet's turn…") }
     Row { anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: db.hintOn ? 420 : 858; label: "New game"; filled: db.over; onClicked: db.reset() }
-        Btn { width: 420; visible: db.hintOn; label: "Hint"; dim: db.over || db.turn !== 1; onClicked: db.showHint() } }
+        Btn { width: db.hintOn ? 420 : 858; label: root.t("New game"); filled: db.over; onClicked: db.reset() }
+        Btn { width: 420; visible: db.hintOn; label: root.t("Hint"); dim: db.over || db.turn !== 1; onClicked: db.showHint() } }
 }

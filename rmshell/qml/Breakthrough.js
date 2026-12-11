@@ -98,6 +98,9 @@ function count(b, side) {
 // { m: move, why } for the human (white), or null when white has no move
 function hint(b) {
     var m = choose(b, "w", 4, 0); if (!m) return null
+    // t: "Reaches the far row and wins"
+    // t: "Captures a pawn"
+    // t: "The best move after looking ahead"
     var why = reachesGoal(m, "w") ? "Reaches the far row and wins" : m.cap ? "Captures a pawn" : "The best move after looking ahead"
     return { m: m, why: why }
 }

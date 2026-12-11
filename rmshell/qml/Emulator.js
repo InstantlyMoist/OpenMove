@@ -79,6 +79,9 @@ function romTitle(file) {
 
 function systemName(kind) { return kind === GG ? "Game Gear" : "NES" }
 function systemLong(kind) { return kind === GG ? "Sega Game Gear" : "Nintendo Entertainment System" }
+// t: "B/W"
+// t: "Grey"
+// t: "Colour"
 function modeName(m) { return ["B/W", "Grey", "Colour"][m] || "Grey" }
 
 // Free games: homebrew whose authors share them freely, downloaded only when the player asks.

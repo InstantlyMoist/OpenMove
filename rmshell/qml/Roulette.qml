@@ -12,12 +12,24 @@ Item {
     property var hist: []              // recent results, newest first
     property int spins: 0
     property int bestWin: 0
-    property string msg: "Place chips on the table, then spin"
+    property string msg: "Place chips on the table, then spin"     // English (colour logic reads it); shown through root.t
+    // t: "Place chips on the table, then spin"
+    // t: "Not enough chips for that chip"
+    // t: "Nothing to undo"
+    // t: "Bets cleared"
+    // t: "No previous bets"
+    // t: "Clear bets first"
+    // t: "Not enough chips to repeat"
+    // t: "Repeated last bets"
+    // t: "Place a bet first"
+    // t: "Won %1 chips"
+    // t: "Break even"
+    // t: "Lost %1 chips"
     readonly property var chips: [5, 25, 100, 500]
-    readonly property var outside: [{ k: "low", t: "1 – 18" }, { k: "even", t: "EVEN" }, { k: "red", t: "RED" },
-                                    { k: "black", t: "BLACK" }, { k: "odd", t: "ODD" }, { k: "high", t: "19 – 36" }]
-    readonly property var dozens: [{ k: "d1", t: "1st 12" }, { k: "d2", t: "2nd 12" }, { k: "d3", t: "3rd 12" }]
-    readonly property var columns: [{ k: "c1", t: "Column 1 · 2:1" }, { k: "c2", t: "Column 2 · 2:1" }, { k: "c3", t: "Column 3 · 2:1" }]
+    readonly property var outside: [{ k: "low", t: "1 – 18" }, { k: "even", t: root.t("EVEN") }, { k: "red", t: root.t("RED") },
+                                    { k: "black", t: root.t("BLACK") }, { k: "odd", t: root.t("ODD") }, { k: "high", t: "19 – 36" }]
+    readonly property var dozens: [{ k: "d1", t: root.t("1st 12") }, { k: "d2", t: root.t("2nd 12") }, { k: "d3", t: root.t("3rd 12") }]
+    readonly property var columns: [{ k: "c1", t: root.t("Column %1 · 2:1", 1) }, { k: "c2", t: root.t("Column %1 · 2:1", 2) }, { k: "c3", t: root.t("Column %1 · 2:1", 3) }]
     readonly property int staked: { var s = 0; for (var k in bets) s += bets[k]; return s }
 
     function colOf(c) { return c === "r" ? root.accent : (c === "g" ? root.green : "black") }
@@ -64,7 +76,7 @@ Item {
         try { var o = JSON.parse(sys.readData("roulette") || "{}"); hist = o.hist || []; spins = o.spins || 0; bestWin = o.bestWin || 0 } catch (e) {}
     }
 
-    AppHeader { id: hd; title: "Roulette"; note: bank.chips + " CHIPS" }
+    AppHeader { id: hd; title: root.t("Roulette"); note: root.t("%1 CHIPS", bank.chips) }
 
     // Result
     Rectangle {
@@ -74,11 +86,11 @@ Item {
         Text { anchors.centerIn: parent; text: rl.last < 0 ? "–" : rl.last; font.family: root.sans; font.pixelSize: root.fs(96); font.weight: Font.Bold
                color: rl.last < 0 ? "#999" : "white" }
     }
-    Text { x: 280; y: 150; width: 540; wrapMode: Text.WordWrap; text: rl.msg; font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.DemiBold
+    Text { x: 280; y: 150; width: 540; wrapMode: Text.WordWrap; text: root.t(rl.msg); font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.DemiBold
            color: rl.msg.indexOf("Won") === 0 ? root.green : (rl.msg.indexOf("Lost") === 0 ? root.accent : "black") }
-    Caps { x: 280; y: 276; width: 540; color: "#666"; text: rl.last < 0 ? "EUROPEAN WHEEL · ONE ZERO" :
-           (rl.last === 0 ? "ZERO · GREEN" : RL.colour(rl.last) === "r" ? "RED" : "BLACK") + " · " + (rl.last === 0 ? "NO EVEN/ODD" : (rl.last % 2 ? "ODD" : "EVEN")) + " · " + (rl.last === 0 ? "" : rl.last <= 18 ? "1–18" : "19–36") }
-    Caps { x: 280; y: 314; width: 540; color: "#777"; font.pixelSize: root.fs(18); font.letterSpacing: 2; text: rl.last < 0 ? "" : "ON THE WHEEL: " + RL.neighbours(rl.last, 3).join("  ") }
+    Caps { x: 280; y: 276; width: 540; color: "#666"; text: rl.last < 0 ? root.t("EUROPEAN WHEEL · ONE ZERO") :
+           (rl.last === 0 ? root.t("ZERO · GREEN") : RL.colour(rl.last) === "r" ? root.t("RED") : root.t("BLACK")) + " · " + (rl.last === 0 ? root.t("NO EVEN/ODD") : (rl.last % 2 ? root.t("ODD") : root.t("EVEN"))) + " · " + (rl.last === 0 ? "" : rl.last <= 18 ? "1–18" : "19–36") }
+    Caps { x: 280; y: 314; width: 540; color: "#777"; font.pixelSize: root.fs(18); font.letterSpacing: 2; text: rl.last < 0 ? "" : root.t("ON THE WHEEL: %1", RL.neighbours(rl.last, 3).join("  ")) }
     Row { x: 40; y: 352; spacing: 8
         Repeater { model: rl.hist.slice(0, 10)
             Rectangle { width: 40; height: 40; radius: 20; border.width: 2; border.color: "black"
@@ -154,7 +166,7 @@ Item {
     // Chip selector
     Row {
         id: chipRow; x: 3; y: 984; spacing: 12
-        Caps { width: 120; anchors.verticalCenter: parent.verticalCenter; text: "CHIP" }
+        Caps { width: 120; anchors.verticalCenter: parent.verticalCenter; text: root.t("CHIP") }
         Repeater {
             model: rl.chips
             Btn { width: 160; height: 96; size: 34; label: modelData; filled: rl.chip === modelData; dim: bank.chips < modelData
@@ -163,15 +175,15 @@ Item {
     }
     Row {
         id: actRow; x: 3; y: 1100; spacing: 6
-        Btn { width: 240; height: 110; size: 40; filled: true; label: "Spin"; dim: rl.staked === 0; onClicked: rl.spinNow() }
-        Btn { width: 200; height: 110; size: 30; label: "Undo"; dim: rl.stack.length === 0; onClicked: rl.undo() }
-        Btn { width: 200; height: 110; size: 30; label: "Clear"; dim: rl.staked === 0; onClicked: rl.clearBets() }
-        Btn { width: 200; height: 110; size: 30; label: "Repeat"; onClicked: rl.repeat() }
+        Btn { width: 240; height: 110; size: 40; filled: true; label: root.t("Spin"); dim: rl.staked === 0; onClicked: rl.spinNow() }
+        Btn { width: 200; height: 110; size: 30; label: root.t("Undo"); dim: rl.stack.length === 0; onClicked: rl.undo() }
+        Btn { width: 200; height: 110; size: 30; label: root.t("Clear"); dim: rl.staked === 0; onClicked: rl.clearBets() }
+        Btn { width: 200; height: 110; size: 30; label: root.t("Repeat"); onClicked: rl.repeat() }
     }
     Row {
         x: 3; y: 1232; spacing: 12
-        Btn { visible: bank.chips < 5; width: 852; height: 96; size: 30; label: "Out of chips · refill 1000"; onClicked: bank.add(1000 - bank.chips) }
+        Btn { visible: bank.chips < 5; width: 852; height: 96; size: 30; label: root.t("Out of chips · refill 1000"); onClicked: bank.add(1000 - bank.chips) }
     }
     Caps { x: 3; y: 1350; width: 852; color: "#777"; font.pixelSize: root.fs(18); font.letterSpacing: 1.5
-           text: "STAKED " + rl.staked + "   ·   SPINS " + rl.spins + "   ·   BEST WIN +" + rl.bestWin + "   ·   HOUSE EDGE 2.7%" }
+           text: root.t("STAKED %1   ·   SPINS %2   ·   BEST WIN +%3   ·   HOUSE EDGE 2.7%", rl.staked, rl.spins, rl.bestWin) }
 }

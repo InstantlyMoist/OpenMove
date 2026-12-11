@@ -15,6 +15,16 @@ function without(list, cards) { return list.filter(function(c) { return !cards.s
 
 // Full count of a hand. hand = 4 cards, cut = starter card, isCrib = true for the crib.
 // Returns { total, parts: [{ label, pts }] } so the screen can show the breakdown.
+// t: "Fifteen %1"
+// t: "Pair of %1s"
+// t: "Pair royal (three %1s)"
+// t: "Double pair royal (four %1s)"
+// t: "Run of %1"
+// t: "Run of %1 (x%2)"
+// t: "Flush (crib)"
+// t: "Flush (five cards)"
+// t: "Flush (four cards)"
+// t: "His nobs"
 function scoreHand(hand, cut, isCrib) {
     var all = hand.concat([cut]), parts = [], i, k, m
     // fifteens: every combination of 2 or more cards that adds to 15

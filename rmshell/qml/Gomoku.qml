@@ -17,7 +17,15 @@ Item {
         if (winner || ai.running) return
         var h = GH.gmHint(g); if (!h) return
         if (hintCell < 0) hints++
-        hintCell = h.cell; hintText = "Hint: " + h.why; hintT.restart()
+        hintCell = h.cell; hintText = root.t("Hint: %1", root.t(h.why)); hintT.restart()
+        // t: "Start in the centre"
+        // t: "Wins with five in a row"
+        // t: "Blocks five in a row"
+        // t: "Makes four in a row"
+        // t: "Blocks four in a row"
+        // t: "Builds an open three"
+        // t: "Blocks three in a row"
+        // t: "A strong point next to the stones"
     }
     Timer { id: hintT; interval: 8000; onTriggered: gm.clearHint() }
     function reset() { var z = []; for (var i = 0; i < n * n; i++) z.push(0); g = z; winner = 0; line = []; lastMove = -1; hints = 0; ai.stop(); clearHint() }
@@ -55,8 +63,8 @@ Item {
     function tap(i) { if (winner || g[i] || ai.running) return; clearHint(); place(i, 1); if (!winner) ai.start() }
     Timer { id: ai; interval: 150; onTriggered: gm.aiMove() }
     Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
-    AppHeader { id: hd; title: "Gomoku"; note: "YOU " + gm.score[0] + " · TABLET " + gm.score[1] + (gm.hints > 0 && gm.winner === 1 ? " · " + gm.hints + (gm.hints === 1 ? " HINT" : " HINTS") : "") }
-    Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(30); color: "#777"; text: "Five in a row wins · you are black" }
+    AppHeader { id: hd; title: root.t("Gomoku"); note: root.t("YOU %1 · TABLET %2", gm.score[0], gm.score[1]) + (gm.hints > 0 && gm.winner === 1 ? " · " + (gm.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", gm.hints)) : "") }
+    Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(30); color: "#777"; text: root.t("Five in a row wins · you are black") }
     Rectangle {
         id: board; anchors.top: sub.bottom; anchors.topMargin: 20; width: 858; height: 858; color: "#e8c98f"; radius: 8
         Repeater { model: gm.n; Rectangle { x: 28.6 + index * 57.2 - 1; y: 28.6; width: 2; height: 858 - 57.2; color: "#6b4f2a" } }
@@ -73,8 +81,8 @@ Item {
     Serif { anchors.top: board.bottom; anchors.topMargin: 30; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(gm.hintText && !gm.winner ? 38 : 54); font.weight: Font.DemiBold
             color: gm.winner === 1 ? root.green : gm.winner === 2 ? root.accent : "black"
-            text: gm.winner === 1 ? "You win!" : gm.winner === 2 ? "Tablet wins" : gm.winner === 3 ? "Draw" : gm.hintText || "Your move" }
+            text: gm.winner === 1 ? root.t("You win!") : gm.winner === 2 ? root.t("Tablet wins") : gm.winner === 3 ? root.t("Draw") : gm.hintText || root.t("Your move") }
     Row { anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: gm.hintOn ? 420 : 858; label: "New game"; filled: gm.winner !== 0; onClicked: gm.reset() }
-        Btn { width: 420; visible: gm.hintOn; label: "Hint"; dim: gm.winner !== 0; onClicked: gm.showHint() } }
+        Btn { width: gm.hintOn ? 420 : 858; label: root.t("New game"); filled: gm.winner !== 0; onClicked: gm.reset() }
+        Btn { width: 420; visible: gm.hintOn; label: root.t("Hint"); dim: gm.winner !== 0; onClicked: gm.showHint() } }
 }

@@ -7,11 +7,11 @@ Item {
     property int pg: 0
     readonly property int per: 6
     readonly property int pages: Math.ceil(Th.THEMES.length / per)
-    Header { id: th; title: "Themes" }
+    Header { id: th; title: root.t("Themes") }
     Text {
         id: note; anchors.top: th.bottom; anchors.topMargin: 4; width: 858; wrapMode: Text.WordWrap
-        text: root.themeFailed ? "This theme failed to load, so the standard look is shown. Pick another one."
-                               : "Changes the home screen and the Apps page. Everything else stays the same."
+        text: root.themeFailed ? root.t("This theme failed to load, so the standard look is shown. Pick another one.")
+                               : root.t("Changes the home screen and the Apps page. Everything else stays the same.")
         font.family: root.sans; font.pixelSize: root.fs(24); color: root.themeFailed ? root.accent : "#555"
     }
     Grid {
@@ -29,18 +29,18 @@ Item {
                             source: modelData.id === "newspaper" ? "themes/newspaper.png" : "themes/" + modelData.id + "/preview.png" }
                 }
                 Text { anchors.top: shot.bottom; anchors.topMargin: 8; width: parent.width; elide: Text.ElideRight
-                       text: (parent.cur ? "✓ " : "") + modelData.name; font.family: root.serif; font.pixelSize: root.fs(34); font.weight: Font.DemiBold }
+                       text: (parent.cur ? "✓ " : "") + root.t(modelData.name); font.family: root.serif; font.pixelSize: root.fs(34); font.weight: Font.DemiBold }
                 Text { anchors.top: shot.bottom; anchors.topMargin: 50; width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3
-                       text: modelData.blurb; font.family: root.sans; font.pixelSize: root.fs(18); color: "#666" }
+                       text: root.t(modelData.blurb); font.family: root.sans; font.pixelSize: root.fs(18); color: "#666" }
                 MouseArea { anchors.fill: parent; onClicked: { root.touch(); root.setTheme(modelData.id) } }
             }
         }
     }
     Row {
         anchors.bottom: parent.bottom; spacing: 22
-        Btn { width: 300; label: "‹ Prev"; dim: tp.pg === 0; onClicked: if (tp.pg > 0) tp.pg-- }
+        Btn { width: 300; label: root.t("‹ Prev"); dim: tp.pg === 0; onClicked: if (tp.pg > 0) tp.pg-- }
         Text { width: 214; height: 96; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                text: (tp.pg + 1) + " / " + tp.pages; font.family: root.sans; font.pixelSize: root.fs(28) }
-        Btn { width: 300; label: "Next ›"; dim: tp.pg >= tp.pages - 1; onClicked: if (tp.pg < tp.pages - 1) tp.pg++ }
+        Btn { width: 300; label: root.t("Next ›"); dim: tp.pg >= tp.pages - 1; onClicked: if (tp.pg < tp.pages - 1) tp.pg++ }
     }
 }

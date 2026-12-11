@@ -64,7 +64,15 @@ var ROWS = [
 ];
 
 var HUMAN = 1.7;
+// t: "Triassic"
+// t: "Jurassic"
+// t: "Cretaceous"
+// t: "Permian"
 var PERIODS = ["Triassic", "Jurassic", "Cretaceous", "Permian"];
+// t: "Carnivore"
+// t: "Herbivore"
+// t: "Omnivore"
+// t: "Piscivore"
 var DIETS = ["Carnivore", "Herbivore", "Omnivore", "Piscivore"];
 
 function build() {
@@ -85,6 +93,9 @@ function makeQuiz(list, n, rnd) {
     while (out.length < n && guard++ < 5000) {
         var kind = out.length % 3, d = list[Math.floor(rnd() * list.length)], q, opts, ans;
         var shuffle = function (a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+        // t: "When did %1 live?"
+        // t: "What did %1 eat?"
+        // t: "Which was longer?"
         if (kind === 0) {
             q = "When did " + d.n + " live?";
             opts = PERIODS.slice(); ans = d.per;

@@ -46,7 +46,7 @@ Item {
     }
     function nextWeak() {
         var k = HP.nextWeak(prog, keyList, view === "practice" ? curKey : "")
-        if (!k) { msg = "No weak ones to repeat yet. A character scoring under 65 shows up here."; return }
+        if (!k) { msg = root.t("No weak ones to repeat yet. A character scoring under 65 shows up here."); return }
         for (var i = 0; i < keyList.length; i++) if (keyList[i] === k) { openSet(modeId, i); return }
     }
     function repaintInk() {
@@ -60,7 +60,7 @@ Item {
     }
     function check() {
         if (!cur) return
-        if (!userStrokes.length) { msg = "Write the character in the box first."; return }
+        if (!userStrokes.length) { msg = root.t("Write the character in the box first."); return }
         msg = ""
         var box = userStrokes.map(function (st) { return st.map(function (p) { return [(p[0] - wX) / wBox, (p[1] - wY) / wBox] }) })
         var r = HP.score(box, cur.strokes, cur.maxY)
@@ -144,22 +144,23 @@ Item {
     Item {
         visible: hp.view === "menu"
         anchors.fill: parent
-        AppHeader { id: hdr; title: "Handwriting Practice"; note: "PRACTISE" }
+        AppHeader { id: hdr; title: root.t("Handwriting Practice"); note: root.t("PRACTISE") }
         Text {
             id: intro
             anchors.top: hdr.bottom; anchors.topMargin: 24; width: 858; wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
             font.family: root.sans; font.pixelSize: root.fs(30); color: "#222"
-            text: "Pick a set. Trace the model character, then write it yourself in the box. Use the pen or your finger."
+            text: root.t("Pick a set. Trace the model character, then write it yourself in the box. Use the pen or your finger.")
         }
         Repeater {
+            // t: "My progress"
             model: HP.MODES.concat([{ id: "progress", name: "My progress" }])
             delegate: Btn {
                 required property var modelData
                 required property int index
                 x: (index % 2) * 444; y: intro.y + intro.height + 30 + Math.floor(index / 2) * 126
                 width: 414; height: 110; size: 30
-                label: modelData.name
+                label: root.t(modelData.name)
                 filled: modelData.id === "progress"
                 onClicked: {
                     if (modelData.id === "progress") { hp.msg = ""; hp.view = "progress" }
@@ -174,20 +175,20 @@ Item {
         visible: hp.view === "practice"
         anchors.fill: parent
 
-        AppHeader { id: hdr2; title: "Handwriting Practice"; note: HP.modeById(hp.modeId).short.toUpperCase() }
+        AppHeader { id: hdr2; title: root.t("Handwriting Practice"); note: root.t(HP.modeById(hp.modeId).short).toUpperCase() }
         Row {
             id: nav
             anchors.top: hdr2.bottom; anchors.topMargin: 6; spacing: 12
-            Btn { width: 205; height: 80; size: 26; label: "‹ Sets"; onClicked: hp.view = "menu" }
-            Btn { width: 205; height: 80; size: 26; label: "‹ Prev"; onClicked: hp.step(-1) }
-            Btn { width: 205; height: 80; size: 26; label: "Next ›"; onClicked: hp.step(1) }
-            Btn { width: 205; height: 80; size: 26; label: "Weak ones"; onClicked: hp.nextWeak() }
+            Btn { width: 205; height: 80; size: 26; label: root.t("‹ Sets"); onClicked: hp.view = "menu" }
+            Btn { width: 205; height: 80; size: 26; label: root.t("‹ Prev"); onClicked: hp.step(-1) }
+            Btn { width: 205; height: 80; size: 26; label: root.t("Next ›"); onClicked: hp.step(1) }
+            Btn { width: 205; height: 80; size: 26; label: root.t("Weak ones"); onClicked: hp.nextWeak() }
         }
         Text {
             id: charLabel
             anchors.top: nav.bottom; anchors.topMargin: 8; width: 858; horizontalAlignment: Text.AlignHCenter
             font.family: root.sans; font.pixelSize: root.fs(30); color: "#222"
-            text: hp.cur ? "Practise  " + hp.cur.label + "   (" + (hp.idx + 1) + " of " + hp.chars.length + ")   best: " + hp.starText(hp.bestStars(hp.curKey)) : ""
+            text: hp.cur ? root.t("Practise  %1   (%2 of %3)   best: %4", hp.cur.label, hp.idx + 1, hp.chars.length, hp.starText(hp.bestStars(hp.curKey))) : ""
         }
 
         Canvas {
@@ -208,7 +209,7 @@ Item {
             id: modelHint
             anchors.top: modelCanvas.bottom; width: 858; horizontalAlignment: Text.AlignHCenter
             font.family: root.sans; font.pixelSize: root.fs(22); color: "#555"
-            text: "Numbers show the stroke order. Arrows show the direction."
+            text: root.t("Numbers show the stroke order. Arrows show the direction.")
         }
 
         Item {
@@ -255,9 +256,9 @@ Item {
         Row {
             id: padBtns
             anchors.top: pad.bottom; anchors.topMargin: 12; spacing: 24
-            Btn { width: 270; height: 80; size: 28; label: "Clear"; onClicked: hp.clearInk() }
-            Btn { width: 270; height: 80; size: 28; label: hp.guideOn ? "Hide guide" : "Show guide"; onClicked: { hp.guideOn = !hp.guideOn; padCanvas.requestPaint() } }
-            Btn { width: 270; height: 80; size: 28; label: "Check it"; filled: true; onClicked: hp.check() }
+            Btn { width: 270; height: 80; size: 28; label: root.t("Clear"); onClicked: hp.clearInk() }
+            Btn { width: 270; height: 80; size: 28; label: hp.guideOn ? root.t("Hide guide") : root.t("Show guide"); onClicked: { hp.guideOn = !hp.guideOn; padCanvas.requestPaint() } }
+            Btn { width: 270; height: 80; size: 28; label: root.t("Check it"); filled: true; onClicked: hp.check() }
         }
         Column {
             anchors.top: padBtns.bottom; anchors.topMargin: 14; width: 858; spacing: 6
@@ -266,8 +267,8 @@ Item {
                 width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(30); color: "#000"
                 text: hp.msg ? hp.msg
                       : hp.result
-                      ? "Score " + hp.result.score + "   " + hp.starText(hp.result.stars) + "   (" + hp.result.userStrokes + " stroke" + (hp.result.userStrokes === 1 ? "" : "s") + ", model has " + hp.result.modelStrokes + ")"
-                      : "Trace the grey model first, then write it in the box and tap Check it."
+                      ? (hp.result.userStrokes === 1 ? root.t("Score %1   %2   (1 stroke, model has %3)", hp.result.score, hp.starText(hp.result.stars), hp.result.modelStrokes) : root.t("Score %1   %2   (%3 strokes, model has %4)", hp.result.score, hp.starText(hp.result.stars), hp.result.userStrokes, hp.result.modelStrokes))
+                      : root.t("Trace the grey model first, then write it in the box and tap Check it.")
             }
             Repeater {
                 model: hp.result ? hp.result.tips : []
@@ -275,7 +276,7 @@ Item {
                     required property string modelData
                     width: 858; wrapMode: Text.WordWrap
                     font.family: root.sans; font.pixelSize: root.fs(26); color: "#333"
-                    text: "• " + modelData
+                    text: "• " + root.t(modelData)
                 }
             }
         }
@@ -285,13 +286,13 @@ Item {
     Item {
         visible: hp.view === "progress"
         anchors.fill: parent
-        AppHeader { id: hdr3; title: "My Progress"; note: "PER CHARACTER" }
-        Btn { id: setsBtn; anchors.top: hdr3.bottom; anchors.topMargin: 6; width: 280; height: 80; size: 26; label: "‹ Choose a set"; onClicked: { hp.msg = ""; hp.view = "menu" } }
+        AppHeader { id: hdr3; title: root.t("My Progress"); note: root.t("PER CHARACTER") }
+        Btn { id: setsBtn; anchors.top: hdr3.bottom; anchors.topMargin: 6; width: 280; height: 80; size: 26; label: root.t("‹ Choose a set"); onClicked: { hp.msg = ""; hp.view = "menu" } }
         Text {
             id: setName
             anchors.top: setsBtn.bottom; anchors.topMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter
             font.family: root.sans; font.pixelSize: root.fs(30); color: "#222"
-            text: HP.modeById(hp.modeId).name
+            text: root.t(HP.modeById(hp.modeId).name)
         }
         Text {
             id: sumText
@@ -299,14 +300,14 @@ Item {
             font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"
             text: {
                 var s = HP.summary(hp.prog, hp.keyList)
-                return "Tried " + s.tried + " of " + s.total + "   ·   Done (2 stars or more) " + s.done + "   ·   Weak " + s.weak
+                return root.t("Tried %1 of %2   ·   Done (2 stars or more) %3   ·   Weak %4", s.tried, s.total, s.done, s.weak)
             }
         }
         Text {
             id: hintText
             anchors.top: sumText.bottom; anchors.topMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter
             font.family: root.sans; font.pixelSize: root.fs(22); color: "#555"
-            text: "Tap a character to practise it. Shaded tiles are weak (under 65) and come back when you tap Weak ones."
+            text: root.t("Tap a character to practise it. Shaded tiles are weak (under 65) and come back when you tap Weak ones.")
             wrapMode: Text.WordWrap
         }
         Repeater {
@@ -328,7 +329,7 @@ Item {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 6
                     font.family: "DejaVu Sans"; font.pixelSize: 20; color: "#000"
-                    text: HP.bestOf(hp.prog, key) ? hp.starText(HP.starsOf(HP.bestOf(hp.prog, key))) : "not tried"
+                    text: HP.bestOf(hp.prog, key) ? hp.starText(HP.starsOf(HP.bestOf(hp.prog, key))) : root.t("not tried")
                 }
                 MouseArea { anchors.fill: parent; onClicked: hp.openSet(hp.modeId, index) }
             }
@@ -340,7 +341,7 @@ Item {
         }
         Btn {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 30; width: 858; height: 90; size: 28
-            label: "Practise the weak ones"; filled: true
+            label: root.t("Practise the weak ones"); filled: true
             onClicked: hp.nextWeak()
         }
     }

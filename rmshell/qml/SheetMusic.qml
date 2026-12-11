@@ -75,7 +75,7 @@ Item {
         doc.pages(curPath, function (keys) {
             if (my !== token) return
             pages = keys
-            if (!keys.length) { note = "This file could not be opened."; mode = "lib"; playing = ""; playList = []; return }
+            if (!keys.length) { note = root.t("This file could not be opened."); mode = "lib"; playing = ""; playList = []; return }
             ensurePage(0)
             ensurePage(1)
         })
@@ -131,7 +131,7 @@ Item {
     }
     function playSet(name) {
         var list = (sets[name] || []).filter(function (f) { return files.indexOf(f) >= 0 })
-        if (!list.length) { note = "This set has no pieces in the sheet music folder yet."; return }
+        if (!list.length) { note = root.t("This set has no pieces in the sheet music folder yet."); return }
         playing = name; playList = list; playIdx = 0
         openFile(list[0])
     }
@@ -145,10 +145,10 @@ Item {
 
     AppHeader {
         id: hd
-        title: sm.mode === "read" ? (sm.playing ? sm.playing : SL.title(sm.cur)) : sm.mode === "sets" ? "Set lists"
-               : sm.mode === "setedit" ? sm.setName : "Sheet Music"
-        note: sm.mode === "read" ? (sm.pages.length ? (sm.isPdf ? "PAGE " + (sm.pg + 1) + " OF " + sm.pages.length : "") : "")
-              : sm.mode === "lib" ? sm.files.length + (sm.files.length === 1 ? " PIECE" : " PIECES") : ""
+        title: sm.mode === "read" ? (sm.playing ? sm.playing : SL.title(sm.cur)) : sm.mode === "sets" ? root.t("Set lists")
+               : sm.mode === "setedit" ? sm.setName : root.t("Sheet Music")
+        note: sm.mode === "read" ? (sm.pages.length ? (sm.isPdf ? root.t("PAGE %1 OF %2", sm.pg + 1, sm.pages.length) : "") : "")
+              : sm.mode === "lib" ? (sm.files.length === 1 ? root.t("1 PIECE") : root.t("%1 PIECES", sm.files.length)) : ""
         visible: sm.mode !== "read"
     }
 
@@ -161,7 +161,7 @@ Item {
             y: hd.height + 60; anchors.horizontalCenter: parent.horizontalCenter
             width: 700; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; lineHeight: 1.2
             font.family: root.serif; font.pixelSize: root.fs(36); color: "#333"
-            text: "No sheet music yet.\n\nCopy PDF, PNG or JPG files to\n" + sm.folder + "\nover USB or SSH, then tap Refresh."
+            text: root.t("No sheet music yet.\n\nCopy PDF, PNG or JPG files to\n%1\nover USB or SSH, then tap Refresh.", sm.folder)
         }
         Text {
             visible: sm.note !== ""
@@ -179,15 +179,15 @@ Item {
                     Text { x: 24; y: 16; width: 770; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: root.fs(36); font.weight: Font.DemiBold
                            text: SL.title(modelData) }
                     Text { x: 24; y: 70; width: 770; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(20); color: "#555"
-                           text: (SL.ext(modelData) === "pdf" ? "PDF" : "IMAGE") + (inSets.length ? "   ·   in " + inSets.join(", ") : "") }
+                           text: (SL.ext(modelData) === "pdf" ? "PDF" : root.t("IMAGE")) + (inSets.length ? "   ·   " + root.t("in %1", inSets.join(", ")) : "") }
                     MouseArea { anchors.fill: parent; onClicked: sm.openFile(modelData) }
                 }
             }
         }
-        Btn { visible: sm.files.length > 6 && sm.libPage > 0; x: 20; y: 1330; label: "‹ Prev"; onClicked: sm.libPage-- }
-        Btn { visible: sm.files.length > 6 && (sm.libPage + 1) * 6 < sm.files.length; x: 638; y: 1330; label: "Next ›"; onClicked: sm.libPage++ }
-        Btn { x: 20; y: 1460; width: 260; label: "Set lists"; filled: true; onClicked: { sm.note = ""; sm.mode = "sets" } }
-        Btn { x: 300; y: 1460; width: 260; label: "Refresh"; onClicked: { sm.note = ""; sm.refresh() } }
+        Btn { visible: sm.files.length > 6 && sm.libPage > 0; x: 20; y: 1330; label: root.t("‹ Prev"); onClicked: sm.libPage-- }
+        Btn { visible: sm.files.length > 6 && (sm.libPage + 1) * 6 < sm.files.length; x: 638; y: 1330; label: root.t("Next ›"); onClicked: sm.libPage++ }
+        Btn { x: 20; y: 1460; width: 260; label: root.t("Set lists"); filled: true; onClicked: { sm.note = ""; sm.mode = "sets" } }
+        Btn { x: 300; y: 1460; width: 260; label: root.t("Refresh"); onClicked: { sm.note = ""; sm.refresh() } }
     }
 
     // set lists
@@ -197,7 +197,7 @@ Item {
         Text {
             y: hd.height + 20; anchors.left: parent.left; anchors.leftMargin: 20; anchors.right: parent.right; anchors.rightMargin: 20
             wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(28); color: "#444"
-            text: "A set is a list of pieces for one performance. Make one, add pieces to it, then Play set: the pieces turn one after another."
+            text: root.t("A set is a list of pieces for one performance. Make one, add pieces to it, then Play set: the pieces turn one after another.")
         }
         Column {
             x: 20; y: hd.height + 130; spacing: 14
@@ -208,22 +208,22 @@ Item {
                     Text { x: 24; y: 14; width: 500; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: root.fs(36); font.weight: Font.DemiBold
                            text: modelData }
                     Text { x: 24; y: 66; font.family: root.sans; font.pixelSize: root.fs(20); color: "#555"
-                           text: (sm.sets[modelData] || []).length + " pieces" }
-                    Btn { x: 540; y: 8; width: 130; height: 90; size: 26; label: "Edit"; onClicked: { sm.setName = modelData; sm.mode = "setedit" } }
-                    Btn { x: 680; y: 8; width: 130; height: 90; size: 26; label: "Play"; filled: true; onClicked: sm.playSet(modelData) }
+                           text: root.t("%1 pieces", (sm.sets[modelData] || []).length) }
+                    Btn { x: 540; y: 8; width: 130; height: 90; size: 26; label: root.t("Edit"); onClicked: { sm.setName = modelData; sm.mode = "setedit" } }
+                    Btn { x: 680; y: 8; width: 130; height: 90; size: 26; label: root.t("Play"); filled: true; onClicked: sm.playSet(modelData) }
                 }
             }
         }
         Text {
             visible: Object.keys(sm.sets).length === 0
             y: hd.height + 200; anchors.horizontalCenter: parent.horizontalCenter
-            font.family: root.serif; font.pixelSize: root.fs(32); color: "#666"; text: "No set lists yet."
+            font.family: root.serif; font.pixelSize: root.fs(32); color: "#666"; text: root.t("No set lists yet.")
         }
         Keyboard { id: kb; visible: sm.typingSet
                    onEnter: { var n = kb.text.trim(); sm.typingSet = false; if (n) { sm.sets = SL.addSet(sm.sets, n); sm.saveSets(); sm.setName = n; sm.mode = "setedit" } }
                    onHide: sm.typingSet = false }
-        Btn { x: 20; y: 1460; width: 260; label: "‹ Music"; onClicked: { sm.note = ""; sm.mode = "lib" } }
-        Btn { x: 300; y: 1460; width: 260; label: "New set"; filled: true; onClicked: { kb.text = ""; sm.typingSet = true } }
+        Btn { x: 20; y: 1460; width: 260; label: root.t("‹ Music"); onClicked: { sm.note = ""; sm.mode = "lib" } }
+        Btn { x: 300; y: 1460; width: 260; label: root.t("New set"); filled: true; onClicked: { kb.text = ""; sm.typingSet = true } }
         Text { visible: sm.note !== ""; x: 20; y: 1340; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(28); color: "#a33"; text: sm.note }
     }
 
@@ -234,7 +234,7 @@ Item {
         Text {
             y: hd.height + 14; anchors.left: parent.left; anchors.leftMargin: 20; anchors.right: parent.right; anchors.rightMargin: 20
             wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(26); color: "#444"
-            text: "Tap a piece to add it to this set (tap again to take it out). Use Up and Down to change the order."
+            text: root.t("Tap a piece to add it to this set (tap again to take it out). Use Up and Down to change the order.")
         }
         Column {
             x: 20; y: hd.height + 110; spacing: 12
@@ -246,21 +246,21 @@ Item {
                     Text { x: 24; y: 14; width: 520; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: root.fs(34); font.weight: Font.DemiBold
                            text: SL.title(modelData) }
                     Text { x: 24; y: 64; font.family: root.sans; font.pixelSize: root.fs(22); color: "#333"
-                           text: slot >= 0 ? "In the set, position " + (slot + 1) : "Not in this set" }
-                    Btn { x: 540; y: 10; width: 120; height: 90; size: 26; label: "Up"; visible: slot > 0; onClicked: sm.sets = SL.moveInSet(sm.sets, sm.setName, slot, -1) }
-                    Btn { x: 670; y: 10; width: 130; height: 90; size: 26; label: "Down"; visible: slot >= 0 && slot < (sm.sets[sm.setName] || []).length - 1
+                           text: slot >= 0 ? root.t("In the set, position %1", slot + 1) : root.t("Not in this set") }
+                    Btn { x: 540; y: 10; width: 120; height: 90; size: 26; label: root.t("Up"); visible: slot > 0; onClicked: sm.sets = SL.moveInSet(sm.sets, sm.setName, slot, -1) }
+                    Btn { x: 670; y: 10; width: 130; height: 90; size: 26; label: root.t("Down"); visible: slot >= 0 && slot < (sm.sets[sm.setName] || []).length - 1
                           onClicked: sm.sets = SL.moveInSet(sm.sets, sm.setName, slot, 1) }
                     MouseArea { x: 0; y: 0; width: 520; height: parent.height; onClicked: sm.toggle(modelData) }
                 }
             }
         }
-        Btn { x: 20; y: 1460; width: 200; label: "‹ Sets"; onClicked: { sm.saveSets(); sm.mode = "sets" } }
-        Btn { x: 240; y: 1460; width: 200; label: "Play"; filled: true; onClicked: sm.playSet(sm.setName) }
-        Btn { id: delBtn; property bool armed: false; x: 540; y: 1460; width: 200; label: armed ? "Sure?" : "Delete"; dim: !armed; filled: armed
+        Btn { x: 20; y: 1460; width: 200; label: root.t("‹ Sets"); onClicked: { sm.saveSets(); sm.mode = "sets" } }
+        Btn { x: 240; y: 1460; width: 200; label: root.t("Play"); filled: true; onClicked: sm.playSet(sm.setName) }
+        Btn { id: delBtn; property bool armed: false; x: 540; y: 1460; width: 200; label: armed ? root.t("Sure?") : root.t("Delete"); dim: !armed; filled: armed
               onClicked: { if (!armed) { armed = true; delT.restart(); return } armed = false; sm.sets = SL.removeSet(sm.sets, sm.setName); sm.saveSets(); sm.mode = "sets" } }
         Timer { id: delT; interval: 3000; onTriggered: delBtn.armed = false }
-        Btn { visible: sm.files.length > 6 && sm.libPage > 0; x: 20; y: 1340; label: "‹ Prev"; onClicked: sm.libPage-- }
-        Btn { visible: sm.files.length > 6 && (sm.libPage + 1) * 6 < sm.files.length; x: 638; y: 1340; label: "Next ›"; onClicked: sm.libPage++ }
+        Btn { visible: sm.files.length > 6 && sm.libPage > 0; x: 20; y: 1340; label: root.t("‹ Prev"); onClicked: sm.libPage-- }
+        Btn { visible: sm.files.length > 6 && (sm.libPage + 1) * 6 < sm.files.length; x: 638; y: 1340; label: root.t("Next ›"); onClicked: sm.libPage++ }
         Text { visible: sm.note !== ""; x: 20; y: 1270; width: 818; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(28); color: "#a33"; text: sm.note }
     }
 
@@ -308,22 +308,22 @@ Item {
         Text {
             anchors.centerIn: parent; visible: sm.srcOf(sm.pg) === "" && sm.mode === "read"
             font.family: root.serif; font.pixelSize: root.fs(36); color: "#666"
-            text: sm.note !== "" ? sm.note : "Opening…"
+            text: sm.note !== "" ? sm.note : root.t("Opening…")
         }
         MouseArea { anchors.fill: parent; onClicked: (m) => sm.tapTurn(m.x) }
     }
     Row {
         visible: sm.mode === "read"
         x: 20; y: 1440; spacing: 12
-        Btn { width: 200; height: 96; size: 26; label: sm.playing ? "‹ Set" : "‹ Music"
+        Btn { width: 200; height: 96; size: 26; label: sm.playing ? root.t("‹ Set") : root.t("‹ Music")
               onClicked: { if (sm.playing) { sm.mode = "sets"; sm.playing = ""; sm.playList = [] } else sm.mode = "lib" } }
-        Btn { width: 300; height: 96; size: 26; label: "View: " + SL.MODE_LABEL[sm.viewMode]; onClicked: sm.changeView() }
-        Btn { width: 200; height: 96; size: 26; label: "Next piece ›"; visible: sm.playing !== ""
+        Btn { width: 300; height: 96; size: 26; label: root.t("View: %1", root.t(SL.MODE_LABEL[sm.viewMode])); onClicked: sm.changeView() }
+        Btn { width: 200; height: 96; size: 26; label: root.t("Next piece ›"); visible: sm.playing !== ""
               enabled: sm.playIdx < sm.playList.length - 1; onClicked: sm.nextPiece(1) }
     }
     Text {
         visible: sm.mode === "read" && sm.playing !== ""
         x: 20; y: 1380; width: 818; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: root.fs(22); color: "#444"
-        text: "Piece " + (sm.playIdx + 1) + " of " + sm.playList.length + " in " + sm.playing + ". Turn pages with the keys or a foot pedal."
+        text: root.t("Piece %1 of %2 in %3. Turn pages with the keys or a foot pedal.", sm.playIdx + 1, sm.playList.length, sm.playing)
     }
 }

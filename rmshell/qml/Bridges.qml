@@ -34,7 +34,7 @@ Item {
         for (var i = 0; i < tot.length; i++) if (tot[i] !== puz.islands[i].d) ok = false
         var was = solved
         solved = ok && B.connected(puz.islands, edges, br)
-        if (ok && !solved) note = "All numbers met, but the islands are not all linked"
+        if (ok && !solved) note = root.t("All numbers met, but the islands are not all linked")
         else if (solved) note = ""
         if (solved && !was) { var s = JSON.parse(JSON.stringify(stats)); s[n] = (s[n] || 0) + 1; stats = s }
     }
@@ -65,7 +65,7 @@ Item {
         var k = -1
         for (var q = 0; q < edges.length; q++) if ((edges[q].a === sel && edges[q].b === i) || (edges[q].b === sel && edges[q].a === i)) k = q
         if (k < 0) { sel = i; return }
-        if (br[k] === 0 && blocked(k)) { note = "A bridge already crosses that line"; sel = -1; return }
+        if (br[k] === 0 && blocked(k)) { note = root.t("A bridge already crosses that line"); sel = -1; return }
         sel = -1
         setBr(k, (br[k] + 1) % 3)
     }
@@ -76,11 +76,17 @@ Item {
     property string hintText: ""
     property int hints: 0
     function clearHint() { hintCells = []; hintEdge = -1; hintText = ""; hintTimer.stop() }
+    // hint texts from HintsLogic.js bridges():
+    // t: "This bridge is wrong. Take one away"
+    // t: "The %1 needs %2 more and has room for exactly %3: every line from it gets filled"
+    // t: "The %1 needs %2 more and its other lines can carry only %3: this line needs a bridge"
+    // t: "Reveal: a bridge goes between these two"
+    // t: "No hint: every bridge is placed"
     function hint() {                  // marks the two islands and the line between them, and says why
         if (solved) return
         var h = HL.bridges(puz.islands, edges, br, puz.sol, B.crossings(edges))
         if (!hintText && h.kind !== "none") hints++
-        hintCells = h.cells; hintEdge = h.edge === undefined ? -1 : h.edge; hintText = h.text
+        hintCells = h.cells; hintEdge = h.edge === undefined ? -1 : h.edge; hintText = root.t(h.text)
         hintTimer.restart()
     }
     Timer { id: hintTimer; interval: 8000; onTriggered: bg.clearHint() }
@@ -88,12 +94,12 @@ Item {
     onSelChanged: clearHint()
     Component.onCompleted: { load(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
 
-    AppHeader { id: hd; title: "Bridges"; note: bg.n + "×" + bg.n + " · SOLVED " + (bg.stats[bg.n] || 0) + (bg.hints ? " · " + bg.hints + " HINT" + (bg.hints > 1 ? "S" : "") : "") }
+    AppHeader { id: hd; title: root.t("Bridges"); note: bg.n + "×" + bg.n + " · " + root.t("SOLVED %1", bg.stats[bg.n] || 0) + (bg.hints ? " · " + (bg.hints > 1 ? root.t("%1 HINTS", bg.hints) : root.t("1 HINT")) : "") }
     Row { id: sizes; anchors.top: hd.bottom; anchors.topMargin: 6; spacing: 12; anchors.horizontalCenter: parent.horizontalCenter
         Repeater { model: [7, 9, 10]
             Btn { width: 150; height: 80; size: 30; label: modelData + "×" + modelData; filled: bg.n === modelData
                   onClicked: if (bg.n !== modelData || bg.solved) bg.mk(modelData) } }
-        Btn { width: 220; height: 80; size: 30; label: "New puzzle"; onClicked: bg.mk(bg.n) } }
+        Btn { width: 220; height: 80; size: 30; label: root.t("New puzzle"); onClicked: bg.mk(bg.n) } }
     Rectangle {
         id: board; anchors.top: sizes.bottom; anchors.topMargin: 14; width: 858; height: 858; color: "white"; border.width: 2; border.color: "#bbb"
         Repeater { model: bg.hintEdge >= 0 && bg.puz ? [bg.hintEdge] : []     // halo behind the hinted line
@@ -141,10 +147,10 @@ Item {
     }
     Serif { id: msg; anchors.top: board.bottom; anchors.topMargin: 10; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(34)
             wrapMode: Text.WordWrap; color: bg.solved ? root.green : bg.hintText ? "black" : bg.note ? root.accent : "#777"; font.weight: bg.solved ? Font.DemiBold : Font.Normal
-            text: bg.solved ? "Solved! Every island is linked." : bg.hintText ? bg.hintText : bg.note ? bg.note : bg.sel >= 0 ? "Now tap a neighbouring island" : "Tap one island, then another in line with it" }
+            text: bg.solved ? root.t("Solved! Every island is linked.") : bg.hintText ? bg.hintText : bg.note ? bg.note : bg.sel >= 0 ? root.t("Now tap a neighbouring island") : root.t("Tap one island, then another in line with it") }
     Row { anchors.bottom: parent.bottom; spacing: 10; anchors.horizontalCenter: parent.horizontalCenter
-        Btn { width: 204; height: 90; size: 30; label: "Undo"; dim: !bg.hist.length; onClicked: bg.undo() }
-        Btn { width: 204; height: 90; size: 30; label: "Hint"; visible: root.setting("games.hints", true) !== false && !bg.solved; onClicked: bg.hint() }
-        Btn { width: 204; height: 90; size: 30; label: "Clear"; onClicked: bg.clearAll() }
-        Btn { width: 204; height: 90; size: 30; label: "New"; filled: bg.solved; onClicked: bg.mk(bg.n) } }
+        Btn { width: 204; height: 90; size: 30; label: root.t("Undo"); dim: !bg.hist.length; onClicked: bg.undo() }
+        Btn { width: 204; height: 90; size: 30; label: root.t("Hint"); visible: root.setting("games.hints", true) !== false && !bg.solved; onClicked: bg.hint() }
+        Btn { width: 204; height: 90; size: 30; label: root.t("Clear"); onClicked: bg.clearAll() }
+        Btn { width: 204; height: 90; size: 30; label: root.t("New"); filled: bg.solved; onClicked: bg.mk(bg.n) } }
 }

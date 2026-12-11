@@ -89,7 +89,7 @@ Item {
     Rectangle {
         visible: browser.portal
         x: 36; y: 450; width: 882; height: 86; color: home.pink; border.width: 6; border.color: home.ink
-        Text { anchors.centerIn: parent; text: "! Wi-Fi needs login: tap to open ▶"; font.family: bang.name; font.pixelSize: root.fs(40); font.letterSpacing: 1; color: home.ink }
+        Text { anchors.centerIn: parent; text: root.t("! Wi-Fi needs login: tap to open ▶"); font.family: bang.name; font.pixelSize: root.fs(40); font.letterSpacing: 1; color: home.ink }
         MouseArea { anchors.fill: parent; onClicked: { root.touch(); root.openBrowser("portal") } }
     }
 
@@ -105,19 +105,19 @@ Item {
         Text { x: 30; y: 38; visible: !home.wxOk; text: "--"; font.family: bang.name; font.pixelSize: root.fs(150); color: "#999" }
         Column {
             anchors.right: parent.right; anchors.rightMargin: 28; y: 78; spacing: 6; visible: home.wxOk
-            Text { anchors.right: parent.right; text: live.weather.text || ""; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(28); color: home.ink; style: Text.Outline; styleColor: "white" }
-            Text { anchors.right: parent.right; text: "H " + root.temp(live.weather.high) + "  L " + root.temp(live.weather.low); font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(24); color: home.ink; style: Text.Outline; styleColor: "white" }
+            Text { anchors.right: parent.right; text: root.t(live.weather.text || ""); font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(28); color: home.ink; style: Text.Outline; styleColor: "white" }
+            Text { anchors.right: parent.right; text: root.t("H %1  L %2", root.temp(live.weather.high), root.temp(live.weather.low)); font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(24); color: home.ink; style: Text.Outline; styleColor: "white" }
             Text { anchors.right: parent.right; text: "↑ " + root.hm(live.weather.sunrise) + "  ↓ " + root.hm(live.weather.sunset); font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(22); color: home.ink; style: Text.Outline; styleColor: "white" }
         }
-        Text { visible: !home.wxOk; anchors.right: parent.right; anchors.rightMargin: 28; y: 90; text: "waiting for the sky…"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(24); color: "#777" }
-        Tag { jp: "天気"; en: "WEATHER" }
+        Text { visible: !home.wxOk; anchors.right: parent.right; anchors.rightMargin: 28; y: 90; text: root.t("waiting for the sky…"); font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(24); color: "#777" }
+        Tag { jp: "天気"; en: root.t("WEATHER") }
         MouseArea { anchors.fill: parent; onClicked: root.go("weather") }
     }
 
     // ── B2: status ──
     Panel {
         x: 570; y: 550; width: 348; height: 214
-        Tag { jp: "状態"; en: "STATUS" }
+        Tag { jp: "状態"; en: root.t("STATUS") }
         Column {
             x: 26; y: 78; spacing: 16
             Row {
@@ -130,11 +130,11 @@ Item {
                 }
                 Text { text: (sys.battery >= 0 ? sys.battery + "%" : "--") + (sys.charging ? " ⚡" : ""); font.family: bang.name; font.pixelSize: root.fs(50); color: home.ink; anchors.verticalCenter: parent.verticalCenter }
             }
-            Text { visible: sys.marker >= 0; text: "MARKER " + sys.marker + "%"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(22); font.letterSpacing: 1; color: home.ink }
+            Text { visible: sys.marker >= 0; text: root.t("MARKER %1%", sys.marker); font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(22); font.letterSpacing: 1; color: home.ink }
             Rectangle {
                 width: onTxt.width + 30; height: 40; radius: 20
                 color: home.online ? home.ink : home.seal
-                Text { id: onTxt; anchors.centerIn: parent; text: home.online ? "● ONLINE" : "○ OFFLINE"; font.family: bang.name; font.pixelSize: root.fs(28); font.letterSpacing: 2; color: "white" }
+                Text { id: onTxt; anchors.centerIn: parent; text: home.online ? "● " + root.t("ONLINE") : "○ " + root.t("OFFLINE"); font.family: bang.name; font.pixelSize: root.fs(28); font.letterSpacing: 2; color: "white" }
             }
         }
     }
@@ -162,7 +162,7 @@ Item {
         }
         Text {
             x: 50; y: 74; width: 590; height: 126; verticalAlignment: Text.AlignVCenter
-            text: home.hl.length ? home.hl[0].title : "No headlines yet. Check back after the next refresh."
+            text: home.hl.length ? home.hl[0].title : root.t("No headlines yet. Check back after the next refresh.")
             wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight; lineHeight: 0.95
             font.family: "Noto Sans JP"; font.weight: Font.Black; font.pixelSize: 33; color: home.ink
         }
@@ -183,7 +183,7 @@ Item {
                 }
             }
         }
-        Tag { jp: "ニュース"; en: "NEWS" }
+        Tag { jp: "ニュース"; en: root.t("NEWS") }
     }
 
     // ── D: the nine favourites ──
@@ -199,7 +199,7 @@ Item {
                     Text { anchors.centerIn: parent; text: index + 1; font.family: bang.name; font.pixelSize: root.fs(40); color: home.pink } }
                 Text { anchors.right: parent.right; anchors.rightMargin: 14; y: 10; text: "▶"; font.pixelSize: root.fs(24); color: home.deep }
                 Text { x: 18; y: 70; width: parent.width - 30; height: 52; verticalAlignment: Text.AlignVCenter
-                       text: modelData.label; font.family: bang.name; font.pixelSize: root.fs(42); font.letterSpacing: 1; color: home.ink
+                       text: root.t(modelData.label); font.family: bang.name; font.pixelSize: root.fs(42); font.letterSpacing: 1; color: home.ink
                        fontSizeMode: Text.HorizontalFit; minimumPixelSize: 24 }
                 MouseArea { anchors.fill: parent; onClicked: modelData.page === "sleep" ? root.goSleep() : root.go(modelData.page) }
             }
@@ -210,7 +210,7 @@ Item {
     Rectangle {
         x: 36; y: 1536; width: 520; height: 124; color: home.ink; border.width: 6; border.color: home.ink
         Text { x: 28; anchors.verticalCenter: parent.verticalCenter; text: "アプリ"; font.family: home.jp; font.weight: Font.Black; font.pixelSize: root.fs(40); color: home.pink }
-        Text { x: 168; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 4; text: "ALL APPS"; font.family: bang.name; font.pixelSize: root.fs(68); font.letterSpacing: 2; color: "white" }
+        Text { x: 168; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 4; text: root.t("ALL APPS"); font.family: bang.name; font.pixelSize: root.fs(68); font.letterSpacing: 2; color: "white" }
         Text { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; text: "▶"; font.pixelSize: root.fs(44); color: home.pink }
         MouseArea { anchors.fill: parent; onClicked: root.go("apps") }
     }
@@ -218,7 +218,7 @@ Item {
         x: 570; y: 1536; width: 348; height: 124
         visible: sys.light >= 0
         Text { x: 14; y: 8; text: "ひかり"; font.family: home.jp; font.weight: Font.Black; font.pixelSize: root.fs(22); color: home.deep }
-        Text { x: 90; y: 6; text: "LIGHT"; font.family: bang.name; font.pixelSize: root.fs(28); font.letterSpacing: 2; color: home.ink }
+        Text { x: 90; y: 6; text: root.t("LIGHT"); font.family: bang.name; font.pixelSize: root.fs(28); font.letterSpacing: 2; color: home.ink }
         Rectangle { x: 14; y: 40; width: 76; height: 70; color: home.ink
             Text { anchors.centerIn: parent; text: "−"; font.family: root.sans; font.weight: Font.Black; font.pixelSize: root.fs(64); color: "white" }
             MouseArea { anchors.fill: parent; onClicked: { root.touch(); sys.light = Math.max(0, Math.round(sys.light / 10) * 10 - 10) } } }

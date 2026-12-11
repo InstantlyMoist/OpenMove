@@ -59,6 +59,9 @@ Item {
     Row {
         visible: app.playing; x: 40; y: 784; spacing: 10
         Repeater {
+            // t: "‹ Games"
+            // t: "Save"
+            // t: "Load"
             model: [["‹ Games", "quit"], ["Save", "save"], ["Load", "load"], ["mode", "mode"], ["sound", "sound"]]
             Rectangle {
                 visible: modelData[1] !== "sound" || (app.isGG && typeof bt !== "undefined" && bt.audio)
@@ -66,8 +69,8 @@ Item {
                 color: modelData[1] === "sound" && emu.soundOn ? "black" : "white"
                 Text { anchors.centerIn: parent; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: root.fs(26)
                        color: modelData[1] === "sound" && emu.soundOn ? "white" : "black"
-                       text: modelData[1] === "mode" ? Emulator.modeName(emu.mode)
-                           : modelData[1] === "sound" ? (emu.soundOn ? "♪ On" : "♪ Off") : modelData[0] }
+                       text: modelData[1] === "mode" ? root.t(Emulator.modeName(emu.mode))
+                           : modelData[1] === "sound" ? (emu.soundOn ? root.t("♪ On") : root.t("♪ Off")) : root.t(modelData[0]) }
                 MouseArea {
                     anchors.fill: parent
                     onClicked: {
@@ -83,7 +86,12 @@ Item {
         }
     }
     Text { visible: app.playing; x: 40; y: 876; width: 874; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(20); font.weight: Font.Bold; font.letterSpacing: 2; color: "#555"
-           text: emu.message !== "" ? emu.message.toUpperCase() : Emulator.romTitle(emu.rom).toUpperCase() }
+           // emu.message (emuview.cpp):
+           // t: "Saved."
+           // t: "Nothing saved yet: tap Save first."
+           // t: "Couldn't download the games. Check Wi-Fi and try again."
+           // t: "Downloading… %1 left"
+           text: emu.message !== "" ? root.t(emu.message).toUpperCase() : Emulator.romTitle(emu.rom).toUpperCase() }
     MultiPointTouchArea {
         visible: app.playing; enabled: app.playing
         x: 0; y: 900; width: 954; height: 796
@@ -111,11 +119,11 @@ Item {
     // ── picker ──
     Item {
         visible: !app.playing; x: 48; y: 48; width: 858; height: 1600
-        AppHeader { id: hd; title: app.isGG ? "Game Gear" : "NES"; note: emu.games.length ? emu.games.length + (emu.games.length === 1 ? " GAME" : " GAMES") : "" }
+        AppHeader { id: hd; title: app.isGG ? root.t("Game Gear") : root.t("NES"); note: emu.games.length ? (emu.games.length === 1 ? root.t("1 GAME") : root.t("%1 GAMES", emu.games.length)) : "" }
         Column {
             y: hd.height + 20; width: 858; spacing: 0
             Text { visible: !emu.installed; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(28); color: "#444"
-                   text: "The emulator isn't installed. Update OpenMove (Settings › About) to get it." }
+                   text: root.t("The emulator isn't installed. Update OpenMove (Settings › About) to get it.") }
             Repeater {
                 model: app.shown
                 Item {
@@ -127,44 +135,44 @@ Item {
                     Column {
                         x: 92; anchors.verticalCenter: parent.verticalCenter; width: 640
                         Text { width: parent.width; elide: Text.ElideRight; text: modelData.name; font.family: root.serif; font.pixelSize: root.fs(38); font.weight: Font.DemiBold }
-                        Text { text: app.sysName + (modelData.saved ? "  ·  saved game" : ""); font.family: root.sans; font.pixelSize: root.fs(20); color: "#666" }
+                        Text { text: modelData.saved ? root.t("%1  ·  saved game", app.sysName) : app.sysName; font.family: root.sans; font.pixelSize: root.fs(20); color: "#666" }
                     }
-                    Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: "PLAY ›"
+                    Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: root.t("PLAY ›")
                            font.family: root.sans; font.pixelSize: root.fs(22); font.weight: Font.Bold; font.letterSpacing: 2 }
                     MouseArea { anchors.fill: parent; onClicked: { root.touch(); emu.start(modelData.file) } }
                 }
             }
             Row {
                 visible: emu.installed && emu.games.length > 8; spacing: 18; topPadding: 20
-                Btn { width: 200; height: 72; size: 24; label: "‹ Prev"; dim: app.pg.page === 0; onClicked: if (app.pg.page > 0) app.page = app.pg.page - 1 }
+                Btn { width: 200; height: 72; size: 24; label: root.t("‹ Prev"); dim: app.pg.page === 0; onClicked: if (app.pg.page > 0) app.page = app.pg.page - 1 }
                 Text { width: 160; height: 72; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: root.fs(24)
                        text: (app.pg.page + 1) + " / " + app.pg.pages }
-                Btn { width: 200; height: 72; size: 24; label: "Next ›"; dim: app.pg.page >= app.pg.pages - 1
+                Btn { width: 200; height: 72; size: 24; label: root.t("Next ›"); dim: app.pg.page >= app.pg.pages - 1
                       onClicked: if (app.pg.page < app.pg.pages - 1) app.page = app.pg.page + 1 }
             }
             Item { width: 1; height: 36 }
             Text { visible: emu.installed && emu.games.length === 0; width: 858; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(40); color: "#777"
-                   text: "No games yet." }
+                   text: root.t("No games yet.") }
             Item { visible: emu.installed && emu.games.length === 0; width: 1; height: 20 }
             Row {
                 visible: emu.installed && app.freeList.length > 0; spacing: 18
                 Btn { width: 420; height: 88; size: 28; filled: true; dim: emu.downloading
-                      label: emu.downloading ? "Downloading…" : "Get free games"; onClicked: if (!emu.downloading) emu.downloadGames(app.freeList) }
-                Btn { width: 220; height: 88; size: 26; label: "Rescan"; onClicked: emu.rescan() }
+                      label: emu.downloading ? root.t("Downloading…") : root.t("Get free games"); onClicked: if (!emu.downloading) emu.downloadGames(app.freeList) }
+                Btn { width: 220; height: 88; size: 26; label: root.t("Rescan"); onClicked: emu.rescan() }
             }
             Row {
                 visible: emu.installed && app.freeList.length === 0; spacing: 18
-                Btn { width: 220; height: 88; size: 26; label: "Rescan"; onClicked: emu.rescan() }
+                Btn { width: 220; height: 88; size: 26; label: root.t("Rescan"); onClicked: emu.rescan() }
             }
             Item { width: 1; height: 18 }
             Text { visible: emu.installed; width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(22); color: "#444"; lineHeight: 1.15
-                   text: (emu.message !== "" ? emu.message + "\n\n" : "")
+                   text: (emu.message !== "" ? root.t(emu.message) + "\n\n" : "")
                        + (app.freeList.length > 0
-                          ? "Free games: " + app.freeList.map(function (g) { return g.title + " (" + g.by + ", " + g.licence + ")" }).join(", ") + ". Homebrew their authors share freely.\n\n"
-                          : "No free " + app.sysName + " games are listed yet.\n\n")
-                       + "Your own games: copy ." + emu.romExt + " files to " + emu.romFolder + " (over USB or SSH), then tap Rescan. "
-                       + "Save and Load keep a snapshot at any moment; the game's own saves are kept automatically.\n\n"
-                       + "E-ink shows about 5 to 10 pictures a second: slow-paced games (puzzles, card games, text adventures) play best." }
+                          ? root.t("Free games: %1. Homebrew their authors share freely.", app.freeList.map(function (g) { return g.title + " (" + g.by + ", " + g.licence + ")" }).join(", ")) + "\n\n"
+                          : root.t("No free %1 games are listed yet.", app.sysName) + "\n\n")
+                       + root.t("Your own games: copy .%1 files to %2 (over USB or SSH), then tap Rescan.", emu.romExt, emu.romFolder) + " "
+                       + root.t("Save and Load keep a snapshot at any moment; the game's own saves are kept automatically.") + "\n\n"
+                       + root.t("E-ink shows about 5 to 10 pictures a second: slow-paced games (puzzles, card games, text adventures) play best.") }
         }
     }
 }

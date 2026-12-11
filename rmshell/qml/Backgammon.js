@@ -80,11 +80,11 @@ function hint(s, seqs) {
     seqs.forEach(function(q) { if (!q.moves.length) return; var v = evalBlack(q.state); if (v < bv) { bv = v; best = q } })
     if (!best) return null
     var m = best.moves[0], after = apply(s, true, m), why
-    if (after.bar[1] > s.bar[1]) why = "Hits a tablet checker and sends it to the bar"
-    else if (m.t === -1) why = "Bears a checker off"
-    else if (s.bar[0]) why = "Brings your checker back in from the bar"
-    else if (after.pts[m.t] >= 2 && s.pts[m.t] === 1) why = "Makes a safe point"
-    else why = "Part of the best full turn"
+    if (after.bar[1] > s.bar[1]) why = "Hits a tablet checker and sends it to the bar"     // t: "Hits a tablet checker and sends it to the bar"
+    else if (m.t === -1) why = "Bears a checker off"     // t: "Bears a checker off"
+    else if (s.bar[0]) why = "Brings your checker back in from the bar"     // t: "Brings your checker back in from the bar"
+    else if (after.pts[m.t] >= 2 && s.pts[m.t] === 1) why = "Makes a safe point"     // t: "Makes a safe point"
+    else why = "Part of the best full turn"     // t: "Part of the best full turn"
     return { m: m, why: why }
 }
 if (typeof module !== "undefined") module.exports = { start: start, sequences: sequences, apply: apply, hint: hint }

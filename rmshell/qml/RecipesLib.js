@@ -3,6 +3,13 @@
 // shopping-list names, search, and the schema.org Recipe reader for pages that embed JSON-LD.
 
 var CATEGORIES = ["Dutch classics", "Mains", "Vegetarian", "Soups & salads", "Baking & desserts", "Breakfast & snacks", "My recipes"]
+// t: "Dutch classics"
+// t: "Mains"
+// t: "Vegetarian"
+// t: "Soups & salads"
+// t: "Baking & desserts"
+// t: "Breakfast & snacks"
+// t: "My recipes"
 
 var UNI = { "½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3, "⅛": 0.125, "⅜": 0.375, "⅝": 0.625, "⅞": 0.875 }
 var NUM = "(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+\\s*[½¼¾⅓⅔⅛⅜⅝⅞]|[½¼¾⅓⅔⅛⅜⅝⅞]|\\d+(?:[.,]\\d+)?)"
@@ -89,6 +96,11 @@ function parseTimers(text) {
 
 // "25 min", "1 h 30 min", "45 s"
 function formatDuration(sec) {
+    // t: "%1 h %2 min"
+    // t: "%1 h"
+    // t: "%1 min %2 s"
+    // t: "%1 min"
+    // t: "%1 s"
     sec = Math.max(0, Math.round(sec || 0))
     var h = Math.floor(sec / 3600), mi = Math.floor(sec % 3600 / 60), s = sec % 60
     if (h) return h + " h" + (mi ? " " + mi + " min" : "")

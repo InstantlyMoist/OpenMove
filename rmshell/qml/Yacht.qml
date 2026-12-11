@@ -16,6 +16,16 @@ Item {
     function showHint() {
         if (hintText !== "") { hintT.restart(); return }
         if (done || rolls === 0) { hintText = done ? "No hint: the game is over." : "No hint: roll the dice first."; hintT.restart(); return }
+        // hintText stays English and is translated where it is shown; HD.yacht reasons (HintsDice.js):
+        // t: "No hint: the game is over."
+        // t: "No hint: roll the dice first."
+        // t: "Score %1 now: 1 point, above the usual %2 for it."
+        // t: "Score %1 now: %2 points, above the usual %3 for it."
+        // t: "Score %1 now: 1 point, the cheapest place for this roll."
+        // t: "Score %1 now: %2 points, the cheapest place for this roll."
+        // t: "Roll all five again: nothing here is worth keeping."
+        // t: "Keep %1 and roll the other %2: you are aiming for %3."
+        // t: "Keep %1 and roll the other %2."
         var used = []; for (var i = 0; i < 13; i++) used.push(card[i] !== undefined)
         var r = HD.yacht(dice, rolls, used)
         if (!r) return
@@ -23,6 +33,19 @@ Item {
     }
     Timer { id: hintT; interval: 8000; onTriggered: ya.clearHint() }
     Timer { interval: 500; running: root.page.indexOf("#hint") > 0; onTriggered: { if (ya.rolls === 0) ya.roll(); ya.showHint() } }
+    // t: "Ones"
+    // t: "Twos"
+    // t: "Threes"
+    // t: "Fours"
+    // t: "Fives"
+    // t: "Sixes"
+    // t: "Three of a kind"
+    // t: "Four of a kind"
+    // t: "Full house"
+    // t: "Small straight"
+    // t: "Large straight"
+    // t: "Yacht"
+    // t: "Chance"
     readonly property var cats: [["Ones", "u"], ["Twos", "u"], ["Threes", "u"], ["Fours", "u"], ["Fives", "u"], ["Sixes", "u"],
                                  ["Three of a kind", "l"], ["Four of a kind", "l"], ["Full house", "l"], ["Small straight", "l"], ["Large straight", "l"], ["Yacht", "l"], ["Chance", "l"]]
     function counts() { var c = [0, 0, 0, 0, 0, 0, 0]; dice.forEach(function(d) { c[d]++ }); return c }
@@ -49,7 +72,7 @@ Item {
         if (done && total > best) { best = total; sys.writeData("yacht", JSON.stringify({ best: best })) }
     }
     Component.onCompleted: { try { best = JSON.parse(sys.readData("yacht") || "{}").best || 0 } catch (e) {} }
-    AppHeader { id: hd; title: "Yacht"; note: "BEST " + ya.best + (ya.done && ya.hints > 0 ? " · " + ya.hints + (ya.hints === 1 ? " HINT" : " HINTS") : "") }
+    AppHeader { id: hd; title: root.t("Yacht"); note: ya.done && ya.hints > 0 ? (ya.hints === 1 ? root.t("BEST %1 · 1 HINT", ya.best) : root.t("BEST %1 · %2 HINTS", ya.best, ya.hints)) : root.t("BEST %1", ya.best) }
     Row { id: diceRow; anchors.top: hd.bottom; anchors.topMargin: 16; spacing: 27
         Repeater { model: 5
             Die { width: 150; height: 150; v: ya.dice[index]; held: ya.held[index]; opacity: ya.rolls === 0 ? 0.35 : 1
@@ -63,18 +86,18 @@ Item {
                 readonly property int pv: ya.rolls > 0 && !used ? ya.value(index) : 0
                 Rectangle { width: parent.width; height: index === 6 ? 3 : 1; color: index === 6 ? "black" : "#ddd" }
                 Rectangle { visible: ya.hintCat === index; x: -8; y: 4; width: parent.width + 16; height: parent.height - 8; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
-                Serif { anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; font.pixelSize: root.fs(36); color: parent.used ? "#999" : "black" }
+                Serif { anchors.verticalCenter: parent.verticalCenter; text: root.t(modelData[0]); font.pixelSize: root.fs(36); color: parent.used ? "#999" : "black" }
                 Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; font.family: root.serif; font.pixelSize: root.fs(44); font.weight: Font.DemiBold
                        text: parent.used ? ya.card[index] : ya.rolls > 0 ? parent.pv : ""; color: parent.used ? "black" : parent.pv > 0 ? "#178a3c" : "#777" }
                 MouseArea { anchors.fill: parent; onClicked: ya.score(index) } } }
     }
     Row { anchors.top: sheet.bottom; anchors.topMargin: 10; spacing: 30
-        Caps { text: "UPPER " + ya.upper + "/63" + (ya.upper >= 63 ? "  +35" : ""); color: ya.upper >= 63 ? "#178a3c" : "#777" }
-        Caps { text: "TOTAL " + ya.total; color: root.accent } }
+        Caps { text: ya.upper >= 63 ? root.t("UPPER %1/63  +35", ya.upper) : root.t("UPPER %1/63", ya.upper); color: ya.upper >= 63 ? "#178a3c" : "#777" }
+        Caps { text: root.t("TOTAL %1", ya.total); color: root.accent } }
     Serif { anchors.bottom: parent.bottom; anchors.bottomMargin: 104; width: 858; height: 88; visible: ya.hintText !== ""; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap
-            text: ya.hintText; font.pixelSize: root.fs(27); color: root.accent }
-    Btn { anchors.bottom: parent.bottom; anchors.left: parent.left; width: 200; size: 34; label: "Hint"; visible: ya.hintsOn; dim: ya.rolls === 0 || ya.done; onClicked: ya.showHint() }
+            text: root.t(ya.hintText); font.pixelSize: root.fs(27); color: root.accent }
+    Btn { anchors.bottom: parent.bottom; anchors.left: parent.left; width: 200; size: 34; label: root.t("Hint"); visible: ya.hintsOn; dim: ya.rolls === 0 || ya.done; onClicked: ya.showHint() }
     Btn { anchors.bottom: parent.bottom; anchors.right: parent.right; width: ya.hintsOn ? 640 : 858; filled: true; size: 34
-          label: ya.done ? "Final score " + ya.total + " · new game" : ya.rolls >= 3 ? "Pick a category" : "Roll (" + (3 - ya.rolls) + " left)"
+          label: ya.done ? root.t("Final score %1 · new game", ya.total) : ya.rolls >= 3 ? root.t("Pick a category") : root.t("Roll (%1 left)", 3 - ya.rolls)
           onClicked: { if (ya.done) { ya.card = {}; ya.rolls = 0; ya.hints = 0 } else ya.roll() } }
 }

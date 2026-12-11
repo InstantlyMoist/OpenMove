@@ -7,13 +7,13 @@ Item {
     readonly property int pages: Math.max(1, Math.ceil(root.newsData.length / perPage))
     onPagesChanged: if (pageNo >= pages) pageNo = pages - 1
     property int pageAtRefresh: 0
-    Header { id: hdr; title: "News" }
+    Header { id: hdr; title: root.t("News") }
     Column {
         anchors.top: hdr.bottom; anchors.topMargin: 20
         width: parent.width; spacing: 26
         Text {
             visible: root.newsData.length === 0
-            text: "No headlines yet. Connect to Wi-Fi and tap Refresh."
+            text: root.t("No headlines yet. Connect to Wi-Fi and tap Refresh.")
             font.family: root.sans; font.pixelSize: root.fs(32); width: parent.width; wrapMode: Text.WordWrap
         }
         Repeater {
@@ -35,10 +35,10 @@ Item {
     }
     Row {
         anchors.bottom: parent.bottom; spacing: 22
-        Button { label: "‹ Prev"; width: 230; onClicked: np.pageNo = Math.max(0, np.pageNo - 1) }
+        Button { label: root.t("‹ Prev"); width: 230; onClicked: np.pageNo = Math.max(0, np.pageNo - 1) }
         Text { text: (np.pageNo + 1) + " / " + np.pages; font.family: root.sans; font.pixelSize: root.fs(32); width: 150; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter }
-        Button { label: "Next ›"; width: 230; onClicked: np.pageNo = Math.min(np.pages - 1, np.pageNo + 1) }
-        Button { label: "Refresh"; width: 182; size: 28; onClicked: { sys.refreshNews(); np.pageAtRefresh = np.pageNo; reload.restart() } }
+        Button { label: root.t("Next ›"); width: 230; onClicked: np.pageNo = Math.min(np.pages - 1, np.pageNo + 1) }
+        Button { label: root.t("Refresh"); width: 182; size: 28; onClicked: { sys.refreshNews(); np.pageAtRefresh = np.pageNo; reload.restart() } }
     }
     Timer { id: reload; interval: 25000; onTriggered: { sys.refresh(); if (np.pageNo === np.pageAtRefresh) np.pageNo = 0 } }
 }

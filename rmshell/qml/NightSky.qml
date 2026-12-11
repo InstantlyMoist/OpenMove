@@ -18,7 +18,7 @@ Item {
         var rho = rad * (90 - o.alt) / 90, a = o.az * Math.PI / 180
         return { x: cx - rho * Math.sin(a), y: cy - rho * Math.cos(a) }
     }
-    function fmtTime(ms) { var f = root.setting("region.dateFormat", "dmy"); return Qt.formatDateTime(new Date(ms), (f === "mdy" ? "ddd MMM d, yyyy" : f === "ymd" ? "ddd yyyy-MM-dd" : "ddd d MMM yyyy") + "  ·  " + (root.clock24 ? "HH:mm" : "h:mm AP")) }
+    function fmtTime(ms) { var f = root.setting("region.dateFormat", "dmy"); return root.fmtDate(new Date(ms), (f === "mdy" ? "ddd MMM d, yyyy" : f === "ymd" ? "ddd yyyy-MM-dd" : "ddd d MMM yyyy") + "  ·  " + (root.clock24 ? "HH:mm" : "h:mm AP")) }
     function f0(x) { return Math.round(x) }
     function pick(mx, my) {
         var best = null, bd = 56 * 56
@@ -42,7 +42,7 @@ Item {
     function step(m) { offsetMin += m }
     function visibleCount() { var n = 0; ns.sky.stars.forEach(function (s) { if (s.alt > 0 && s.mag < 4.5) n++ }); return n }
 
-    AppHeader { id: hd; title: "Night Sky"; note: Math.abs(lat).toFixed(2) + (lat >= 0 ? " N  " : " S  ") + Math.abs(lon).toFixed(2) + (lon >= 0 ? " E" : " W") }
+    AppHeader { id: hd; title: root.t("Night Sky"); note: Math.abs(lat).toFixed(2) + (lat >= 0 ? " N  " : " S  ") + Math.abs(lon).toFixed(2) + (lon >= 0 ? " E" : " W") }
 
     Canvas {
         id: cv
@@ -112,7 +112,7 @@ Item {
                 var ps = ns.pos(s.sun)
                 c.fillStyle = "#e09a00"; c.beginPath(); c.arc(ps.x, ps.y, 20, 0, 2 * Math.PI); c.fill()
                 c.strokeStyle = "black"; c.lineWidth = 3; c.stroke()
-                lab("Sun", ps.x, ps.y, 26, "black")
+                lab(root.t("Sun"), ps.x, ps.y, 26, "black")
             }
             if (s.moon.alt > -1) {
                 var pm = ns.pos(s.moon), mr = 20
@@ -125,7 +125,7 @@ Item {
                     for (var u = -Math.PI / 2; u <= Math.PI / 2; u += 0.1) c.lineTo(pm.x - kk * mr * Math.cos(u), pm.y + mr * Math.sin(u)) }
                 c.closePath(); c.fill()
                 c.strokeStyle = "black"; c.lineWidth = 3; c.beginPath(); c.arc(pm.x, pm.y, mr, 0, 2 * Math.PI); c.stroke()
-                lab("Moon", pm.x, pm.y, 26, "black")
+                lab(root.t("Moon"), pm.x, pm.y, 26, "black")
             }
             s.planets.forEach(function (p) {
                 if (p.alt < -1) return
@@ -133,7 +133,7 @@ Item {
                 c.strokeStyle = p.col; c.fillStyle = p.col; c.lineWidth = 3
                 c.beginPath(); c.arc(pp.x, pp.y, 9, 0, 2 * Math.PI); c.fill()
                 c.beginPath(); c.arc(pp.x, pp.y, 15, 0, 2 * Math.PI); c.stroke()
-                lab(p.name, pp.x, pp.y, 20, p.col)
+                lab(root.t(p.name), pp.x, pp.y, 20, p.col)
             })
             if (ns.selObj && ns.selObj.alt > -1) {
                 var q = ns.pos(ns.selObj)
@@ -145,23 +145,23 @@ Item {
             c.fillText("E", cx - R - 22, cy); c.fillText("W", cx + R + 22, cy)
         }
         MouseArea { anchors.fill: parent; onClicked: ns.pick(mouse.x, mouse.y) }
-        Btn { x: 0; y: 0; width: 130; height: 64; size: 24; label: "Lines"; filled: ns.showLines; onClicked: ns.showLines = !ns.showLines }
+        Btn { x: 0; y: 0; width: 130; height: 64; size: 24; label: root.t("Lines"); filled: ns.showLines; onClicked: ns.showLines = !ns.showLines }
     }
 
     Item {
         id: tm
         anchors.top: cv.bottom; anchors.topMargin: 4; width: 858; height: 52
         Serif { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(38); font.weight: Font.DemiBold; text: ns.fmtTime(ns.shownMs) }
-        Caps { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; color: ns.offsetMin === 0 ? root.green : root.accent; text: ns.offsetMin === 0 ? "NOW" : (ns.offsetMin > 0 ? "+" : "−") + Math.round(Math.abs(ns.offsetMin) / 6) / 10 + " H" }
+        Caps { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; color: ns.offsetMin === 0 ? root.green : root.accent; text: ns.offsetMin === 0 ? root.t("NOW") : (ns.offsetMin > 0 ? "+" : "−") + root.t("%1 H", Math.round(Math.abs(ns.offsetMin) / 6) / 10) }
     }
     Row {
         id: btns
         anchors.top: tm.bottom; anchors.topMargin: 6; spacing: 8
-        Btn { width: 150; label: "‹‹ 1 d"; onClicked: ns.step(-1440) }
-        Btn { width: 150; label: "‹ 1 h"; onClicked: ns.step(-60) }
-        Btn { width: 140; label: "Now"; filled: ns.offsetMin === 0; onClicked: ns.offsetMin = 0 }
-        Btn { width: 150; label: "1 h ›"; onClicked: ns.step(60) }
-        Btn { width: 150; label: "1 d ››"; onClicked: ns.step(1440) }
+        Btn { width: 150; label: root.t("‹‹ 1 d"); onClicked: ns.step(-1440) }
+        Btn { width: 150; label: root.t("‹ 1 h"); onClicked: ns.step(-60) }
+        Btn { width: 140; label: root.t("Now"); filled: ns.offsetMin === 0; onClicked: ns.offsetMin = 0 }
+        Btn { width: 150; label: root.t("1 h ›"); onClicked: ns.step(60) }
+        Btn { width: 150; label: root.t("1 d ››"); onClicked: ns.step(1440) }
     }
     Rectangle {
         id: info
@@ -171,15 +171,15 @@ Item {
             anchors.centerIn: parent; width: parent.width - 40; spacing: 4
             Serif {
                 width: parent.width; font.pixelSize: root.fs(38); font.weight: Font.DemiBold; elide: Text.ElideRight
-                text: ns.selObj ? ns.selObj.name + (ns.selObj.con ? "  ·  " + ns.selObj.con : "") : "Tap a star or planet for its name"
+                text: ns.selObj ? (ns.selObj.kind ? root.t(ns.selObj.name) : ns.selObj.name) + (ns.selObj.con ? "  ·  " + ns.selObj.con : "") : root.t("Tap a star or planet for its name")
             }
             Caps {
                 visible: ns.selObj !== null; color: "#555"; font.pixelSize: root.fs(20)
-                text: ns.selObj ? (ns.selObj.kind ? "" : "MAG " + ns.selObj.mag.toFixed(1) + "  ·  ") + "ALT " + ns.f0(ns.selObj.alt) + "°  ·  AZ " + ns.f0(ns.selObj.az) + "° " + NS.compass(ns.selObj.az) : ""
+                text: ns.selObj ? (ns.selObj.kind ? "" : root.t("MAG %1", ns.selObj.mag.toFixed(1)) + "  ·  ") + root.t("ALT %1°  ·  AZ %2°", ns.f0(ns.selObj.alt), ns.f0(ns.selObj.az)) + " " + NS.compass(ns.selObj.az) : ""
             }
             Caps {
                 visible: ns.selObj === null; color: "#777"; font.pixelSize: root.fs(18)
-                text: ns.visibleCount() + " STARS SHOWN  ·  EAST IS ON THE LEFT"
+                text: root.t("%1 STARS SHOWN  ·  EAST IS ON THE LEFT", ns.visibleCount())
             }
         }
     }
@@ -193,11 +193,11 @@ Item {
                 readonly property var o: modelData
                 Rectangle { width: parent.width; height: 1; color: "#ddd" }
                 Rectangle { x: 0; y: 13; width: 16; height: 16; radius: 8; color: o.col ? o.col : "#e09a00" }
-                Serif { x: 28; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(30); text: o.name === "Moon" ? "Moon  ·  " + NS.moonPhaseName(o.elong) + " " + Math.round(o.illum * 100) + "%" : o.name }
+                Serif { x: 28; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(30); text: o.name === "Moon" ? root.t("Moon") + "  ·  " + root.t(NS.moonPhaseName(o.elong)) + " " + Math.round(o.illum * 100) + "%" : root.t(o.name) }
                 Caps {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(18)
                     color: o.alt > 0 ? "black" : "#666"
-                    text: o.alt > 0 ? "ALT " + ns.f0(o.alt) + "°  AZ " + ns.f0(o.az) + "° " + NS.compass(o.az) : "BELOW HORIZON"
+                    text: o.alt > 0 ? root.t("ALT %1°  AZ %2°", ns.f0(o.alt), ns.f0(o.az)) + " " + NS.compass(o.az) : root.t("BELOW HORIZON")
                 }
             }
         }

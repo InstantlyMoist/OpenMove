@@ -45,7 +45,7 @@ Item {
     }
     function need() {
         var f = info()
-        return f.min === f.max ? f.min + " tablets" : f.min + " to " + f.max + " tablets"
+        return f.min === f.max ? root.t("%1 tablets", f.min) : root.t("%1 to %2 tablets", f.min, f.max)
     }
     function pickGame(g) { lan.stop(); gid = g; role = ""; eng = null; view = null; note = ""; screen = "menu" }
     function backToPick() { lan.stop(); role = ""; eng = null; view = null; note = ""; screen = "pick" }
@@ -53,13 +53,13 @@ Item {
 
     function hostTable() {
         lan.info = info().name
-        if (!lan.host(nb.myName + "'s table", info().max)) { note = "Couldn't open a table. Check that Wi-Fi is on."; return }
+        if (!lan.host(nb.myName + "'s table", info().max)) { note = root.t("Couldn't open a table. Check that Wi-Fi is on."); return }
         role = "host"; eng = null; view = null; note = ""; screen = "lobby"
         refresh()
     }
     function startGame() {
         var g = NB.newGame(gid, seatsNow(), { C: C, Chess: CH, Checkers: CK, Go: GO })
-        if (!g) { note = "This game needs " + need() + ". Wait for more tablets to join."; return }
+        if (!g) { note = root.t("This game needs %1. Wait for more tablets to join.", need()); return }
         eng = g; note = ""; screen = "table"
         refresh()
     }
@@ -73,7 +73,7 @@ Item {
     }
     function joinAt(h, p) {
         lan.join(h, p, nb.myName)
-        role = "client"; eng = null; view = null; players = []; note = "Joining…"; screen = "lobby"
+        role = "client"; eng = null; view = null; players = []; note = root.t("Joining…"); screen = "lobby"
     }
     function browse() { lan.browse(); page = 0; note = ""; screen = "browse" }
 
@@ -132,7 +132,7 @@ Item {
     }
     function onJoined(id, name) {
         if (role !== "host") return
-        if (eng) { lan.kick(id); note = name + " tried to join, but the game has started."; return }
+        if (eng) { lan.kick(id); note = root.t("%1 tried to join, but the game has started.", name); return }
         refresh()
     }
     function onLeft(id) {
@@ -140,6 +140,12 @@ Item {
         if (eng) eng.leave(id)
         refresh()
     }
+    // why the link dropped (LanLink, C++) is shown through root.t(nb.note)
+    // t: "The host closed the game."
+    // t: "Couldn't connect: %1"
+    // t: "That game is full."
+    // t: "That's a different game."
+    // t: "The host removed you from the game."
     function onDisc(why) {
         role = ""; eng = null; view = null; players = []
         note = why; screen = "menu"
@@ -154,7 +160,7 @@ Item {
     }
     function joinByAddress() {
         var a = NB.parseAddress(addrValue)
-        if (!a) { note = "Type the address as the host shows it, like 192.168.1.20:41585."; return }
+        if (!a) { note = root.t("Type the address as the host shows it, like 192.168.1.20:41585."); return }
         joinAt(a.host, a.port)
     }
 
@@ -174,25 +180,25 @@ Item {
 
     AppHeader {
         id: hd
-        title: nb.screen === "pick" ? "Play nearby" : nb.info().name
-        note: nb.screen === "pick" ? "SAME WI-FI" : (nb.screen === "table" ? (nb.role === "host" ? "HOSTING" : "AT THE TABLE") : "")
+        title: nb.screen === "pick" ? root.t("Play nearby") : root.t(nb.info().name)
+        note: nb.screen === "pick" ? root.t("SAME WI-FI") : (nb.screen === "table" ? (nb.role === "host" ? root.t("HOSTING") : root.t("AT THE TABLE")) : "")
     }
 
     // ----- pick a game -----
     Column {
         visible: nb.screen === "pick"
         x: 0; y: hd.height + 20; width: 858; spacing: 20
-        Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); text: "Play with people on the same Wi-Fi. Each tablet needs this app open. One tablet hosts a table; the others join it." }
-        Btn { width: 858; height: 96; label: "Your name: " + nb.myName + "   (tap to change)"; size: 30; onClicked: nb.editName() }
+        Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(30); text: root.t("Play with people on the same Wi-Fi. Each tablet needs this app open. One tablet hosts a table; the others join it.") }
+        Btn { width: 858; height: 96; label: root.t("Your name: %1   (tap to change)", nb.myName); size: 30; onClicked: nb.editName() }
         Repeater {
             model: nb.order
             Rectangle {
                 readonly property string key: modelData
                 width: 858; height: 132; radius: 14; border.width: 3; border.color: "black"; color: "white"
                 Column { anchors.left: parent.left; anchors.leftMargin: 30; anchors.right: parent.right; anchors.rightMargin: 30; anchors.verticalCenter: parent.verticalCenter; spacing: 6
-                    Serif { text: NB.GAMES[parent.parent.key].name; font.pixelSize: root.fs(44); font.weight: Font.DemiBold }
-                    Text { width: 798; elide: Text.ElideRight; text: NB.GAMES[parent.parent.key].blurb; font.family: root.sans; font.pixelSize: root.fs(26) }
-                    Text { text: "For " + (NB.GAMES[parent.parent.key].min === NB.GAMES[parent.parent.key].max ? NB.GAMES[parent.parent.key].min : NB.GAMES[parent.parent.key].min + " to " + NB.GAMES[parent.parent.key].max) + " tablets"; font.family: root.sans; font.pixelSize: root.fs(20); color: "#777" }
+                    Serif { text: root.t(NB.GAMES[parent.parent.key].name); font.pixelSize: root.fs(44); font.weight: Font.DemiBold }
+                    Text { width: 798; elide: Text.ElideRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 20; text: root.t(NB.GAMES[parent.parent.key].blurb); font.family: root.sans; font.pixelSize: root.fs(26) }
+                    Text { text: NB.GAMES[parent.parent.key].min === NB.GAMES[parent.parent.key].max ? root.t("For %1 tablets", NB.GAMES[parent.parent.key].min) : root.t("For %1 to %2 tablets", NB.GAMES[parent.parent.key].min, NB.GAMES[parent.parent.key].max); font.family: root.sans; font.pixelSize: root.fs(20); color: "#777" }
                 }
                 MouseArea { anchors.fill: parent; onClicked: nb.pickGame(parent.key) }
             }
@@ -203,24 +209,24 @@ Item {
     Column {
         visible: nb.screen === "menu"
         x: 0; y: hd.height + 20; width: 858; spacing: 20
-        Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(36); text: nb.info().blurb }
-        Btn { width: 858; height: 110; filled: true; size: 36; label: "Host a table"; onClicked: nb.hostTable() }
-        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#555"; text: "Opens a table for " + nb.need() + ". Others on the same Wi-Fi will see it in their list." }
-        Btn { width: 858; height: 110; size: 36; label: "Join a table nearby"; onClicked: nb.browse() }
-        Btn { width: 858; height: 110; size: 36; label: "Join by address"; onClicked: { nb.addrValue = ""; nb.screen = "address" } }
-        Serif { width: 858; wrapMode: Text.WordWrap; visible: nb.note !== ""; color: root.accent; font.pixelSize: root.fs(32); text: nb.note }
-        Btn { width: 300; height: 96; label: "‹ Games"; onClicked: nb.backToPick() }
+        Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(36); text: root.t(nb.info().blurb) }
+        Btn { width: 858; height: 110; filled: true; size: 36; label: root.t("Host a table"); onClicked: nb.hostTable() }
+        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26); color: "#555"; text: root.t("Opens a table for %1. Others on the same Wi-Fi will see it in their list.", nb.need()) }
+        Btn { width: 858; height: 110; size: 36; label: root.t("Join a table nearby"); onClicked: nb.browse() }
+        Btn { width: 858; height: 110; size: 36; label: root.t("Join by address"); onClicked: { nb.addrValue = ""; nb.screen = "address" } }
+        Serif { width: 858; wrapMode: Text.WordWrap; visible: nb.note !== ""; color: root.accent; font.pixelSize: root.fs(32); text: root.t(nb.note) }
+        Btn { width: 300; height: 96; label: root.t("‹ Games"); onClicked: nb.backToPick() }
     }
 
     // ----- join: list of tables found on the network -----
     Column {
         visible: nb.screen === "browse"
         x: 0; y: hd.height + 20; width: 858; spacing: 18
-        Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(40); text: nb.tables.length ? "Tables nearby" : "No tables yet" }
+        Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(40); text: nb.tables.length ? root.t("Tables nearby") : root.t("No tables yet") }
         Text {
             width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(28)
-            text: nb.tables.length ? "Tap a table to join it. Page " + (nb.page + 1) + " of " + nb.pages + "."
-                                   : "Ask the host to open a table on the same Wi-Fi, then tap Refresh."
+            text: nb.tables.length ? root.t("Tap a table to join it. Page %1 of %2.", nb.page + 1, nb.pages)
+                                   : root.t("Ask the host to open a table on the same Wi-Fi, then tap Refresh.")
         }
         Repeater {
             model: nb.tables.slice(nb.page * 4, nb.page * 4 + 4)
@@ -229,36 +235,36 @@ Item {
                 width: 858; height: 128; radius: 14; border.width: 3; border.color: "black"; color: "white"
                 Column { anchors.left: parent.left; anchors.leftMargin: 28; anchors.verticalCenter: parent.verticalCenter; spacing: 6
                     Serif { text: parent.parent.p.name; font.pixelSize: root.fs(40); font.weight: Font.DemiBold }
-                    Text { font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"; text: parent.parent.p.players + " of " + parent.parent.p.max + " seats taken" }
+                    Text { font.family: root.sans; font.pixelSize: root.fs(24); color: "#555"; text: root.t("%1 of %2 seats taken", parent.parent.p.players, parent.parent.p.max) }
                 }
-                Text { anchors.right: parent.right; anchors.rightMargin: 28; anchors.verticalCenter: parent.verticalCenter; text: "Join ›"; font.family: root.sans; font.pixelSize: root.fs(34); font.weight: Font.DemiBold }
+                Text { anchors.right: parent.right; anchors.rightMargin: 28; anchors.verticalCenter: parent.verticalCenter; text: root.t("Join ›"); font.family: root.sans; font.pixelSize: root.fs(34); font.weight: Font.DemiBold }
                 MouseArea { anchors.fill: parent; onClicked: nb.joinAt(parent.p.host, parent.p.port) }
             }
         }
         Row { spacing: 18
-            Btn { width: 260; height: 96; label: "‹ Prev"; dim: nb.page === 0; onClicked: if (nb.page > 0) nb.page-- }
-            Btn { width: 260; height: 96; label: "Next ›"; dim: nb.page >= nb.pages - 1; onClicked: if (nb.page < nb.pages - 1) nb.page++ }
-            Btn { width: 260; height: 96; label: "Refresh"; onClicked: { lan.browse(); nb.page = 0 } }
+            Btn { width: 260; height: 96; label: root.t("‹ Prev"); dim: nb.page === 0; onClicked: if (nb.page > 0) nb.page-- }
+            Btn { width: 260; height: 96; label: root.t("Next ›"); dim: nb.page >= nb.pages - 1; onClicked: if (nb.page < nb.pages - 1) nb.page++ }
+            Btn { width: 260; height: 96; label: root.t("Refresh"); onClicked: { lan.browse(); nb.page = 0 } }
         }
-        Btn { width: 300; height: 96; label: "‹ Back"; onClicked: { lan.stop(); nb.screen = "menu" } }
+        Btn { width: 300; height: 96; label: root.t("‹ Back"); onClicked: { lan.stop(); nb.screen = "menu" } }
     }
 
     // ----- join by address -----
     Column {
         visible: nb.screen === "address"
         x: 0; y: hd.height + 20; width: 858; spacing: 18
-        Serif { width: 858; font.pixelSize: root.fs(40); text: "Join by address" }
-        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(28); text: "The host sees its address on the lobby screen. Type it here." }
+        Serif { width: 858; font.pixelSize: root.fs(40); text: root.t("Join by address") }
+        Text { width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(28); text: root.t("The host sees its address on the lobby screen. Type it here.") }
         Rectangle {
             width: 858; height: 110; radius: 14; border.width: 3; border.color: "black"
-            Text { text: nb.addrValue || "Tap to type the address"; anchors.left: parent.left; anchors.leftMargin: 24; anchors.verticalCenter: parent.verticalCenter
+            Text { text: nb.addrValue || root.t("Tap to type the address"); anchors.left: parent.left; anchors.leftMargin: 24; anchors.verticalCenter: parent.verticalCenter
                    font.family: root.sans; font.pixelSize: root.fs(40); color: nb.addrValue ? "black" : "#999" }
             MouseArea { anchors.fill: parent; onClicked: nb.editAddress() }
         }
-        Serif { width: 858; wrapMode: Text.WordWrap; visible: nb.note !== ""; color: root.accent; font.pixelSize: root.fs(32); text: nb.note }
+        Serif { width: 858; wrapMode: Text.WordWrap; visible: nb.note !== ""; color: root.accent; font.pixelSize: root.fs(32); text: root.t(nb.note) }
         Row { spacing: 18
-            Btn { width: 400; height: 110; filled: true; label: "Join"; onClicked: nb.joinByAddress() }
-            Btn { width: 300; height: 110; label: "‹ Back"; onClicked: nb.screen = "menu" }
+            Btn { width: 400; height: 110; filled: true; label: root.t("Join"); onClicked: nb.joinByAddress() }
+            Btn { width: 300; height: 110; label: root.t("‹ Back"); onClicked: nb.screen = "menu" }
         }
     }
 
@@ -266,12 +272,12 @@ Item {
     Column {
         visible: nb.screen === "lobby"
         x: 0; y: hd.height + 20; width: 858; spacing: 18
-        Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(40); text: nb.role === "host" ? "Your table" : "Waiting for the host" }
+        Serif { width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(40); text: nb.role === "host" ? root.t("Your table") : root.t("Waiting for the host") }
         Text {
             width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(28)
             text: nb.role === "host"
-                  ? "Others on this Wi-Fi tap Join a table nearby. Or they type this address: " + (lan.ownAddress() || "?") + ":" + lan.port + ". Needs " + nb.need() + "."
-                  : "The host starts the game when everyone is here. Players at the table:"
+                  ? root.t("Others on this Wi-Fi tap Join a table nearby. Or they type this address: %1. Needs %2.", (lan.ownAddress() || "?") + ":" + lan.port, nb.need())
+                  : root.t("The host starts the game when everyone is here. Players at the table:")
         }
         Repeater {
             model: nb.players
@@ -279,27 +285,27 @@ Item {
                 readonly property var p: modelData
                 width: 858; height: 84; radius: 12; border.width: 2; border.color: "#777"; color: "white"
                 Serif { anchors.left: parent.left; anchors.leftMargin: 26; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: root.fs(36)
-                        text: (index + 1) + ".  " + parent.p.name + (parent.p.id === "host" ? "  (host)" : "") }
+                        text: (index + 1) + ".  " + (parent.p.id === "host" ? root.t("%1  (host)", parent.p.name) : parent.p.name) }
             }
         }
-        Serif { width: 858; wrapMode: Text.WordWrap; visible: nb.note !== ""; color: root.accent; font.pixelSize: root.fs(32); text: nb.note }
+        Serif { width: 858; wrapMode: Text.WordWrap; visible: nb.note !== ""; color: root.accent; font.pixelSize: root.fs(32); text: root.t(nb.note) }
         Btn {
             width: 858; height: 120; filled: true; size: 40; visible: nb.role === "host"
             dim: nb.players.length < nb.info().min || nb.players.length > nb.info().max
-            label: "Start the game"
+            label: root.t("Start the game")
             onClicked: nb.startGame()
         }
-        Btn { width: 300; height: 96; label: "‹ Leave"; onClicked: nb.leaveTable() }
+        Btn { width: 300; height: 96; label: root.t("‹ Leave"); onClicked: nb.leaveTable() }
     }
 
     // ----- playing: the game view is loaded into tbl; this row is the way out -----
     Serif {
         visible: nb.screen === "table" && !nb.view
         x: 0; y: 300; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-        font.pixelSize: root.fs(40); text: "Setting up the table…"
+        font.pixelSize: root.fs(40); text: root.t("Setting up the table…")
     }
-    Serif { visible: nb.screen === "table" && nb.note !== ""; x: 320; y: 1490; width: 538; height: 96; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignLeft; wrapMode: Text.WordWrap; color: root.accent; font.pixelSize: root.fs(30); text: nb.note }
-    Btn { visible: nb.screen === "table"; x: 0; y: 1490; width: 300; height: 96; label: "‹ Leave"; onClicked: nb.leaveTable() }
+    Serif { visible: nb.screen === "table" && nb.note !== ""; x: 320; y: 1490; width: 538; height: 96; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignLeft; wrapMode: Text.WordWrap; color: root.accent; font.pixelSize: root.fs(30); text: root.t(nb.note) }
+    Btn { visible: nb.screen === "table"; x: 0; y: 1490; width: 300; height: 96; label: root.t("‹ Leave"); onClicked: nb.leaveTable() }
 
     Keyboard {
         id: kb

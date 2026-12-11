@@ -11,7 +11,7 @@ Item {
     function cellX(c) { return 6 + (c.col - 1) * cw }
     function cellY(c) { return 8 + (c.row - 1) * (ch + 2) + (c.row >= 8 ? 20 : 0) }
 
-    AppHeader { id: hd; title: "Periodic Table"; note: cur > 0 ? "ELEMENT " + cur : "118 ELEMENTS" }
+    AppHeader { id: hd; title: root.t("Periodic Table"); note: cur > 0 ? root.t("ELEMENT %1", cur) : root.t("118 ELEMENTS") }
 
     // ---------- table view ----------
     Item {
@@ -40,7 +40,7 @@ Item {
             Text { x: pt.cellX({col: 3}); y: pt.cellY({row: 7}); width: pt.cw - 2; height: pt.ch; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                    text: "89–103"; font.family: root.sans; font.pixelSize: root.fs(16); color: "#555" }
             Text { x: pt.cellX({col: 3}); y: pt.cellY({row: 1}); width: 6 * pt.cw; height: 3 * pt.ch + 10; wrapMode: Text.WordWrap; lineHeight: 1.1
-                   text: "Tap an element for details. Tap a colour below to highlight a family."; font.family: root.serif; font.pixelSize: root.fs(26); color: "#444" }
+                   text: root.t("Tap an element for details. Tap a colour below to highlight a family."); font.family: root.serif; font.pixelSize: root.fs(26); color: "#444" }
         }
         Item {
             id: legend
@@ -52,15 +52,15 @@ Item {
                     x: (index % 2) * 429; y: Math.floor(index / 2) * 62; width: 429; height: 62
                     Rectangle { x: 4; y: 4; width: 421; height: 54; radius: 8; color: PT.CATS[k].col
                                 border.color: pt.filt === k ? "black" : "#bbb"; border.width: pt.filt === k ? 4 : 1
-                        Serif { anchors.verticalCenter: parent.verticalCenter; x: 14; font.pixelSize: root.fs(28); text: PT.CATS[k].name } }
+                        Serif { anchors.verticalCenter: parent.verticalCenter; x: 14; font.pixelSize: root.fs(28); text: root.t(PT.CATS[k].name) } }
                     MouseArea { anchors.fill: parent; onClicked: pt.filt = (pt.filt === k ? "" : k) }
                 }
             }
         }
         Row {
             anchors.top: legend.bottom; anchors.topMargin: 14; spacing: 14
-            Btn { width: 330; size: 28; label: "Random element"; onClicked: pt.cur = 1 + Math.floor(Math.random() * 118) }
-            Btn { width: 330; size: 28; label: "Clear highlight"; dim: pt.filt === ""; onClicked: pt.filt = "" }
+            Btn { width: 330; size: 28; label: root.t("Random element"); onClicked: pt.cur = 1 + Math.floor(Math.random() * 118) }
+            Btn { width: 330; size: 28; label: root.t("Clear highlight"); dim: pt.filt === ""; onClicked: pt.filt = "" }
         }
     }
 
@@ -81,10 +81,10 @@ Item {
         Column {
             x: 330; width: 528; spacing: 6
             Serif { text: pt.e ? pt.e.name : ""; font.pixelSize: root.fs(70); font.weight: Font.DemiBold }
-            Caps { text: pt.e ? PT.CATS[pt.e.cat].name.toUpperCase() : ""; color: root.blue }
+            Caps { text: pt.e ? root.t(PT.CATS[pt.e.cat].name).toUpperCase() : ""; color: root.blue }
             Item { width: 1; height: 8 }
             Repeater {
-                model: pt.e ? [["ATOMIC NUMBER", "" + pt.e.z], ["ATOMIC MASS", pt.e.mass + " u"], ["PERIOD", "" + pt.e.period], ["GROUP", pt.e.groupText.replace("Group ", "")], ["STATE AT 20 °C", pt.e.phase]] : []
+                model: pt.e ? [[root.t("ATOMIC NUMBER"), "" + pt.e.z], [root.t("ATOMIC MASS"), pt.e.mass + " u"], [root.t("PERIOD"), "" + pt.e.period], [root.t("GROUP"), root.t(pt.e.groupText.replace("Group ", ""))], [root.t("STATE AT 20 °C"), root.t(pt.e.phase)]] : []
                 Row { spacing: 12
                     Caps { width: 230; text: modelData[0]; color: "#777"; font.pixelSize: root.fs(18); }
                     Serif { id: vv; text: modelData[1]; font.pixelSize: root.fs(32); width: 280; elide: Text.ElideRight }
@@ -95,15 +95,15 @@ Item {
             id: body
             anchors.top: tile.bottom; anchors.topMargin: 26; width: 858; height: 560
             Rectangle { width: parent.width; height: 3; color: "black" }
-            Caps { y: 16; text: "DISCOVERED" }
+            Caps { y: 16; text: root.t("DISCOVERED") }
             Serif { y: 46; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(34); text: pt.e ? pt.e.disc : "" }
-            Caps { id: fl; y: 46 + 100; text: "FUN FACT" }
+            Caps { id: fl; y: 46 + 100; text: root.t("FUN FACT") }
             Serif { y: 46 + 100 + 30; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(36); lineHeight: 1.1; text: pt.e ? pt.e.fact : "" }
         }
         Row {
             anchors.top: body.bottom; anchors.topMargin: 10; spacing: 14
             Btn { width: 250; label: "‹ " + (pt.cur > 1 ? pt.els[pt.cur - 2].sym : "–"); dim: pt.cur <= 1; onClicked: if (pt.cur > 1) pt.cur-- }
-            Btn { width: 300; label: "Table"; filled: true; onClicked: pt.cur = 0 }
+            Btn { width: 300; label: root.t("Table"); filled: true; onClicked: pt.cur = 0 }
             Btn { width: 250; label: (pt.cur < 118 ? pt.els[pt.cur].sym : "–") + " ›"; dim: pt.cur >= 118; onClicked: if (pt.cur < 118) pt.cur++ }
         }
     }

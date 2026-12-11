@@ -23,10 +23,10 @@ Item {
         if (phase === "open") {
             var o = K.openingBlack(b); if (!o.length || b.filter(function(x) { return x === "" }).length) return
             h = { from: o[0], over: -1, to: -1 }
-            t = "Hint: remove the marked centre stone. The other one is just as good."
+            t = root.t("Hint: remove the marked centre stone. The other one is just as good.")
         } else if (phase === "play" && turn === "b") {
             var r = K.hint(b); if (!r) return
-            h = r.m; t = "Hint: jump the dark-ringed stone over the red-ringed stone. " + r.why
+            h = r.m; t = root.t("Hint: jump the dark-ringed stone over the red-ringed stone.") + " " + root.t(r.why)
         } else return
         if (!hintMv) hints++
         hintMv = h; hintText = t; hintT.restart()
@@ -102,9 +102,11 @@ Item {
     }
     Component.onDestruction: ai.stop()
 
-    AppHeader { id: hd; title: "Konane"; note: "W " + kn.rec[0] + " · L " + kn.rec[1] + (kn.hints > 0 && kn.result === "You win!" ? " · " + kn.hints + (kn.hints === 1 ? " HINT" : " HINTS") : "") }
+    // t: "You win!"
+    // t: "Tablet wins"
+    AppHeader { id: hd; title: root.t("Konane"); note: kn.hints > 0 && kn.result === "You win!" ? (kn.hints === 1 ? root.t("W %1 · L %2 · 1 HINT", kn.rec[0], kn.rec[1]) : root.t("W %1 · L %2 · %3 HINTS", kn.rec[0], kn.rec[1], kn.hints)) : root.t("W %1 · L %2", kn.rec[0], kn.rec[1]) }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: root.fs(28); color: "#777"; text: "Hawaiian checkers · you are black and move first" }
+            font.pixelSize: root.fs(28); color: "#777"; text: root.t("Hawaiian checkers · you are black and move first") }
     Item {
         id: board
         y: hd.y + hd.height + 64; width: 858; height: 858
@@ -141,18 +143,18 @@ Item {
     Serif { id: st; anchors.top: board.bottom; anchors.topMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(40); font.weight: Font.DemiBold
             color: kn.result === "You win!" ? root.green : kn.result !== "" ? root.accent : "black"
-            text: kn.result !== "" ? kn.result
-                  : kn.phase === "open" ? "Opening: tap a blue-ringed black stone to remove it"
-                  : kn.thinking ? "Tablet is thinking…"
-                  : kn.sel >= 0 ? "Tap a green dot to jump there" : "Your jump: tap one of your black stones" }
+            text: kn.result !== "" ? root.t(kn.result)
+                  : kn.phase === "open" ? root.t("Opening: tap a blue-ringed black stone to remove it")
+                  : kn.thinking ? root.t("Tablet is thinking…")
+                  : kn.sel >= 0 ? root.t("Tap a green dot to jump there") : root.t("Your jump: tap one of your black stones") }
     Serif { anchors.top: st.bottom; anchors.topMargin: 6; width: 858; horizontalAlignment: Text.AlignHCenter
             font.pixelSize: root.fs(kn.hintText ? 32 : 26); color: kn.hintText ? "black" : "#777"; wrapMode: Text.WordWrap
-            text: kn.hintText ? kn.hintText : "Black " + K.moves(kn.b, "b").length + " jumps · White " + K.moves(kn.b, "w").length + " jumps · red ring = stone taken" }
+            text: kn.hintText ? kn.hintText : root.t("Black %1 jumps · White %2 jumps · red ring = stone taken", K.moves(kn.b, "b").length, K.moves(kn.b, "w").length) }
     Row {
         anchors.bottom: parent.bottom; width: 858; spacing: kn.hintOn ? 9 : 12
-        Btn { width: kn.hintOn ? 280 : 423; label: "New game"; filled: kn.result !== ""; onClicked: kn.reset() }
-        Btn { width: 280; visible: kn.hintOn; label: "Hint"; dim: kn.thinking || kn.result !== "" || !(kn.phase === "open" || (kn.phase === "play" && kn.turn === "b")); onClicked: kn.showHint() }
-        Btn { width: kn.hintOn ? 280 : 423; size: kn.hintOn ? 28 : 32; label: "Level: " + ["Easy", "Medium", "Hard"][kn.level]
+        Btn { width: kn.hintOn ? 280 : 423; label: root.t("New game"); filled: kn.result !== ""; onClicked: kn.reset() }
+        Btn { width: 280; visible: kn.hintOn; label: root.t("Hint"); dim: kn.thinking || kn.result !== "" || !(kn.phase === "open" || (kn.phase === "play" && kn.turn === "b")); onClicked: kn.showHint() }
+        Btn { width: kn.hintOn ? 280 : 423; size: kn.hintOn ? 28 : 32; label: root.t("Level: %1", [root.t("Easy"), root.t("Medium"), root.t("Hard")][kn.level])
               onClicked: { kn.level = (kn.level + 1) % 3; kn.save() } }
     }
 }

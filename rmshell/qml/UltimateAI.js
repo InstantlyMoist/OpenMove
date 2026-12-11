@@ -75,11 +75,11 @@ function hint(s, ms) {
     var m = bestMove(s, ms || 800), p = s.t, ns = copy(s)
     play(ns, m)
     var b = Math.floor(m / 9), why
-    if (ns.w === p) why = "Wins the whole game"
-    else if (ns.bw[b] === p && s.bw[b] === 0) why = "Wins this small board"
+    if (ns.w === p) why = "Wins the whole game"   // t: "Wins the whole game"
+    else if (ns.bw[b] === p && s.bw[b] === 0) why = "Wins this small board"   // t: "Wins this small board"
     else {
         var sub = s.c.slice(b * 9, b * 9 + 9); sub[m % 9] = 3 - p
-        why = lineWin(sub, 3 - p) ? "Blocks the tablet in this small board" : "The best move after a short search"
+        why = lineWin(sub, 3 - p) ? "Blocks the tablet in this small board" : "The best move after a short search"   // t: "Blocks the tablet in this small board"  // t: "The best move after a short search"
     }
     return { move: m, why: why }
 }

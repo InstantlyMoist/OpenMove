@@ -179,6 +179,9 @@ see [docs/themes.md](docs/themes.md).
 Sans, Lexend, JetBrains Mono), and you can add your own `.ttf` or `.otf` on the phone page or over USB. See
 [docs/configuration.md](docs/configuration.md#fonts).
 
+**Languages**: OpenMove comes in English, Nederlands, Deutsch, Français and Español (Settings › Language). Each
+language is one JSON file, so adding another is a matter of translating a file: see [docs/languages.md](docs/languages.md).
+
 ## Games and puzzles for e-ink
 
 <table>

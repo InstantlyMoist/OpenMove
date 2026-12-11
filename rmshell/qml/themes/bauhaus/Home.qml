@@ -21,20 +21,20 @@ Item {
         Text {
             x: 40; anchors.verticalCenter: parent.verticalCenter
             visible: !browser.portal
-            text: (sys.battery >= 0 ? "BATTERY " + sys.battery + "%" + (sys.charging ? " CHG" : "") : "BATTERY --") + (sys.marker >= 0 ? "   MARKER " + sys.marker + "%" : "")
+            text: (sys.battery >= 0 ? (sys.charging ? root.t("BATTERY %1% CHG", sys.battery) : root.t("BATTERY %1%", sys.battery)) : root.t("BATTERY --")) + (sys.marker >= 0 ? "   " + root.t("MARKER %1%", sys.marker) : "")
             font.family: root.sans; font.pixelSize: root.fs(22); font.weight: Font.Bold; font.letterSpacing: 3
             color: sys.battery >= 0 && sys.battery <= 20 ? "#ff6b5e" : "white"
         }
         Text {
             anchors.right: parent.right; anchors.rightMargin: 40; anchors.verticalCenter: parent.verticalCenter
             visible: !browser.portal
-            text: sys.network.indexOf("Wi-Fi 1") === 0 ? "ONLINE" : "OFFLINE"
+            text: sys.network.indexOf("Wi-Fi 1") === 0 ? root.t("ONLINE") : root.t("OFFLINE")
             font.family: root.sans; font.pixelSize: root.fs(22); font.weight: Font.Bold; font.letterSpacing: 3
             color: sys.network.indexOf("Wi-Fi 1") === 0 ? page.yellow : "#aaa"
         }
         Text {
             anchors.centerIn: parent; visible: browser.portal
-            text: "WI-FI NEEDS LOGIN  >  TAP TO OPEN"
+            text: root.t("WI-FI NEEDS LOGIN  >  TAP TO OPEN")
             font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.Black; font.letterSpacing: 3; color: "white"
         }
         MouseArea { anchors.fill: parent; enabled: browser.portal; onClicked: root.openBrowser("portal") }
@@ -53,7 +53,7 @@ Item {
     }
     Column {
         x: 40; y: 484; spacing: 4
-        Text { text: root.caps(Qt.formatDate(root.now, "dddd")); font.family: page.hf; font.pixelSize: root.fs(62); color: page.ink }
+        Text { text: root.caps(root.fmtDate(root.now, "dddd")); font.family: page.hf; font.pixelSize: root.fs(62); color: page.ink }
         Text { text: root.caps(root.fullDate(root.now)); font.family: root.sans; font.pixelSize: root.fs(30); font.weight: Font.Black; font.letterSpacing: 2; color: page.ink }
     }
     Rectangle { x: 470; y: 380; width: 12; height: 280; color: page.ink; visible: false }
@@ -64,10 +64,10 @@ Item {
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: live.weather.temp !== undefined ? root.temp(live.weather.temp) : "--"
                    font.family: page.hf; font.pixelSize: root.fs(96); color: "white" }
             Text { anchors.horizontalCenter: parent.horizontalCenter; width: 220; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                   text: live.weather.temp !== undefined ? root.caps(live.weather.text || "") : "NO WEATHER"
+                   text: live.weather.temp !== undefined ? root.caps(root.t(live.weather.text || "")) : root.t("NO WEATHER")
                    font.family: root.sans; font.pixelSize: root.fs(22); font.weight: Font.Black; font.letterSpacing: 2; color: page.yellow }
             Text { anchors.horizontalCenter: parent.horizontalCenter; visible: live.weather.temp !== undefined
-                   text: "H " + root.temp(live.weather.high) + "  L " + root.temp(live.weather.low)
+                   text: root.t("H %1  L %2", root.temp(live.weather.high), root.temp(live.weather.low))
                    font.family: root.sans; font.pixelSize: root.fs(21); font.weight: Font.Bold; font.letterSpacing: 1; color: "white" }
         }
     }
@@ -86,7 +86,7 @@ Item {
                 Text { x: 24; y: 10; text: "0" + (index + 1); font.family: page.hf; font.pixelSize: root.fs(62)
                        color: page.colText[page.favIdx[index]] }
                 Text { x: 24; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; width: parent.width - 40; elide: Text.ElideRight
-                       text: modelData.label.toUpperCase(); font.family: page.hf; font.pixelSize: root.fs(29)
+                       text: root.t(modelData.label).toUpperCase(); font.family: page.hf; font.pixelSize: root.fs(29)
                        color: page.colText[page.favIdx[index]] }
                 MouseArea { anchors.fill: parent; onClicked: modelData.page === "sleep" ? root.goSleep() : root.go(modelData.page) }
             }
@@ -98,7 +98,7 @@ Item {
     Item {
         id: lightRow; x: 40; y: 1140; width: 874; height: 84
         visible: sys.light >= 0
-        Text { id: ll; anchors.verticalCenter: parent.verticalCenter; text: "LIGHT"; font.family: page.hf; font.pixelSize: root.fs(28); color: page.ink }
+        Text { id: ll; anchors.verticalCenter: parent.verticalCenter; text: root.t("LIGHT"); font.family: page.hf; font.pixelSize: root.fs(28); color: page.ink }
         Row {
             x: 130; anchors.verticalCenter: parent.verticalCenter; spacing: 6
             Repeater {
@@ -114,15 +114,15 @@ Item {
         Rectangle {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 84; height: 64
             color: sys.light === 0 ? page.red : page.paper; border.width: 4; border.color: page.ink
-            Text { anchors.centerIn: parent; text: "OFF"; font.family: page.hf; font.pixelSize: root.fs(24); color: sys.light === 0 ? "white" : page.ink }
+            Text { anchors.centerIn: parent; text: root.t("OFF"); font.family: page.hf; font.pixelSize: root.fs(24); color: sys.light === 0 ? "white" : page.ink }
             MouseArea { anchors.fill: parent; onClicked: { root.touch(); sys.light = 0 } }
         }
     }
 
     // ── headlines ──
     Rectangle { x: 0; y: 1224; width: parent.width; height: 8; color: page.ink }
-    Text { x: 40; y: 1244; text: "NEWS"; font.family: page.hf; font.pixelSize: root.fs(30); color: page.ink }
-    Text { anchors.right: parent.right; anchors.rightMargin: 40; y: 1252; text: sys.newsUpdated ? "UPDATED " + sys.newsUpdated : ""
+    Text { x: 40; y: 1244; text: root.t("NEWS"); font.family: page.hf; font.pixelSize: root.fs(30); color: page.ink }
+    Text { anchors.right: parent.right; anchors.rightMargin: 40; y: 1252; text: sys.newsUpdated ? root.t("UPDATED %1", sys.newsUpdated) : ""
            font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 2; color: "#555" }
     Column {
         x: 40; y: 1296; spacing: 0
@@ -139,14 +139,14 @@ Item {
             }
         }
     }
-    Text { x: 40; y: 1300; visible: root.newsData.length === 0; text: "NO HEADLINES YET"; font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.Bold; color: "#555" }
+    Text { x: 40; y: 1300; visible: root.newsData.length === 0; text: root.t("NO HEADLINES YET"); font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.Bold; color: "#555" }
 
     // ── bottom: all apps ──
     Rectangle { x: 0; y: 1584; width: parent.width; height: 112; color: page.ink }
     Shape { kind: "tri"; fill: page.yellow; x: 794; y: 1584; width: 160; height: 112 }
     Shape { kind: "half"; fill: page.red; x: 640; y: 1640; width: 112; height: 56 }
     Text { x: 40; anchors.verticalCenter: parent.bottom; anchors.verticalCenterOffset: -56
-           text: "ALL APPS"; font.family: page.hf; font.pixelSize: root.fs(54); color: page.yellow }
+           text: root.t("ALL APPS"); font.family: page.hf; font.pixelSize: root.fs(54); color: page.yellow }
     Text { x: 380; anchors.verticalCenter: parent.bottom; anchors.verticalCenterOffset: -56; text: ">"; font.family: page.hf; font.pixelSize: root.fs(54); color: "white" }
     MouseArea { x: 0; y: 1584; width: parent.width; height: 112; onClicked: root.go("apps") }
 }

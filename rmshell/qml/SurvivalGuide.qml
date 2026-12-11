@@ -10,7 +10,7 @@ Item {
     readonly property int pages: Math.max(1, Math.ceil(txt.contentHeight / sg.pageH))
     function open(i) { pageNo = 0; sel = i }
 
-    AppHeader { id: hd; title: "Survival Guide"; note: sg.topic ? "TOPIC " + (sg.sel + 1) + "/" + SD.TOPICS.length : "OFFLINE" }
+    AppHeader { id: hd; title: root.t("Survival Guide"); note: sg.topic ? root.t("TOPIC %1/%2", sg.sel + 1, SD.TOPICS.length) : root.t("OFFLINE") }
 
     // ---------- topic list ----------
     Column {
@@ -27,7 +27,7 @@ Item {
                 MouseArea { anchors.fill: parent; onClicked: sg.open(index) }
             }
         }
-        Caps { x: 4; topPadding: 12; text: "General guidance. Training and local advice come first."; color: "#555"; font.pixelSize: root.fs(18); font.letterSpacing: 1.5 }
+        Caps { x: 4; topPadding: 12; text: root.t("General guidance. Training and local advice come first."); color: "#555"; font.pixelSize: root.fs(18); font.letterSpacing: 1.5 }
     }
 
     // ---------- reading view ----------
@@ -51,11 +51,11 @@ Item {
         }
         Row {
             y: 128 + sg.pageH + 20; spacing: 12
-            Btn { width: 200; height: 96; size: 28; label: "‹ Topics"; onClicked: sg.sel = -1 }
-            Btn { width: 170; height: 96; size: 30; label: "‹ Prev"; dim: sg.pageNo === 0; onClicked: sg.pageNo = Math.max(0, sg.pageNo - 1) }
+            Btn { width: 200; height: 96; size: 28; label: root.t("‹ Topics"); onClicked: sg.sel = -1 }
+            Btn { width: 170; height: 96; size: 30; label: root.t("‹ Prev"); dim: sg.pageNo === 0; onClicked: sg.pageNo = Math.max(0, sg.pageNo - 1) }
             Text { width: 140; height: 96; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                    text: (sg.pageNo + 1) + " / " + sg.pages; font.family: root.sans; font.pixelSize: root.fs(28) }
-            Btn { width: 170; height: 96; size: 30; label: "Next ›"; dim: sg.pageNo >= sg.pages - 1; onClicked: sg.pageNo = Math.min(sg.pages - 1, sg.pageNo + 1) }
+            Btn { width: 170; height: 96; size: 30; label: root.t("Next ›"); dim: sg.pageNo >= sg.pages - 1; onClicked: sg.pageNo = Math.min(sg.pages - 1, sg.pageNo + 1) }
         }
     }
 }

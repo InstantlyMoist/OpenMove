@@ -10,7 +10,7 @@ Item {
     property int lastHits: 0
     property int draws: 0
     property int bestWin: 0
-    property string msg: "Pick up to 10 numbers, then draw"
+    property string msg: root.t("Pick up to 10 numbers, then draw")
     readonly property var chips: [5, 25, 100, 500]
     readonly property int spot: picks.length
     readonly property var table: KL.rows(spot)
@@ -21,23 +21,23 @@ Item {
         var p = picks.slice(), i = p.indexOf(n)
         if (i >= 0) p.splice(i, 1)
         else if (p.length < 10) p.push(n)
-        else { msg = "You can pick at most 10 numbers"; return }
+        else { msg = root.t("You can pick at most 10 numbers"); return }
         p.sort(function (a, b) { return a - b })
         picks = p; drawn = []; lastWin = 0; lastHits = 0
-        msg = p.length ? p.length + " picked. Draw when ready" : "Pick up to 10 numbers, then draw"
+        msg = p.length ? root.t("%1 picked. Draw when ready", p.length) : root.t("Pick up to 10 numbers, then draw")
     }
-    function quick() { picks = KL.quickPick(5); drawn = []; lastWin = 0; lastHits = 0; msg = "Quick pick: 5 numbers" }
-    function clearPicks() { picks = []; drawn = []; lastWin = 0; lastHits = 0; msg = "Pick up to 10 numbers, then draw" }
+    function quick() { picks = KL.quickPick(5); drawn = []; lastWin = 0; lastHits = 0; msg = root.t("Quick pick: 5 numbers") }
+    function clearPicks() { picks = []; drawn = []; lastWin = 0; lastHits = 0; msg = root.t("Pick up to 10 numbers, then draw") }
     function play() {
-        if (spot === 0) { msg = "Pick at least one number"; return }
-        if (bank.chips < bet) { msg = "Not enough chips for that bet"; return }
+        if (spot === 0) { msg = root.t("Pick at least one number"); return }
+        if (bank.chips < bet) { msg = root.t("Not enough chips for that bet"); return }
         bank.add(-bet)
         var d = KL.draw(), h = KL.hitList(picks, d).length, m = KL.pay(spot, h), ret = bet * m
         if (ret > 0) bank.add(ret)
         drawn = d; lastHits = h; lastWin = ret - bet
         draws++
         if (ret - bet > bestWin) bestWin = ret - bet
-        msg = h === 0 ? "No hits. Better luck next time" : (ret > bet ? "Hit " + h + " of " + spot + " · won " + (ret - bet) : (ret === bet ? "Hit " + h + " of " + spot + " · your stake back" : "Hit " + h + " of " + spot + " · paid " + ret + " back"))
+        msg = h === 0 ? root.t("No hits. Better luck next time") : (ret > bet ? root.t("Hit %1 of %2 · won %3", h, spot, ret - bet) : (ret === bet ? root.t("Hit %1 of %2 · your stake back", h, spot) : root.t("Hit %1 of %2 · paid %3 back", h, spot, ret)))
         save()
     }
 
@@ -45,7 +45,7 @@ Item {
         try { var o = JSON.parse(sys.readData("keno") || "{}"); draws = o.draws || 0; bestWin = o.bestWin || 0 } catch (e) {}
     }
 
-    AppHeader { id: hd; title: "Keno"; note: bank.chips + " CHIPS" }
+    AppHeader { id: hd; title: root.t("Keno"); note: root.t("%1 CHIPS", bank.chips) }
 
     Text { x: 30; y: 132; width: 798; height: 70; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap
            text: kn.msg; font.family: root.serif; font.pixelSize: root.fs(38); font.weight: Font.DemiBold
@@ -68,12 +68,12 @@ Item {
         }
     }
     Caps { x: 4; y: 858; width: 850; color: "#777"; font.pixelSize: root.fs(18); font.letterSpacing: 2
-           text: "BLUE = YOUR PICKS   ·   BLACK = DRAWN   ·   RED = HIT" }
+           text: root.t("BLUE = YOUR PICKS   ·   BLACK = DRAWN   ·   RED = HIT") }
 
     // Pay table for the current spot
     Rectangle {
         x: 4; y: 896; width: 850; height: 270; radius: 16; border.width: 2; border.color: "black"; color: "white"
-        Caps { x: 24; y: 18; text: kn.spot > 0 ? "PAY TABLE · " + kn.spot + " SPOT" : "PAY TABLE · PICK NUMBERS TO SEE IT"; color: root.blue }
+        Caps { x: 24; y: 18; text: kn.spot > 0 ? root.t("PAY TABLE · %1 SPOT", kn.spot) : root.t("PAY TABLE · PICK NUMBERS TO SEE IT"); color: root.blue }
         Column {
             x: 24; y: 58; spacing: 2
             Repeater {
@@ -82,7 +82,7 @@ Item {
                        readonly property bool mine: kn.drawn.length > 0 && modelData.k === kn.lastHits
                        Rectangle { anchors.fill: parent; color: mine ? "#fbe8bf" : "transparent" }
                        Text { x: 12; anchors.verticalCenter: parent.verticalCenter; font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.DemiBold
-                              text: modelData.k + " hit" + (modelData.k === 1 ? "" : "s") }
+                              text: modelData.k === 1 ? root.t("1 hit") : root.t("%1 hits", modelData.k) }
                        Text { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.Bold
                               text: "×" + modelData.m } } }
         }
@@ -94,30 +94,30 @@ Item {
                        readonly property bool mine: kn.drawn.length > 0 && modelData.k === kn.lastHits
                        Rectangle { anchors.fill: parent; color: mine ? "#fbe8bf" : "transparent" }
                        Text { x: 12; anchors.verticalCenter: parent.verticalCenter; font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.DemiBold
-                              text: modelData.k + " hits" }
+                              text: root.t("%1 hits", modelData.k) }
                        Text { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; font.family: root.sans; font.pixelSize: root.fs(26); font.weight: Font.Bold
                               text: "×" + modelData.m } } }
         }
         Caps { x: 24; y: 206; width: 800; color: "#777"; font.pixelSize: root.fs(18); font.letterSpacing: 1.5; wrapMode: Text.WordWrap
-               text: "×N IS THE TOTAL RETURN PER CHIP, STAKE INCLUDED. NO ENTRY = NOTHING PAID." }
+               text: root.t("×N IS THE TOTAL RETURN PER CHIP, STAKE INCLUDED. NO ENTRY = NOTHING PAID.") }
     }
 
     // Actions
     Row {
         x: 4; y: 1190; spacing: 10
-        Btn { width: 330; height: 110; size: 38; filled: true; label: "Draw · " + kn.bet; dim: kn.spot === 0 || bank.chips < kn.bet; onClicked: kn.play() }
-        Btn { width: 260; height: 110; size: 34; label: "Quick pick"; onClicked: kn.quick() }
-        Btn { width: 240; height: 110; size: 34; label: "Clear"; dim: kn.spot === 0; onClicked: kn.clearPicks() }
+        Btn { width: 330; height: 110; size: 38; filled: true; label: root.t("Draw · %1", kn.bet); dim: kn.spot === 0 || bank.chips < kn.bet; onClicked: kn.play() }
+        Btn { width: 260; height: 110; size: 34; label: root.t("Quick pick"); onClicked: kn.quick() }
+        Btn { width: 240; height: 110; size: 34; label: root.t("Clear"); dim: kn.spot === 0; onClicked: kn.clearPicks() }
     }
     Row {
         x: 4; y: 1326; spacing: 14
-        Caps { width: 110; anchors.verticalCenter: parent.verticalCenter; text: "BET" }
+        Caps { width: 110; anchors.verticalCenter: parent.verticalCenter; text: root.t("BET") }
         Repeater {
             model: kn.chips
             Btn { width: 170; height: 96; size: 34; label: modelData; filled: kn.bet === modelData; dim: bank.chips < modelData; onClicked: kn.bet = modelData }
         }
     }
-    Btn { visible: bank.chips < 5; x: 4; y: 1440; width: 850; height: 96; size: 30; label: "Out of chips · refill 1000"; onClicked: bank.add(1000 - bank.chips) }
+    Btn { visible: bank.chips < 5; x: 4; y: 1440; width: 850; height: 96; size: 30; label: root.t("Out of chips · refill 1000"); onClicked: bank.add(1000 - bank.chips) }
     Caps { x: 4; y: 1560; width: 850; color: "#777"; font.pixelSize: root.fs(18); font.letterSpacing: 2
-           text: "DRAWS " + kn.draws + "   ·   BEST WIN +" + kn.bestWin + "   ·   20 OF 80 DRAWN, 10 SPOTS MAX" }
+           text: root.t("DRAWS %1   ·   BEST WIN +%2   ·   20 OF 80 DRAWN, 10 SPOTS MAX", kn.draws, kn.bestWin) }
 }

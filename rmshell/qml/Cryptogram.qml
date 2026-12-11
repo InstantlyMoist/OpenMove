@@ -72,7 +72,7 @@ Item {
         hints++; hinted = true; sel = t
         var g = guess.slice(); g[t] = inv[t]; apply(g)
         if (won) return
-        hintCi = t; hintMsg = "Revealed: every " + C.L[t] + " is " + inv[t] + ". It is the most common letter left"
+        hintCi = t; hintMsg = root.t("Revealed: every %1 is %2. It is the most common letter left", C.L[t], inv[t])
         hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: cg.clearHint() }
@@ -80,7 +80,7 @@ Item {
 
     Component.onCompleted: { if (!load() || qi < 0) newQuote(); else save(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
 
-    AppHeader { id: hd; title: "Cryptogram"; note: cg.solvedCount + " SOLVED · " + (cg.won && cg.hints > 0 ? cg.hints + (cg.hints === 1 ? " HINT" : " HINTS") : cg.perfect + " UNAIDED") }
+    AppHeader { id: hd; title: root.t("Cryptogram"); note: root.t("%1 SOLVED · %2", cg.solvedCount, cg.won && cg.hints > 0 ? (cg.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", cg.hints)) : root.t("%1 UNAIDED", cg.perfect)) }
 
     Flow {
         id: qf
@@ -145,11 +145,11 @@ Item {
         anchors.bottom: grid.top; anchors.bottomMargin: 14; anchors.horizontalCenter: parent.horizontalCenter
         width: 820; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(36)
         color: cg.won ? "#178a3c" : "#555"
-        text: cg.won ? "Solved, " + cg.cur[1] + "." + (cg.hints > 0 ? " " + cg.hints + (cg.hints === 1 ? " hint" : " hints") + " used." : cg.hinted ? "" : " No hints used.")
+        text: cg.won ? (cg.hints > 0 ? (cg.hints === 1 ? root.t("Solved, %1. 1 hint used.", cg.cur[1]) : root.t("Solved, %1. %2 hints used.", cg.cur[1], cg.hints)) : cg.hinted ? root.t("Solved, %1.", cg.cur[1]) : root.t("Solved, %1. No hints used.", cg.cur[1]))
             : cg.hintMsg !== "" ? cg.hintMsg
-            : cg.checked ? cg.sc.ok + " of " + cg.sc.total + " letters correct"
-            : cg.sel >= 0 ? "Now tap the plain letter for the selected code"
-            : "Tap a code letter above, then its plain letter below"
+            : cg.checked ? root.t("%1 of %2 letters correct", cg.sc.ok, cg.sc.total)
+            : cg.sel >= 0 ? root.t("Now tap the plain letter for the selected code")
+            : root.t("Tap a code letter above, then its plain letter below")
     }
 
     Grid {
@@ -170,9 +170,9 @@ Item {
     Row {
         id: btns
         anchors.bottom: parent.bottom; anchors.bottomMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; spacing: 19
-        Btn { width: 200; label: "Check"; size: 30; onClicked: cg.checkAnswer() }
-        Btn { width: 200; label: "Hint"; size: 30; visible: cg.hintsOn; dim: cg.won; onClicked: cg.hint() }
-        Btn { width: 200; label: "Clear"; size: 30; dim: cg.won || cg.sel < 0; onClicked: cg.clearSel() }
-        Btn { width: 200; label: "Next quote"; size: 30; filled: cg.won; onClicked: cg.newQuote() }
+        Btn { width: 200; label: root.t("Check"); size: 30; onClicked: cg.checkAnswer() }
+        Btn { width: 200; label: root.t("Hint"); size: 30; visible: cg.hintsOn; dim: cg.won; onClicked: cg.hint() }
+        Btn { width: 200; label: root.t("Clear"); size: 30; dim: cg.won || cg.sel < 0; onClicked: cg.clearSel() }
+        Btn { width: 200; label: root.t("Next quote"); size: 30; filled: cg.won; onClicked: cg.newQuote() }
     }
 }

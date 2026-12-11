@@ -17,8 +17,8 @@ Item {
         root.appTabs[tab][1].forEach(function (sec) {
             var apps = sec[1].filter(function (a) { return !root.appHidden(a[1]) })
             if (apps.length === 0) return
-            out.push({ h: true, label: sec[0] })
-            apps.forEach(function (a) { out.push({ h: false, label: a[0], page: a[1], c: ci++ }) })
+            out.push({ h: true, label: root.t(sec[0]) })
+            apps.forEach(function (a) { out.push({ h: false, label: root.t(a[0]), page: a[1], c: ci++ }) })
         })
         return out
     }
@@ -40,9 +40,9 @@ Item {
         Rectangle { x: 40; y: 24; width: 72; height: 72; radius: 36; color: "white"; border.width: 4; border.color: "#ffd84a"
             Rectangle { x: 20; y: 12; width: 32; height: 32; radius: 16; color: "#37a526" }
             Rectangle { x: 12; y: 40; width: 48; height: 26; radius: 13; color: "#2f8de0" } }
-        Text { x: 132; height: 120; verticalAlignment: Text.AlignVCenter; text: "All Programs"; color: "white"; font.family: pg.ff; font.bold: true; font.pixelSize: root.fs(48); style: Text.Raised; styleColor: "#073a90" }
+        Text { x: 132; height: 120; verticalAlignment: Text.AlignVCenter; text: root.t("All Programs"); color: "white"; font.family: pg.ff; font.bold: true; font.pixelSize: root.fs(48); style: Text.Raised; styleColor: "#073a90" }
         Rectangle { x: 750; y: 28; width: 164; height: 64; radius: 12; color: "#d8412b"; border.width: 3; border.color: "white"
-            Text { anchors.centerIn: parent; text: "Close  ×"; color: "white"; font.family: pg.ff; font.bold: true; font.pixelSize: root.fs(28) }
+            Text { anchors.centerIn: parent; text: root.t("Close") + "  ×"; color: "white"; font.family: pg.ff; font.bold: true; font.pixelSize: root.fs(28) }
             MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: root.go("home") } }
     }
 
@@ -53,8 +53,8 @@ Item {
         Repeater { model: root.appTabs
             Rectangle { width: 250; height: 104; color: root.appsTab === index ? "#1f6fe0" : "white"
                 Rectangle { x: 18; y: 28; width: 48; height: 48; radius: 10; color: root.appsTab === index ? "white" : pg.icoCols[index % 9]
-                    Text { anchors.centerIn: parent; text: modelData[0].charAt(0); color: root.appsTab === index ? "#1f6fe0" : "white"; font.bold: true; font.pixelSize: root.fs(28); font.family: pg.ff } }
-                Text { x: 80; width: 160; height: 104; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: modelData[0]; color: root.appsTab === index ? "white" : "#12233d"; font.family: pg.ff; font.pixelSize: root.fs(30); font.weight: Font.DemiBold }
+                    Text { anchors.centerIn: parent; text: root.t(modelData[0]).charAt(0); color: root.appsTab === index ? "#1f6fe0" : "white"; font.bold: true; font.pixelSize: root.fs(28); font.family: pg.ff } }
+                Text { x: 80; width: 160; height: 104; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: root.t(modelData[0]); color: root.appsTab === index ? "white" : "#12233d"; font.family: pg.ff; font.pixelSize: root.fs(30); font.weight: Font.DemiBold }
                 Rectangle { x: 0; y: 103; width: 250; height: 1; color: "#dbe6f5" }
                 MouseArea { anchors.fill: parent; onClicked: root.appsTab = index } } } }
 
@@ -79,12 +79,12 @@ Item {
     // pager
     Row { x: 270; y: 1518; spacing: 14; visible: pg.pages.length > 1
         Rectangle { width: 170; height: 72; radius: 12; color: pg.page > 0 ? "#0a56c8" : "#a9c3e6"
-            Text { anchors.centerIn: parent; text: "<  Prev"; color: "white"; font.family: pg.ff; font.bold: true; font.pixelSize: root.fs(28) }
+            Text { anchors.centerIn: parent; text: "<  " + root.t("Prev"); color: "white"; font.family: pg.ff; font.bold: true; font.pixelSize: root.fs(28) }
             MouseArea { anchors.fill: parent; onClicked: if (pg.page > 0) pg.page-- } }
         Rectangle { width: 296; height: 72; color: "transparent"
-            Text { anchors.centerIn: parent; text: "Page " + (pg.page + 1) + " of " + pg.pages.length; color: "#0a3f9e"; font.family: pg.ff; font.bold: true; font.pixelSize: root.fs(26) } }
+            Text { anchors.centerIn: parent; text: root.t("Page %1 of %2", pg.page + 1, pg.pages.length); color: "#0a3f9e"; font.family: pg.ff; font.bold: true; font.pixelSize: root.fs(26) } }
         Rectangle { width: 170; height: 72; radius: 12; color: pg.page < pg.pages.length - 1 ? "#0a56c8" : "#a9c3e6"
-            Text { anchors.centerIn: parent; text: "Next  >"; color: "white"; font.family: pg.ff; font.bold: true; font.pixelSize: root.fs(28) }
+            Text { anchors.centerIn: parent; text: root.t("Next") + "  >"; color: "white"; font.family: pg.ff; font.bold: true; font.pixelSize: root.fs(28) }
             MouseArea { anchors.fill: parent; onClicked: if (pg.page < pg.pages.length - 1) pg.page++ } } }
 
     // taskbar (start = home)
@@ -95,10 +95,10 @@ Item {
             Rectangle { x: 0; y: 0; width: 30; height: 30; color: "#6bd04a" }
             Rectangle { x: 20; y: 22; width: 44; height: 44; radius: 22; color: "white"
                 Rectangle { x: 12; y: 12; width: 20; height: 20; radius: 10; color: "#35a01f" } }
-            Text { x: 80; height: 88; verticalAlignment: Text.AlignVCenter; text: "start"; color: "white"; font.family: pg.ff; font.italic: true; font.bold: true; font.pixelSize: root.fs(44); style: Text.Raised; styleColor: "#1f6d0e" }
+            Text { x: 80; height: 88; verticalAlignment: Text.AlignVCenter; text: root.t("start"); color: "white"; font.family: pg.ff; font.italic: true; font.bold: true; font.pixelSize: root.fs(44); style: Text.Raised; styleColor: "#1f6d0e" }
             MouseArea { anchors.fill: parent; onClicked: root.go("home") } }
         Rectangle { x: 560; y: 0; width: 394; height: 88; color: "#1c8fe6"; border.width: 2; border.color: "#0a56c8"
             Text { anchors.centerIn: parent; text: root.clock(root.now) + (sys.battery >= 0 ? "   " + sys.battery + "%" : ""); color: "white"; font.family: pg.ff; font.bold: true; font.pixelSize: root.fs(32) } }
-        Text { x: 250; width: 290; height: 88; verticalAlignment: Text.AlignVCenter; text: "All Programs"; color: "white"; font.family: pg.ff; font.pixelSize: root.fs(26); font.weight: Font.DemiBold; opacity: 0.9 }
+        Text { x: 250; width: 290; height: 88; verticalAlignment: Text.AlignVCenter; text: root.t("All Programs"); color: "white"; font.family: pg.ff; font.pixelSize: root.fs(26); font.weight: Font.DemiBold; opacity: 0.9 }
     }
 }

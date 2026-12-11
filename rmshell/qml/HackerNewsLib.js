@@ -18,6 +18,7 @@ function domainOf(url) {
     return m ? m[1].toLowerCase() : "";
 }
 // Unix seconds -> "now", "23m", "5h", "3d".
+// t: "now"  // t: "%1m"  // t: "%1h"  // t: "%1d"
 function age(unixSec, nowMs) {
     var mins = Math.floor((nowMs / 1000 - unixSec) / 60);
     if (mins < 1) return "now";
