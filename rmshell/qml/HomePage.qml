@@ -63,7 +63,8 @@ Item {
                 spacing: root.compactMast ? 2 : 4
                 visible: root.showWeather && live.weather.temp !== undefined
                 Text { anchors.right: parent.right; text: root.temp(live.weather.temp); font.family: root.serif; font.pixelSize: root.fs(root.compactMast ? 72 : 112); font.weight: Font.DemiBold; color: "white"; height: root.compactMast ? 72 : 112 }
-                Text { anchors.right: parent.right; text: root.t(live.weather.text || ""); font.family: root.serif; font.pixelSize: root.fs(root.compactMast ? 28 : 34); color: "white" }
+                Text { anchors.right: parent.right; width: Math.min(implicitWidth, 220); horizontalAlignment: Text.AlignRight
+                       fontSizeMode: Text.HorizontalFit; minimumPixelSize: 18; text: root.t(live.weather.text || ""); font.family: root.serif; font.pixelSize: root.fs(root.compactMast ? 28 : 34); color: "white" }
                 Text { anchors.right: parent.right; text: root.t("H %1   L %2", root.temp(live.weather.high), root.temp(live.weather.low))
                        font.family: root.sans; font.pixelSize: root.fs(20); font.weight: Font.Bold; font.letterSpacing: 2; color: "#bbb" }
                 Text { anchors.right: parent.right; text: "↑ " + root.hm(live.weather.sunrise) + "   ↓ " + root.hm(live.weather.sunset)

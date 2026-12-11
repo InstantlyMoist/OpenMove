@@ -23,6 +23,10 @@
 </p>
 
 <p align="center">
+  <a href="https://ko-fi.com/I2R22C8BSQ"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support OpenMove on Ko-fi"></a>
+</p>
+
+<p align="center">
   <img src="docs/images/hero.png" alt="OpenMove on a reMarkable Paper Pro Move e-ink tablet: the offline AI chat writing code, the home screen with weather and news, the games tab, and chess against Stockfish" width="100%">
 </p>
 
@@ -329,6 +333,14 @@ when you open the cover. Auto-sleep is on by default.
 
 ### Can I write my own apps?
 Yes. An app is one QML file, and the guide has the building blocks: [docs/writing-apps.md](docs/writing-apps.md).
+
+## Support
+
+OpenMove is free and stays free. If you like it and want to chip in, a coffee is always nice.
+
+<a href="https://ko-fi.com/I2R22C8BSQ"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support OpenMove on Ko-fi"></a>
+
+A star, a bug report or a new language helps too.
 
 ## Credits
 
