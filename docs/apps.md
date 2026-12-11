@@ -50,6 +50,8 @@ Everything on the All apps screen, by tab. Every game has a ? button with the fu
 
 Plus the built-ins on the home screen: Notes (pen), News, Weather, Calendar, Timer, Sudoku, Calculator, System.
 
+Calendar: tap a day, then Add, to give it an event (title, all day or a time, optional yearly repeat). Events are stored in `data/calendar.json`; each month also has a pen notepad at the bottom, stored in `data/calendar_notes.json` (strokes as integer coordinates 0-1000 of the pad).
+
 **Notes to the reMarkable library**: the editor's **Send** button turns the note into a PDF (all pages, paper
 template included, 264 ppi like the screen) and puts it in the library as "Note <title>". Sending again updates
 the same document (the id is derived from the note). It appears the next time the stock UI starts. Offline test:

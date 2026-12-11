@@ -20,11 +20,13 @@
 #include <QPainter>
 #include <QSaveFile>
 #include <zlib.h>
+#include <QJSEngine>
 
 static const qint64 MAX_UPLOAD = 50LL * 1024 * 1024;
 static const qint64 MAX_FORM = 64 * 1024;
 static const qint64 MAX_PICTURE = 25LL * 1024 * 1024;
-static const qint64 MAX_FONT = 30LL * 1024 * 1024;
+static const qint64 MAX_FONT = 40LL * 1024 * 1024;
+static const qint64 MAX_QUOTES = 8LL * 1024 * 1024;
 static const int IDLE_MINUTES = 15;
 static const int MAX_CONNS = 4;
 
@@ -346,7 +348,7 @@ void WebServer::onReadyRead(QTcpSocket *s) {
         if (c.headers.contains("transfer-encoding")) { reply(s, 411, "text/plain", "Length required"); m_conns.remove(s); return; }
         c.length = c.headers.value("content-length").toLongLong();
         const QString path = c.path.section('?', 0, 0);
-        const qint64 limit = path == "/upload" ? MAX_UPLOAD + 64 * 1024 : path == "/pictures" ? MAX_PICTURE + 64 * 1024 : path == "/fonts" ? MAX_FONT + 64 * 1024 : MAX_FORM;
+        const qint64 limit = path == "/upload" ? MAX_UPLOAD + 64 * 1024 : path == "/pictures" ? MAX_PICTURE + 64 * 1024 : path == "/fonts" ? MAX_FONT + 64 * 1024 : path == "/quotes" ? MAX_QUOTES + 64 * 1024 : MAX_FORM;
         if (c.length < 0 || c.length > limit) { reply(s, 413, "text/plain", "Too large"); m_conns.remove(s); return; }
         if (c.method == "POST" && !c.headers.contains("content-length")) { reply(s, 411, "text/plain", "Length required"); m_conns.remove(s); return; }
         // unauthenticated posts are refused before any body is read
@@ -599,7 +601,7 @@ void WebServer::uploadFont(QTcpSocket *s, const Conn &c) {
     if (!m_fonts) { json(s, 503, QJsonObject{{"error", "Fonts are not available."}}); return; }
     QByteArray data; QString filename;
     if (!multipartFile(c.headers.value("content-type"), QByteArray::fromRawData(c.buf.constData() + c.bodyStart, int(c.length)), &data, &filename)) { json(s, 400, QJsonObject{{"error", "No file received."}}); return; }
-    if (data.size() > MAX_FONT) { json(s, 413, QJsonObject{{"error", "That font is over 30 MB."}}); return; }
+    if (data.size() > MAX_FONT) { json(s, 413, QJsonObject{{"error", "That font is over 40 MB."}}); return; }
     const QString ext = Fonts::sniffExtension(data.left(4));
     if (ext.isEmpty()) {
         const bool woff = data.startsWith("wOFF") || data.startsWith("wOF2");
@@ -630,11 +632,42 @@ QByteArray WebServer::fontsJson() const {
     return QJsonDocument(QJsonObject{{"items", a}}).toJson(QJsonDocument::Compact);
 }
 
+// ── quotes (Quotes app, home screen) ─────────────────────────────────────────
+// A Kindle "My Clippings.txt" or a plain list. Parsed and merged by qml/QuoteImport.js (one parser, shared with the tablet's tests),
+// into data/quotes_user.json: [{t: text, a: author, b: book}].
+static QString quoteJsPath() {
+    const QByteArray q = qgetenv("RMSHELL_QML");
+    const QString dir = !q.isEmpty() ? QFileInfo(QString::fromLocal8Bit(q)).absolutePath()
+                                     : (qEnvironmentVariableIsEmpty("RMSHELL_HOME") ? QString("/home/root/rmshell") : QString::fromLocal8Bit(qgetenv("RMSHELL_HOME"))) + "/qml";
+    return dir + "/QuoteImport.js";
+}
+void WebServer::uploadQuotes(QTcpSocket *s, const Conn &c) {
+    QByteArray data; QString filename;
+    if (!multipartFile(c.headers.value("content-type"), QByteArray::fromRawData(c.buf.constData() + c.bodyStart, int(c.length)), &data, &filename) || data.isEmpty()) { json(s, 400, QJsonObject{{"error", "No file received."}}); return; }
+    if (data.size() > MAX_QUOTES) { json(s, 413, QJsonObject{{"error", "That file is over 8 MB."}}); return; }
+    QFile jf(quoteJsPath());
+    if (!jf.open(QIODevice::ReadOnly)) { json(s, 500, QJsonObject{{"error", "The tablet cannot import quotes (QuoteImport.js missing)."}}); return; }
+    QJSEngine e;
+    QString src = QString::fromUtf8(jf.readAll());
+    src.remove(QRegularExpression("^\\s*\\.pragma library[^\n]*\n"));
+    if (e.evaluate(src, "QuoteImport.js").isError()) { json(s, 500, QJsonObject{{"error", "The tablet cannot import quotes."}}); return; }
+    const QJSValue r = e.globalObject().property("mergeJson").call({m_sys->readData("quotes_user"), QString::fromUtf8(data)});
+    const QJsonObject o = QJsonDocument::fromJson(r.toString().toUtf8()).object();
+    if (r.isError() || !o.contains("list")) { json(s, 500, QJsonObject{{"error", "Could not read that file."}}); return; }
+    const int added = o.value("added").toInt(), total = o.value("list").toArray().size();
+    if (added > 0) {
+        m_sys->writeData("quotes_user", QString::fromUtf8(QJsonDocument(o.value("list").toArray()).toJson(QJsonDocument::Compact)));
+        emit dataChanged("quotes_user");
+    }
+    json(s, 200, QJsonObject{{"ok", true}, {"added", added}, {"total", total},
+        {"note", added == 0 ? "No new quotes (all were already on the tablet, or none were found)." : QString("Added %1 quote%2 (%3 on the tablet).").arg(added).arg(added == 1 ? "" : "s").arg(total)}});
+}
+
 void WebServer::handle(QTcpSocket *s, Conn &c) {
     m_lastRequest = QDateTime::currentMSecsSinceEpoch();
     const QString path = c.path.section('?', 0, 0);
     // the upload routes read the raw buffer themselves: no copy of a 50 MB body here
-    const QByteArray body = (path == "/upload" || path == "/pictures" || path == "/fonts") ? QByteArray() : c.buf.mid(c.bodyStart, int(c.length));
+    const QByteArray body = (path == "/upload" || path == "/pictures" || path == "/fonts" || path == "/quotes") ? QByteArray() : c.buf.mid(c.bodyStart, int(c.length));
     // cross-site posts are refused. The PIN login is exempt: the PIN guards it, and browsers disagree on what they
     // send there (Chrome's "send anyway" resends with Origin: null, Chrome on iPhone sent an origin that did not
     // match the Host). Elsewhere: the browser's own Sec-Fetch-Site wins; without it, Origin's host must be ours.
@@ -682,6 +715,7 @@ void WebServer::handle(QTcpSocket *s, Conn &c) {
     else if (path == "/upload") upload(s, c);
     else if (path == "/pictures") uploadPicture(s, c);
     else if (path == "/fonts") uploadFont(s, c);
+    else if (path == "/quotes") uploadQuotes(s, c);
     else if (path == "/fonts/delete") {
         if (m_fonts && m_fonts->remove(parseForm(body).value("name"))) reply(s, 200, "application/json; charset=utf-8", fontsJson());
         else json(s, 404, QJsonObject{{"error", "No such font."}});
@@ -726,8 +760,10 @@ li button{width:auto;margin:0;padding:6px 12px;background:#eee;color:#111}.m{col
 <input id="pf" type="file" accept="image/*" multiple><button id="pb">Upload pictures (max 25 MB each)</button><p class="m" id="pm"></p>
 <ul id="pl"></ul></section>
 <section><h2>Fonts</h2><p class="m">Your own .ttf or .otf fonts. Pick them on the tablet in Settings, Fonts.</p>
-<input id="ff" type="file" accept=".ttf,.otf,.ttc" multiple><button id="fob">Upload fonts (max 30 MB each)</button><p class="m" id="fom"></p>
+<input id="ff" type="file" accept=".ttf,.otf,.ttc" multiple><button id="fob">Upload fonts (max 40 MB each)</button><p class="m" id="fom"></p>
 <ul id="fol"></ul></section>
+<section><h2>Quotes</h2><p class="m">Your own quotes for the Quotes app and the home screen. Upload a Kindle "My Clippings.txt", or a .txt with quotes separated by a blank line and an optional last line like "&mdash; Author, Book". Quotes already on the tablet are skipped.</p>
+<input id="qf" type="file" accept=".txt,text/plain"><button id="qb">Upload quotes (max 8 MB)</button><p class="m" id="qm"></p></section>
 <script>
 function $(i){return document.getElementById(i)}
 function enc(o){return Object.keys(o).map(function(k){return encodeURIComponent(k)+"="+encodeURIComponent(o[k])}).join("&")}
@@ -770,11 +806,16 @@ b.onclick=function(){if(confirm("Delete "+p.file+"?"))post("/fonts/delete",{name
 l.appendChild(s);l.appendChild(b);u.appendChild(l)});if(!(j.items||[]).length)u.innerHTML="<li><span>No fonts yet.</span></li>"}
 function fload(){var x=new XMLHttpRequest();x.open("GET","/fonts");x.onload=function(){if(x.status==200)flist(JSON.parse(x.responseText))};x.send()}
 function fup(fs,i,msgs){if(i>=fs.length){$("fom").textContent=msgs.join(" ");fload();$("ff").value="";return}
-var f=fs[i];if(f.size>30*1024*1024){fup(fs,i+1,msgs.concat([f.name+" is over 30 MB."]));return}
+var f=fs[i];if(f.size>40*1024*1024){fup(fs,i+1,msgs.concat([f.name+" is over 40 MB."]));return}
 var d=new FormData();d.append("file",f,f.name);var x=new XMLHttpRequest();x.open("POST","/fonts");
 x.upload.onprogress=function(e){if(e.lengthComputable)$("fom").textContent=f.name+": "+Math.round(e.loaded/e.total*100)+"%"};
 x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}fup(fs,i+1,msgs.concat([x.status==200?j.note:f.name+": "+(j.error||"failed")]))};
 x.onerror=function(){$("fom").textContent="Upload failed.";fload()};x.send(d)}
 $("fob").onclick=function(){var fs=$("ff").files;if(!fs.length){$("fom").textContent="Pick fonts first.";return}fup(fs,0,[])};
+$("qb").onclick=function(){var f=$("qf").files[0];if(!f){$("qm").textContent="Pick a file first.";return}
+if(f.size>8*1024*1024){$("qm").textContent="That file is over 8 MB.";return}
+var d=new FormData();d.append("file",f,f.name);var x=new XMLHttpRequest();x.open("POST","/quotes");
+x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}say("qm",x.status,j);if(x.status==200)$("qf").value=""};
+x.onerror=function(){$("qm").textContent="Upload failed."};x.send(d)};
 load();pload();fload();
 </script></body></html>)HTML";

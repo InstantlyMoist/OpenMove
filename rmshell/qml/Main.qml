@@ -121,13 +121,20 @@ Rectangle {
         wokeAt = Date.now(); lastInput = Date.now()
         now = new Date()
         sys.refresh()
-        wakeRefresh.n = 0; wakeRefresh.restart()
+        wakeRefresh.n = 0; wakeRefresh.stale = Date.now() - sleptAt.getTime() > 5 * 60 * 1000; wakeRefresh.restart()
         page = "home"
     }
     // Wi-Fi comes back ~10 s after waking (the stock OS switches it off during sleep): check every 3 s for a
     // minute so "offline" goes away as soon as it's connected, not at the next 30 s refresh
-    Timer { id: wakeRefresh; property int n: 0; interval: 3000; repeat: true
-            onTriggered: { sys.refresh(); if (++n >= 20 || /^Wi-Fi \d/.test(sys.network)) stop() } }
+    // after a longer sleep the AI models and the weather are stale (their timers pause in suspend): fetch them as soon
+    // as Wi-Fi is back
+    Timer { id: wakeRefresh; property int n: 0; property bool stale: false; interval: 3000; repeat: true
+            onTriggered: {
+                sys.refresh()
+                const online = /^Wi-Fi \d/.test(sys.network)
+                if (online && stale) { stale = false; live.refreshAi(); live.refreshWeather() }
+                if (++n >= 20 || online) stop()
+            } }
 
     Timer {                             // 1 s heartbeat: clock (per minute), wake + idle detection
         interval: 1000; running: true; repeat: true

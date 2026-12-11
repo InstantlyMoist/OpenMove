@@ -1,5 +1,7 @@
 import QtQuick
 import "QuotesData.js" as QD
+import "QuoteImport.js" as QI
+import "CalendarLib.js" as CL
 Item {
     // Strings from C++ shown here (translated where shown):
     // t: "P2000 collector not running"
@@ -446,8 +448,9 @@ Item {
                 readonly property var tick: root.now
                 readonly property var nextHol: root.nextHoliday(root.now)
                 readonly property var shop: { var t = tick; try { return Object.keys(JSON.parse(sys.readData("shopping") || "{}")) } catch (e) { return [] } }
+                readonly property var nextEv: { var t = tick; return CL.next(CL.parse(sys.readData("calendar")), root.now, 30) }   // today's or the next event within a month
                 readonly property int habitsDone: { var t = tick, n = 0, k = root.fmtDate(root.now, "yyyy-MM-dd"); try { var o = JSON.parse(sys.readData("habits") || "{}"); for (var x in o) if (x.indexOf(k) === 0) n++ } catch (e) {} return n }
-                readonly property var q: QD.QUOTES[QD.qotd(root.now)]
+                readonly property var q: { var t = tick; return QI.pick(QD.QUOTES, QI.load(sys.readData("quotes_user")), root.setting("home.quoteSource", "both"), root.now) }
                 Text { id: tdh; text: root.t("Today"); font.family: root.serif; font.pixelSize: root.fs(64); font.weight: Font.DemiBold; color: "white" }
                 Text { anchors.right: parent.right; anchors.baseline: tdh.baseline; text: root.caps(root.longDate(root.now))
                        font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2.5; color: "#999" }
@@ -461,14 +464,18 @@ Item {
                         Text { width: 150; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11; text: root.t("SHOPPING"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: root.lightGreen; topPadding: 8 }
                         Text { width: 690; elide: Text.ElideRight; color: "white"; font.family: root.serif; font.pixelSize: root.fs(34)
                                text: parent.parent.parent.shop.length ? root.t("%1 to buy: %2", parent.parent.parent.shop.length, parent.parent.parent.shop.join(", ")) : root.t("Nothing on the list") } }
+                    Row { spacing: 18; visible: root.setting("home.todayEvents", true) && !!parent.parent.nextEv
+                        Text { width: 150; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11; text: root.t("EVENTS"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: "#ddd"; topPadding: 8 }
+                        Text { width: 690; elide: Text.ElideRight; color: "white"; font.family: root.serif; font.pixelSize: root.fs(34)
+                               text: { var n = parent.parent.parent.nextEv; return n ? (n.days === 0 ? "" : root.fmtDate(n.date, "ddd d") + ": ") + CL.line(n.evs) : "" } } }
                     Row { spacing: 18; visible: root.setting("home.todayHabits", true)
                         Text { width: 150; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11; text: root.t("HABITS"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: root.amber; topPadding: 8 }
                         Text { width: 690; elide: Text.ElideRight; color: "white"; font.family: root.serif; font.pixelSize: root.fs(34)
                                text: root.t("%1 done today", parent.parent.parent.habitsDone) } }
                     Rectangle { width: 858; height: 1; color: "#444"; visible: root.setting("home.todayQuote", true) }
                     Text { visible: root.setting("home.todayQuote", true); width: 858; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight; color: "white"
-                           font.family: root.serif; font.pixelSize: root.fs(36); font.italic: true; text: "“" + parent.parent.q[0] + "”" }
-                    Text { visible: root.setting("home.todayQuote", true); text: root.caps(parent.parent.q[1]); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2.5; color: "#999" }
+                           font.family: root.serif; font.pixelSize: root.fs(36); font.italic: true; text: "“" + parent.parent.q.t + "”" }
+                    Text { visible: root.setting("home.todayQuote", true); width: 858; elide: Text.ElideRight; text: root.caps([parent.parent.q.a, parent.parent.q.b].filter(function (x) { return x }).join("  ·  ")); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2.5; color: "#999" }
                 }
             }
         }

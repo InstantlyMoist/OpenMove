@@ -72,6 +72,7 @@ private:
     void scanPictures();
     QByteArray picturesJson() const;
     void uploadFont(QTcpSocket *s, const Conn &c);
+    void uploadQuotes(QTcpSocket *s, const Conn &c);
     QByteArray fontsJson() const;
     Fonts *m_fonts = nullptr;
     QStringList m_pictures;

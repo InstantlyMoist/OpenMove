@@ -35,6 +35,9 @@ Column {
         SetToggle { label: root.t("SHOPPING LIST"); path: "home.todayShopping"; dflt: true }
         SetToggle { label: root.t("HABITS"); path: "home.todayHabits"; dflt: true }
         SetToggle { label: root.t("QUOTE OF THE DAY"); path: "home.todayQuote"; dflt: true }
+        SetChoice { label: root.t("QUOTES FROM"); path: "home.quoteSource"; dflt: "both"
+                    options: [["both", root.t("Both")], ["builtin", root.t("Built-in")], ["mine", root.t("Mine")]]
+                    note: root.t("Your own quotes are added on the phone page (Settings › Phone page).") }
         SetToggle { label: root.t("FRONT LIGHT STRIP"); path: "home.showLight"; dflt: true
                     note: root.t("The row of ten segments under the masthead.") }
         SetToggle { label: root.t("TILE NUMBERS AND ARROWS"); path: "home.tileNumbers"; dflt: true }

@@ -3,6 +3,17 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## Unreleased
+
+### Added
+- Your own quotes: upload a Kindle My Clippings.txt or a plain text file on the phone page. They show in the Quotes app (Mine tab, with Show another and Delete) and, if you like, as the home screen's quote of the day (Settings › Home screen › Panels › Quotes from).
+- Weather: add up to 5 more places (Settings › Location & region) and switch between them on the Weather page. The home screen keeps showing your home location.
+- Calendar: tap a day to see its events and add one with the keyboard (all day or a time, optionally every year). Days with events get a mark, and today's or the next event shows in the home screen's Today panel. Below the month there's a notepad for pen scribbles, one per month, with Erase, Undo and Clear.
+
+### Changed
+- Fonts on the phone page can be up to 40 MB (was 30), so big Chinese, Japanese and Korean fonts fit.
+- Waking from sleep refreshes the AI models list and the weather as soon as Wi-Fi is back.
+
 ## 0.10.1
 
 ### Added
