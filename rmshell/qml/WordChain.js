@@ -1,19 +1,33 @@
 .pragma library
 // Word chain helpers: index of the word list, validation of a player word, and the tablet's reply.
 
-// Index of 3 to 8 letter lowercase words: set (membership), by (first letter -> words), count (first letter -> number of words).
-function build(text) {
-    var set = {}, by = {}, count = {}
+// Index of 3 to 8 letter lowercase words: set (membership), by (first letter -> words), count (first letter -> number of words),
+// size. `commonText` (optional) is a list of everyday words: the tablet then plays and counts only those, while every word
+// of `text` stays valid for the player.
+function build(text, commonText) {
+    var set = {}, by = {}, count = {}, size = 0
     var lines = (text || "").split("\n")
     for (var i = 0; i < lines.length; i++) {
         var w = lines[i].trim()
         if (w.length < 3 || w.length > 8 || !/^[a-z]+$/.test(w) || set[w]) continue
-        set[w] = true
+        set[w] = true; size++
+        if (commonText) continue
         var f = w[0]
         if (!by[f]) { by[f] = []; count[f] = 0 }
         by[f].push(w); count[f]++
     }
-    return { set: set, by: by, count: count }
+    if (commonText) {
+        var cl = commonText.split("\n"), seen = {}
+        for (var j = 0; j < cl.length; j++) {
+            var c = cl[j].trim()
+            if (c.length < 3 || c.length > 8 || !/^[a-z]+$/.test(c) || seen[c]) continue
+            seen[c] = true; set[c] = true
+            var g = c[0]
+            if (!by[g]) { by[g] = []; count[g] = 0 }
+            by[g].push(c); count[g]++
+        }
+    }
+    return { set: set, by: by, count: count, size: size }
 }
 
 // "" if w may be played now, otherwise a short reason. `required` is "" for the opening word.

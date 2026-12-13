@@ -34,7 +34,7 @@ Item {
                 if (gh.pendingHint) Qt.callLater(gh.hint)
             })
         }
-        x.open("GET", Qt.resolvedUrl("words/enable1.txt"))
+        x.open("GET", root.wordsFile(""))
         x.send()
         return false
     }

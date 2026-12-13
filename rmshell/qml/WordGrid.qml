@@ -4,7 +4,10 @@ import "TypingTrainer.js" as TT
 Item {
     id: wg
     // 16 letter cubes (generic distribution, Qu counts as one tile)
-    readonly property var cubes: ["AAEEGN", "ABBJOO", "ACHOPS", "AFFKPS", "AOOTTW", "CIMOTU", "DEILRX", "DELRVY", "DISTTY", "EEGHNW", "EEINSU", "EHRTVW", "EIOSST", "ELRTTY", "HIMNQU", "HLNNRZ"]
+    // French: the same kind of dice with French letter frequencies (lots of E, no K W X Y Z)
+    readonly property var cubes: root.wordLang === "fr"
+        ? ["ADEMOS", "EIPRTU", "BDEINT", "EILRSV", "EHILNO", "ACDINO", "EFILNR", "AELOPS", "ACENRU", "AIQRTU", "ELMOST", "EGNSTU", "ACERSU", "AENPRU", "DEIMST", "AEJLOT"]
+        : ["AAEEGN", "ABBJOO", "ACHOPS", "AFFKPS", "AOOTTW", "CIMOTU", "DEILRX", "DELRVY", "DISTTY", "EEGHNW", "EEINSU", "EHRTVW", "EIOSST", "ELRTTY", "HIMNQU", "HLNNRZ"]
     property var tiles: []
     property var path: []
     property var found: []
@@ -13,6 +16,7 @@ Item {
     property bool running: false
     property string msg: ""
     property var dict: null
+    property bool dictLoading: false
     property var wordArr: null                // dictionary words (3+ letters) as an array
     property int hints: 0                     // hints used this round
     property string hintWord: ""
@@ -22,7 +26,11 @@ Item {
     function adj(a, b) { return Math.abs(Math.floor(a / 4) - Math.floor(b / 4)) <= 1 && Math.abs(a % 4 - b % 4) <= 1 }
     function points(w) { var l = w.length; return l <= 4 ? 1 : l === 5 ? 2 : l === 6 ? 3 : l === 7 ? 5 : 11 }
     readonly property int score: found.reduce(function(a, w) { return a + wg.points(w) }, 0)
-    function loadDict() { if (dict) return; var l = TT.wordLists(sys.readData("words")); dict = l.dict; wordArr = l.arr }
+    function loadDict() {                      // the word list is read in the background; a round lasts minutes
+        if (dict || dictLoading) return
+        dictLoading = true
+        root.loadWords("", function(txt) { var l = TT.wordLists(txt, root.wordLang); wg.dict = l.dict; wg.wordArr = l.arr; wg.dictLoading = false })
+    }
     function newGame() {
         loadDict(); var c = cubes.slice()
         for (var i = c.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = c[i]; c[i] = c[j]; c[j] = x }
@@ -32,7 +40,7 @@ Item {
     function clearHint() { hintPath = []; hintT.stop() }
     function hint() {
         if (!running) return
-        var h = HT.gridWord(tiles, wordArr, found)
+        var h = wordArr ? HT.gridWord(tiles, wordArr, found) : null
         if (!h) { msg = root.t("No hint: no more words on this grid"); path = []; return }
         if (hintWord !== h.word) { hintWord = h.word; hints++ }
         path = []; hintPath = h.path.slice(0, 2); hintT.restart()
@@ -52,7 +60,7 @@ Item {
         running = false; path = []; clearHint()
         var letters = {}; tiles.forEach(function(x) { x.toLowerCase().split("").forEach(function(ch) { letters[ch] = 1 }) })
         var m = []
-        for (var wi = 0; wi < wordArr.length; wi++) { var w = wordArr[wi], ok = true; for (var k = 0; k < w.length; k++) if (!letters[w[k]]) { ok = false; break }
+        for (var wi = 0; wordArr && wi < wordArr.length; wi++) { var w = wordArr[wi], ok = true; for (var k = 0; k < w.length; k++) if (!letters[w[k]]) { ok = false; break }
             if (ok && found.indexOf(w) < 0 && canMake(w)) m.push(w) }
         m.sort(function(a, b) { return b.length - a.length || (a < b ? -1 : 1) }); missed = m
         var best = parseInt(sys.readData("wordgrid") || "0"); if (score > best) { sys.writeData("wordgrid", String(score)); msg = root.t("New best: %1", score) } else msg = root.t("Best: %1", best)
@@ -61,6 +69,7 @@ Item {
         var w = word(); path = []; clearHint()
         if (w.length < 3) msg = root.t("Too short")
         else if (found.indexOf(w) >= 0) msg = root.t("Already found")
+        else if (!dict) msg = root.t("Word list unavailable")
         else if (!dict[w]) msg = root.t("Not in the word list")
         else { found = [w].concat(found); msg = "+" + points(w) + "  " + w.toUpperCase() }
     }

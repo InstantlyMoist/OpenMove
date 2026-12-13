@@ -34,7 +34,7 @@ Item {
     function save() { sys.writeData("jumble", JSON.stringify({ best: best, rounds: rounds })) }
     function scramble() { scr = J.scramble(cw, Math.random); picked = []; clearHint() }
     function newRound() {
-        words = J.pick(6, Math.random); at = 0; score = 0; results = []; over = false; hints = 0; hintKey = ""; hinted = false
+        words = J.pick(6, Math.random, root.wordLang === "fr" ? J.BANK_FR : J.BANK); at = 0; score = 0; results = []; over = false; hints = 0; hintKey = ""; hinted = false
         msg = "Tap the letters in order to spell the word"; scramble()
     }
     function advance() {

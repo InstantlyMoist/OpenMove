@@ -2,6 +2,7 @@ import QtQuick
 import "WordChain.js" as WC
 import "FiveLettersLib.js" as FL
 import "Jumble.js" as JB
+import "FiveLettersFr.js" as FR
 Item {
     id: wc
     property var idx: null                // word index, built from the word list on first use
@@ -22,9 +23,12 @@ Item {
     readonly property var recent: chain.slice(Math.max(0, chain.length - 7))
 
     function save() { sys.writeData("wordchain", JSON.stringify({ best: best, wins: wins, losses: losses, level: level })) }
+    property string wordText: ""          // the word list of the language, read when the page opens
+    property string commonText: ""        // its everyday words: the tablet plays those (not for English, which has one list)
+    readonly property var commonWords: root.wordLang === "fr" ? FR.answers.concat(JB.BANK_FR) : FL.answers.concat(JB.BANK)
     function ensureIdx() {
-        if (!idx) idx = WC.build(sys.readData("words") || "")
-        return Object.keys(idx.set).length > 0
+        if (!idx && wordText) idx = WC.build(wordText, root.wordLang === "en" ? "" : commonText)
+        return !!idx && idx.size > 0
     }
     function newGame() {
         if (!ensureIdx()) { msg = root.t("Word list unavailable"); return }
@@ -43,6 +47,7 @@ Item {
         if (over) { msg = root.t("Game over. Tap New game"); return false }
         var w = raw.trim().toLowerCase()
         if (!w.length) return false
+        if (!ensureIdx()) { msg = root.t("Word list unavailable"); return false }
         clearHint()
         var why = WC.check(idx, w, required, used)
         if (why) { msg = root.t(why); return false }
@@ -62,7 +67,7 @@ Item {
     function hint() {
         if (over) { msg = root.t("Game over. Tap New game"); return }
         if (!ensureIdx()) return
-        var w = WC.suggest(idx, required, used, FL.answers.concat(JB.BANK))
+        var w = WC.suggest(idx, required, used, commonWords)
         if (!w) { msg = root.t("No hint: no word starts with %1", required.toUpperCase()); return }
         var key = chain.length + ":" + w
         if (hintKey !== key) { hintKey = key; hints++ }
@@ -72,10 +77,17 @@ Item {
     Timer { id: hintT; interval: 8000; onTriggered: wc.hintWord = "" }
     function giveUp() { if (!over) endGame(root.t("You gave up. Tablet wins"), false) }
     function setLevel(l) { level = l; save(); msg = l === "hard" ? root.t("Hard tablet. Start a new game to use it") : root.t("Easy tablet. Start a new game to use it") }
-    Component.onCompleted: {
-        try { var o = JSON.parse(sys.readData("wordchain") || "null"); if (o) { best = o.best || 0; wins = o.wins || 0; losses = o.losses || 0; level = o.level || "easy" } } catch (e) {}
+    function begin() {
         newGame()
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint)
+    }
+    Component.onCompleted: {
+        try { var o = JSON.parse(sys.readData("wordchain") || "null"); if (o) { best = o.best || 0; wins = o.wins || 0; losses = o.losses || 0; level = o.level || "easy" } } catch (e) {}
+        root.loadWords("", function(txt) {
+            wc.wordText = txt
+            if (root.wordLang === "en") { wc.begin(); return }
+            root.loadWords("common", function(ctxt) { wc.commonText = ctxt; wc.begin() })
+        })
     }
 
     AppHeader { id: hd; title: root.t("Word Chain"); note: root.t("BEST %1 · %2 W · %3 L", wc.best, wc.wins, wc.losses) }

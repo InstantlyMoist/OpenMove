@@ -3,6 +3,18 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## Unreleased
+
+### Added
+- French word games: with the language set to Français, Five Letters (AZERTY keys), Ghost, Word Hive, Word Grid
+  (French dice), Word Ladder, Word Chain, Typing (words and passages), Tessera (French tiles and values), Hangman, Word
+  Search, Jumble and Cryptogram (proverbs and quotes) use French words, and the Crossword has French grids with
+  definitions from the Wiktionnaire. Words are typed without accents.
+  Other languages can bring their own word list (docs/languages.md).
+
+### Changed
+- Word Grid, Word Ladder, Word Chain and Typing read the word list from `words/` like the other word games.
+
 ## 0.10.1
 
 ### Added

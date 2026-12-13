@@ -34,6 +34,22 @@ questions of word games and quizzes.
 
 Pull requests with new or better languages are welcome.
 
+## Word games
+
+The word games (Five Letters, Ghost, Word Hive, Word Grid, Word Ladder, Word Chain, Typing, Tessera) check words
+against a word list. English uses `rmshell/qml/words/enable1.txt`. A language with `words/<code>.txt` uses that
+instead; French ships with `fr.txt` (all valid words, accents removed: é is e) and `fr-common.txt` (everyday words),
+built by `scripts/build-french-words.sh`. Hangman, Word Search, Jumble, Cryptogram, Five Letters' answers and
+Typing's passages have French texts too. Words are typed without accents.
+
+To add your own list for another language, put `words-<code>.txt` (one lowercase a-z word per line) and optionally
+`words-<code>-common.txt` next to your language file in `/home/root/rmshell/i18n/`. Games without their own texts
+for that language (Hangman, Jumble, Five Letters answers…) keep using English words for those.
+
+The crossword has French grids too, with definitions from the Wiktionnaire. Their clues are built by
+`scripts/extract-wiktionary-clues.py` (reduces the kaikki.org French Wiktionary extract) and
+`scripts/build-french-crossword.sh`.
+
 ## For developers
 
 - In QML, wrap text the user sees in `root.t("English text")`; with values: `root.t("%1 of %2", done, total)`.
