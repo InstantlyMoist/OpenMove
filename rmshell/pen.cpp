@@ -11,6 +11,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <linux/input.h>
+#include <sys/ioctl.h>
 #include <cstdio>
 #include <cstring>
 
@@ -61,6 +62,8 @@ QImage *epTarget() {
 QQuickItem *g_inkItem = nullptr;
 QRectF g_penEcho;
 bool g_penEchoing = false;
+double g_penPressure = -1;
+static int s_pMin = 0, s_pMax = 4096;              // the pen's pressure range, read from the device
 
 PenPointer::PenPointer(QWindow *w, QObject *parent) : QObject(parent), m_win(w) {
     for (const QString &e : QDir("/sys/class/input").entryList({"event*"}, QDir::Dirs | QDir::System | QDir::NoDotAndDotDot)) {
@@ -71,6 +74,8 @@ PenPointer::PenPointer(QWindow *w, QObject *parent) : QObject(parent), m_win(w) 
         break;
     }
     if (m_fd < 0) return;
+    input_absinfo ai;
+    if (ioctl(m_fd, EVIOCGABS(ABS_PRESSURE), &ai) == 0 && ai.maximum > ai.minimum) { s_pMin = ai.minimum; s_pMax = ai.maximum; g_penPressure = 0; }
     loadCalibration();
     m_flushTimer.setSingleShot(true);
     connect(&m_flushTimer, &QTimer::timeout, this, [this]() { flushEcho(); });
@@ -137,6 +142,7 @@ void PenPointer::read() {
     while (::read(m_fd, &ev, sizeof ev) == (ssize_t)sizeof ev) {
         if (ev.type == EV_ABS && ev.code == ABS_X) m_rx = ev.value;
         else if (ev.type == EV_ABS && ev.code == ABS_Y) m_ry = ev.value;
+        else if (ev.type == EV_ABS && ev.code == ABS_PRESSURE) g_penPressure = qBound(0.0, double(ev.value - s_pMin) / (s_pMax - s_pMin), 1.0);
         else if (ev.type == EV_KEY && ev.code == BTN_TOUCH) m_touch = ev.value;
         else if (ev.type == EV_SYN && ev.code == SYN_REPORT) report();
     }
@@ -157,7 +163,7 @@ void PenPointer::report() {
         if (m_echo) echoTo(p);
         if (!m_ink) send(QEvent::MouseMove, p);
     } else if (!m_touch && m_down) {
-        m_down = false; g_penEchoing = false;
+        m_down = false; g_penEchoing = false; g_penPressure = 0;
         if (m_echo) { flushEcho(); m_echo = false; }
         if (!m_ink) send(QEvent::MouseButtonRelease, toScene());
     }

@@ -20,9 +20,9 @@ Column {
     }
 
     // ── Panels ──────────────────────────────────────────────────────────────
-    Column {
+    PagedRows {
         visible: sh.tab === "panels"
-        width: 858; spacing: 22
+        height: sh.height - y
         SetChoice { label: root.t("TOP PANEL"); path: "home.top"; dflt: "headlines"
                     options: [["headlines", root.t("Headlines")], ["forecast", root.t("Forecast")], ["models", root.t("AI models")], ["notebooks", root.t("Notebooks")], ["none", root.t("None")]] }
         SetChoice { label: root.t("HEADLINES SHOWN"); path: "home.headlineCount"; dflt: 4
@@ -44,9 +44,9 @@ Column {
     }
 
     // ── Masthead ────────────────────────────────────────────────────────────
-    Column {
+    PagedRows {
         visible: sh.tab === "mast"
-        width: 858; spacing: 22
+        height: sh.height - y
         SetChoice { label: root.t("CLOCK STYLE"); path: "home.clockStyle"; dflt: "big"
                     options: [["big", root.t("Big clock")], ["compact", root.t("Compact")]]
                     note: root.t("Compact makes the black masthead shorter, so more fits below it.") }

@@ -98,7 +98,7 @@ Item {
                 MouseArea { anchors.fill: parent; onClicked: sp.tap(parent.c, -1) }
                 Repeater { model: parent.col
                     Card { readonly property real yy: { var y = 0; for (var k = 0; k < index; k++) y += parent.col[k].up ? parent.step : 16; return y }
-                           y: yy; rank: modelData.r; suit: modelData.s; up: modelData.up; s: 0.68
+                           y: yy; rank: modelData.r; suit: modelData.s; up: modelData.up; s: 0.68; suitBeside: true
                            picked: sp.sel !== null && sp.sel.col === parent.c && index >= sp.sel.idx
                            Rectangle { visible: sp.hmCard(parent.parent.c, index); anchors.fill: parent; anchors.margins: -4; radius: 10; color: "transparent"; border.width: 5; border.color: root.accent }
                            MouseArea { anchors.fill: parent; onClicked: sp.tap(parent.parent.c, index) } } }

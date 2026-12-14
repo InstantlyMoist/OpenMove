@@ -96,15 +96,18 @@ test("nim: leaves a lost position, and says so when there is no winning move", (
     assert.ok(m.m)
 })
 
-test("mancala: a legal pit of yours; the free-turn pit is recognised", () => {
-    const b = MK.newBoard()
-    const h = MK.hint(b)
-    assert.ok(h.pit >= 0 && h.pit <= 5 && b[h.pit] > 0)
-    const e = MK.newBoard(); e[0] = 0; e[1] = 0; e[3] = 0; e[4] = 0; e[5] = 0
+test("mancala: a legal house of yours; the free-turn house is recognised", () => {
+    const g = MK.newGame("kalah")
+    const h = MK.hint(g)
+    assert.ok(h.pit >= 0 && h.pit <= 5 && g.b[h.pit] > 0)
+    const e = MK.newGame("kalah")
+    for (const k of [0, 1, 3, 4, 5]) e.b[k] = 0
     const he = MK.hint(e)
     assert.equal(he.pit, 2)
     assert.match(he.why, /again/)
-    assert.equal(MK.hint([0, 0, 0, 0, 0, 0, 5, 1, 1, 1, 1, 1, 1, 6]), null)
+    const none = MK.newGame("kalah")
+    none.b = [0, 0, 0, 0, 0, 0, 5, 1, 1, 1, 1, 1, 1, 6]
+    assert.equal(MK.hint(none), null)
 })
 
 test("mill: makes the mill and takes a piece when it can", () => {
@@ -140,6 +143,16 @@ test("backgammon: first move of the best turn is a legal first move; last checke
     assert.equal(hb.m.t, -1)
     assert.match(hb.why, /off/)
     assert.equal(BG.hint(e, []), null)
+})
+
+test("backgammon: plakoto hint only says pins when the point is not already pinned", () => {
+    const s = BG.start(1); s.pts.fill(0); s.pin.fill(0)
+    s.pts[5] = 3; s.pts[3] = -1; s.pts[12] = 5; s.pts[14] = -14
+    let h = BG.hint(s, BG.sequences(s, true, [2]).filter(q => q.moves[0].t === 3))
+    assert.match(h.why, /Pins/)
+    const p = BG.apply(s, true, { f: 5, t: 3, d: 2 })
+    h = BG.hint(p, BG.sequences(p, true, [2]).filter(q => q.moves[0].t === 3))
+    assert.ok(h && !/Pins/.test(h.why))
 })
 
 test("noughts 3D: completes or blocks four in a row, otherwise a legal cell", () => {

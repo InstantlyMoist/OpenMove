@@ -104,9 +104,9 @@ Item {
     }
 
     // ── game options ──
-    Column {
+    PagedRows {
         visible: sa.tab === "games"
-        y: tabs.height + 22; width: 858; spacing: 20
+        y: tabs.height + 22; height: sa.height - y
         SetToggle { label: root.t("CONFIRM BEFORE A NEW GAME"); path: "games.confirmNew"; dflt: false
                     note: root.t("Solitaire games and chess ask “Sure?” if a game is in progress.") }
         SetToggle { label: root.t("LIVE PUZZLE TIMERS"); path: "games.liveTimer"; dflt: true
@@ -126,6 +126,8 @@ Item {
                     note: root.t("Difficulty for a new sudoku") }
         SetChoice { label: root.t("KLONDIKE DRAWS"); path: "games.klondikeDraw"; dflt: 1
                     options: [[1, root.t("1 card")], [3, root.t("3 cards")]] }
+        SetToggle { label: root.t("FLASHCARD QUIZ USES THE BOXES"); path: "games.flashcards.quizBoxes"; dflt: true
+                    note: root.t("A right quiz answer moves the card up a box, a wrong one sends it back to box 1, as in Study. Off: quizzes don't change your boxes.") }
         SetToggle { label: root.t("KLONDIKE AUTO-HOME"); path: "games.autoHome"; dflt: false
                     note: root.t("After each move, send every card that fits to the foundations.") }
         Item {

@@ -407,6 +407,8 @@ QString Sys::readSys(const QString &p) const {
     return QString::fromUtf8(f.read(4096)).trimmed();
 }
 QString Sys::readData(const QString &name) const { return QString::fromUtf8(readAll(dataPath(name))); }
+double Sys::penPressure() const { return g_penPressure; }
+
 QString Sys::wordList() const {
     static QString cached;
     if (!cached.isEmpty()) return cached;

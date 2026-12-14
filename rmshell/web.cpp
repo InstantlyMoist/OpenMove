@@ -171,7 +171,7 @@ void WebServer::onReadyRead(QTcpSocket *s) {
         if (c.headers.contains("transfer-encoding")) { reply(s, 411, "text/plain", "Length required"); m_conns.remove(s); return; }
         c.length = c.headers.value("content-length").toLongLong();
         const QString path = c.path.section('?', 0, 0);
-        const qint64 limit = path == "/upload" ? MAX_UPLOAD + 64 * 1024 : path == "/pictures" ? MAX_PICTURE + 64 * 1024 : path == "/fonts" ? MAX_FONT + 64 * 1024 : (path == "/quotes" || path == "/flashcards") ? MAX_QUOTES + 64 * 1024 : MAX_FORM;
+        const qint64 limit = path == "/upload" ? MAX_UPLOAD + 64 * 1024 : path == "/pictures" ? MAX_PICTURE + 64 * 1024 : path == "/fonts" ? MAX_FONT + 64 * 1024 : (path == "/quotes" || path == "/flashcards" || path == "/journal") ? MAX_QUOTES + 64 * 1024 : MAX_FORM;
         if (c.length < 0 || c.length > limit) { reply(s, 413, "text/plain", "Too large"); m_conns.remove(s); return; }
         if (c.method == "POST" && !c.headers.contains("content-length")) { reply(s, 411, "text/plain", "Length required"); m_conns.remove(s); return; }
         // unauthenticated posts are refused before any body is read
@@ -497,6 +497,63 @@ void WebServer::uploadQuotes(QTcpSocket *s, const Conn &c) {
 }
 
 // ── flashcards (Flashcards app) ──────────────────────────────────────────────
+// Journal backup: data/journal.json is { "yyyy-MM-dd": "text" }. GET /journal?format=txt|json downloads it; the text
+// form is one "## yyyy-MM-dd" line per day followed by its text, oldest first, and can be uploaded again.
+static const QRegularExpression JOURNAL_DAY("^## (\\d{4}-\\d{2}-\\d{2})\\s*$");
+static QString journalText(const QJsonObject &e) {
+    QStringList keys = e.keys(); keys.sort();
+    QString out;
+    for (const QString &k : keys) {
+        const QString t = e.value(k).toString().trimmed();
+        if (!t.isEmpty()) out += "## " + k + "\n" + t + "\n\n";
+    }
+    return out;
+}
+void WebServer::serveJournal(QTcpSocket *s, const QString &query) {
+    const QString fmt = QUrlQuery(query).queryItemValue("format");
+    const QJsonObject e = QJsonDocument::fromJson(m_sys->readData("journal").toUtf8()).object();
+    const QByteArray name = "journal-" + QDate::currentDate().toString("yyyy-MM-dd").toLatin1();
+    if (fmt == "txt") reply(s, 200, "text/plain; charset=utf-8", journalText(e).toUtf8(), "Content-Disposition: attachment; filename=\"" + name + ".txt\"\r\n");
+    else if (fmt == "json") reply(s, 200, "application/json; charset=utf-8", QJsonDocument(e).toJson(QJsonDocument::Indented), "Content-Disposition: attachment; filename=\"" + name + ".json\"\r\n");
+    else reply(s, 404, "text/plain", "Not found");
+}
+// POST /journal (multipart file, a .json or .txt backup from above). Nothing on the tablet is ever removed: a day that
+// is missing is added; a day whose text differs keeps the tablet's text with the backup's text below it.
+void WebServer::uploadJournal(QTcpSocket *s, const Conn &c) {
+    QByteArray data; QString filename;
+    if (!multipartFile(c.headers.value("content-type"), QByteArray::fromRawData(c.buf.constData() + c.bodyStart, int(c.length)), &data, &filename) || data.isEmpty()) { json(s, 400, QJsonObject{{"error", "No file received."}}); return; }
+    if (data.size() > MAX_QUOTES) { json(s, 413, QJsonObject{{"error", "That file is over 8 MB."}}); return; }
+    QJsonObject in;
+    const QJsonDocument d = QJsonDocument::fromJson(data);
+    if (d.isObject()) in = d.object();
+    else {
+        QString day, text;
+        const auto flush = [&]() { if (!day.isEmpty() && !text.trimmed().isEmpty()) in.insert(day, text.trimmed()); text.clear(); };
+        for (const QString &l : QString::fromUtf8(data).remove('\r').split('\n')) {
+            const auto m = JOURNAL_DAY.match(l);
+            if (m.hasMatch()) { flush(); day = m.captured(1); } else if (!day.isEmpty()) text += l + "\n";
+        }
+        flush();
+    }
+    static const QRegularExpression dateKey("^\\d{4}-\\d{2}-\\d{2}$");
+    QJsonObject e = QJsonDocument::fromJson(m_sys->readData("journal").toUtf8()).object();
+    int added = 0, merged = 0, same = 0;
+    for (auto it = in.begin(); it != in.end(); ++it) {
+        const QString t = clean(it.value().toString(), 200000).trimmed();
+        if (!dateKey.match(it.key()).hasMatch() || t.isEmpty()) continue;
+        const QString old = e.value(it.key()).toString();
+        if (old.trimmed().isEmpty()) { e.insert(it.key(), t); added++; }
+        else if (old.contains(t)) same++;
+        else { e.insert(it.key(), old + "\n\n" + t); merged++; }
+    }
+    if (!added && !merged && !same) { json(s, 400, QJsonObject{{"error", "No journal days found in that file. Upload a journal .txt or .json from this page."}}); return; }
+    if (added || merged) {
+        m_sys->writeData("journal", QString::fromUtf8(QJsonDocument(e).toJson(QJsonDocument::Compact)));
+        emit dataChanged("journal");
+    }
+    json(s, 200, QJsonObject{{"ok", true}, {"note", QString("Journal restored. New days: %1. Merged: %2. Already there: %3.").arg(added).arg(merged).arg(same)}});
+}
+
 // Import of Quizlet-style text or our own JSON, and export, both through qml/FlashcardsImport.js into data/flashcards.json
 // (cards {k, f, b, s?, w?, x?}, sets, review progress; see the header of that file). Progress is never touched by an import.
 static bool loadFlashcardsJs(QJSEngine &e) {
@@ -549,7 +606,7 @@ void WebServer::handle(QTcpSocket *s, Conn &c) {
     m_lastRequest = QDateTime::currentMSecsSinceEpoch();
     const QString path = c.path.section('?', 0, 0);
     // the upload routes read the raw buffer themselves: no copy of a 50 MB body here
-    const QByteArray body = (path == "/upload" || path == "/pictures" || path == "/fonts" || path == "/quotes" || path == "/flashcards") ? QByteArray() : c.buf.mid(c.bodyStart, int(c.length));
+    const QByteArray body = (path == "/upload" || path == "/pictures" || path == "/fonts" || path == "/quotes" || path == "/flashcards" || path == "/journal") ? QByteArray() : c.buf.mid(c.bodyStart, int(c.length));
     // cross-site posts are refused. The PIN login is exempt: the PIN guards it, and browsers disagree on what they
     // send there (Chrome's "send anyway" resends with Origin: null, Chrome on iPhone sent an origin that did not
     // match the Host). Elsewhere: the browser's own Sec-Fetch-Site wins; without it, Origin's host must be ours.
@@ -591,6 +648,7 @@ void WebServer::handle(QTcpSocket *s, Conn &c) {
     if (path == "/pictures" && c.method == "GET") { reply(s, 200, "application/json; charset=utf-8", picturesJson()); return; }
     if (path == "/picture" && c.method == "GET") { servePicture(s, c.path.section('?', 1)); return; }
     if (path == "/flashcards" && c.method == "GET") { serveFlashcards(s, c.path.section('?', 1)); return; }
+    if (path == "/journal" && c.method == "GET") { serveJournal(s, c.path.section('?', 1)); return; }
     if (path == "/fonts" && c.method == "GET") { reply(s, 200, "application/json; charset=utf-8", fontsJson()); return; }
     if (c.method != "POST") { reply(s, path == "/feeds" || path == "/note" || path == "/upload" || path == "/pictures/delete" ? 405 : 404, "text/plain", "Not found"); return; }
     if (path == "/feeds") feeds(s, parseForm(body));
@@ -600,6 +658,7 @@ void WebServer::handle(QTcpSocket *s, Conn &c) {
     else if (path == "/fonts") uploadFont(s, c);
     else if (path == "/quotes") uploadQuotes(s, c);
     else if (path == "/flashcards") uploadFlashcards(s, c);
+    else if (path == "/journal") uploadJournal(s, c);
     else if (path == "/fonts/delete") {
         if (m_fonts && m_fonts->remove(parseForm(body).value("name"))) reply(s, 200, "application/json; charset=utf-8", fontsJson());
         else json(s, 404, QJsonObject{{"error", "No such font."}});
@@ -639,7 +698,10 @@ li button{width:auto;margin:0;padding:6px 12px;background:#eee;color:#111}.m{col
 <button id="fb">Add feed</button><p class="m" id="fm"></p></section>
 <section><h2>Note</h2><textarea id="nt" rows="4" placeholder="Added to today's Journal entry"></textarea>
 <button id="nb">Add note</button><p class="m" id="nm"></p></section>
-<section><h2>Book</h2><input id="bf" type="file" accept=".epub,.pdf,.txt"><button id="bb">Upload (epub, pdf, txt, max 50 MB)</button><p class="m" id="bm"></p></section>
+<section><h2>Journal backup</h2><p class="m">Download your whole Journal: as text to read or keep, or as a JSON backup. To restore, upload either file. Days that are missing come back; a day that is different keeps the tablet's text and adds the backup's below it, so nothing is lost.</p>
+<a class="b" href="/journal?format=txt" download>Download .txt</a><a class="b" href="/journal?format=json" download>Download .json</a>
+<input id="jf" type="file" accept=".txt,.json,text/plain,application/json"><button id="jb">Restore journal (max 8 MB)</button><p class="m" id="jm"></p></section>
+<section><h2>Book</h2><input id="bf" type="file" accept=".epub,.pdf,.txt" multiple><button id="bb">Upload books (epub, pdf, txt, max 50 MB each)</button><p class="m" id="bm"></p></section>
 <section><h2>Pictures</h2><p class="m">For the sleep screen (Settings, Home screen, Sleep on the tablet).</p>
 <input id="pf" type="file" accept="image/*" multiple><button id="pb">Upload pictures (max 25 MB each)</button><p class="m" id="pm"></p>
 <ul id="pl"></ul></section>
@@ -665,12 +727,15 @@ function say(id,c,j){$(id).textContent=j.error||j.note||(c==200?"Done.":"Failed.
 $("sb").onclick=function(){var v=$("si").value;post("/shopping",{add:v},function(c,j){if(c==200){list(j);$("si").value="";$("sm").textContent=""}else say("sm",c,j)})};
 $("fb").onclick=function(){post("/feeds",{name:$("fn").value,url:$("fu").value},function(c,j){say("fm",c,j);if(c==200){$("fn").value="";$("fu").value=""}})};
 $("nb").onclick=function(){post("/note",{text:$("nt").value},function(c,j){say("nm",c,j);if(c==200)$("nt").value=""})};
-$("bb").onclick=function(){var f=$("bf").files[0];if(!f){$("bm").textContent="Pick a file first.";return}
-if(f.size>50*1024*1024){$("bm").textContent="That file is over 50 MB.";return}
+// Books: one request per file, one after another, so a whole library can be picked at once.
+function bup(fs,i,done,msgs){if(i>=fs.length){$("bm").textContent=(fs.length>1?done+" of "+fs.length+" added to Books. ":"")+msgs.join(" ");$("bf").value="";return}
+var f=fs[i],pre=(fs.length>1?(i+1)+"/"+fs.length+": ":"");
+if(f.size>50*1024*1024){bup(fs,i+1,done,msgs.concat([f.name+" is over 50 MB."]));return}
 var d=new FormData();d.append("file",f);var x=new XMLHttpRequest();x.open("POST","/upload");
-x.upload.onprogress=function(e){if(e.lengthComputable)$("bm").textContent="Uploading "+Math.round(e.loaded/e.total*100)+"%"};
-x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}say("bm",x.status,j);if(x.status==200)$("bf").value=""};
-x.onerror=function(){$("bm").textContent="Upload failed."};x.send(d)};
+x.upload.onprogress=function(e){if(e.lengthComputable)$("bm").textContent=pre+"Uploading "+Math.round(e.loaded/e.total*100)+"%"};
+x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status==200)bup(fs,i+1,done+1,fs.length==1&&j.note?[j.note]:msgs);else bup(fs,i+1,done,msgs.concat([f.name+": "+(j.error||"failed")]))};
+x.onerror=function(){$("bm").textContent=pre+"Upload failed."};x.send(d)}
+$("bb").onclick=function(){var fs=$("bf").files;if(!fs.length){$("bm").textContent="Pick a file first.";return}bup(fs,0,0,[])};
 // Pictures: one request per file. Anything the tablet can't decode (HEIC, WebP) or that is big is turned into a
 // JPEG here first, at most 1696 px tall, so uploads are quick; the tablet checks and shrinks again anyway.
 function plist(j){var u=$("pl");u.textContent="";(j.items||[]).forEach(function(p){var l=document.createElement("li"),i=document.createElement("img"),s=document.createElement("span"),b=document.createElement("button");
@@ -715,5 +780,10 @@ if(f.size>8*1024*1024){$("cm").textContent="That file is over 8 MB.";return}
 var d=new FormData();d.append("file",f,f.name);var x=new XMLHttpRequest();x.open("POST","/flashcards?set="+encodeURIComponent($("cn").value));
 x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}say("cm",x.status,j);if(x.status==200){$("cf").value="";cload()}};
 x.onerror=function(){$("cm").textContent="Upload failed."};x.send(d)};
+$("jb").onclick=function(){var f=$("jf").files[0];if(!f){$("jm").textContent="Pick a file first.";return}
+if(f.size>8*1024*1024){$("jm").textContent="That file is over 8 MB.";return}
+var d=new FormData();d.append("file",f,f.name);var x=new XMLHttpRequest();x.open("POST","/journal");
+x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}say("jm",x.status,j);if(x.status==200)$("jf").value=""};
+x.onerror=function(){$("jm").textContent="Upload failed."};x.send(d)};
 load();pload();fload();cload();
 </script></body></html>)HTML";

@@ -6,6 +6,25 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 ## Unreleased
 
 ### Added
+- Twelve new games, each with the full rules (?), Easy / Normal / Hard opponents where there are any, a Hint button, and
+  an Options button with its variants and helpers (auto-play the only move, auto-pass, auto-sort, show mistakes, the
+  tablet's speed...):
+  - Board: Royal Ur, Hnefatafl (Brandubh, Tablut, Copenhagen), Dominoes (Block, Draw, All Fives).
+  - Cards: Klaverjas (Rotterdam or Amsterdam, verplicht or vrij), Durak (throw-in or transfer), Sevens.
+  - Puzzles: Loop, Slant and Rectangles, generated with one solution, in three sizes and levels; the pen draws lines,
+    diagonals and rectangles.
+  - Action & fun: Mini Golf (18 holes, pull back to aim), Paper Racing (graph-paper racing against the tablet or
+    friends, with a steering pad), Pen Skills (trace, mirror, perfect shapes, pen pressure, drawing from memory; solo
+    or 2 to 4 players).
+- Fourteen more games, the same way (rules, opponents, Hint, Options):
+  - Board: Chinese Checkers (2, 3, 4 or 6 players), Pachisi (with a partner, against the tablet or pass and play),
+    Tigers & Goats (or Alquerque).
+  - Cards: Whist (or Oh Hell), Scopa (or Escoba).
+  - Solitaire: Scorpion, Calculation, Beleaguered Castle, Streets & Alleys, with Undo and a "no more moves" check.
+  - Puzzles: Sudoku Variants (Jigsaw, Kropki, Arrow, Diagonal, Even-Odd), Islands, Regions, Logic Grid and Links,
+    generated with one solution, in sizes and levels; the pen writes digits and draws links.
+- Backgammon: Plakoto and Fevga, each with its own score. Mancala: Oware and Toguz Kumalak next to Kalah.
+- Apps can read the pen's pressure.
 - Flashcards: sets (folders) for your cards, card editing, 12 cards a page in the list, and a Quiz mode: each card's
   front with 4 shuffled answers taken from your other cards. You can also write your own multiple-choice questions
   with an explanation. The phone page exports your cards (.txt or .json) and imports a Quizlet export.
@@ -23,6 +42,19 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 - Weather: add up to 5 more places (Settings › Location & region) and switch between them on the Weather page. The home screen keeps showing your home location.
 - Calendar: tap a day to see its events and add one with the keyboard (all day or a time, optionally every year). Days with events get a mark, and today's or the next event shows in the home screen's Today panel. Below the month there's a notepad for pen scribbles, one per month, with Erase, Undo and Clear.
 
+- Phone page: pick several books at once; they upload one after another.
+- Phone page: Journal backup. Download the whole Journal as text or JSON, and restore it by uploading either file.
+  A restore never deletes anything: missing days come back, and a day that differs keeps both texts.
+- Flashcards: in a quiz, study session or the card editor the top-left button is ‹ Decks and goes back to your decks.
+- Flashcards quiz: a right answer moves the card up a box and a wrong one sends it back to box 1, as in Study (it
+  says where the card went; Settings › Apps & games can turn this off). A Scratch pad button opens a page to work
+  things out with the pen; it is wiped for each question.
+
+### Changed
+- Journal: a note or restore from the phone page shows at once, and saving an entry no longer overwrites days that
+  the phone page added while the Journal was open.
+- Settings pages that are longer than the screen (Apps & games › Cards & puzzles, Home screen › Panels) split into
+  pages with ‹ Prev / Next ›. The last rows were cut off before.
 ### Changed
 - Home screen: the quote of the day always shows. It was pushed off the Today panel by the holiday and event rows,
   or by Notebooks at the top; now the rows give way. Desktop 95 shows the quote and the notebooks panel too, and a

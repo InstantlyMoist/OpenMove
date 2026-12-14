@@ -42,6 +42,9 @@ Item {
     property int qzPicked: -1
     property int qzScore: 0
     property var qzMissed: []
+    property int qzBox: 0                        // the box the last answered quiz card moved to (0: boxes not used)
+    property bool padOn: false                   // scratch pad open over the answers
+    readonly property bool quizBoxes: root.setting("games.flashcards.quizBoxes", true) !== false
     property bool quizOk: false
     readonly property int today: FD.dayNumber(root.now)
     readonly property var decks: [
@@ -169,12 +172,22 @@ Item {
     function pickAnswer(i) {
         if (qzPicked >= 0 || !qz[qzi]) return
         qzPicked = i
-        if (i === qz[qzi].ans) qzScore++; else qzMissed = qzMissed.concat([qz[qzi].k])
+        var ok = i === qz[qzi].ans
+        if (ok) qzScore++; else qzMissed = qzMissed.concat([qz[qzi].k])
+        qzBox = 0
+        if (quizBoxes) {                         // the quiz is a review too: right = up a box, wrong = back to box 1
+            var k = qz[qzi].k, p = JSON.parse(JSON.stringify(prog))
+            p[k] = FD.grade(FD.entry(prog, k), ok, today); prog = p
+            qzBox = p[k][0]
+            rev = { day: today, n: doneToday + 1 }
+            save()
+        }
     }
-    function nextQ() { if (qzi >= qz.length - 1) mode = "quizdone"; else { qzi++; qzPicked = -1 } }
+    function nextQ() { padOn = false; pad.strokes = []; if (qzi >= qz.length - 1) { mode = "quizdone"; refresh() } else { qzi++; qzPicked = -1 } }
     function when(box) { var d = FD.INTERVALS[box]; return d === 1 ? root.t("tomorrow") : root.t("in %1 days", d) }
 
-    AppHeader { id: hd; title: root.t("Flashcards"); note: fc.mode === "quiz" ? root.t("Q %1/%2 · SCORE %3", fc.qzi + 1, fc.qz.length, fc.qzScore) : root.t("%1 REVIEWED TODAY", fc.doneToday); back: "apps" }
+    AppHeader { id: hd; title: root.t("Flashcards"); note: fc.mode === "quiz" ? root.t("Q %1/%2 · SCORE %3", fc.qzi + 1, fc.qz.length, fc.qzScore) : root.t("%1 REVIEWED TODAY", fc.doneToday); back: "apps"
+                innerBack: fc.mode !== "home" ? root.t("‹ Decks") : ""; onInnerBackClicked: { fc.padOn = false; pad.strokes = []; fc.mode = "home"; fc.refresh() } }
 
     // ---------- home ----------
     Column {
@@ -386,12 +399,31 @@ Item {
                     Text { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; font.family: "DejaVu Sans"; font.pixelSize: 44; font.weight: Font.Bold
                            text: parent.isAns ? "✓" : parent.isBad ? "✗" : ""; color: parent.isAns ? root.green : root.accent }
                     MouseArea { anchors.fill: parent; onClicked: fc.pickAnswer(index) } } } }
-        Serif { visible: qv.answered && !!qv.q && qv.q.x !== ""; anchors.top: oc.bottom; anchors.topMargin: 16; x: 0; width: 858; wrapMode: Text.WordWrap; maximumLineCount: 5; elide: Text.ElideRight
+        Caps { id: boxNote; visible: qv.answered && fc.qzBox > 0; anchors.top: oc.bottom; anchors.topMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter
+               color: fc.qzPicked === (qv.q ? qv.q.ans : -1) ? root.green : root.accent; font.pixelSize: root.fs(20)
+               text: fc.qzPicked === (qv.q ? qv.q.ans : -1) ? root.t("box %1, %2", fc.qzBox, fc.when(fc.qzBox)).toUpperCase() : root.t("back to box 1").toUpperCase() }
+        Serif { visible: qv.answered && !!qv.q && qv.q.x !== ""; anchors.top: boxNote.visible ? boxNote.bottom : oc.bottom; anchors.topMargin: 16; x: 0; width: 858; wrapMode: Text.WordWrap; maximumLineCount: 5; elide: Text.ElideRight
                 font.pixelSize: root.fs(32); color: "#333"; lineHeight: 1.15; text: qv.q ? qv.q.x : "" }
+        // scratch pad: covers the answers, the question stays in view; wiped for each question
+        Rectangle {
+            visible: fc.padOn; anchors.top: qq.bottom; anchors.topMargin: 10; width: 858; height: fc.height - qv.y - y - 120; color: "white"
+            MouseArea { anchors.fill: parent }
+            Row { id: padBar; spacing: 14
+                Caps { width: 290; height: 76; verticalAlignment: Text.AlignVCenter; text: root.t("SCRATCH PAD"); color: "#777" }
+                Btn { width: 170; height: 76; size: 26; label: root.t("Undo"); dim: pad.strokes.length === 0; onClicked: if (pad.strokes.length) pad.strokes = pad.strokes.slice(0, -1) }
+                Btn { width: 170; height: 76; size: 26; label: root.t("Clear"); dim: pad.strokes.length === 0; onClicked: pad.strokes = [] }
+                Btn { width: 170; height: 76; size: 26; label: root.t("Done"); filled: true; onClicked: fc.padOn = false } }
+            ScribblePad {
+                id: pad; anchors.top: padBar.bottom; anchors.topMargin: 12; anchors.bottom: parent.bottom; width: 858
+                active: fc.padOn && fc.mode === "quiz"
+                onFinished: (pts) => { if (pts.length) pad.strokes = pad.strokes.concat([{ id: pad.strokes.length, by: "", col: "#000000", pts: pts }]) }
+            }
+        }
     }
     Row { visible: fc.mode === "quiz"; anchors.bottom: parent.bottom; spacing: 14
-        Btn { width: 264; height: 100; size: 28; label: root.t("Quit quiz"); onClicked: { fc.mode = "home"; fc.refresh() } }
-        Btn { width: 580; height: 100; size: 36; label: fc.qzi >= fc.qz.length - 1 ? root.t("Finish ›") : root.t("Next question ›"); filled: fc.qzPicked >= 0; dim: fc.qzPicked < 0; onClicked: if (fc.qzPicked >= 0) fc.nextQ() } }
+        Btn { width: 200; height: 100; size: 26; label: root.t("Quit quiz"); onClicked: { fc.padOn = false; pad.strokes = []; fc.mode = "home"; fc.refresh() } }
+        Btn { width: 230; height: 100; size: 26; label: fc.padOn ? root.t("Hide pad") : root.t("Scratch pad"); filled: fc.padOn; onClicked: fc.padOn = !fc.padOn }
+        Btn { width: 400; height: 100; size: 32; label: fc.qzi >= fc.qz.length - 1 ? root.t("Finish ›") : root.t("Next question ›"); filled: fc.qzPicked >= 0; dim: fc.qzPicked < 0; onClicked: if (fc.qzPicked >= 0) fc.nextQ() } }
 
     // ---------- quiz result ----------
     Column {
