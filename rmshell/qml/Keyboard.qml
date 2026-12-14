@@ -30,18 +30,46 @@ Item {
     readonly property var letters: layouts[layout] || layouts.qwerty
     readonly property var syms: [["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"], ["-", "/", ":", ";", "(", ")", "=", "&", "\"", "€"], [".", ",", "?", "!", "'", "@", "#"]]
     readonly property var syms2: [["[", "]", "{", "}", "#", "%", "^", "*", "+", "="], ["_", "\\", "|", "~", "<", ">", "$", "£", "¥", "•"], [".", ",", "?", "!", "'", "@", "&"]]
+    // The cursor: `cur` is where letters go in and where backspace deletes (0..text.length). It follows the end of the
+    // text whenever a page sets `text` itself (open, clear, switch field); the ◀ ▶ keys and a tap on the edit line
+    // move it. While it is not at the end, an edit line with the caret appears above the keyboard.
+    property int cur: 0
+    property bool secret: false                // a password: the edit line shows dots
+    property bool own: false
+    onTextChanged: if (!own) cur = text.length
+    function edit(t, c) { own = true; text = t; own = false; cur = Math.max(0, Math.min(c, text.length)) }
+    function move(d) { cur = Math.max(0, Math.min(text.length, cur + d)) }
     function type(ch) {
         var c = (shift || caps) && !symbols ? ch.toUpperCase() : ch
-        text += c; if (shift && !caps) shift = false
+        edit(text.slice(0, cur) + c + text.slice(cur), cur + c.length)
+        if (shift && !caps) shift = false
         if (symbols && (ch === "." || ch === "?" || ch === "!")) symbols = false
-        if (ch === " " && /[.?!] $/.test(text)) shift = true      // a new sentence; not inside "site.com"
+        if (ch === " " && /[.?!] $/.test(text.slice(0, cur))) shift = true      // a new sentence; not inside "site.com"
     }
-    function back() { text = text.slice(0, -1); if (!text.length) shift = true }
+    function back() { if (cur > 0) edit(text.slice(0, cur - 1) + text.slice(cur), cur - 1); if (!text.length) shift = true }
     // a hardware keyboard (Bluetooth/USB, keys.cpp) types into the keyboard that is showing; it does its own Shift
-    function insertRaw(ch) { text += ch; shift = false }
-    onVisibleChanged: if (visible) root.activeKeyboard = kb; else if (root.activeKeyboard === kb) root.activeKeyboard = null
+    // (Main.qml could call move(-1) / move(1) for the left / right keys while the keyboard shows)
+    function insertRaw(ch) { edit(text.slice(0, cur) + ch + text.slice(cur), cur + ch.length); shift = false }
+    onVisibleChanged: if (visible) { cur = text.length; root.activeKeyboard = kb } else if (root.activeKeyboard === kb) root.activeKeyboard = null
     Component.onDestruction: if (root.activeKeyboard === kb) root.activeKeyboard = null
     Timer { id: rep; interval: 120; repeat: true; onTriggered: kb.back() }
+    Timer { id: mrep; property int dir: 0; interval: 120; repeat: true; onTriggered: kb.move(dir) }
+    // edit line: only while the cursor is inside the text; tap it to put the cursor there
+    Rectangle {
+        id: editLine
+        visible: kb.cur < kb.text.length
+        x: 0; y: -height - 8; width: 858; height: 84; radius: 14; color: "white"; border.width: 3; border.color: "black"
+        TextInput {
+            id: eli
+            anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16; verticalAlignment: TextInput.AlignVCenter
+            readOnly: true; activeFocusOnPress: false; selectByMouse: false; clip: true; cursorVisible: false
+            font.family: root.serif; font.pixelSize: root.fs(40); text: kb.text; cursorPosition: kb.cur
+            echoMode: kb.secret ? TextInput.Password : TextInput.Normal
+        }
+        Rectangle { id: caret; width: 4; color: "black"; height: eli.positionToRectangle(kb.cur).height
+                    x: eli.x + eli.positionToRectangle(kb.cur).x; y: eli.y + eli.positionToRectangle(kb.cur).y }
+        MouseArea { anchors.fill: parent; onClicked: (m) => kb.cur = eli.positionAt(m.x - eli.x, 0) }
+    }
     Column {
         spacing: 10
         Row { visible: kb.numRow && !kb.symbols && !kb.writing; spacing: 8; height: visible ? 84 : 0
@@ -104,13 +132,21 @@ Item {
                   onClicked: { kb.hwDigits = !kb.hwDigits; pad.clear(); settle.stop() } }
         }
         Row { spacing: 8
-            Btn { width: 130; height: kb.kh; size: 30; label: kb.symbols ? "abc" : "123"; onClicked: kb.symbols = !kb.symbols }
-            Btn { width: 78; height: kb.kh; size: 40; label: "↓"; onClicked: kb.hide() }
-            Btn { visible: !kb.hwOn; width: visible ? 78 : 0; height: kb.kh; size: 40; label: ","; onClicked: kb.type(",") }
-            Btn { visible: kb.hwOn; width: visible ? 78 : 0; height: kb.kh; size: 36; label: kb.writing ? "⌨" : "✎"; filled: kb.writing
+            Btn { width: 100; height: kb.kh; size: 30; label: kb.symbols ? "abc" : "123"; onClicked: kb.symbols = !kb.symbols }
+            Btn { width: 66; height: kb.kh; size: 40; label: "↓"; onClicked: kb.hide() }
+            Btn { visible: !kb.hwOn; width: visible ? 66 : 0; height: kb.kh; size: 40; label: ","; onClicked: kb.type(",") }
+            Btn { visible: kb.hwOn; width: visible ? 66 : 0; height: kb.kh; size: 36; label: kb.writing ? "⌨" : "✎"; filled: kb.writing
                   onClicked: { kb.writing = !kb.writing; kb.symbols = false; pad.clear(); settle.stop() } }
-            Btn { width: 262; height: kb.kh; size: 26; label: root.t("space"); onClicked: kb.type(" ") }
-            Btn { width: 78; height: kb.kh; size: 40; label: "."; onClicked: { kb.type("."); kb.shift = true } }
-            Btn { width: 192; height: kb.kh; size: 30; label: root.t("Send"); filled: kb.text.trim().length > 0; onClicked: kb.enter() } }
+            Btn { width: 202; height: kb.kh; size: 26; label: root.t("space"); onClicked: kb.type(" ") }
+            Btn { width: 66; height: kb.kh; size: 40; label: "."; onClicked: { kb.type("."); kb.shift = true } }
+            Item { width: 78; height: kb.kh
+                Rectangle { anchors.fill: parent; radius: 14; color: lk.pressed ? "#ddd" : "white"; border.width: 3; border.color: kb.cur > 0 ? "black" : "#bbb"
+                    Text { anchors.centerIn: parent; text: "◀"; font.family: root.sans; font.pixelSize: root.fs(32); color: kb.cur > 0 ? "black" : "#aaa" } }
+                MouseArea { id: lk; anchors.fill: parent; onPressed: kb.move(-1); onPressAndHold: { mrep.dir = -1; mrep.start() } onReleased: mrep.stop(); onCanceled: mrep.stop() } }
+            Item { width: 78; height: kb.kh
+                Rectangle { anchors.fill: parent; radius: 14; color: rk.pressed ? "#ddd" : "white"; border.width: 3; border.color: kb.cur < kb.text.length ? "black" : "#bbb"
+                    Text { anchors.centerIn: parent; text: "▶"; font.family: root.sans; font.pixelSize: root.fs(32); color: kb.cur < kb.text.length ? "black" : "#aaa" } }
+                MouseArea { id: rk; anchors.fill: parent; onPressed: kb.move(1); onPressAndHold: { mrep.dir = 1; mrep.start() } onReleased: mrep.stop(); onCanceled: mrep.stop() } }
+            Btn { width: 146; height: kb.kh; size: 30; label: root.t("Send"); filled: kb.text.trim().length > 0; onClicked: kb.enter() } }
     }
 }

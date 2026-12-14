@@ -60,6 +60,7 @@ QImage *epTarget() {
 
 QQuickItem *g_inkItem = nullptr;
 QRectF g_penEcho;
+bool g_penEchoing = false;
 
 PenPointer::PenPointer(QWindow *w, QObject *parent) : QObject(parent), m_win(w) {
     for (const QString &e : QDir("/sys/class/input").entryList({"event*"}, QDir::Dirs | QDir::System | QDir::NoDotAndDotDot)) {
@@ -149,13 +150,14 @@ void PenPointer::report() {
         m_ink = g_inkItem && g_inkItem->isVisible() && g_inkItem->mapRectToScene(g_inkItem->boundingRect()).contains(p);         // the canvas draws this stroke itself
         m_echo = !m_ink && g_penEcho.contains(p);
         if (m_echo) { m_last = p; echoTo(p); }
+        g_penEchoing = m_echo;
         if (!m_ink) send(QEvent::MouseButtonPress, p);
     } else if (m_touch && m_down) {
         const QPointF p = toScene();
         if (m_echo) echoTo(p);
         if (!m_ink) send(QEvent::MouseMove, p);
     } else if (!m_touch && m_down) {
-        m_down = false;
+        m_down = false; g_penEchoing = false;
         if (m_echo) { flushEcho(); m_echo = false; }
         if (!m_ink) send(QEvent::MouseButtonRelease, toScene());
     }

@@ -130,22 +130,27 @@ void Sys::readMarker() {
     const QString p = "/sys/class/power_supply/nfc-marker-battery";
     const bool docked = readAll(p + "/present").trimmed() == "1" || readAll(p + "/online").trimmed() == "1";
     int pct = m_marker; bool chg = false;
+    auto seen = [&](int v) {             // a fresh reading: remember it with the time
+        pct = v; m_markerWhen = QDateTime::currentDateTime();
+        if (pct == m_marker) return;
+        QDir().mkpath(QString(HOME) + "/data");
+        QSaveFile f(QString(HOME) + "/data/marker.json");
+        if (f.open(QIODevice::WriteOnly)) {
+            f.write(QJsonDocument(QJsonObject{{"pct", pct}, {"when", m_markerWhen.toString(Qt::ISODate)}}).toJson(QJsonDocument::Compact));
+            f.commit();
+        }
+    };
     if (docked) {
         const int c = readAll(p + "/capacity").trimmed().toInt();
         const QByteArray st = readAll(p + "/status").trimmed();
         chg = st == "Charging";
-        if (c > 0 || st == "Full") {
-            pct = st == "Full" && c == 0 ? 100 : c;
-            m_markerWhen = QDateTime::currentDateTime();
-            if (pct != m_marker) {
-                QDir().mkpath(QString(HOME) + "/data");
-                QSaveFile f(QString(HOME) + "/data/marker.json");
-                if (f.open(QIODevice::WriteOnly)) {
-                    f.write(QJsonDocument(QJsonObject{{"pct", pct}, {"when", m_markerWhen.toString(Qt::ISODate)}}).toJson(QJsonDocument::Compact));
-                    f.commit();
-                }
-            }
-        }
+        // the holder's capacity can lag behind while the pen tops up (80 shown, full on the stock screen):
+        // its own "Full" status is the truth
+        if (c > 0 || st == "Full") seen(st == "Full" ? 100 : c);
+    } else {                             // off the holder: the pen controller reports the level while the pen is in use
+        const QString e = "/sys/class/power_supply/elants-marker-battery";
+        const int c = readAll(e + "/capacity").trimmed().toInt();
+        if (readAll(e + "/present").trimmed() == "1" && c > 0 && c <= 100) seen(c);
     }
     const bool same = docked == m_markerDocked && pct == m_marker && chg == m_markerCharging;
     if (!same) m_markerFastUntil = QDateTime::currentSecsSinceEpoch() + 30;
@@ -160,9 +165,19 @@ QString Sys::markerSeen() const {
     return m_markerWhen.date() == QDate::currentDate() ? m_markerWhen.toString("HH:mm") : m_markerWhen.toString("d MMM");
 }
 
-void Sys::refresh() {
-    // battery: first power_supply of type Battery
+// battery level and charger state from sysfs. RMSHELL_FAKE_BATTERY=<percent>[,charging] (or a file holding that) stands in
+// for the hardware in the VM and in screenshots.
+void Sys::readBattery() {
     m_battery = -1; m_charging = false;
+    QByteArray fake = qgetenv("RMSHELL_FAKE_BATTERY");
+    if (fake.startsWith('/')) fake = readAll(QString::fromLocal8Bit(fake));
+    if (!fake.isEmpty()) {
+        const QList<QByteArray> parts = fake.trimmed().split(',');
+        m_battery = parts.value(0).toInt();
+        m_charging = parts.value(1) == "charging";
+        return;
+    }
+    // battery: first power_supply of type Battery
     for (const QString &d : QDir("/sys/class/power_supply").entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         const QString p = "/sys/class/power_supply/" + d;
         if (readAll(p + "/type") != "Battery" || d.startsWith("nfc-marker")) continue;   // the Marker's own battery is read separately
@@ -178,6 +193,17 @@ void Sys::refresh() {
         const QByteArray t = readAll(p + "/type");
         if ((t == "USB" || t == "Mains") && readAll(p + "/online") == "1") { m_charging = true; break; }
     }
+}
+
+// cheap battery-only check (no network or headline work): the low-battery warning uses it where refresh() doesn't run
+void Sys::pollBattery() {
+    const int b = m_battery; const bool c = m_charging;
+    readBattery();
+    if (b != m_battery || c != m_charging) emit statusChanged();
+}
+
+void Sys::refresh() {
+    readBattery();
     // network: wlan0 address, if any
     m_network = "Wi-Fi off";
     const QNetworkInterface wl = QNetworkInterface::interfaceFromName("wlan0");
@@ -403,6 +429,7 @@ void Sys::setBootToLauncher(bool on) {
     else QFile::remove(QString(HOME) + "/enabled");
 }
 
+bool Sys::penEchoing() const { return g_penEchoing; }
 void Sys::setPenEcho(qreal x, qreal y, qreal w, qreal h) { g_penEcho = QRectF(x, y, w, h); }
 void Sys::releasePenEcho(qreal x, qreal y, qreal w, qreal h) { if (g_penEcho == QRectF(x, y, w, h)) g_penEcho = QRectF(); }
 

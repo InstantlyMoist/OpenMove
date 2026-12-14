@@ -49,3 +49,40 @@ function grade(e, ok, day) {
 }
 
 function dayNumber(d) { return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000) }
+
+// ---------- quiz (multiple choice) ----------
+function shuffle(a, rnd) {
+    var r = a.slice()
+    for (var i = r.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = r[i]; r[i] = r[j]; r[j] = t }
+    return r
+}
+// One question: {k, q, opts, ans, x}. A card with wrong answers (w) is a written question: its own choices, shuffled.
+// A plain card shows its front (or its back when flipped) with the right answer plus 3 others taken from `pool` first
+// (the same set), then from `all`; never the same text twice.
+function quizItem(card, pool, all, flipped, rnd) {
+    var right, wrong = [], seen = {}
+    if (card.w && card.w.length) { right = card.b; wrong = card.w.slice(0, 5) }
+    else {
+        right = flipped ? card.f : card.b
+        seen[right.toLowerCase()] = true
+        var take = function (list) {
+            var cand = shuffle(list, rnd)
+            for (var i = 0; i < cand.length && wrong.length < 3; i++) {
+                var c = cand[i]; if (c.k === card.k || (c.w && c.w.length)) continue     // written questions are not answers to other cards
+                var t = flipped ? c.f : c.b, key = t.toLowerCase()
+                if (seen[key]) continue
+                seen[key] = true; wrong.push(t)
+            }
+        }
+        take(pool); if (wrong.length < 3) take(all)
+    }
+    if (!wrong.length) return null
+    var opts = shuffle([right].concat(wrong), rnd)
+    return { k: card.k, q: card.w && card.w.length ? card.f : (flipped ? card.b : card.f), opts: opts, ans: opts.indexOf(right), x: card.x || "" }
+}
+function quizSet(cards, pool, all, n, flipped, rnd) {
+    var out = [], c = shuffle(cards, rnd)
+    for (var i = 0; i < c.length && out.length < n; i++) { var it = quizItem(c[i], pool, all, flipped, rnd); if (it) out.push(it) }
+    return out
+}
+if (typeof module !== "undefined") module.exports = { ENNL: ENNL, CAPITALS: CAPITALS, queue: queue, counts: counts, grade: grade, shuffle: shuffle, quizItem: quizItem, quizSet: quizSet }

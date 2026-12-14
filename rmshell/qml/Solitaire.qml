@@ -53,7 +53,7 @@ Item {
     function red(c) { return c.s === 1 || c.s === 2 }
     function snapshot() { var u = undoStack.slice(); u.push(JSON.stringify({ stock: stock, waste: waste, found: found, tab: tab, moves: moves })); undoStack = u.slice(-60) }
     function restore(j) { var o = JSON.parse(j); stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; moves = o.moves; sel = null }
-    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("solitaire", JSON.stringify({ stock: stock, waste: waste, found: found, tab: tab, moves: moves, anyToEmpty: anyToEmpty })) }
+    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("solitaire", JSON.stringify({ stock: stock, waste: waste, found: found, tab: tab, moves: moves, anyToEmpty: anyToEmpty, undo: undoStack })) }
     Timer { id: hintTimer; interval: 4000; onTriggered: so.hint = "" }
     function newGame() {
         var d = C.deck(1), t = [[], [], [], [], [], [], []]
@@ -123,7 +123,7 @@ Item {
         sel = null; inAuto = false
         if (autoSnapped) save()
     }
-    Component.onCompleted: { try { var o = JSON.parse(sys.readData("solitaire") || "null"); if (o && o.tab) { stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; moves = o.moves; if (o.anyToEmpty !== undefined) anyToEmpty = o.anyToEmpty } else newGame() } catch (e) { newGame() }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("solitaire") || "null"); if (o && o.tab) { stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; moves = o.moves; undoStack = o.undo || []; if (o.anyToEmpty !== undefined) anyToEmpty = o.anyToEmpty } else newGame() } catch (e) { newGame() }
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     AppHeader { id: hd; title: root.t("Solitaire"); note: so.won ? root.t("SOLVED IN %1", so.moves) + (so.hints > 0 ? " · " + (so.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", so.hints)) : "") : so.stuck ? root.t("NO MOVES LEFT") : root.t("%1 MOVES", so.moves) }
     Item {

@@ -28,6 +28,7 @@ class Sys : public QObject {
 public:
     explicit Sys(QObject *parent = nullptr);
 
+    void readBattery();
     int battery() const { return m_battery; }
     bool charging() const { return m_charging; }
     int marker() const { return m_marker; }
@@ -40,12 +41,14 @@ public:
     void setLight(int pct);
     QVariantList headlines() const { return m_headlines; }
     QVariantMap config() const { return m_config; }
+    Q_INVOKABLE bool penEchoing() const;          // true while the pen draws a stroke straight to the panel (set before the press reaches QML)
     Q_INVOKABLE void setPenEcho(qreal x, qreal y, qreal w, qreal h);   // fast pen ink area (0 size = off)
     Q_INVOKABLE void releasePenEcho(qreal x, qreal y, qreal w, qreal h); // turn it off only if it's still this area
     Q_INVOKABLE void setConfig(const QVariantMap &c);   // save config.json (and TZ for the next start)
     static QVariantMap loadConfig();
     QString newsUpdated() const { return m_newsUpdated; }
 
+    Q_INVOKABLE void pollBattery();     // re-read only the battery (low-battery warning)
     Q_INVOKABLE void refresh();         // re-read battery/network/headlines
     Q_INVOKABLE void openNotebooks();   // hand the screen to xochitl
     // newest xochitl documents (not folders, not trashed): [{id, name, lastOpened (ms), pages, type, thumb}]

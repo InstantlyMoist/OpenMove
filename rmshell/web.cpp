@@ -10,6 +10,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QUrl>
+#include <QUrlQuery>
 #include <QMap>
 #include <QBuffer>
 #include <QFile>
@@ -170,7 +171,7 @@ void WebServer::onReadyRead(QTcpSocket *s) {
         if (c.headers.contains("transfer-encoding")) { reply(s, 411, "text/plain", "Length required"); m_conns.remove(s); return; }
         c.length = c.headers.value("content-length").toLongLong();
         const QString path = c.path.section('?', 0, 0);
-        const qint64 limit = path == "/upload" ? MAX_UPLOAD + 64 * 1024 : path == "/pictures" ? MAX_PICTURE + 64 * 1024 : path == "/fonts" ? MAX_FONT + 64 * 1024 : path == "/quotes" ? MAX_QUOTES + 64 * 1024 : MAX_FORM;
+        const qint64 limit = path == "/upload" ? MAX_UPLOAD + 64 * 1024 : path == "/pictures" ? MAX_PICTURE + 64 * 1024 : path == "/fonts" ? MAX_FONT + 64 * 1024 : (path == "/quotes" || path == "/flashcards") ? MAX_QUOTES + 64 * 1024 : MAX_FORM;
         if (c.length < 0 || c.length > limit) { reply(s, 413, "text/plain", "Too large"); m_conns.remove(s); return; }
         if (c.method == "POST" && !c.headers.contains("content-length")) { reply(s, 411, "text/plain", "Length required"); m_conns.remove(s); return; }
         // unauthenticated posts are refused before any body is read
@@ -466,12 +467,13 @@ QByteArray WebServer::fontsJson() const {
 // ── quotes (Quotes app, home screen) ─────────────────────────────────────────
 // A Kindle "My Clippings.txt" or a plain list. Parsed and merged by qml/QuoteImport.js (one parser, shared with the tablet's tests),
 // into data/quotes_user.json: [{t: text, a: author, b: book}].
-static QString quoteJsPath() {
+static QString qmlJsPath(const QString &file) {
     const QByteArray q = qgetenv("RMSHELL_QML");
     const QString dir = !q.isEmpty() ? QFileInfo(QString::fromLocal8Bit(q)).absolutePath()
                                      : (qEnvironmentVariableIsEmpty("RMSHELL_HOME") ? QString("/home/root/rmshell") : QString::fromLocal8Bit(qgetenv("RMSHELL_HOME"))) + "/qml";
-    return dir + "/QuoteImport.js";
+    return dir + "/" + file;
 }
+static QString quoteJsPath() { return qmlJsPath("QuoteImport.js"); }
 void WebServer::uploadQuotes(QTcpSocket *s, const Conn &c) {
     QByteArray data; QString filename;
     if (!multipartFile(c.headers.value("content-type"), QByteArray::fromRawData(c.buf.constData() + c.bodyStart, int(c.length)), &data, &filename) || data.isEmpty()) { json(s, 400, QJsonObject{{"error", "No file received."}}); return; }
@@ -494,11 +496,60 @@ void WebServer::uploadQuotes(QTcpSocket *s, const Conn &c) {
         {"note", added == 0 ? "No new quotes (all were already on the tablet, or none were found)." : QString("Added %1 quote%2 (%3 on the tablet).").arg(added).arg(added == 1 ? "" : "s").arg(total)}});
 }
 
+// ── flashcards (Flashcards app) ──────────────────────────────────────────────
+// Import of Quizlet-style text or our own JSON, and export, both through qml/FlashcardsImport.js into data/flashcards.json
+// (cards {k, f, b, s?, w?, x?}, sets, review progress; see the header of that file). Progress is never touched by an import.
+static bool loadFlashcardsJs(QJSEngine &e) {
+    QFile jf(qmlJsPath("FlashcardsImport.js"));
+    if (!jf.open(QIODevice::ReadOnly)) return false;
+    QString src = QString::fromUtf8(jf.readAll());
+    src.remove(QRegularExpression("^\\s*\\.pragma library[^\n]*\n"));
+    return !e.evaluate(src, "FlashcardsImport.js").isError();
+}
+// GET /flashcards?format=sets|txt|json[&set=ID]  (no set = all sets)
+void WebServer::serveFlashcards(QTcpSocket *s, const QString &query) {
+    QJSEngine e;
+    if (!loadFlashcardsJs(e)) { json(s, 500, QJsonObject{{"error", "The tablet cannot read flashcards (FlashcardsImport.js missing)."}}); return; }
+    const QUrlQuery q(query);
+    const QString fmt = q.queryItemValue("format");
+    const QString saved = m_sys->readData("flashcards");
+    if (fmt == "sets") { reply(s, 200, "application/json; charset=utf-8", e.globalObject().property("setsJson").call({saved}).toString().toUtf8()); return; }
+    if (fmt != "txt" && fmt != "json") { reply(s, 404, "text/plain", "Not found"); return; }
+    const QJSValue set = q.hasQueryItem("set") ? QJSValue(q.queryItemValue("set")) : QJSValue(QStringLiteral("*"));
+    const QJSValue r = e.globalObject().property(fmt == "txt" ? "exportText" : "exportJson").call({saved, set});
+    if (r.isError()) { json(s, 500, QJsonObject{{"error", "Could not export the flashcards."}}); return; }
+    const QString base = e.globalObject().property("fileBase").call({saved, set}).toString();
+    reply(s, 200, fmt == "txt" ? "text/plain; charset=utf-8" : "application/json; charset=utf-8", r.toString().toUtf8(),
+          "Content-Disposition: attachment; filename=\"" + base.toLatin1() + (fmt == "txt" ? ".txt" : ".json") + "\"\r\n");
+}
+// POST /flashcards?set=NAME  (multipart file). Cards without a "# set" line go into the set NAME (blank = the default set).
+void WebServer::uploadFlashcards(QTcpSocket *s, const Conn &c) {
+    QByteArray data; QString filename;
+    if (!multipartFile(c.headers.value("content-type"), QByteArray::fromRawData(c.buf.constData() + c.bodyStart, int(c.length)), &data, &filename) || data.isEmpty()) { json(s, 400, QJsonObject{{"error", "No file received."}}); return; }
+    if (data.size() > MAX_QUOTES) { json(s, 413, QJsonObject{{"error", "That file is over 8 MB."}}); return; }
+    QJSEngine e;
+    if (!loadFlashcardsJs(e)) { json(s, 500, QJsonObject{{"error", "The tablet cannot import flashcards (FlashcardsImport.js missing)."}}); return; }
+    const QString setName = QUrlQuery(c.path.section('?', 1)).queryItemValue("set", QUrl::FullyDecoded).trimmed().left(100);
+    const QJSValue r = e.globalObject().property("importJson").call({m_sys->readData("flashcards"), QString::fromUtf8(data), setName});
+    const QJsonObject o = QJsonDocument::fromJson(r.toString().toUtf8()).object();
+    if (r.isError() || !o.contains("data")) { json(s, 500, QJsonObject{{"error", "Could not read that file."}}); return; }
+    const int added = o.value("added").toInt(), skipped = o.value("skipped").toInt(), total = o.value("total").toInt();
+    if (added > 0) {
+        m_sys->writeData("flashcards", QString::fromUtf8(QJsonDocument(o.value("data").toObject()).toJson(QJsonDocument::Compact)));
+        emit dataChanged("flashcards");
+    }
+    QStringList names; for (const QJsonValue &v : o.value("sets").toArray()) names << v.toString();
+    QString note = added == 0 ? "No new cards (they were already on the tablet, or none were found)."
+        : QString("Added %1 card%2 to %3 (%4 cards on the tablet).").arg(added).arg(added == 1 ? "" : "s").arg(names.join(", ")).arg(total);
+    if (skipped > 0 && added > 0) note += QString(" Skipped %1 duplicate or unreadable line%2.").arg(skipped).arg(skipped == 1 ? "" : "s");
+    json(s, 200, QJsonObject{{"ok", true}, {"added", added}, {"skipped", skipped}, {"total", total}, {"note", note}});
+}
+
 void WebServer::handle(QTcpSocket *s, Conn &c) {
     m_lastRequest = QDateTime::currentMSecsSinceEpoch();
     const QString path = c.path.section('?', 0, 0);
     // the upload routes read the raw buffer themselves: no copy of a 50 MB body here
-    const QByteArray body = (path == "/upload" || path == "/pictures" || path == "/fonts" || path == "/quotes") ? QByteArray() : c.buf.mid(c.bodyStart, int(c.length));
+    const QByteArray body = (path == "/upload" || path == "/pictures" || path == "/fonts" || path == "/quotes" || path == "/flashcards") ? QByteArray() : c.buf.mid(c.bodyStart, int(c.length));
     // cross-site posts are refused. The PIN login is exempt: the PIN guards it, and browsers disagree on what they
     // send there (Chrome's "send anyway" resends with Origin: null, Chrome on iPhone sent an origin that did not
     // match the Host). Elsewhere: the browser's own Sec-Fetch-Site wins; without it, Origin's host must be ours.
@@ -539,6 +590,7 @@ void WebServer::handle(QTcpSocket *s, Conn &c) {
     }
     if (path == "/pictures" && c.method == "GET") { reply(s, 200, "application/json; charset=utf-8", picturesJson()); return; }
     if (path == "/picture" && c.method == "GET") { servePicture(s, c.path.section('?', 1)); return; }
+    if (path == "/flashcards" && c.method == "GET") { serveFlashcards(s, c.path.section('?', 1)); return; }
     if (path == "/fonts" && c.method == "GET") { reply(s, 200, "application/json; charset=utf-8", fontsJson()); return; }
     if (c.method != "POST") { reply(s, path == "/feeds" || path == "/note" || path == "/upload" || path == "/pictures/delete" ? 405 : 404, "text/plain", "Not found"); return; }
     if (path == "/feeds") feeds(s, parseForm(body));
@@ -547,6 +599,7 @@ void WebServer::handle(QTcpSocket *s, Conn &c) {
     else if (path == "/pictures") uploadPicture(s, c);
     else if (path == "/fonts") uploadFont(s, c);
     else if (path == "/quotes") uploadQuotes(s, c);
+    else if (path == "/flashcards") uploadFlashcards(s, c);
     else if (path == "/fonts/delete") {
         if (m_fonts && m_fonts->remove(parseForm(body).value("name"))) reply(s, 200, "application/json; charset=utf-8", fontsJson());
         else json(s, 404, QJsonObject{{"error", "No such font."}});
@@ -573,7 +626,7 @@ const char *WEB_PAGE = R"HTML(<!doctype html><html lang="en"><head><meta charset
 body{font-family:Georgia,serif;margin:0 auto;padding:16px;max-width:560px;color:#111;background:#fafafa}
 h1{font-size:28px;margin:8px 0}h2{font-size:20px;margin:0 0 8px}
 section{background:#fff;border:1px solid #ccc;border-radius:10px;padding:14px;margin:14px 0}
-input,textarea,button{font:inherit;font-size:18px;padding:10px;width:100%;box-sizing:border-box;margin-top:8px;border:1px solid #888;border-radius:8px;background:#fff}
+input,textarea,button,select{font:inherit;font-size:18px;padding:10px;width:100%;box-sizing:border-box;margin-top:8px;border:1px solid #888;border-radius:8px;background:#fff}
 button{background:#111;color:#fff;border:0}ul{list-style:none;padding:0;margin:0}
 li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:6px 0}
 li button{width:auto;margin:0;padding:6px 12px;background:#eee;color:#111}.m{color:#555;min-height:1.2em;margin:6px 0 0}
@@ -595,6 +648,11 @@ li button{width:auto;margin:0;padding:6px 12px;background:#eee;color:#111}.m{col
 <ul id="fol"></ul></section>
 <section><h2>Quotes</h2><p class="m">Your own quotes for the Quotes app and the home screen. Upload a Kindle "My Clippings.txt", or a .txt with quotes separated by a blank line and an optional last line like "&mdash; Author, Book". Quotes already on the tablet are skipped.</p>
 <input id="qf" type="file" accept=".txt,text/plain"><button id="qb">Upload quotes (max 8 MB)</button><p class="m" id="qm"></p></section>
+<section><h2>Flashcards</h2><p class="m">Back up your flashcards or move them to another tablet. Download one set or all of them as text (a term, a tab, the definition per line, like a Quizlet export) or as JSON. To import, upload a Quizlet export (tab or comma separated), a .txt in the format below, or a JSON backup. Cards that are already in the set are skipped.</p>
+<select id="cs"></select><a id="ct" href="/flashcards?format=txt" download><button type="button">Download .txt</button></a><a id="cj" href="/flashcards?format=json" download><button type="button">Download .json</button></a>
+<p class="m">Import into set: <input id="cn" placeholder="Set name (empty = My cards)" maxlength="100"></p>
+<input id="cf" type="file" accept=".txt,.csv,.tsv,.json,text/plain"><button id="cb">Upload flashcards (max 8 MB)</button><p class="m" id="cm"></p>
+<p class="m">Multiple choice questions: a line "? Question", then "* the right answer", "- a wrong answer" (1 to 5 of them) and optionally "! explanation". A line "# Set name" starts a new set. Separate cards with a blank line.</p></section>
 <script>
 function $(i){return document.getElementById(i)}
 function enc(o){return Object.keys(o).map(function(k){return encodeURIComponent(k)+"="+encodeURIComponent(o[k])}).join("&")}
@@ -648,5 +706,14 @@ if(f.size>8*1024*1024){$("qm").textContent="That file is over 8 MB.";return}
 var d=new FormData();d.append("file",f,f.name);var x=new XMLHttpRequest();x.open("POST","/quotes");
 x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}say("qm",x.status,j);if(x.status==200)$("qf").value=""};
 x.onerror=function(){$("qm").textContent="Upload failed."};x.send(d)};
-load();pload();fload();
+function cload(){var x=new XMLHttpRequest();x.open("GET","/flashcards?format=sets");x.onload=function(){if(x.status!=200)return;var l=JSON.parse(x.responseText),s=$("cs");s.textContent="";
+var a=document.createElement("option");a.value="*";a.textContent="All sets";s.appendChild(a);l.forEach(function(t){var o=document.createElement("option");o.value=t.id;o.textContent=t.name+" ("+t.n+")";s.appendChild(o)});cset()};x.send()}
+function cset(){var v=$("cs").value,q=v=="*"?"":"&set="+encodeURIComponent(v);$("ct").href="/flashcards?format=txt"+q;$("cj").href="/flashcards?format=json"+q}
+$("cs").onchange=cset;
+$("cb").onclick=function(){var f=$("cf").files[0];if(!f){$("cm").textContent="Pick a file first.";return}
+if(f.size>8*1024*1024){$("cm").textContent="That file is over 8 MB.";return}
+var d=new FormData();d.append("file",f,f.name);var x=new XMLHttpRequest();x.open("POST","/flashcards?set="+encodeURIComponent($("cn").value));
+x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}say("cm",x.status,j);if(x.status==200){$("cf").value="";cload()}};
+x.onerror=function(){$("cm").textContent="Upload failed."};x.send(d)};
+load();pload();fload();cload();
 </script></body></html>)HTML";

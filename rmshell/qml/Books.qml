@@ -73,6 +73,19 @@ Item {
             Qt.callLater(function() { openBook(at) })
         }
     }
+    // "Hide toolbar" in the reader (books.bare): only a slim bar stays, so the text gets the space.
+    // Pages are measured against body, so a change of the text area re-splits them, keeping the place.
+    readonly property bool bare: root.setting("books.bare", false) === true
+    function setBare(on) { root.setSetting("books.bare", on) }
+    onLayoutKeyChanged: if (mode === "reader" && cur) relayout.restart()
+    Timer {
+        id: relayout; interval: 300
+        onTriggered: {
+            if (bk.mode !== "reader" || !bk.cur || bk.cur.v === bk.layoutKey || !bk.pages.length) return
+            var at = { id: bk.cur.id, title: bk.cur.title, author: bk.cur.author, pages: bk.pages.length, page: bk.pg, v: "" }
+            bk.openBook(at)
+        }
+    }
     readonly property int libPages: Math.max(1, Math.ceil(lib.length / 5))
     readonly property int rpages: Math.max(1, Math.ceil(results.length / 5))
     readonly property var libRows: lib.slice(libPage * 5, libPage * 5 + 5)
@@ -327,7 +340,7 @@ Item {
         saveLib(); cur = null; pages = []; mode = "lib"
     }
 
-    AppHeader { id: hd; title: root.t("Books")
+    AppHeader { id: hd; title: root.t("Books"); visible: !(bk.mode === "reader" && bk.bare)
         note: bk.mode === "reader" && bk.cur ? root.t("PAGE %1 / %2", bk.pg + 1, bk.pages.length)
               : bk.mode === "results" ? "PROJECT GUTENBERG" : bk.mode === "together" ? root.t("READ TOGETHER") : bk.mode === "words" ? (bk.saved.length === 1 ? root.t("1 SAVED WORD") : root.t("%1 SAVED WORDS", bk.saved.length)) : (bk.lib.length === 1 ? root.t("1 BOOK OFFLINE") : root.t("%1 BOOKS OFFLINE", bk.lib.length)) }
 
@@ -424,30 +437,39 @@ Item {
     // ── reader ──
     Item {
         anchors.fill: parent; visible: bk.mode === "reader" && bk.cur !== null
-        Btn { id: rback; y: hd.height + 14; anchors.left: parent.left; anchors.leftMargin: 30; width: 230; height: 84; label: root.t("‹ Library"); onClicked: bk.mode = "lib" }
-        Btn { id: rrm; y: hd.height + 14; anchors.right: parent.right; anchors.rightMargin: 30; width: 200; height: 84; label: bk.armRemove ? root.t("Sure?") : root.t("Remove"); filled: bk.armRemove
+        Item {                                   // slim bar while the toolbar is hidden
+            id: bareBar; visible: bk.bare; y: 10; width: parent.width; height: 64
+            Caps { anchors.left: parent.left; anchors.leftMargin: 40; anchors.verticalCenter: parent.verticalCenter; color: "#777"; font.pixelSize: root.fs(18)
+                   text: bk.cur ? root.t("PAGE %1 / %2", bk.pg + 1, bk.pages.length) : "" }
+            Btn { anchors.right: parent.right; anchors.rightMargin: 30; anchors.verticalCenter: parent.verticalCenter; width: 280; height: 60; size: 24
+                  label: root.t("Show toolbar ▾"); onClicked: bk.setBare(false) }
+        }
+        Btn { id: rback; visible: !bk.bare; y: hd.height + 14; anchors.left: parent.left; anchors.leftMargin: 30; width: 230; height: 84; label: root.t("‹ Library"); onClicked: bk.mode = "lib" }
+        Btn { id: rrm; visible: !bk.bare; y: hd.height + 14; anchors.right: parent.right; anchors.rightMargin: 30; width: 200; height: 84; label: bk.armRemove ? root.t("Sure?") : root.t("Remove"); filled: bk.armRemove
               onClicked: { if (!bk.armRemove) { bk.armRemove = true; return } bk.armRemove = false; bk.removeBook() } }
         Column {
+            visible: !bk.bare
             anchors.left: rback.right; anchors.leftMargin: 24; anchors.right: rrm.left; anchors.rightMargin: 24
             anchors.verticalCenter: rback.verticalCenter
             Serif { width: parent.width; elide: Text.ElideRight; font.pixelSize: root.fs(34); font.weight: Font.DemiBold; text: bk.cur ? bk.cur.title : "" }
             Caps { width: parent.width; elide: Text.ElideRight; color: "#555"; font.pixelSize: root.fs(18); font.letterSpacing: 2; text: bk.cur ? bk.cur.author.toUpperCase() : "" }
         }
         Row {
-            id: rtool; anchors.top: rback.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
-            Btn { width: 104; height: 76; size: 26; label: "A−"; dim: bk.baseSize <= bk.sizes[0]; onClicked: bk.setSize(-1) }
-            Btn { width: 104; height: 76; size: 32; label: "A+"; dim: bk.baseSize >= bk.sizes[bk.sizes.length - 1]; onClicked: bk.setSize(1) }
-            Btn { width: 206; height: 76; size: 24; filled: bk.lookOn
+            id: rtool; visible: !bk.bare; anchors.top: rback.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
+            Btn { width: 90; height: 76; size: 26; label: "A−"; dim: bk.baseSize <= bk.sizes[0]; onClicked: bk.setSize(-1) }
+            Btn { width: 90; height: 76; size: 32; label: "A+"; dim: bk.baseSize >= bk.sizes[bk.sizes.length - 1]; onClicked: bk.setSize(1) }
+            Btn { width: 170; height: 76; size: 24; filled: bk.lookOn
                   label: bk.lookOn ? root.t("Look up: tap") : root.t("Look up: hold")
                   onClicked: bk.lookOn = !bk.lookOn }
-            Btn { width: 206; height: 76; size: 24; label: root.t("Saved (%1)", bk.saved.length); onClicked: bk.mode = "words" }
-            Btn { width: 206; height: 76; size: 24; label: root.t("Read together"); filled: bk.following || lan.isHost
+            Btn { width: 170; height: 76; size: 24; label: root.t("Saved (%1)", bk.saved.length); onClicked: bk.mode = "words" }
+            Btn { width: 170; height: 76; size: 24; label: root.t("Read together"); filled: bk.following || lan.isHost
                   onClicked: { bk.syncNote = ""; bk.mode = "together" } }
+            Btn { width: 108; height: 76; size: 24; label: root.t("Hide ▴"); onClicked: bk.setBare(true) }
         }
         // the page: text, and tables drawn as a grid (BooksLib.blocks); pagination measured the same sizes
         Item {
             id: body
-            anchors.top: rtool.bottom; anchors.topMargin: 16; anchors.left: parent.left; anchors.leftMargin: 40
+            anchors.top: bk.bare ? bareBar.bottom : rtool.bottom; anchors.topMargin: 16; anchors.left: parent.left; anchors.leftMargin: 40
             anchors.right: parent.right; anchors.rightMargin: 40; anchors.bottom: rnav.top; anchors.bottomMargin: 18
             clip: true
             Column {

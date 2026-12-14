@@ -40,6 +40,9 @@ BBC World|https://feeds.bbci.co.uk/news/world/rss.xml|6
 My blog|https://example.com/feed.xml|3
 ```
 
+Max stories applies to the News page and the home screen's headlines alike; the headlines take one story from
+each feed in turn.
+
 Edit `/home/root/rmnews/feeds.conf` on the tablet, or run `scripts/news.sh yourfile.conf`.
 Changes apply at the next refresh. Run `systemctl start rmnews` to refresh now.
 

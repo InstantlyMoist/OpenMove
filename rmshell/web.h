@@ -73,6 +73,8 @@ private:
     QByteArray picturesJson() const;
     void uploadFont(QTcpSocket *s, const Conn &c);
     void uploadQuotes(QTcpSocket *s, const Conn &c);
+    void uploadFlashcards(QTcpSocket *s, const Conn &c);
+    void serveFlashcards(QTcpSocket *s, const QString &query);
     QByteArray fontsJson() const;
     Fonts *m_fonts = nullptr;
     QStringList m_pictures;

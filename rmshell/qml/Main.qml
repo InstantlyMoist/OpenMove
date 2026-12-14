@@ -108,9 +108,11 @@ Rectangle {
     }
     function go(p) { touch(); page = p }
     property date sleptAt: new Date()
+    property string sleepFrom: ""       // the page that was open when the tablet went to sleep; waking returns to it
     function goSleep() {
         quick.visible = false
         sleptAt = new Date()
+        if (page !== "sleep") sleepFrom = page
         page = "sleep"
         sleepDelay.restart()            // let the sleep screen reach the glass first
     }
@@ -122,7 +124,9 @@ Rectangle {
         now = new Date()
         sys.refresh()
         wakeRefresh.n = 0; wakeRefresh.stale = Date.now() - sleptAt.getTime() > 5 * 60 * 1000; wakeRefresh.restart()
-        page = "home"
+        // back to the page (app) that was open, unless Settings › Power says "wake to home"; apps reload their saved state
+        page = (setting("power.wakeHome", false) || sleepFrom === "" || sleepFrom === "sleep") ? "home" : sleepFrom
+        sleepFrom = ""
     }
     // Wi-Fi comes back ~10 s after waking (the stock OS switches it off during sleep): check every 3 s for a
     // minute so "offline" goes away as soon as it's connected, not at the next 30 s refresh
@@ -529,6 +533,8 @@ Rectangle {
                 if (name === "backspace") { k.back(); return }
                 if (name === "enter") { k.enter(); return }
                 if (name === "escape") { k.hide(); return }
+                if (name === "left") { k.move(-1); return }        // arrow keys move the text cursor while typing
+                if (name === "right") { k.move(1); return }
             }
             root.hardKey(name)
             if (["next", "right", "down", "pagedown"].indexOf(name) >= 0) root.pageTurn(1)
@@ -642,6 +648,44 @@ Rectangle {
         property real y0: 0
         onPressed: function (m) { y0 = m.y }
         onReleased: function (m) { if (m.y - y0 > 60) { root.touch(); quick.open() } }
+    }
+    // ── low battery: a warning at 10% and 5% (once each per discharge, over any app), and at 2% a last
+    // message followed by the sleep screen, so the tablet never just dies on a frozen app ──
+    property int batWarned: 100            // lowest level warned about since the last charge
+    property bool batCritical: false       // the 2% shutdown has been shown
+    property int batAlert: 0               // level of the warning on screen (0 = none)
+    function batteryCheck() {
+        var b = sys.battery
+        if (b < 0) return
+        if (sys.charging || b > 15) { batWarned = 100; batCritical = false; if (sys.charging) batAlert = 0; return }
+        if (b <= 2 && !batCritical) { batCritical = true; batWarned = 5; batAlert = 2; batSleepT.restart() }
+        else if (b <= 5 && batWarned > 5) { batWarned = 5; batAlert = 5 }
+        else if (b <= 10 && batWarned > 10) { batWarned = 10; batAlert = 10 }
+    }
+    Connections { target: sys; function onStatusChanged() { root.batteryCheck() } }
+    Timer { interval: 2500; running: true; onTriggered: root.batteryCheck() }   // the level at start-up (no status change announces it)
+    Timer { interval: 60 * 1000; repeat: true; running: root.page === "editor"; onTriggered: sys.pollBattery() }   // refresh() does not run in the editor
+    Timer { id: batSleepT; interval: 6000; onTriggered: { if (root.batAlert === 2) { root.batAlert = 0; root.goSleep() } } }
+    Rectangle {
+        id: batBox; z: 950; visible: root.batAlert > 0 && root.page !== "sleep"
+        anchors.fill: parent; color: "white"
+        MouseArea { anchors.fill: parent; onClicked: {} }
+        Rectangle {
+            anchors.centerIn: parent; width: 780; height: batCol.height + 100; color: "white"; border.width: 4; border.color: "black"; radius: 18
+            Column {
+                id: batCol; anchors.centerIn: parent; width: 680; spacing: 26
+                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; font.family: root.serif; font.pixelSize: root.fs(64); font.weight: Font.DemiBold
+                       text: root.batAlert === 2 ? root.t("Battery almost empty") : root.t("Battery low") }
+                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; font.family: root.serif; font.pixelSize: root.fs(110); font.weight: Font.Bold; text: sys.battery + "%" }
+                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(34)
+                       text: root.batAlert === 2 ? root.t("Going to sleep to protect your work. Plug in the charger.") : root.t("Plug in the charger soon. At 2% the tablet goes to sleep.") }
+                Rectangle {
+                    visible: root.batAlert !== 2; width: parent.width; height: 100; radius: 14; color: "black"
+                    Text { anchors.centerIn: parent; text: root.t("OK"); color: "white"; font.family: root.sans; font.pixelSize: root.fs(34); font.weight: Font.Bold }
+                    MouseArea { anchors.fill: parent; onClicked: { root.touch(); root.batAlert = 0 } }
+                }
+            }
+        }
     }
     // a file arrived over Bluetooth (a phone shared a picture): a short note at the top
     Rectangle {

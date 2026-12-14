@@ -6,11 +6,38 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 ## Unreleased
 
 ### Added
+- Flashcards: sets (folders) for your cards, card editing, 12 cards a page in the list, and a Quiz mode: each card's
+  front with 4 shuffled answers taken from your other cards. You can also write your own multiple-choice questions
+  with an explanation. The phone page exports your cards (.txt or .json) and imports a Quizlet export.
+- Two new themes: Space and Plants.
+- Low battery warning at 10% and 5%. At 2% the tablet goes to sleep, so the screen shows something sensible.
+- Keyboard: ◀ and ▶ move the cursor to fix a typo in the middle of the text (the arrow keys of a keyboard too).
+- Books: Hide ▴ hides the toolbars for more text; Show toolbar ▾ brings them back.
+- Habits: add, rename, delete and reorder your habits (Edit). The check history stays with a renamed habit.
+- Kakuro: a small + / − calculator for the run totals.
+- Word Hive: Clear empties the word you're typing.
+- Air quality: the same places as the Weather page.
+- Survival guide: the NATO phonetic alphabet.
+- Settings › Power: Wake to the home screen (off: waking returns to the app that was open).
 - Your own quotes: upload a Kindle My Clippings.txt or a plain text file on the phone page. They show in the Quotes app (Mine tab, with Show another and Delete) and, if you like, as the home screen's quote of the day (Settings › Home screen › Panels › Quotes from).
 - Weather: add up to 5 more places (Settings › Location & region) and switch between them on the Weather page. The home screen keeps showing your home location.
 - Calendar: tap a day to see its events and add one with the keyboard (all day or a time, optionally every year). Days with events get a mark, and today's or the next event shows in the home screen's Today panel. Below the month there's a notepad for pen scribbles, one per month, with Erase, Undo and Clear.
 
 ### Changed
+- Home screen: the quote of the day always shows. It was pushed off the Today panel by the holiday and event rows,
+  or by Notebooks at the top; now the rows give way. Desktop 95 shows the quote and the notebooks panel too, and a
+  new quote import shows without a restart.
+- Waking from sleep goes back to the app you were in. Spider, Klondike, FreeCell and Baker's Dozen keep their Undo
+  after sleep and restarts.
+- Kakuro, Killer Sudoku and Binary save your game and size; leaving no longer starts a new puzzle.
+- Word Ladder works again ("word list unavailable").
+- News: each feed shows at most its "max stories" in the headlines, one feed after another, so a feed with a long
+  list no longer pushes the others off the home screen and News page.
+- Maps: the header shows ONLINE or OFFLINE like the home screen (it always said OFFLINE).
+- Pen battery: shows the level the pen reports while you write, not only the last level seen on the holder, and
+  100% when the holder says full.
+- Calendar notepad: writing no longer lags.
+- Flashcards: cards imported on the phone page show right away.
 - Sudoku: your game is saved, so a restart or an update no longer starts a new board. Handwritten digits no longer
   leave ink behind in the cell now and then (also in the other pen puzzles), and strokes that start on the board's
   edge are cleared too.

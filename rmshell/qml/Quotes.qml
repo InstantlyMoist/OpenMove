@@ -23,6 +23,8 @@ Item {
     readonly property bool quoteMode: mode !== "authors"
 
     Component.onCompleted: { loadSaved(); mine = QI.load(sys.readData("quotes_user")); setMode("today") }
+    // an import from the phone page while this page is open
+    Connections { target: web; function onDataChanged(n) { if (n === "quotes_user") { qt.mine = QI.load(sys.readData("quotes_user")); if (qt.mode === "mine") qt.another() } } }
     function another() {
         confirmDel = false
         if (mine.length > 1) { var n; do n = Math.floor(Math.random() * mine.length); while (n === mi); mi = n } else mi = mine.length ? 0 : -1

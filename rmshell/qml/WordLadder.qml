@@ -24,14 +24,36 @@ Item {
         sys.writeData("wordladder", JSON.stringify({ len: len, puz: puz, steps: steps, solved: solvedCount,
                                                      perfect: perfect, won: solved, hinted: hinted }))
     }
+    property string wordText: ""          // the bundled word list (words/enable1.txt), read once
+    property bool wordsLoaded: false
+    property var afterWords: []           // callbacks waiting for the list
+    function withWords(cb) {
+        if (wordsLoaded) { cb(); return }
+        afterWords.push(cb)
+        if (afterWords.length > 1) return
+        var x = new XMLHttpRequest()
+        x.onreadystatechange = function () {
+            if (x.readyState !== XMLHttpRequest.DONE) return
+            var txt = (x.status === 0 || x.status === 200) ? x.responseText : ""
+            Qt.callLater(function () {
+                wl.wordText = txt; wl.wordsLoaded = true
+                var cbs = wl.afterWords; wl.afterWords = []
+                cbs.forEach(function (f) { f() })
+            })
+        }
+        x.open("GET", Qt.resolvedUrl("words/enable1.txt"))
+        x.send()
+    }
     function ensurePrep() {
+        if (!wordsLoaded) return false
         if (!prep || prep.len !== len) {
-            var p = W.prepare(sys.readData("words") || "", len)
+            var p = W.prepare(wordText, len)
             p.len = len; prep = p
         }
         return prep.arr.length > 0
     }
     function newPuzzle() {
+        if (!wordsLoaded) { msg = root.t("Loading words…"); withWords(newPuzzle); return }
         if (!ensurePrep()) { msg = root.t("Word list unavailable"); return }
         var g = W.generate(prep, 3, len === 3 ? 4 : 6, Math.random)
         if (!g) { msg = root.t("Could not build a puzzle, try again"); return }
@@ -64,7 +86,7 @@ Item {
     }
     function clearHint() { hintNext = ""; hintT.stop() }
     function hint() {
-        if (solved || !puz) return
+        if (solved || !puz || !prep) return
         var used = {}
         rows.forEach(function(r) { used[r] = true })
         var w = W.nextStep(cur(), puz.target, prep.set, used, 8)
@@ -84,8 +106,7 @@ Item {
         len = len === 3 ? 4 : len === 4 ? 5 : 3
         prep = null; newPuzzle()
     }
-    Component.onCompleted: {
-        if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint)
+    function restore() {
         try {
             var o = JSON.parse(sys.readData("wordladder") || "null")
             if (o && o.puz && o.len) {
@@ -95,6 +116,10 @@ Item {
             }
         } catch (e) {}
         newPuzzle()
+    }
+    Component.onCompleted: {
+        msg = root.t("Loading words…")
+        withWords(function () { restore(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) })
     }
 
     AppHeader { id: hd; title: root.t("Word Ladder"); note: root.t("%1 SOLVED", wl.solvedCount) }

@@ -28,14 +28,23 @@ Item {
     }
     function delEvent(e) { saveEvents(events.filter(function (x) { return x !== e })) }
     function openAdd() { kb.text = ""; nMin = 540; nYearly = false; kbOn = true; adding = true }
-    onOffsetChanged: { sel = offset === 0 ? new Date(root.now.getFullYear(), root.now.getMonth(), root.now.getDate()) : first; loadNotes() }
+    onOffsetChanged: { flushNotes(); sel = offset === 0 ? new Date(root.now.getFullYear(), root.now.getMonth(), root.now.getDate()) : first; loadNotes() }
     function readNotes() { try { return JSON.parse(sys.readData("calendar_notes") || "{}") } catch (e) { return {} } }
     function loadNotes() { pad.strokes = CL.unpack(readNotes()[noteKey]) }
-    function saveNotes() {
-        var o = readNotes(); o[noteKey] = CL.pack(pad.strokes)
-        if (!o[noteKey].length) delete o[noteKey]
+    // saving waits for a quiet moment after the last stroke (and runs when the month or the page changes),
+    // so writing never stops to read and rewrite the file
+    property var pendingNote: null
+    function saveNotes() { pendingNote = { key: noteKey, packed: CL.pack(pad.strokes) }; noteSaveT.restart() }
+    function flushNotes() {
+        noteSaveT.stop()
+        if (!pendingNote) return
+        var o = readNotes(); o[pendingNote.key] = pendingNote.packed
+        if (!o[pendingNote.key].length) delete o[pendingNote.key]
+        pendingNote = null
         sys.writeData("calendar_notes", JSON.stringify(o))
     }
+    Timer { id: noteSaveT; interval: 1500; onTriggered: cal.flushNotes() }
+    Component.onDestruction: flushNotes()
     function eraseAt(x, y) {                  // removes strokes with a point near (x, y) of the pad
         var w = pad.width, h = pad.height, keep = pad.strokes.filter(function (s) {
             for (var i = 0; i < s.pts.length; i++) if (Math.abs(s.pts[i][0] * w - x) + Math.abs(s.pts[i][1] * h - y) < 30) return false
@@ -147,7 +156,7 @@ Item {
             Btn { width: 180; height: 56; size: 24; label: root.t("Clear"); dim: pad.strokes.length === 0
                   onClicked: if (pad.strokes.length) { pad.strokes = []; cal.saveNotes() } }
         }
-        DrawTogetherPad {
+        ScribblePad {
             id: pad
             anchors.top: noteBar.bottom; anchors.bottom: parent.bottom; width: 858
             live: !cal.erasing; active: !cal.adding; visible: !cal.adding
