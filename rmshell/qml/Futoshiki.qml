@@ -1,6 +1,7 @@
 import QtQuick
 import "FutoshikiLib.js" as L
 import "HintsGrid.js" as HG
+import "GameSave.js" as GS
 Item {
     id: fw
     readonly property int n: 5
@@ -20,7 +21,7 @@ Item {
     function clearHint() { hintCells = []; hintRefs = []; hintText = ""; hintTimer.stop() }
     function showHint() {
         var h = HG.futoshiki(fw.n, fw.givens, fw.hRel, fw.vRel, fw.vals, fw.solV, fw.sel)
-        if (!hintText && h.kind !== "none") hints++
+        if (!hintText && h.kind !== "none") { hints++; saveGame() }
         hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text      // English, shown through root.t
         // HintsGrid.js latinHint / futoshiki:
         // t: "Only %1 fits here: %2"  // t: "This %1 is wrong. Only %2 fits here: %3"  // t: "its row, column and the signs next to it rule out the rest"
@@ -43,6 +44,18 @@ Item {
     property var rec: ({})
 
     function save() { sys.writeData("futoshiki", JSON.stringify(rec)) }
+    // the game in progress, saved after every move (own data name; the stats above stay as they were)
+    function saveGame() {
+        sys.writeData("futoshiki_game", solved ? "" : JSON.stringify({ givens: givens, H: hRel, V: vRel, sol: solV, vals: vals, hints: hints, el: GS.elapsedSec(Date.now(), startT) }))
+    }
+    function restoreGame() {
+        var o = GS.parse(sys.readData("futoshiki_game"), function(o) { var k = n * n, m = n * (n - 1)
+            return GS.isArr(o.givens, k) && GS.isArr(o.vals, k) && GS.isArr(o.sol, k) && GS.isArr(o.H, m) && GS.isArr(o.V, k) })
+        if (!o) return false
+        givens = o.givens; hRel = o.H; vRel = o.V; solV = o.sol; vals = o.vals; hints = o.hints || 0
+        sel = -1; solved = false; startT = GS.startFor(Date.now(), o.el); clearHint(); refresh()
+        return !solved
+    }
     function secText(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2) }
     function refresh() {
         var r = L.check(n, givens, hRel, vRel, vals)
@@ -72,6 +85,7 @@ Item {
         solved = false
         startT = Date.now()
         refresh()
+        saveGame()
     }
     function tap(i) {
         if (solved) return
@@ -83,10 +97,11 @@ Item {
         v[sel] = d
         vals = v
         refresh()
+        saveGame()
     }
     Component.onCompleted: {
         try { rec = JSON.parse(sys.readData("futoshiki") || "{}") } catch (e) { rec = {} }
-        newPuzzle()
+        if (!restoreGame()) newPuzzle()
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)
     }
 

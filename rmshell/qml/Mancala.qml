@@ -24,8 +24,8 @@ Item {
     onBChanged: clearHint()
     readonly property var depths: [2, 5, 7]
     readonly property var names: [root.t("Easy"), root.t("Normal"), root.t("Hard")]
-    function save() { sys.writeData("mancala", JSON.stringify({ rec: rec, level: level })) }
-    function reset() { b = K.newBoard(); turn = 0; over = false; last = -1; msg = root.t("Your move — tap one of your pits"); hints = 0; clearHint() }
+    function save() { sys.writeData("mancala", JSON.stringify({ rec: rec, level: level, game: over ? null : { b: b, turn: turn, last: last, hints: hints } })) }
+    function reset() { ai.stop(); b = K.newBoard(); turn = 0; over = false; last = -1; msg = root.t("Your move — tap one of your pits"); hints = 0; clearHint(); save() }
     function play(pit) {
         var who = turn, r = K.sow(b, who, pit)
         b = r.b; last = r.last
@@ -39,14 +39,19 @@ Item {
             rec = z; save()
             t = m > o ? root.t("You win %1 – %2", m, o) : o > m ? root.t("Tablet wins %1 – %2", o, m) : root.t("Draw %1 – %2", m, o)
         } else turn = r.turn
-        msg = t
+        msg = t; save()
         if (!over && turn === 1) ai.start()
     }
     function tap(i) { if (over || turn !== 0 || i > 5 || !b[i]) return; play(i) }
     Timer { id: ai; interval: 700; onTriggered: { if (mc.over || mc.turn !== 1) return
         play(K.bestMove(mc.b, 1, mc.depths[mc.level])) } }
     Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
-        try { var d = JSON.parse(sys.readData("mancala") || "{}"); if (d.rec) rec = d.rec; if (d.level !== undefined) level = d.level } catch (e) {} }
+        try { var d = JSON.parse(sys.readData("mancala") || "{}"); if (d.rec) rec = d.rec; if (d.level !== undefined) level = d.level
+            var g = d.game
+            if (g && Array.isArray(g.b) && g.b.length === 14) {      // resume the game in progress
+                b = g.b; turn = g.turn === 1 ? 1 : 0; last = g.last >= 0 ? g.last : -1; hints = g.hints || 0
+                if (turn === 1) { msg = root.t("Tablet is thinking…"); ai.start() }
+            } } catch (e) {} }
 
     AppHeader { id: hd; title: root.t("Mancala"); note: root.t("W %1 · L %2 · D %3", mc.rec[0], mc.rec[1], mc.rec[2]) + (mc.hints > 0 && mc.over && mc.b[6] > mc.b[13] ? " · " + (mc.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", mc.hints)) : "") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter

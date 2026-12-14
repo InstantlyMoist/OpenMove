@@ -82,6 +82,7 @@ public:
     Q_INVOKABLE bool fileExists(const QString &urlOrPath) const;
     Q_INVOKABLE QString readSys(const QString &path) const;         // read-only, /sys/ only (sensors)
     Q_INVOKABLE QString readData(const QString &name) const;          // app data: /home/root/rmshell/data/<name>.json
+    Q_INVOKABLE QString wordList() const;    // one word per line: data/words.json if the user put one there, else the bundled list
     Q_INVOKABLE void writeData(const QString &name, const QString &text);
     Q_INVOKABLE QString timeIn(const QString &tz, const QString &fmt) const;   // current time in an IANA zone
     Q_INVOKABLE int tzOffsetMinutes(const QString &tz) const;          // zone offset minus local offset

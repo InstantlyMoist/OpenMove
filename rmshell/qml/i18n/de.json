@@ -3889,7 +3889,6 @@
  "New: White": "Neu: Weiß",
  "Newbie": "Neuling",
  "Newer ›": "Neuer ›",
- "news": "Nachrichten",
  "News": "Nachrichten",
  "NEWS": "NACHRICHTEN",
  "News, weather and downloads need it. Off saves a little battery.": "Nachrichten, Wetter und Downloads brauchen es. Aus spart etwas Akku.",
@@ -6555,5 +6554,6 @@
  "WRONG ANSWER 3": "FALSCHE ANTWORT 3",
  "Waiting for the news...": "Warte auf die Nachrichten...",
  "Waiting for weather...": "Warte auf das Wetter...",
- "up %1   down %2": "auf %1   unter %2"
+ "up %1   down %2": "auf %1   unter %2",
+ "Your word starts with %1": "Dein Wort beginnt mit %1"
 }

@@ -1,7 +1,6 @@
 import QtQuick
-// Scribble pad for the calendar (same pen echo as DrawTogetherPad, but light on the CPU while writing).
-// Drawing surface (from Draw Together). Strokes are normalised (0..1 of the pad), so every tablet draws the same picture.
-// live: false makes it a read-only picture. The pen writes straight to the panel while it moves (sys.setPenEcho),
+// Scribble pad for the calendar notes: like DrawTogetherPad, but light on the CPU while writing.
+// Strokes are normalised (0..1 of the pad). live: false makes it a read-only picture. The pen writes straight to the panel while it moves (sys.setPenEcho),
 // and the finished stroke is drawn by the canvas; a finger is drawn by the canvas alone.
 Item {
     id: pad
@@ -68,6 +67,7 @@ Item {
     property bool echoing: false
 
     // Repaints the stroke's area after it is finished, so the pen's direct ink is replaced by the canvas drawing.
+    // the pen's own ink sits on the panel outside Qt: changing this almost invisible box forces Qt to redraw that area
     Rectangle { id: wipe; color: "#01ffffff"; visible: false }
 
     function begin(x, y) {

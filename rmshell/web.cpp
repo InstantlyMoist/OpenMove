@@ -627,7 +627,7 @@ body{font-family:Georgia,serif;margin:0 auto;padding:16px;max-width:560px;color:
 h1{font-size:28px;margin:8px 0}h2{font-size:20px;margin:0 0 8px}
 section{background:#fff;border:1px solid #ccc;border-radius:10px;padding:14px;margin:14px 0}
 input,textarea,button,select{font:inherit;font-size:18px;padding:10px;width:100%;box-sizing:border-box;margin-top:8px;border:1px solid #888;border-radius:8px;background:#fff}
-button{background:#111;color:#fff;border:0}ul{list-style:none;padding:0;margin:0}
+button,a.b{background:#111;color:#fff;border:0}a.b{display:block;text-align:center;text-decoration:none;font-size:18px;padding:10px;margin-top:8px;border-radius:8px}ul{list-style:none;padding:0;margin:0}
 li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:6px 0}
 li button{width:auto;margin:0;padding:6px 12px;background:#eee;color:#111}.m{color:#555;min-height:1.2em;margin:6px 0 0}
 #pl li{gap:10px}#pl img{width:64px;height:96px;object-fit:cover;border:1px solid #ccc;border-radius:4px;flex:none}
@@ -649,7 +649,7 @@ li button{width:auto;margin:0;padding:6px 12px;background:#eee;color:#111}.m{col
 <section><h2>Quotes</h2><p class="m">Your own quotes for the Quotes app and the home screen. Upload a Kindle "My Clippings.txt", or a .txt with quotes separated by a blank line and an optional last line like "&mdash; Author, Book". Quotes already on the tablet are skipped.</p>
 <input id="qf" type="file" accept=".txt,text/plain"><button id="qb">Upload quotes (max 8 MB)</button><p class="m" id="qm"></p></section>
 <section><h2>Flashcards</h2><p class="m">Back up your flashcards or move them to another tablet. Download one set or all of them as text (a term, a tab, the definition per line, like a Quizlet export) or as JSON. To import, upload a Quizlet export (tab or comma separated), a .txt in the format below, or a JSON backup. Cards that are already in the set are skipped.</p>
-<select id="cs"></select><a id="ct" href="/flashcards?format=txt" download><button type="button">Download .txt</button></a><a id="cj" href="/flashcards?format=json" download><button type="button">Download .json</button></a>
+<select id="cs"></select><a id="ct" class="b" href="/flashcards?format=txt" download>Download .txt</a><a id="cj" class="b" href="/flashcards?format=json" download>Download .json</a>
 <p class="m">Import into set: <input id="cn" placeholder="Set name (empty = My cards)" maxlength="100"></p>
 <input id="cf" type="file" accept=".txt,.csv,.tsv,.json,text/plain"><button id="cb">Upload flashcards (max 8 MB)</button><p class="m" id="cm"></p>
 <p class="m">Multiple choice questions: a line "? Question", then "* the right answer", "- a wrong answer" (1 to 5 of them) and optionally "! explanation". A line "# Set name" starts a new set. Separate cards with a blank line.</p></section>

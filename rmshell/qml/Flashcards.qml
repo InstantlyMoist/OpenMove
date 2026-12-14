@@ -99,15 +99,20 @@ Item {
     // ----- add / edit -----
     function setVal(i, t) { if (vals[i] === t) return; var v = vals.slice(); v[i] = t; vals = v }
     function resetFields() { vals = ["", "", "", "", "", ""]; kb.text = ""; kb.shift = true; field = 0; kbOn = true }
-    function openAdd() { editKey = ""; mcType = false; cardSet = curSet === "*" ? "" : curSet; resetFields(); mode = "add" }
+    function openAdd() { editKey = ""; extraWrong = []; mcType = false; cardSet = curSet === "*" ? "" : curSet; resetFields(); mode = "add" }
     function openEdit(c) {
-        editKey = c.k; mcType = FI.isMc(c); cardSet = c.s || ""
+        editKey = c.k; mcType = FI.isMc(c); cardSet = c.s || ""; extraWrong = (c.w || []).slice(3)
         var w = c.w || []
         vals = [c.f, c.b, w[0] || "", w[1] || "", w[2] || "", c.x || ""]
         field = 0; kb.text = vals[0]; kb.shift = false; kbOn = true; mode = "add"
     }
     function pickField(i) { field = i; kb.text = vals[i]; kb.shift = kb.text.length === 0; kbOn = true }
-    function wrongs() { return [vals[2], vals[3], vals[4]].map(function (x) { return x.trim() }).filter(function (x) { return x }) }
+    property var extraWrong: []          // wrong answers 4 and 5 of an imported card: kept, not shown in the editor
+    function wrongs() {                  // the wrong answers, without empty ones, repeats or the right answer
+        var seen = {}, out = []; seen[vals[1].trim().toLowerCase()] = true
+        [vals[2], vals[3], vals[4]].concat(extraWrong).forEach(function (x) { x = x.trim(); if (x && !seen[x.toLowerCase()]) { seen[x.toLowerCase()] = true; out.push(x) } })
+        return out
+    }
     readonly property bool canSave: vals[0].trim().length > 0 && vals[1].trim().length > 0 && (!mcType || wrongs().length > 0)
     function saveCard() {
         if (!canSave) return
@@ -181,7 +186,8 @@ Item {
                 readonly property var c: fc.cnt[di]
                 readonly property int total: c ? c.fresh + c.boxes[0] + c.boxes[1] + c.boxes[2] + c.boxes[3] + c.boxes[4] : 0
                 readonly property int ready: c ? Math.min(30, c.due) + Math.min(10, c.fresh) : 0
-                readonly property bool canQuiz: total >= 2 || (di === 2 && fc.userCards.some(function (x) { return FI.isMc(x) }))
+                // a quiz needs at least one card with a different answer to offer (other sets count too)
+                readonly property bool canQuiz: { var u = fc.userCards; return FD.quizSet(fc.cardsOf(di), fc.cardsOf(di), fc.poolOf(di), 1, false, Math.random).length > 0 }
                 width: 858; height: di === 2 ? 490 : 376; radius: 18; border.width: 3; color: "white"
                 Serif { x: 24; y: 12; text: fc.decks[di].name; font.pixelSize: root.fs(52); font.weight: Font.DemiBold }
                 Caps { x: 24; y: 82; text: c ? root.t("%1 DUE  ·  %2 NEW  ·  %3 CARDS", c.due, c.fresh, total) : ""; color: c && c.due > 0 ? root.accent : "#777" }
@@ -285,7 +291,7 @@ Item {
     }
     Keyboard { id: kb; visible: (fc.mode === "add" && fc.kbOn) || fc.mode === "setname"; anchors.bottom: parent.bottom
         onTextChanged: { if (fc.mode === "setname") fc.sname = text; else if (fc.mode === "add") fc.setVal(fc.field, text) }
-        onEnter: { if (fc.mode === "setname") fc.saveName(); else if (fc.field === 0 && !fc.mcType) fc.pickField(1); else if (fc.mcType && fc.field < (fc.field === 4 ? 5 : 4)) fc.pickField(fc.field + 1); else fc.saveCard() }
+        onEnter: { if (fc.mode === "setname") fc.saveName(); else if (fc.field === 0 && !fc.mcType) fc.pickField(1); else if (fc.mcType && fc.field < 5) fc.pickField(fc.field + 1); else fc.saveCard() }
         onHide: fc.kbOn = false }
 
     // ---------- manage ----------

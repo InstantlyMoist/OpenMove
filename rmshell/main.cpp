@@ -181,7 +181,8 @@ void Sys::readBattery() {
     for (const QString &d : QDir("/sys/class/power_supply").entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         const QString p = "/sys/class/power_supply/" + d;
         if (readAll(p + "/type") != "Battery" || d.startsWith("nfc-marker")) continue;   // the Marker's own battery is read separately
-        m_battery = readAll(p + "/capacity").toInt();
+        bool ok = false; const int c = readAll(p + "/capacity").trimmed().toInt(&ok);
+        m_battery = ok ? c : -1;         // an unreadable gauge is unknown, not empty (0 would trigger the low-battery sleep)
         const QByteArray st = readAll(p + "/status");
         m_charging = st == "Charging" || st == "Full";
         break;
@@ -406,6 +407,17 @@ QString Sys::readSys(const QString &p) const {
     return QString::fromUtf8(f.read(4096)).trimmed();
 }
 QString Sys::readData(const QString &name) const { return QString::fromUtf8(readAll(dataPath(name))); }
+QString Sys::wordList() const {
+    static QString cached;
+    if (!cached.isEmpty()) return cached;
+    QByteArray b = readAll(dataPath("words"));
+    if (b.trimmed().isEmpty()) {         // the bundled ENABLE list next to Main.qml
+        const QString qml = qEnvironmentVariableIsEmpty("RMSHELL_QML") ? QString(HOME) + "/qml/Main.qml" : QString::fromLocal8Bit(qgetenv("RMSHELL_QML"));
+        b = readAll(QFileInfo(qml).absolutePath() + "/words/enable1.txt");
+    }
+    cached = QString::fromUtf8(b);
+    return cached;
+}
 void Sys::writeData(const QString &name, const QString &text) {
     QDir().mkpath(QString(HOME) + "/data");
     const QString p = dataPath(name), t = p + ".tmp";

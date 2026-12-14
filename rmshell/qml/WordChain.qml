@@ -1,5 +1,6 @@
 import QtQuick
 import "WordChain.js" as WC
+import "GameSave.js" as GS
 import "FiveLettersLib.js" as FL
 import "Jumble.js" as JB
 Item {
@@ -22,21 +23,37 @@ Item {
     readonly property var recent: chain.slice(Math.max(0, chain.length - 7))
 
     function save() { sys.writeData("wordchain", JSON.stringify({ best: best, wins: wins, losses: losses, level: level })) }
+    // the chain in progress, saved after every round of words; "" once the game is over
+    function saveGame() {
+        sys.writeData("wordchain_game", over || !chain.length ? "" : JSON.stringify({ chain: chain, required: required, hints: hints }))
+    }
+    function restoreGame() {
+        var o = GS.parse(sys.readData("wordchain_game"), function(o) { return GS.isArr(o.chain) && o.chain.length > 0 && typeof o.required === "string" && o.required.length === 1
+            && o.chain.every(function(e) { return e && (e.who === "you" || e.who === "tablet") && typeof e.w === "string" && e.w.length > 0 })
+            && o.chain[o.chain.length - 1].w.slice(-1) === o.required })
+        if (!o) return false
+        var u = {}
+        o.chain.forEach(function(e) { u[e.w] = true })
+        chain = o.chain.map(function(e) { return { who: e.who, w: e.w } }); used = u; required = o.required; over = false; hints = o.hints || 0; hintKey = ""; clearHint()
+        msg = root.t("Your word starts with %1", required.toUpperCase())
+        return true
+    }
     function ensureIdx() {
-        if (!idx) idx = WC.build(sys.readData("words") || "")
+        if (!idx) idx = WC.build(sys.wordList())
         return Object.keys(idx.set).length > 0
     }
     function newGame() {
         if (!ensureIdx()) { msg = root.t("Word list unavailable"); return }
         used = ({}); chain = []; required = ""; over = false; hints = 0; hintKey = ""; clearHint()
         msg = root.t("Type any word to open the chain")
+        saveGame()
     }
     function endGame(text, youWon) {
         over = true; msg = text + (youWon && hints > 0 ? " " + (hints === 1 ? root.t("(1 hint used)") : root.t("(%1 hints used)", hints)) : "")
         clearHint()
         if (youWon) wins++; else losses++
         if (chain.length > best) best = chain.length
-        save()
+        save(); saveGame()
     }
     // The player's word. Returns true when accepted.
     function play(raw) {
@@ -55,7 +72,7 @@ Item {
         chain = chain.concat([{ who: "tablet", w: r }])
         required = r[r.length - 1]
         msg = root.t("Tablet played %1. Your word starts with %2", r.toUpperCase(), required.toUpperCase())
-        save()
+        save(); saveGame()
         return true
     }
     function clearHint() { hintWord = ""; hintT.stop() }
@@ -65,7 +82,7 @@ Item {
         var w = WC.suggest(idx, required, used, FL.answers.concat(JB.BANK))
         if (!w) { msg = root.t("No hint: no word starts with %1", required.toUpperCase()); return }
         var key = chain.length + ":" + w
-        if (hintKey !== key) { hintKey = key; hints++ }
+        if (hintKey !== key) { hintKey = key; hints++; saveGame() }
         hintWord = w; hintT.restart()
         msg = root.t("Try %1. It ends in %2, a hard letter for the tablet to follow", w.toUpperCase(), w[w.length - 1].toUpperCase())
     }
@@ -74,7 +91,7 @@ Item {
     function setLevel(l) { level = l; save(); msg = l === "hard" ? root.t("Hard tablet. Start a new game to use it") : root.t("Easy tablet. Start a new game to use it") }
     Component.onCompleted: {
         try { var o = JSON.parse(sys.readData("wordchain") || "null"); if (o) { best = o.best || 0; wins = o.wins || 0; losses = o.losses || 0; level = o.level || "easy" } } catch (e) {}
-        newGame()
+        if (!restoreGame()) newGame()
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint)
     }
 

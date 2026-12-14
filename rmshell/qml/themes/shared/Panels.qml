@@ -99,9 +99,9 @@ Item {
            text: root.t("No notebooks yet. Tap the heading to open the reMarkable app."); font.family: pn.body; font.pixelSize: root.fs(30); font.italic: true; color: pn.dim }
 
     // ── today ──
-    Column {
+    Item {                                   // rows on top, the quote pinned at the bottom; rows that don't fit give way
         id: td
-        visible: pn.mode === "today"; y: 58; width: parent.width; spacing: 6
+        visible: pn.mode === "today"; y: 58; width: parent.width; height: pn.height - 58 - 8
         readonly property var tick: root.now
         readonly property var nextHol: root.nextHoliday(root.now)
         readonly property var shop: { var t = tick; try { return Object.keys(JSON.parse(sys.readData("shopping") || "{}")) } catch (e) { return [] } }
@@ -109,25 +109,39 @@ Item {
         readonly property int habitsDone: { var t = tick; return HL.doneCount(sys.readData("habits_list"), sys.readData("habits"), root.fmtDate(root.now, "yyyy-MM-dd")) }
         QuoteOfDay { id: qod }
         readonly property var q: qod.q
-        Row { spacing: 14; visible: root.setting("home.todayHoliday", true) && !!td.nextHol
-            Text { width: 150; topPadding: 8; text: root.t("HOLIDAY"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: pn.hot }
-            Text { width: 694; elide: Text.ElideRight; color: pn.ink; font.family: pn.body; font.pixelSize: root.fs(28)
-                   text: td.nextHol ? td.nextHol[1] + "  ·  " + root.t(td.nextHol[2]) : "" } }
-        Row { spacing: 14; visible: root.setting("home.todayShopping", true)
-            Text { width: 150; topPadding: 8; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11; text: root.t("SHOPPING"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: pn.good }
-            Text { width: 694; elide: Text.ElideRight; color: pn.ink; font.family: pn.body; font.pixelSize: root.fs(28)
-                   text: td.shop.length ? root.t("%1 to buy: %2", td.shop.length, td.shop.join(", ")) : root.t("Nothing on the list") } }
-        Row { spacing: 14; visible: root.setting("home.todayEvents", true) && !!td.nextEv
-            Text { width: 150; topPadding: 8; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11; text: root.t("EVENTS"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: pn.cool }
-            Text { width: 694; elide: Text.ElideRight; color: pn.ink; font.family: pn.body; font.pixelSize: root.fs(28)
-                   text: { var n = td.nextEv; return n ? (n.days === 0 ? "" : root.fmtDate(n.date, "ddd d") + ": ") + CL.line(n.evs) : "" } } }
-        Row { spacing: 14; visible: root.setting("home.todayHabits", true)
-            Text { width: 150; topPadding: 8; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11; text: root.t("HABITS"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: pn.hot }
-            Text { width: 694; elide: Text.ElideRight; color: pn.ink; font.family: pn.body; font.pixelSize: root.fs(28); text: root.t("%1 done today", td.habitsDone) } }
-        Rectangle { visible: root.setting("home.todayQuote", true); width: parent.width; height: 1; color: pn.rule }
-        Text { visible: root.setting("home.todayQuote", true); width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; color: pn.ink; lineHeight: 0.95
-               font.family: pn.body; font.pixelSize: root.fs(28); font.italic: true; text: "“" + td.q.t + "”" }
-        Text { visible: root.setting("home.todayQuote", true); width: parent.width; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2.5; color: pn.dim
-               text: root.caps([td.q.a, td.q.b].filter(function (x) { return x }).join("  ·  ")) }
+        readonly property bool quoteOn: root.setting("home.todayQuote", true)
+        readonly property var want: [root.setting("home.todayHoliday", true) && !!nextHol, root.setting("home.todayShopping", true),
+                                     root.setting("home.todayEvents", true) && !!nextEv, root.setting("home.todayHabits", true)]
+        function shown(i) { var r = 0; for (var j = 0; j < i; j++) if (want[j]) r++; return want[i] && r < fits }
+        Text { id: tdRowM; visible: false; text: "Ag"; font.family: pn.body; font.pixelSize: root.fs(28) }
+        Text { id: tdQM; visible: false; text: "Ag"; font.family: pn.body; font.pixelSize: root.fs(28); font.italic: true; lineHeight: 0.95 }
+        function linesLeft(rows) { return Math.floor((height - rows * (tdRowM.implicitHeight + 6) - tdAttr.implicitHeight - 20) / tdQM.implicitHeight) }
+        readonly property int qLines: { var n = want.filter(function (w) { return w }).length
+                                        return Math.max(1, Math.min(2, Math.max(linesLeft(n), Math.min(2, linesLeft(1))))) }
+        readonly property int fits: Math.max(0, Math.floor((height - (quoteOn ? tdQ.implicitHeight + 6 : 0) + 6) / (tdRowM.implicitHeight + 6)))
+        Column { width: parent.width; spacing: 6
+            Row { spacing: 14; visible: td.shown(0)
+                Text { width: 150; topPadding: 8; text: root.t("HOLIDAY"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: pn.hot }
+                Text { width: 694; elide: Text.ElideRight; color: pn.ink; font.family: pn.body; font.pixelSize: root.fs(28)
+                       text: td.nextHol ? td.nextHol[1] + "  ·  " + root.t(td.nextHol[2]) : "" } }
+            Row { spacing: 14; visible: td.shown(1)
+                Text { width: 150; topPadding: 8; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11; text: root.t("SHOPPING"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: pn.good }
+                Text { width: 694; elide: Text.ElideRight; color: pn.ink; font.family: pn.body; font.pixelSize: root.fs(28)
+                       text: td.shop.length ? root.t("%1 to buy: %2", td.shop.length, td.shop.join(", ")) : root.t("Nothing on the list") } }
+            Row { spacing: 14; visible: td.shown(2)
+                Text { width: 150; topPadding: 8; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11; text: root.t("EVENTS"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: pn.cool }
+                Text { width: 694; elide: Text.ElideRight; color: pn.ink; font.family: pn.body; font.pixelSize: root.fs(28)
+                       text: { var n = td.nextEv; return n ? (n.days === 0 ? "" : root.fmtDate(n.date, "ddd d") + ": ") + CL.line(n.evs) : "" } } }
+            Row { spacing: 14; visible: td.shown(3)
+                Text { width: 150; topPadding: 8; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11; text: root.t("HABITS"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: pn.hot }
+                Text { width: 694; elide: Text.ElideRight; color: pn.ink; font.family: pn.body; font.pixelSize: root.fs(28); text: root.t("%1 done today", td.habitsDone) } }
+        }
+        Column { id: tdQ; anchors.bottom: parent.bottom; width: parent.width; spacing: 6; visible: td.quoteOn
+            Rectangle { width: parent.width; height: 1; color: pn.rule }
+            Text { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: td.qLines; elide: Text.ElideRight; color: pn.ink; lineHeight: 0.95
+                   font.family: pn.body; font.pixelSize: root.fs(28); font.italic: true; text: "“" + td.q.t + "”" }
+            Text { id: tdAttr; width: parent.width; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2.5; color: pn.dim
+                   text: root.caps([td.q.a, td.q.b].filter(function (x) { return x }).join("  ·  ")) }
+        }
     }
 }

@@ -48,7 +48,6 @@ Item {
     }
     function back() { if (cur > 0) edit(text.slice(0, cur - 1) + text.slice(cur), cur - 1); if (!text.length) shift = true }
     // a hardware keyboard (Bluetooth/USB, keys.cpp) types into the keyboard that is showing; it does its own Shift
-    // (Main.qml could call move(-1) / move(1) for the left / right keys while the keyboard shows)
     function insertRaw(ch) { edit(text.slice(0, cur) + ch + text.slice(cur), cur + ch.length); shift = false }
     onVisibleChanged: if (visible) { cur = text.length; root.activeKeyboard = kb } else if (root.activeKeyboard === kb) root.activeKeyboard = null
     Component.onDestruction: if (root.activeKeyboard === kb) root.activeKeyboard = null

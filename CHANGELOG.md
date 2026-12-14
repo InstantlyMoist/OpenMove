@@ -29,7 +29,15 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
   new quote import shows without a restart.
 - Waking from sleep goes back to the app you were in. Spider, Klondike, FreeCell and Baker's Dozen keep their Undo
   after sleep and restarts.
-- Kakuro, Killer Sudoku and Binary save your game and size; leaving no longer starts a new puzzle.
+- Games keep the game you're playing when you leave or the tablet sleeps: every card game, solitaire (TriPeaks,
+  Golf, Pyramid, Yukon, Forty Thieves and Canfield with their Undo), casino game (your bet stays on the table), board
+  game against the tablet (it carries on if it was its turn), puzzle and word game, with its size or level. Snake and
+  Colour Echo keep only their high score.
+- Every theme shows the home screen panels you pick (headlines, forecast, notebooks, Today with the quote), each in
+  its own style.
+- Word Chain, Word Grid and Typing (words) use the built-in word list; they needed a file that wasn't there.
+- Spades, Euchre and Cribbage: tapping a card always plays it.
+- Books: hiding the toolbar or changing the text size keeps you on the same text, not just about the same page.
 - Word Ladder works again ("word list unavailable").
 - News: each feed shows at most its "max stories" in the headlines, one feed after another, so a feed with a long
   list no longer pushes the others off the home screen and News page.
@@ -37,7 +45,8 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 - Pen battery: shows the level the pen reports while you write, not only the last level seen on the holder, and
   100% when the holder says full.
 - Calendar notepad: writing no longer lags.
-- Flashcards: cards imported on the phone page show right away.
+- Flashcards: cards imported on the phone page show right away. Export then import keeps set names and cards
+  starting with # or ?, and a quiz never offers the same answer twice.
 - Sudoku: your game is saved, so a restart or an update no longer starts a new board. Handwritten digits no longer
   leave ink behind in the cell now and then (also in the other pen puzzles), and strokes that start on the board's
   edge are cleared too.

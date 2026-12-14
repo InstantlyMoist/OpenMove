@@ -104,16 +104,19 @@ function parseText(text) {
             if (ch === "!" || ch === "=") { mc.x = mc.x ? mc.x + " " + rest : rest; continue }
             endMc()
         }
-        if (tl.charAt(0) === "#") { endMc(); cur = group(one(tl.replace(/^#+/, ""))); continue }
-        if (tl.charAt(0) === "?") { mc = { q: trim(tl.slice(1)), c: "", w: [], x: "" }; continue }
+        var tab = line.indexOf("\t") >= 0                // a card line: "#tag<TAB>x" is a card, not a set header
+        if (!tab && tl.charAt(0) === "#") { endMc(); cur = group(one(tl.replace(/^#+/, ""))); continue }
+        if (!tab && tl.charAt(0) === "?") { mc = { q: trim(tl.slice(1)), c: "", w: [], x: "" }; continue }
         var f, b
         if (line.indexOf("\t") >= 0) {
             var p = line.split("\t")
             f = p[0]; b = p.slice(1).join(" ")
         } else if (line.indexOf(",") >= 0 || tl.charAt(0) === '"') {
-            var cols = csvLine(line)
-            while (cols === null && i < lines.length) { line += "\n" + lines[i++]; cols = csvLine(line) }   // a quoted field with line breaks
-            if (cols === null) { res.skipped++; continue }
+            var cols = csvLine(line), j = i, joined = line
+            // a quoted field with line breaks: a few lines at most, never across a tab line
+            while (cols === null && j < lines.length && j - i < 5 && lines[j].indexOf("\t") < 0) { joined += "\n" + lines[j++]; cols = csvLine(joined) }
+            if (cols === null) { res.skipped++; continue }   // an unclosed quote: skip this line only
+            i = j
             f = cols[0]; b = cols.slice(1).join(", ")
         } else { res.skipped++; continue }
         f = one(f); b = one(b)
@@ -195,7 +198,7 @@ function exportText(dataJson, set) {
     var d = normalize(dataJson), all = set === undefined || set === "*", out = ""
     var ids = all ? [""].concat(d.s.map(function (s) { return s.id })) : [set]
     var withCards = ids.filter(function (id) { return d.u.some(function (c) { return inSet(c, id) }) })
-    var head = all && withCards.length > 1
+    var head = all && withCards.some(function (id) { return id !== "" })   // a named set keeps its name
     withCards.forEach(function (id) {
         if (head) out += (out ? "\n" : "") + "# " + flat(setName(d, id)) + "\n"
         var prevMc = false

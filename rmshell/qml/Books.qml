@@ -68,9 +68,9 @@ Item {
         var n = sizes[Math.max(0, Math.min(sizes.length - 1, i + d))]
         if (n === baseSize) return
         root.setSetting("books.textSize", n)
-        if (cur) {                     // re-split; openBook keeps the place by fraction of the book
-            var at = { id: cur.id, title: cur.title, author: cur.author, pages: pages.length, page: pg, v: "" }
-            Qt.callLater(function() { openBook(at) })
+        if (cur) {                     // re-split; openBook finds the same text on the new pages
+            var at = { id: cur.id, title: cur.title, author: cur.author, pages: pages.length, page: pg, v: "" }, old = pages
+            Qt.callLater(function() { openBook(at, old) })
         }
     }
     // "Hide toolbar" in the reader (books.bare): only a slim bar stays, so the text gets the space.
@@ -83,7 +83,7 @@ Item {
         onTriggered: {
             if (bk.mode !== "reader" || !bk.cur || bk.cur.v === bk.layoutKey || !bk.pages.length) return
             var at = { id: bk.cur.id, title: bk.cur.title, author: bk.cur.author, pages: bk.pages.length, page: bk.pg, v: "" }
-            bk.openBook(at)
+            bk.openBook(at, bk.pages)
         }
     }
     readonly property int libPages: Math.max(1, Math.ceil(lib.length / 5))
@@ -277,7 +277,7 @@ Item {
         }
         x.open("GET", b.url); x.send()
     }
-    function openBook(e) {
+    function openBook(e, oldPages) {   // oldPages: the open book's pages before a re-split, to keep the exact place
         backPg = -1
         dl = "opening"
         Qt.callLater(function() {
@@ -285,7 +285,7 @@ Item {
             if (!t) { lib = lib.filter(function(x) { return x.id !== e.id }); saveLib(); dl = "error"; return }
             var ps = split(t), p = e.page || 0
             if (e.v !== layoutKey || e.pages !== ps.length) {    // other text size or older pagination: keep the place
-                p = e.pages > 1 ? Math.round(p / (e.pages - 1) * (ps.length - 1)) : 0
+                p = oldPages ? B.samePlace(oldPages, p, ps) : e.pages > 1 ? Math.round(p / (e.pages - 1) * (ps.length - 1)) : 0
                 var ne = { id: e.id, title: e.title, author: e.author, pages: ps.length, page: p, v: layoutKey }
                 lib = lib.map(function(x) { return x.id === e.id ? ne : x }); saveLib(); e = ne
             }

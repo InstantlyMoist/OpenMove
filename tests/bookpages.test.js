@@ -152,3 +152,12 @@ test("a table's first row is not left alone at the bottom of a page", () => {
         }
     }
 })
+test("samePlace finds the same text after a re-split", () => {
+    const text = Array.from({ length: 300 }, (_, i) => "Paragraph " + i + " has some words in it to fill the lines of a page.").join("\n\n")
+    const a = B.paginate(text, 5000, 30, 12), b = B.paginate(text, 5000, 22, 9)
+    for (const pg of [0, 5, 17, a.length - 1]) {
+        const head = B.plain(a[pg]).slice(0, 13), j = B.samePlace(a, pg, b)   // e.g. "Paragraph 51 "
+        assert.ok(B.plain(b[j]).includes(head), "page " + pg + " starts with " + head + ", not on new page " + j)
+    }
+    assert.equal(B.samePlace(a, 0, b), 0)
+})

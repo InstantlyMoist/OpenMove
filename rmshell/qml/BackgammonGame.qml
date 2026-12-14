@@ -44,23 +44,43 @@ Item {
     readonly property var firsts: { var out = []; seqs.forEach(function(q) { if (q.moves.length) out.push(q.moves[0]) }); return out }
     readonly property var targets: firsts.filter(function(m) { return m.f === sel })
     function canFrom(f) { return firsts.some(function(m) { return m.f === f }) }
+    // the game in progress (board, dice, whose turn, the tablet's queued moves) is kept in data/backgammon.json
+    function saveGame() {
+        sys.writeData("backgammon", JSON.stringify({ score: score, game: phase === 3 ? null : { st: st, dice: dice, diceLeft: diceLeft, phase: phase, turnStart: turnStart,
+                                                                                               aiQueue: aiQueue, msg: msg, hints: hints } }))
+    }
+    function loadGame() {
+        try {
+            var d = JSON.parse(sys.readData("backgammon") || "null"); if (!d) return
+            if (Array.isArray(d.score) && d.score.length === 2) score = d.score
+            var g = d.game
+            if (!g || !g.st || !Array.isArray(g.st.pts) || g.st.pts.length !== 24 || !Array.isArray(g.st.bar) || !Array.isArray(g.st.off) || !(g.phase >= 0 && g.phase <= 2)) return
+            st = g.st; dice = g.dice || []; diceLeft = g.diceLeft || []; aiQueue = g.aiQueue || []; msg = g.msg || ""; hints = g.hints || 0
+            turnStart = g.turnStart && JSON.stringify(g.turnStart) === JSON.stringify(g.st) ? st : (g.turnStart || null)
+            phase = g.phase
+            if (phase === 1 && !firsts.length) endMine.start()
+            else if (phase === 2) aiStep.start()
+        } catch (e) {}
+    }
     function roll() { return 1 + Math.floor(Math.random() * 6) }
     function myRoll() { var a = roll(), b = roll(); dice = [a, b]; diceLeft = a === b ? [a, a, a, a] : [a, b]; phase = 1; turnStart = st; sel = -100; msg = ""
-                        if (!firsts.length) { msg = "No moves possible"; endMine.start() } }
+                        if (!firsts.length) { msg = "No moves possible"; endMine.start() }
+                        saveGame() }
     function move(m) {
         st = B.apply(st, true, m); var l = diceLeft.slice(); l.splice(l.indexOf(m.d), 1); diceLeft = l; sel = -100
         if (B.winner(st)) { finish(1); return }
         if (!diceLeft.length || !firsts.length) endMine.start()
+        saveGame()
     }
-    function finish(w) { phase = 3; var s = score.slice(); s[w - 1]++; score = s; msg = w === 1 ? "You win!" : "Tablet wins" }
+    function finish(w) { phase = 3; var s = score.slice(); s[w - 1]++; score = s; msg = w === 1 ? "You win!" : "Tablet wins"; saveGame() }
     function aiTurn() { var a = roll(), b = roll(); dice = [a, b]; aiQueue = B.bestFor(st, a === b ? [a, a, a, a] : [a, b])
-                        msg = aiQueue.length ? "Tablet rolls " + a + "–" + b : "Tablet rolls " + a + "–" + b + " · no moves"; aiStep.start() }
+                        msg = aiQueue.length ? "Tablet rolls " + a + "–" + b : "Tablet rolls " + a + "–" + b + " · no moves"; aiStep.start(); saveGame() }
     Timer { id: endMine; interval: 900; onTriggered: { bg.phase = 2; bg.aiTurn() } }
     Timer { id: aiStep; interval: 750; onTriggered: {
         if (bg.aiQueue.length) { var q = bg.aiQueue.slice(), m = q.shift(); bg.st = B.apply(bg.st, false, m); bg.aiQueue = q
-                                 if (B.winner(bg.st)) { bg.finish(2); return } aiStep.start() }
-        else { bg.phase = 0; bg.diceLeft = []; bg.msg = bg.msg + " · your roll" } } }
-    Component.onCompleted: if (startPage.indexOf("#hint") >= 0) Qt.callLater(function() { if (phase === 0) myRoll(); showHint() })       // screenshot hook
+                                 if (B.winner(bg.st)) { bg.finish(2); return } aiStep.start(); bg.saveGame() }
+        else { bg.phase = 0; bg.diceLeft = []; bg.msg = bg.msg + " · your roll"; bg.saveGame() } } }
+    Component.onCompleted: { loadGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(function() { if (phase === 0) myRoll(); showHint() }) }       // screenshot hook
     readonly property real pw: 66
     function colX(idx) { var col = idx < 12 ? 11 - idx : idx - 12; return col * pw + (col >= 6 ? pw : 0) }
     function tapPoint(idx) {
@@ -125,11 +145,11 @@ Item {
             Serif { anchors.centerIn: parent; text: root.t("Bear off · %1/15", bg.st.off[0]); font.pixelSize: root.fs(38); font.weight: Font.DemiBold }
             MouseArea { anchors.fill: parent; onClicked: { var t = bg.targets.filter(function(m) { return m.t === -1 }); if (t.length) bg.move(t[0]) } } }
         Btn { width: bg.hintOn ? 150 : 200; height: 110; label: root.t("Undo"); dim: bg.phase !== 1 || bg.turnStart === bg.st || endMine.running
-              onClicked: if (bg.phase === 1 && bg.turnStart && !endMine.running) { bg.st = bg.turnStart; bg.diceLeft = bg.dice[0] === bg.dice[1] ? [bg.dice[0], bg.dice[0], bg.dice[0], bg.dice[0]] : bg.dice.slice(); bg.sel = -100 } }
+              onClicked: if (bg.phase === 1 && bg.turnStart && !endMine.running) { bg.st = bg.turnStart; bg.diceLeft = bg.dice[0] === bg.dice[1] ? [bg.dice[0], bg.dice[0], bg.dice[0], bg.dice[0]] : bg.dice.slice(); bg.sel = -100; bg.saveGame() } }
         Btn { width: 150; height: 110; visible: bg.hintOn; label: root.t("Hint"); dim: bg.phase !== 1; onClicked: bg.showHint() }
         Btn { width: bg.hintOn ? 190 : 220; height: 110; filled: bg.phase === 0 || bg.phase === 3; dim: bg.phase === 1 || bg.phase === 2; size: 32
               label: bg.phase === 3 ? root.t("New game") : root.t("Roll")
-              onClicked: { if (bg.phase === 3) { bg.hints = 0; bg.clearHint(); bg.st = B.start(); bg.dice = []; bg.phase = 0; bg.msg = "Roll to start" } else if (bg.phase === 0) bg.myRoll() } } }
+              onClicked: { if (bg.phase === 3) { bg.hints = 0; bg.clearHint(); bg.st = B.start(); bg.dice = []; bg.phase = 0; bg.msg = "Roll to start"; bg.saveGame() } else if (bg.phase === 0) bg.myRoll() } } }
     Serif { anchors.top: offRow.bottom; anchors.topMargin: 16; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: root.fs(bg.hintText && bg.phase === 1 ? 30 : 36); font.weight: Font.DemiBold
             color: bg.msg === "You win!" ? root.green : "black"
             text: (bg.hintText && bg.phase === 1 ? bg.hintText : "") || root.t(bg.msg) || (bg.phase === 1 ? (bg.sel === -100 ? root.t("Tap a checker to move") : root.t("Tap an amber point")) : "") }

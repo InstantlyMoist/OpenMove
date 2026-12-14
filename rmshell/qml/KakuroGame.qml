@@ -88,7 +88,7 @@ Item {
     // Add / subtract helper for the run totals
     Rectangle { id: calcBox; anchors.bottom: pad.top; anchors.bottomMargin: 14; width: 852; height: 150; color: "transparent"
         border.width: 3; border.color: "#bbb"; radius: 8
-        Text { id: calcOut; x: 16; y: 6; width: 220; height: 60; verticalAlignment: Text.AlignVCenter; elide: Text.ElideLeft; visible: text !== "0"
+        Text { id: calcOut; x: 16; y: 6; width: 220; height: 60; verticalAlignment: Text.AlignVCenter; elide: Text.ElideLeft; visible: kk.calc.entry !== "" || kk.calc.acc !== null   // empty: the label below shows instead
                font.family: root.serif; font.weight: Font.DemiBold; font.pixelSize: root.fs(42); text: KC.text(kk.calc) }
         Text { x: 16; y: 6; width: 220; height: 60; verticalAlignment: Text.AlignVCenter; visible: !calcOut.visible   // says what the box is while it's empty
                text: root.caps(root.t("Calculator")); font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(20); font.letterSpacing: 2.5; color: "#888" }

@@ -250,4 +250,11 @@ function paginate(text, n, maxW, lines, measure, pad) {
     return pages.length ? pages : [""];
 }
 
-if (typeof module !== "undefined") module.exports = { plain: plain, styled: styled, linkAt: linkAt, markState: markState, findAnchor: findAnchor, charAt: charAt, isRow: isRow, parseRow: parseRow, blocks: blocks, paginate: paginate, clean: clean, PAGEV: PAGEV, CPL: CPL, LINES: LINES };
+// The page of newPages that holds the start of oldPages[pg]: the same text, split for another size or text area.
+function samePlace(oldPages, pg, newPages) {
+    var at = 0, i
+    for (i = 0; i < pg && i < oldPages.length; i++) at += plain(oldPages[i]).length
+    for (i = 0; i < newPages.length - 1; i++) { var n = plain(newPages[i]).length; if (at < n) break; at -= n }
+    return i
+}
+if (typeof module !== "undefined") module.exports = { samePlace: samePlace, plain: plain, styled: styled, linkAt: linkAt, markState: markState, findAnchor: findAnchor, charAt: charAt, isRow: isRow, parseRow: parseRow, blocks: blocks, paginate: paginate, clean: clean, PAGEV: PAGEV, CPL: CPL, LINES: LINES };

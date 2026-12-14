@@ -39,6 +39,7 @@ Item {
         x.send()    }
     function startDaily() {
         mode = "daily"; var d = new Date(), key = FL.dateKey(d)
+        if (st.mode !== "daily") { st.mode = "daily"; save() }
         answer = FL.dailyWord(d); cur = ""; msg = ""; hints = 0; hintAt = ""; clearHint()
         guesses = st.dailyKey === key ? st.dailyGuesses.slice() : []
     }
@@ -46,7 +47,7 @@ Item {
         mode = "endless"; cur = ""; msg = ""; hints = 0; hintAt = ""; clearHint()
         if (!fresh && st.eAnswer) { answer = st.eAnswer; guesses = st.eGuesses.slice() }
         else { answer = FL.answers[Math.floor(Math.random() * FL.answers.length)]; guesses = [] }
-        st.eAnswer = answer; st.eGuesses = guesses.slice(); save()
+        st.eAnswer = answer; st.eGuesses = guesses.slice(); st.mode = "endless"; save()
     }
     function clearHint() { hintWord = ""; hintT.stop() }
     function hint() {
@@ -81,7 +82,7 @@ Item {
         }
         st = s; save()
     }
-    Component.onCompleted: { load(); startDaily(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
+    Component.onCompleted: { load(); if (st.mode === "endless" && st.eAnswer) startEndless(false); else startDaily(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
 
     function tileColor(r, c) {
         if (r >= guesses.length) return "white"
