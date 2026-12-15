@@ -5,6 +5,8 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 
 ## Unreleased
 
+## 0.11.0
+
 ### Added
 - Twelve new games, each with the full rules (?), Easy / Normal / Hard opponents where there are any, a Hint button, and
   an Options button with its variants and helpers (auto-play the only move, auto-pass, auto-sort, show mistakes, the
@@ -78,7 +80,6 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
   the phone page added while the Journal was open.
 - Settings pages that are longer than the screen (Apps & games › Cards & puzzles, Home screen › Panels) split into
   pages with ‹ Prev / Next ›. The last rows were cut off before.
-### Changed
 - Home screen: the quote of the day always shows. It was pushed off the Today panel by the holiday and event rows,
   or by Notebooks at the top; now the rows give way. Desktop 95 shows the quote and the notebooks panel too, and a
   new quote import shows without a restart.
