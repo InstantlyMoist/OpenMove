@@ -37,6 +37,10 @@ with AI), `Markets.qml` (network), `Chat.qml` (keyboard + local AI), `Sensors.qm
 | `Net { url; cacheName; onLoaded }` | JSON GET with an offline cache |
 | `Bank { }` | the casino chip balance shared by the casino games |
 | `NewBtn { onConfirmed }` | New game button that asks first when the player turned that on |
+| `OptionsPanel { SetChoice {…} SetToggle {…} }` | in-game options over the board, paged, with Done; `show()`, `shown`, `onClosed` |
+| `PagedRows { SetChoice {…} SetToggle {…} }` | a settings column that splits into pages with ‹ Prev / Next › when taller than its `height` |
+| `AppHeader { innerBack: root.t("‹ Decks"); onInnerBackClicked }` | the back button goes back a screen inside the app instead of to Apps (`""` = normal) |
+| `Stuck.js` | solitaire helpers: `explore(start, expand, keyOf)` and `search(...)`, the same search in slices (`run(ms)` until it returns true, then `result`), so "no more moves" checks don't freeze a slow tablet |
 
 ## Settings
 
@@ -51,7 +55,8 @@ not auto-sleep (a running timer, say).
 ## System calls
 
 From C++: `sys.readData(name)` / `sys.writeData(name, text)` (per-app JSON storage),
-`sys.config` (settings), `sys.readSys(path)` (read-only `/sys` sensors), `llm.ask(...)`
+`sys.config` (settings), `sys.readSys(path)` (read-only `/sys` sensors), `sys.penPressure()` (0–1 while the pen
+touches, -1 without a pressure pen), `llm.ask(...)`
 (local AI), `engine.go(fen, ms, elo)` (Stockfish), `root.go(page)`, `root.now`.
 
 ## Rules sheet
@@ -93,6 +98,10 @@ PenCells { cellsX: 5; cellsY: 5; cellW: 128; cellH: 128; originX: 19; originY: 2
   use a single huge cell (Hangman, Five Letters). `classSize` is the "cell size" given to the recognizer
   (default the smaller cell side); `joinMargin` lets a letter's strokes spill into neighbouring cells.
 - It turns itself off when `games.pen` is false, sets and clears the echo area, and does the wipe repaint.
+- Optional, all off by default: `allowedAt: function (cell) { return [digits] }` makes the recognizer pick only from
+  the digits that cell can hold (Sudoku Variants: Even-Odd squares); `adaptive: true` uses the pen-tuned settle time
+  and recognizer (`SudokuPen.js`); `learn: true` keeps written digits and later corrections (`observe(cell, v)`) so the
+  recognizer learns the player's handwriting.
 - Recognition is `SudokuPen.js` (digits, tap, clear) and `Handwriting.js` (letters). Both are plain JS with tests in
   `tests/handwriting.test.js`.
 - Test hook: open the page with `RMSHELL_PAGE=app:Name#peninput` (screenshot tool) and PenCells feeds synthetic

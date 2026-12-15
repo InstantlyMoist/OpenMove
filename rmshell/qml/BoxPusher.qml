@@ -1,5 +1,6 @@
 import QtQuick
 import "BoxPusher.js" as L
+import "GameSave.js" as GS
 Item {
     id: bp
     property int lv: 0
@@ -25,7 +26,19 @@ Item {
     readonly property real cs: Math.min(858 / lvl.w, 760 / lvl.h, 104)
     function load() {
         try { var o = JSON.parse(sys.readData("boxpusher") || "null"); if (o) { best = o.best || {}; lv = Math.min(o.lv || 0, count - 1) } } catch (e) {}
-        start(lv)
+        var raw = sys.readData("boxpusher_game")          // read before start() writes the fresh level over it
+        start(lv); restoreGame(raw)
+    }
+    // the level in progress (boxes, player, moves, undo history), saved after every move; "" once won
+    function saveGame() {
+        sys.writeData("boxpusher_game", won ? "" : JSON.stringify({ lv: lv, boxes: boxes, player: player, moves: moves, pushes: pushes, hist: hist.slice(-300), hints: hints }))
+    }
+    function restoreGame(raw) {
+        var o = GS.parse(raw, function(o) { return o.lv === lv && GS.isArr(o.boxes, lvl.boxes.length)
+            && GS.isInt(o.player, 0, lvl.w * lvl.h - 1) && GS.isArr(o.hist) })
+        if (!o) return
+        boxes = o.boxes; player = o.player; moves = o.moves || 0; pushes = o.pushes || 0; hints = o.hints || 0
+        hist = o.hist.filter(function(e) { return e && GS.isArr(e.b, boxes.length) })
     }
     function save() { sys.writeData("boxpusher", JSON.stringify({ lv: lv, best: best })) }
     function clearHint() { hintBox = -1; hintTo = -1; hintText = "" }
@@ -50,12 +63,12 @@ Item {
         // t: "Push the ringed box left (%1 pushes to finish)"
         // t: "Push the ringed box down (%1 pushes to finish)"
         // t: "Push the ringed box up (%1 pushes to finish)"
-        hints++; hintTimer.restart()
+        hints++; hintTimer.restart(); saveGame()
     }
     function start(i) {
         clearHint(); hints = 0
         lv = i; lvl = L.parse(i); boxes = lvl.boxes.slice(); player = lvl.player
-        moves = 0; pushes = 0; hist = []; won = false; picker = false; save()
+        moves = 0; pushes = 0; hist = []; won = false; picker = false; save(); saveGame()
     }
     function restart() { start(lv) }
     function move(dx, dy) {
@@ -83,11 +96,12 @@ Item {
             if (!old || moves < old.m) bb[lv] = { m: moves, s: pushes }
             best = bb; save()
         }
+        saveGame()
     }
     function undo() {
         if (!hist.length || won) return
         var e = hist[hist.length - 1]; hist = hist.slice(0, -1)
-        player = e.p; boxes = e.b; moves = e.m; pushes = e.s; clearHint()
+        player = e.p; boxes = e.b; moves = e.m; pushes = e.s; clearHint(); saveGame()
     }
     function solvedCount() { var c = 0; for (var k in best) c++; return c }
     Timer { id: hintTimer; interval: 8000; onTriggered: bp.clearHint() }

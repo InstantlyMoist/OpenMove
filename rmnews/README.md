@@ -7,7 +7,8 @@ Paper Pro Move screen (954x1696), using the tablet's own fonts (EB Garamond + No
 - `rmnews.cpp`: generator (Qt 6 from the stock OS: QtNetwork + QPdfWriter, no extra deps). Keeps
   the previous edition if no feed is reachable, writes atomically, always exactly 4 pages (xochitl
   keeps a page list per document).
-- `feeds.conf`: `Name|URL|max stories`. Edit it on the tablet at `/home/root/rmnews/feeds.conf`;
+- `feeds.conf`: `Name|URL|max stories` (also the limit per feed in the launcher's headlines, which
+  take one story from each feed in turn). Edit it on the tablet at `/home/root/rmnews/feeds.conf`;
   it takes effect on the next refresh (or run `systemctl start rmnews`).
 - `install.sh` / `uninstall.sh`: run on the tablet from `/home/root/rmnews`. Re-run install.sh after a
   reMarkable OS update (updates replace the system partition, which holds the systemd units).

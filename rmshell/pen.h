@@ -15,6 +15,8 @@ extern QQuickItem *g_inkItem;            // the open handwriting canvas, if any
 #include <QRect>
 #include <QElapsedTimer>
 #include <QTimer>
+extern double g_penPressure;             // the pen's pressure 0..1 (0 when lifted), -1 when there is no pen with pressure
+extern bool g_penEchoing;                 // a pen stroke is being drawn straight to the panel right now (the pad need not repaint it)
 extern QRectF g_penEcho;                 // scene area where the pen's ink is drawn straight to the panel (fast pen waveform)
 
 class PenPointer : public QObject {

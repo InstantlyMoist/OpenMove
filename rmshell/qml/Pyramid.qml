@@ -2,6 +2,7 @@ import QtQuick
 import "Cards.js" as C
 import "Pyramid.js" as P
 import "CardHints.js" as HI
+import "Resume.js" as R
 Item {
     id: py
     property var pyr: []                      // 28 cards or null when removed
@@ -36,25 +37,37 @@ Item {
     function rowOf(i) { return P.rowOf(i) }
     function free(i) { return P.free(pyr, i) }
     function val(c) { return c.r }
-    function newGame() { hints = 0; var d = C.deck(1); pyr = d.splice(0, 28); stock = d; waste = []; sel = null; passes = 0; score = 0 }
+    // The game in progress is kept after every move and picked up again when the page opens (a cleared or stuck game starts fresh).
+    function save() { sys.writeData("pyramid", JSON.stringify({ pyr: pyr, stock: stock, waste: waste, sel: sel, passes: passes, score: score, hints: hints })) }
+    function restore() {
+        var o = R.parse(sys.readData("pyramid"))
+        if (!R.check(o, { pyr: "array", stock: "array", waste: "array", passes: "number", score: "number" }) || o.pyr.length !== 28) return false
+        pyr = o.pyr; stock = o.stock; waste = o.waste; passes = o.passes; score = o.score; hints = o.hints || 0
+        sel = o.sel && (o.sel.src === "p" || o.sel.src === "w") ? o.sel : null
+        if (remaining === 0 || stuck) return false
+        return true
+    }
+    function newGame() { hints = 0; var d = C.deck(1); pyr = d.splice(0, 28); stock = d; waste = []; sel = null; passes = 0; score = 0; save() }
     function card(s) { return s.src === "p" ? pyr[s.i] : waste[waste.length - 1] }
     function remove(list) {
         var p = pyr.slice(), w = waste.slice()
         list.forEach(function(s) { if (s.src === "p") p[s.i] = null; else w.pop() })
         pyr = p; waste = w; score += list.length * 5; sel = null
         if (!p.some(function(c) { return c })) score += 100
+        save()
     }
     function pick(s) {
         var c = card(s); if (!c) return
         if (c.r === 13) { remove([s]); return }
-        if (!sel) { sel = s; return }
-        if (sel.src === s.src && sel.i === s.i) { sel = null; return }
-        if (val(card(sel)) + c.r === 13) remove([sel, s]); else sel = s
+        if (!sel) { sel = s; save(); return }
+        if (sel.src === s.src && sel.i === s.i) { sel = null; save(); return }
+        if (val(card(sel)) + c.r === 13) remove([sel, s]); else { sel = s; save() }
     }
     function drawCard() { sel = null
         if (stock.length) { var s = stock.slice(), w = waste.slice(); w.push(s.pop()); stock = s; waste = w }
-        else if (passes < 2 && waste.length) { stock = waste.slice().reverse(); waste = []; passes++ } }
-    Component.onCompleted: { newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
+        else if (passes < 2 && waste.length) { stock = waste.slice().reverse(); waste = []; passes++ }
+        save() }
+    Component.onCompleted: { if (!restore()) newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     AppHeader { id: hd; title: root.t("Pyramid"); note: py.remaining === 0 ? root.t("CLEARED · %1", py.score) + py.hintNote : py.stuck ? root.t("NO MOVES LEFT") : root.t("%1 PTS · %2 LEFT", py.score, py.remaining) }
     Serif { id: hint; anchors.top: hd.bottom; anchors.topMargin: 4; width: 858; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(28); color: py.stuck || py.hmText ? root.accent : "#777"
             text: py.hmText ? py.hmText : py.stuck ? root.t("No moves left. Start again.") : root.t("Pair uncovered cards that add up to 13 · J 11, Q 12, K alone") }

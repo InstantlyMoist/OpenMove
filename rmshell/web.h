@@ -64,6 +64,8 @@ private:
     QHostAddress wifiAddress() const;
     QByteArray shoppingJson() const;
     void shopping(QTcpSocket *s, const QHash<QString, QString> &form);
+    QByteArray remindersJson() const;
+    void reminders(QTcpSocket *s, const QHash<QString, QString> &form);
     void feeds(QTcpSocket *s, const QHash<QString, QString> &form);
     void note(QTcpSocket *s, const QHash<QString, QString> &form);
     void upload(QTcpSocket *s, const Conn &c);
@@ -72,6 +74,11 @@ private:
     void scanPictures();
     QByteArray picturesJson() const;
     void uploadFont(QTcpSocket *s, const Conn &c);
+    void uploadQuotes(QTcpSocket *s, const Conn &c);
+    void uploadFlashcards(QTcpSocket *s, const Conn &c);
+    void serveFlashcards(QTcpSocket *s, const QString &query);
+    void serveJournal(QTcpSocket *s, const QString &query);
+    void uploadJournal(QTcpSocket *s, const Conn &c);
     QByteArray fontsJson() const;
     Fonts *m_fonts = nullptr;
     QStringList m_pictures;
@@ -90,7 +97,4 @@ private:
     qint64 m_lockUntil = 0, m_lockSecs = 30;
 };
 
-// Text extraction used for uploads.
-QString webEpubText(const QByteArray &zip, QString *title, QString *author);
-QString webPdfText(const QByteArray &pdf);
-QString webReflow(const QString &text);
+#include "booktext.h"

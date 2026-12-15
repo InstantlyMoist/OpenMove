@@ -47,7 +47,7 @@ Item {
     function st() { return { tab: tab, found: found } }
     function isWon() { return BD.won(st()) }
     function fTop(f) { var p = found[f]; return p.length ? p[p.length - 1] : null }
-    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("bakersdozen", JSON.stringify({ tab: tab, found: found, moves: moves, best: best, wins: wins, counted: counted })) }
+    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("bakersdozen", JSON.stringify({ tab: tab, found: found, moves: moves, best: best, wins: wins, counted: counted, undo: undoStack })) }
     function newGame() { hints = 0; var g = BD.deal(C.deck(1)); tab = g.tab; found = g.found; sel = -1; undoStack = []; moves = 0; counted = false; save() }
     function say(t) { hint = t; hintT.restart() }
     function commit(g) {
@@ -84,7 +84,7 @@ Item {
         if (n) commit(n); else { say(root.t("Foundations build up by suit from Ace")); sel = -1 }
     }
     Timer { id: hintT; interval: 3500; onTriggered: bd.hint = "" }
-    Component.onCompleted: { try { var o = JSON.parse(sys.readData("bakersdozen") || "null"); if (o && o.tab) { tab = o.tab; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0; counted = !!o.counted } else newGame() } catch (e) { newGame() }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("bakersdozen") || "null"); if (o && o.tab) { tab = o.tab; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0; counted = !!o.counted; undoStack = o.undo || [] } else newGame() } catch (e) { newGame() }
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     AppHeader { id: hd; title: root.t("Baker's Dozen"); note: bd.isWon() ? root.t("SOLVED IN %1", bd.moves) + bd.hintNote : bd.stuck ? root.t("NO MOVES LEFT") : root.t("%1 MOVES", bd.moves) }
     // foundations, one per suit

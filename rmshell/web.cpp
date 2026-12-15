@@ -10,6 +10,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QUrl>
+#include <QUrlQuery>
 #include <QMap>
 #include <QBuffer>
 #include <QFile>
@@ -20,195 +21,19 @@
 #include <QPainter>
 #include <QSaveFile>
 #include <zlib.h>
+#include <QJSEngine>
 
 static const qint64 MAX_UPLOAD = 50LL * 1024 * 1024;
 static const qint64 MAX_FORM = 64 * 1024;
 static const qint64 MAX_PICTURE = 25LL * 1024 * 1024;
-static const qint64 MAX_FONT = 30LL * 1024 * 1024;
+static const qint64 MAX_FONT = 40LL * 1024 * 1024;
+static const qint64 MAX_QUOTES = 8LL * 1024 * 1024;
 static const int IDLE_MINUTES = 15;
 static const int MAX_CONNS = 4;
 
 extern const char *WEB_PAGE;
 extern const char *WEB_LOGIN;
 
-// ── text extraction ──────────────────────────────────────────────────────────
-// Paragraphs separated by a blank line, runs of white space collapsed (like BooksLib.clean).
-QString webReflow(const QString &text) {
-    QString t = text; t.replace("\r\n", "\n"); t.replace('\r', '\n');
-    if (t.startsWith(QChar(0xFEFF))) t.remove(0, 1);
-    static const QRegularExpression para("\n\\s*\n");
-    QStringList out;
-    for (const QString &p : t.split(para)) {
-        const QString q = p.simplified();
-        if (!q.isEmpty()) out << q;
-    }
-    return out.join("\n\n");
-}
-
-static bool inflateData(const uchar *src, qint64 n, qint64 expect, QByteArray *out, bool zlibHeader) {
-    const qint64 cap = 120LL * 1024 * 1024;
-    z_stream z{};
-    if (inflateInit2(&z, zlibHeader ? 15 : -15) != Z_OK) return false;
-    z.next_in = const_cast<Bytef *>(src); z.avail_in = uInt(n);
-    out->clear();
-    char buf[65536];
-    int r = Z_OK;
-    while (r == Z_OK) {
-        z.next_out = reinterpret_cast<Bytef *>(buf); z.avail_out = sizeof buf;
-        r = inflate(&z, Z_NO_FLUSH);
-        out->append(buf, int(sizeof buf - z.avail_out));
-        if (out->size() > cap || (expect > 0 && out->size() > expect + 1024)) { r = Z_DATA_ERROR; break; }
-    }
-    inflateEnd(&z);
-    return r == Z_STREAM_END || (zlibHeader && !out->isEmpty());
-}
-static quint32 le32(const QByteArray &b, qint64 o) { return quint32(uchar(b[int(o)])) | quint32(uchar(b[int(o) + 1])) << 8 | quint32(uchar(b[int(o) + 2])) << 16 | quint32(uchar(b[int(o) + 3])) << 24; }
-static quint16 le16(const QByteArray &b, qint64 o) { return quint16(uchar(b[int(o)]) | uchar(b[int(o) + 1]) << 8); }
-
-struct ZipEntry { qint64 off, csize, usize; int method; };
-static QMap<QString, ZipEntry> zipIndex(const QByteArray &z) {
-    QMap<QString, ZipEntry> m;
-    int e = -1;
-    for (int i = int(z.size()) - 22; i >= 0 && i > int(z.size()) - 22 - 65536; --i)
-        if (le32(z, i) == 0x06054b50) { e = i; break; }
-    if (e < 0) return m;
-    int n = le16(z, e + 10);
-    qint64 p = le32(z, e + 16);
-    for (int i = 0; i < n && p + 46 <= z.size() && le32(z, p) == 0x02014b50; ++i) {
-        int nl = le16(z, p + 28), el = le16(z, p + 30), cl = le16(z, p + 32);
-        if (p + 46 + nl > z.size()) break;
-        ZipEntry ze{ qint64(le32(z, p + 42)), qint64(le32(z, p + 20)), qint64(le32(z, p + 24)), le16(z, p + 10) };
-        m.insert(QString::fromUtf8(z.mid(int(p) + 46, nl)), ze);
-        p += 46 + nl + el + cl;
-    }
-    return m;
-}
-static QByteArray zipRead(const QByteArray &z, const QMap<QString, ZipEntry> &idx, const QString &name) {
-    auto it = idx.constFind(name);
-    if (it == idx.constEnd() || it->usize > 100LL * 1024 * 1024) return {};
-    qint64 o = it->off;
-    if (o + 30 > z.size() || le32(z, o) != 0x04034b50) return {};
-    qint64 d = o + 30 + le16(z, o + 26) + le16(z, o + 28);
-    if (d < 0 || d + it->csize > z.size()) return {};
-    if (it->method == 0) return z.mid(int(d), int(it->csize));
-    QByteArray out;
-    return it->method == 8 && inflateData(reinterpret_cast<const uchar *>(z.constData()) + d, it->csize, it->usize, &out, false) ? out : QByteArray();
-}
-static QString decodeEntities(QString t) {
-    static const QRegularExpression num("&#(x?)([0-9A-Fa-f]+);");
-    QString out; int last = 0;
-    auto it = num.globalMatch(t);
-    while (it.hasNext()) {
-        auto m = it.next();
-        out += t.mid(last, m.capturedStart() - last);
-        bool ok = false; uint c = m.captured(2).toUInt(&ok, m.captured(1).isEmpty() ? 10 : 16);
-        if (ok && c > 0 && c < 0x110000) out += QString::fromUcs4(reinterpret_cast<const char32_t *>(&c), 1);
-        last = m.capturedEnd();
-    }
-    out += t.mid(last);
-    out.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'")
-       .replace("&mdash;", QString(QChar(0x2014))).replace("&ndash;", QString(QChar(0x2013))).replace("&hellip;", QString(QChar(0x2026)))
-       .replace("&amp;", "&");
-    return out;
-}
-static QString htmlToText(const QString &html) {
-    const auto opt = QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption;
-    QString t = html;
-    t.remove(QRegularExpression("<head\\b.*?</head>", opt));
-    t.remove(QRegularExpression("<script\\b.*?</script>", opt));
-    t.remove(QRegularExpression("<style\\b.*?</style>", opt));
-    t.replace(QRegularExpression("<br\\s*/?>|</(p|div|h[1-6]|li|tr|blockquote|section)>", opt), "\n\n");
-    t.remove(QRegularExpression("<[^>]*>", opt));
-    return decodeEntities(t);
-}
-static QString attr(const QString &tag, const QString &name) {
-    const auto m = QRegularExpression("\\b" + name + "\\s*=\\s*[\"']([^\"']*)[\"']").match(tag);
-    return m.hasMatch() ? m.captured(1) : QString();
-}
-QString webEpubText(const QByteArray &zip, QString *title, QString *author) {
-    const auto idx = zipIndex(zip);
-    if (idx.isEmpty()) return {};
-    const auto opt = QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption;
-    const QString cont = QString::fromUtf8(zipRead(zip, idx, "META-INF/container.xml"));
-    const QString opfPath = attr(cont.mid(cont.indexOf("<rootfile")), "full-path");
-    const QString opf = QString::fromUtf8(zipRead(zip, idx, opfPath));
-    if (opfPath.isEmpty() || opf.isEmpty()) return {};
-    auto m = QRegularExpression("<dc:title[^>]*>(.*?)</dc:title>", opt).match(opf);
-    if (m.hasMatch()) *title = decodeEntities(m.captured(1)).simplified();
-    m = QRegularExpression("<dc:creator[^>]*>(.*?)</dc:creator>", opt).match(opf);
-    if (m.hasMatch()) *author = decodeEntities(m.captured(1)).simplified();
-    QHash<QString, QString> manifest;
-    auto it = QRegularExpression("<item\\b[^>]*>", opt).globalMatch(opf);
-    while (it.hasNext()) { const QString tag = it.next().captured(0); manifest.insert(attr(tag, "id"), attr(tag, "href")); }
-    const QString dir = opfPath.contains('/') ? opfPath.left(opfPath.lastIndexOf('/') + 1) : QString();
-    QString all;
-    it = QRegularExpression("<itemref\\b[^>]*>", opt).globalMatch(opf);
-    while (it.hasNext()) {
-        QString href = manifest.value(attr(it.next().captured(0), "idref"));
-        if (href.isEmpty()) continue;
-        href = QDir::cleanPath(dir + QUrl::fromPercentEncoding(href.section('#', 0, 0).toUtf8()));
-        const QByteArray b = zipRead(zip, idx, href);
-        if (b.isEmpty()) continue;
-        all += htmlToText(QString::fromUtf8(b)) + "\n\n";
-        if (all.size() > 60 * 1024 * 1024) break;
-    }
-    return webReflow(all);
-}
-
-// Plain PDF text: FlateDecode streams, BT..ET blocks, (string) operands. Fonts with custom
-// encodings give garbage; the caller rejects results that do not look like text.
-static QString pdfStreamText(const QByteArray &s) {
-    QString out, cur;
-    const int n = int(s.size());
-    for (int i = 0; i < n; ++i) {
-        const char c = s[i];
-        if (c == '(') {
-            int depth = 1; ++i;
-            for (; i < n && depth > 0; ++i) {
-                char d = s[i];
-                if (d == '\\' && i + 1 < n) {
-                    char e = s[++i];
-                    if (e == 'n') cur += '\n'; else if (e == 'r' || e == 't' || e == 'b' || e == 'f') cur += ' ';
-                    else if (e >= '0' && e <= '7') { int v = e - '0'; for (int k = 0; k < 2 && i + 1 < n && s[i + 1] >= '0' && s[i + 1] <= '7'; ++k) v = v * 8 + (s[++i] - '0'); cur += QChar(v & 0xff); }
-                    else cur += QChar(uchar(e));
-                } else if (d == '(') { ++depth; cur += '('; }
-                else if (d == ')') { if (--depth > 0) cur += ')'; }
-                else cur += QChar(uchar(d));
-            }
-            --i;
-        } else if (c == '-' || (c >= '0' && c <= '9')) {
-            int j = i; while (j < n && (s[j] == '-' || s[j] == '.' || (s[j] >= '0' && s[j] <= '9'))) ++j;
-            if (j > i && !cur.isEmpty() && s.mid(i, j - i).toDouble() < -200) cur += ' ';
-            i = j - 1;
-        } else if (c == 'T' && i + 1 < n && (s[i + 1] == 'd' || s[i + 1] == 'D' || s[i + 1] == '*' || s[i + 1] == 'm')) { cur += '\n'; }
-        else if (c == 'E' && i + 1 < n && s[i + 1] == 'T') { cur += '\n'; out += cur; cur.clear(); }
-    }
-    return out + cur;
-}
-QString webPdfText(const QByteArray &pdf) {
-    QString all;
-    int pos = 0;
-    while (all.size() < 60 * 1024 * 1024) {
-        int s = pdf.indexOf("stream", pos);
-        if (s < 0) break;
-        int d = s + 6;
-        if (d < pdf.size() && pdf[d] == '\r') ++d;
-        if (d < pdf.size() && pdf[d] == '\n') ++d;
-        int e = pdf.indexOf("endstream", d);
-        if (e < 0) break;
-        const int dictStart = qMax(0, pdf.lastIndexOf("obj", s));
-        const QByteArray dict = pdf.mid(dictStart, s - dictStart);
-        pos = e + 9;
-        QByteArray data;
-        if (dict.contains("FlateDecode")) {
-            if (!inflateData(reinterpret_cast<const uchar *>(pdf.constData()) + d, e - d, 0, &data, true)) continue;
-        } else if (dict.contains("/Filter")) continue;
-        else data = pdf.mid(d, e - d);
-        if (!data.contains("BT")) continue;
-        all += pdfStreamText(data) + "\n\n";
-    }
-    return webReflow(all);
-}
 static bool looksLikeText(const QString &t) {
     if (t.size() < 200) return false;
     int good = 0, bad = 0;
@@ -346,7 +171,7 @@ void WebServer::onReadyRead(QTcpSocket *s) {
         if (c.headers.contains("transfer-encoding")) { reply(s, 411, "text/plain", "Length required"); m_conns.remove(s); return; }
         c.length = c.headers.value("content-length").toLongLong();
         const QString path = c.path.section('?', 0, 0);
-        const qint64 limit = path == "/upload" ? MAX_UPLOAD + 64 * 1024 : path == "/pictures" ? MAX_PICTURE + 64 * 1024 : path == "/fonts" ? MAX_FONT + 64 * 1024 : MAX_FORM;
+        const qint64 limit = path == "/upload" ? MAX_UPLOAD + 64 * 1024 : path == "/pictures" ? MAX_PICTURE + 64 * 1024 : path == "/fonts" ? MAX_FONT + 64 * 1024 : (path == "/quotes" || path == "/flashcards" || path == "/journal") ? MAX_QUOTES + 64 * 1024 : MAX_FORM;
         if (c.length < 0 || c.length > limit) { reply(s, 413, "text/plain", "Too large"); m_conns.remove(s); return; }
         if (c.method == "POST" && !c.headers.contains("content-length")) { reply(s, 411, "text/plain", "Length required"); m_conns.remove(s); return; }
         // unauthenticated posts are refused before any body is read
@@ -388,13 +213,52 @@ void WebServer::json(QTcpSocket *s, int code, const QJsonValue &v) {
 QByteArray WebServer::shoppingJson() const {
     const QJsonObject need = QJsonDocument::fromJson(m_sys->readData("shopping").toUtf8()).object();
     QJsonArray a; for (auto it = need.begin(); it != need.end(); ++it) a << it.key();
+    // things the tablet's list knows (kept by the Shopping app) that are not needed right now: tappable on the phone page
+    const QJsonObject own = QJsonDocument::fromJson(m_sys->readData("shopping_items").toUtf8()).object();
+    QJsonArray known; for (const QJsonValue &v : own.value("extra").toArray()) if (v.isString() && !need.contains(v.toString())) known << v.toString();
+    return QJsonDocument(QJsonObject{{"items", a}, {"known", known}}).toJson(QJsonDocument::Compact);
+}
+
+QByteArray WebServer::remindersJson() const {
+    const QJsonArray a = QJsonDocument::fromJson(m_sys->readData("reminders").toUtf8()).array();
     return QJsonDocument(QJsonObject{{"items", a}}).toJson(QJsonDocument::Compact);
+}
+
+void WebServer::reminders(QTcpSocket *s, const QHash<QString, QString> &f) {
+    QJsonArray a = QJsonDocument::fromJson(m_sys->readData("reminders").toUtf8()).array();
+    const QString add = clean(f.value("add"), 80).replace('\n', ' ').simplified();
+    if (!add.isEmpty()) {
+        if (a.size() >= 200) { json(s, 400, QJsonObject{{"error", "The list is full."}}); return; }
+        int id = 0; for (const QJsonValue &v : a) id = qMax(id, v.toObject().value("id").toInt());
+        qint64 due = 0; bool withTime = false;
+        const QDate d = QDate::fromString(f.value("date"), "yyyy-MM-dd");
+        if (d.isValid()) {
+            const QTime t = QTime::fromString(f.value("time"), "HH:mm");
+            withTime = t.isValid();
+            due = QDateTime(d, withTime ? t : QTime(0, 0)).toMSecsSinceEpoch();
+        }
+        a.append(QJsonObject{{"id", id + 1}, {"text", add}, {"due", double(due)}, {"time", withTime}, {"done", false}});
+    } else if (f.contains("remove")) {
+        const int id = f.value("remove").toInt();
+        QJsonArray keep; for (const QJsonValue &v : a) if (v.toObject().value("id").toInt() != id) keep << v;
+        a = keep;
+    } else { json(s, 400, QJsonObject{{"error", "Nothing to add."}}); return; }
+    m_sys->writeData("reminders", QString::fromUtf8(QJsonDocument(a).toJson(QJsonDocument::Compact)));
+    emit dataChanged("reminders");
+    reply(s, 200, "application/json; charset=utf-8", remindersJson());
 }
 
 void WebServer::shopping(QTcpSocket *s, const QHash<QString, QString> &f) {
     QJsonObject need = QJsonDocument::fromJson(m_sys->readData("shopping").toUtf8()).object();
     const QString add = clean(f.value("add"), 60).replace('\n', ' '), rem = f.value("remove");
-    if (!add.isEmpty()) need.insert(add, true);
+    if (!add.isEmpty()) {
+        need.insert(add, true);
+        // remember it on the tablet's own list so it stays after it is bought (the Shopping app drops the standard names)
+        QJsonObject own = QJsonDocument::fromJson(m_sys->readData("shopping_items").toUtf8()).object();
+        QJsonArray extra = own.value("extra").toArray(); bool have = false;
+        for (const QJsonValue &v : extra) if (v.toString().compare(add, Qt::CaseInsensitive) == 0) have = true;
+        if (!have && extra.size() < 300) { extra << add; own.insert("extra", extra); m_sys->writeData("shopping_items", QString::fromUtf8(QJsonDocument(own).toJson(QJsonDocument::Compact))); }
+    }
     else if (!rem.isEmpty()) need.remove(rem);
     else { json(s, 400, QJsonObject{{"error", "Nothing to add."}}); return; }
     if (need.size() > 300) { json(s, 400, QJsonObject{{"error", "The list is full."}}); return; }
@@ -469,7 +333,7 @@ void WebServer::upload(QTcpSocket *s, const Conn &c) {
     QString author = "Uploaded";
     QString text;
     if (ext == "txt") {
-        text = webReflow(QString::fromUtf8(fileData));
+        text = webTxtText(QString::fromUtf8(fileData));
     } else if (ext == "epub") {
         QString t, a;
         text = webEpubText(fileData, &t, &a);
@@ -482,14 +346,23 @@ void WebServer::upload(QTcpSocket *s, const Conn &c) {
     } else { json(s, 400, QJsonObject{{"error", "Only .epub, .pdf and .txt files."}}); return; }
     if (text.size() < 200) { json(s, 400, QJsonObject{{"error", "Could not find any text in that file."}}); return; }
     if (title.isEmpty()) title = "Untitled";
-    const QString id = "u" + QString::number(QDateTime::currentMSecsSinceEpoch());
-    m_sys->writeData("book_" + id, text);
+    // the same book again (same title and author) replaces the old copy and keeps its place, instead of a duplicate
     const QJsonArray lib = QJsonDocument::fromJson(m_sys->readData("books_lib").toUtf8()).array();
-    QJsonArray out; out << QJsonObject{{"id", id}, {"title", title}, {"author", author}, {"pages", int(text.size() / 1100) + 1}, {"page", 0}};
-    for (const QJsonValue &v : lib) out << v;
+    QString id; int page = 0;
+    for (const QJsonValue &v : lib) {
+        const QJsonObject o = v.toObject();
+        if (o.value("title").toString().compare(title, Qt::CaseInsensitive) == 0 && o.value("author").toString().compare(author, Qt::CaseInsensitive) == 0) {
+            id = o.value("id").toVariant().toString(); page = o.value("page").toInt(); break;
+        }
+    }
+    const bool again = !id.isEmpty();
+    if (!again) id = "u" + QString::number(QDateTime::currentMSecsSinceEpoch());
+    m_sys->writeData("book_" + id, text);
+    QJsonArray out; out << QJsonObject{{"id", id}, {"title", title}, {"author", author}, {"pages", int(text.size() / 1100) + 1}, {"page", page}};
+    for (const QJsonValue &v : lib) if (v.toObject().value("id").toVariant().toString() != id) out << v;
     m_sys->writeData("books_lib", QString::fromUtf8(QJsonDocument(out).toJson(QJsonDocument::Compact)));
     emit dataChanged("books_lib");
-    json(s, 200, QJsonObject{{"ok", true}, {"note", "Added to Books: " + title}});
+    json(s, 200, QJsonObject{{"ok", true}, {"note", (again ? "Already in Books, updated: " : "Added to Books: ") + title}});
 }
 
 // ── pictures (sleep screen) ──────────────────────────────────────────────────
@@ -599,7 +472,7 @@ void WebServer::uploadFont(QTcpSocket *s, const Conn &c) {
     if (!m_fonts) { json(s, 503, QJsonObject{{"error", "Fonts are not available."}}); return; }
     QByteArray data; QString filename;
     if (!multipartFile(c.headers.value("content-type"), QByteArray::fromRawData(c.buf.constData() + c.bodyStart, int(c.length)), &data, &filename)) { json(s, 400, QJsonObject{{"error", "No file received."}}); return; }
-    if (data.size() > MAX_FONT) { json(s, 413, QJsonObject{{"error", "That font is over 30 MB."}}); return; }
+    if (data.size() > MAX_FONT) { json(s, 413, QJsonObject{{"error", "That font is over 40 MB."}}); return; }
     const QString ext = Fonts::sniffExtension(data.left(4));
     if (ext.isEmpty()) {
         const bool woff = data.startsWith("wOFF") || data.startsWith("wOF2");
@@ -630,11 +503,149 @@ QByteArray WebServer::fontsJson() const {
     return QJsonDocument(QJsonObject{{"items", a}}).toJson(QJsonDocument::Compact);
 }
 
+// ── quotes (Quotes app, home screen) ─────────────────────────────────────────
+// A Kindle "My Clippings.txt" or a plain list. Parsed and merged by qml/QuoteImport.js (one parser, shared with the tablet's tests),
+// into data/quotes_user.json: [{t: text, a: author, b: book}].
+static QString qmlJsPath(const QString &file) {
+    const QByteArray q = qgetenv("RMSHELL_QML");
+    const QString dir = !q.isEmpty() ? QFileInfo(QString::fromLocal8Bit(q)).absolutePath()
+                                     : (qEnvironmentVariableIsEmpty("RMSHELL_HOME") ? QString("/home/root/rmshell") : QString::fromLocal8Bit(qgetenv("RMSHELL_HOME"))) + "/qml";
+    return dir + "/" + file;
+}
+static QString quoteJsPath() { return qmlJsPath("QuoteImport.js"); }
+void WebServer::uploadQuotes(QTcpSocket *s, const Conn &c) {
+    QByteArray data; QString filename;
+    if (!multipartFile(c.headers.value("content-type"), QByteArray::fromRawData(c.buf.constData() + c.bodyStart, int(c.length)), &data, &filename) || data.isEmpty()) { json(s, 400, QJsonObject{{"error", "No file received."}}); return; }
+    if (data.size() > MAX_QUOTES) { json(s, 413, QJsonObject{{"error", "That file is over 8 MB."}}); return; }
+    QFile jf(quoteJsPath());
+    if (!jf.open(QIODevice::ReadOnly)) { json(s, 500, QJsonObject{{"error", "The tablet cannot import quotes (QuoteImport.js missing)."}}); return; }
+    QJSEngine e;
+    QString src = QString::fromUtf8(jf.readAll());
+    src.remove(QRegularExpression("^\\s*\\.pragma library[^\n]*\n"));
+    if (e.evaluate(src, "QuoteImport.js").isError()) { json(s, 500, QJsonObject{{"error", "The tablet cannot import quotes."}}); return; }
+    const QJSValue r = e.globalObject().property("mergeJson").call({m_sys->readData("quotes_user"), QString::fromUtf8(data)});
+    const QJsonObject o = QJsonDocument::fromJson(r.toString().toUtf8()).object();
+    if (r.isError() || !o.contains("list")) { json(s, 500, QJsonObject{{"error", "Could not read that file."}}); return; }
+    const int added = o.value("added").toInt(), total = o.value("list").toArray().size();
+    if (added > 0) {
+        m_sys->writeData("quotes_user", QString::fromUtf8(QJsonDocument(o.value("list").toArray()).toJson(QJsonDocument::Compact)));
+        emit dataChanged("quotes_user");
+    }
+    json(s, 200, QJsonObject{{"ok", true}, {"added", added}, {"total", total},
+        {"note", added == 0 ? "No new quotes (all were already on the tablet, or none were found)." : QString("Added %1 quote%2 (%3 on the tablet).").arg(added).arg(added == 1 ? "" : "s").arg(total)}});
+}
+
+// ── flashcards (Flashcards app) ──────────────────────────────────────────────
+// Journal backup: data/journal.json is { "yyyy-MM-dd": "text" }. GET /journal?format=txt|json downloads it; the text
+// form is one "## yyyy-MM-dd" line per day followed by its text, oldest first, and can be uploaded again.
+static const QRegularExpression JOURNAL_DAY("^## (\\d{4}-\\d{2}-\\d{2})\\s*$");
+static QString journalText(const QJsonObject &e) {
+    QStringList keys = e.keys(); keys.sort();
+    QString out;
+    for (const QString &k : keys) {
+        const QString t = e.value(k).toString().trimmed();
+        if (!t.isEmpty()) out += "## " + k + "\n" + t + "\n\n";
+    }
+    return out;
+}
+void WebServer::serveJournal(QTcpSocket *s, const QString &query) {
+    const QString fmt = QUrlQuery(query).queryItemValue("format");
+    const QJsonObject e = QJsonDocument::fromJson(m_sys->readData("journal").toUtf8()).object();
+    const QByteArray name = "journal-" + QDate::currentDate().toString("yyyy-MM-dd").toLatin1();
+    if (fmt == "txt") reply(s, 200, "text/plain; charset=utf-8", journalText(e).toUtf8(), "Content-Disposition: attachment; filename=\"" + name + ".txt\"\r\n");
+    else if (fmt == "json") reply(s, 200, "application/json; charset=utf-8", QJsonDocument(e).toJson(QJsonDocument::Indented), "Content-Disposition: attachment; filename=\"" + name + ".json\"\r\n");
+    else reply(s, 404, "text/plain", "Not found");
+}
+// POST /journal (multipart file, a .json or .txt backup from above). Nothing on the tablet is ever removed: a day that
+// is missing is added; a day whose text differs keeps the tablet's text with the backup's text below it.
+void WebServer::uploadJournal(QTcpSocket *s, const Conn &c) {
+    QByteArray data; QString filename;
+    if (!multipartFile(c.headers.value("content-type"), QByteArray::fromRawData(c.buf.constData() + c.bodyStart, int(c.length)), &data, &filename) || data.isEmpty()) { json(s, 400, QJsonObject{{"error", "No file received."}}); return; }
+    if (data.size() > MAX_QUOTES) { json(s, 413, QJsonObject{{"error", "That file is over 8 MB."}}); return; }
+    QJsonObject in;
+    const QJsonDocument d = QJsonDocument::fromJson(data);
+    if (d.isObject()) in = d.object();
+    else {
+        QString day, text;
+        const auto flush = [&]() { if (!day.isEmpty() && !text.trimmed().isEmpty()) in.insert(day, text.trimmed()); text.clear(); };
+        for (const QString &l : QString::fromUtf8(data).remove('\r').split('\n')) {
+            const auto m = JOURNAL_DAY.match(l);
+            if (m.hasMatch()) { flush(); day = m.captured(1); } else if (!day.isEmpty()) text += l + "\n";
+        }
+        flush();
+    }
+    static const QRegularExpression dateKey("^\\d{4}-\\d{2}-\\d{2}$");
+    QJsonObject e = QJsonDocument::fromJson(m_sys->readData("journal").toUtf8()).object();
+    int added = 0, merged = 0, same = 0;
+    for (auto it = in.begin(); it != in.end(); ++it) {
+        const QString t = clean(it.value().toString(), 200000).trimmed();
+        if (!dateKey.match(it.key()).hasMatch() || t.isEmpty()) continue;
+        const QString old = e.value(it.key()).toString();
+        if (old.trimmed().isEmpty()) { e.insert(it.key(), t); added++; }
+        else if (old.contains(t)) same++;
+        else { e.insert(it.key(), old + "\n\n" + t); merged++; }
+    }
+    if (!added && !merged && !same) { json(s, 400, QJsonObject{{"error", "No journal days found in that file. Upload a journal .txt or .json from this page."}}); return; }
+    if (added || merged) {
+        m_sys->writeData("journal", QString::fromUtf8(QJsonDocument(e).toJson(QJsonDocument::Compact)));
+        emit dataChanged("journal");
+    }
+    json(s, 200, QJsonObject{{"ok", true}, {"note", QString("Journal restored. New days: %1. Merged: %2. Already there: %3.").arg(added).arg(merged).arg(same)}});
+}
+
+// Import of Quizlet-style text or our own JSON, and export, both through qml/FlashcardsImport.js into data/flashcards.json
+// (cards {k, f, b, s?, w?, x?}, sets, review progress; see the header of that file). Progress is never touched by an import.
+static bool loadFlashcardsJs(QJSEngine &e) {
+    QFile jf(qmlJsPath("FlashcardsImport.js"));
+    if (!jf.open(QIODevice::ReadOnly)) return false;
+    QString src = QString::fromUtf8(jf.readAll());
+    src.remove(QRegularExpression("^\\s*\\.pragma library[^\n]*\n"));
+    return !e.evaluate(src, "FlashcardsImport.js").isError();
+}
+// GET /flashcards?format=sets|txt|json[&set=ID]  (no set = all sets)
+void WebServer::serveFlashcards(QTcpSocket *s, const QString &query) {
+    QJSEngine e;
+    if (!loadFlashcardsJs(e)) { json(s, 500, QJsonObject{{"error", "The tablet cannot read flashcards (FlashcardsImport.js missing)."}}); return; }
+    const QUrlQuery q(query);
+    const QString fmt = q.queryItemValue("format");
+    const QString saved = m_sys->readData("flashcards");
+    if (fmt == "sets") { reply(s, 200, "application/json; charset=utf-8", e.globalObject().property("setsJson").call({saved}).toString().toUtf8()); return; }
+    if (fmt != "txt" && fmt != "json") { reply(s, 404, "text/plain", "Not found"); return; }
+    const QJSValue set = q.hasQueryItem("set") ? QJSValue(q.queryItemValue("set")) : QJSValue(QStringLiteral("*"));
+    const QJSValue r = e.globalObject().property(fmt == "txt" ? "exportText" : "exportJson").call({saved, set});
+    if (r.isError()) { json(s, 500, QJsonObject{{"error", "Could not export the flashcards."}}); return; }
+    const QString base = e.globalObject().property("fileBase").call({saved, set}).toString();
+    reply(s, 200, fmt == "txt" ? "text/plain; charset=utf-8" : "application/json; charset=utf-8", r.toString().toUtf8(),
+          "Content-Disposition: attachment; filename=\"" + base.toLatin1() + (fmt == "txt" ? ".txt" : ".json") + "\"\r\n");
+}
+// POST /flashcards?set=NAME  (multipart file). Cards without a "# set" line go into the set NAME (blank = the default set).
+void WebServer::uploadFlashcards(QTcpSocket *s, const Conn &c) {
+    QByteArray data; QString filename;
+    if (!multipartFile(c.headers.value("content-type"), QByteArray::fromRawData(c.buf.constData() + c.bodyStart, int(c.length)), &data, &filename) || data.isEmpty()) { json(s, 400, QJsonObject{{"error", "No file received."}}); return; }
+    if (data.size() > MAX_QUOTES) { json(s, 413, QJsonObject{{"error", "That file is over 8 MB."}}); return; }
+    QJSEngine e;
+    if (!loadFlashcardsJs(e)) { json(s, 500, QJsonObject{{"error", "The tablet cannot import flashcards (FlashcardsImport.js missing)."}}); return; }
+    const QString setName = QUrlQuery(c.path.section('?', 1)).queryItemValue("set", QUrl::FullyDecoded).trimmed().left(100);
+    const QJSValue r = e.globalObject().property("importJson").call({m_sys->readData("flashcards"), QString::fromUtf8(data), setName});
+    const QJsonObject o = QJsonDocument::fromJson(r.toString().toUtf8()).object();
+    if (r.isError() || !o.contains("data")) { json(s, 500, QJsonObject{{"error", "Could not read that file."}}); return; }
+    const int added = o.value("added").toInt(), skipped = o.value("skipped").toInt(), total = o.value("total").toInt();
+    if (added > 0) {
+        m_sys->writeData("flashcards", QString::fromUtf8(QJsonDocument(o.value("data").toObject()).toJson(QJsonDocument::Compact)));
+        emit dataChanged("flashcards");
+    }
+    QStringList names; for (const QJsonValue &v : o.value("sets").toArray()) names << v.toString();
+    QString note = added == 0 ? "No new cards (they were already on the tablet, or none were found)."
+        : QString("Added %1 card%2 to %3 (%4 cards on the tablet).").arg(added).arg(added == 1 ? "" : "s").arg(names.join(", ")).arg(total);
+    if (skipped > 0 && added > 0) note += QString(" Skipped %1 duplicate or unreadable line%2.").arg(skipped).arg(skipped == 1 ? "" : "s");
+    json(s, 200, QJsonObject{{"ok", true}, {"added", added}, {"skipped", skipped}, {"total", total}, {"note", note}});
+}
+
 void WebServer::handle(QTcpSocket *s, Conn &c) {
     m_lastRequest = QDateTime::currentMSecsSinceEpoch();
     const QString path = c.path.section('?', 0, 0);
     // the upload routes read the raw buffer themselves: no copy of a 50 MB body here
-    const QByteArray body = (path == "/upload" || path == "/pictures" || path == "/fonts") ? QByteArray() : c.buf.mid(c.bodyStart, int(c.length));
+    const QByteArray body = (path == "/upload" || path == "/pictures" || path == "/fonts" || path == "/quotes" || path == "/flashcards" || path == "/journal") ? QByteArray() : c.buf.mid(c.bodyStart, int(c.length));
     // cross-site posts are refused. The PIN login is exempt: the PIN guards it, and browsers disagree on what they
     // send there (Chrome's "send anyway" resends with Origin: null, Chrome on iPhone sent an origin that did not
     // match the Host). Elsewhere: the browser's own Sec-Fetch-Site wins; without it, Origin's host must be ours.
@@ -673,8 +684,16 @@ void WebServer::handle(QTcpSocket *s, Conn &c) {
         else reply(s, 405, "text/plain", "Method not allowed");
         return;
     }
+    if (path == "/reminders") {
+        if (c.method == "GET") reply(s, 200, "application/json; charset=utf-8", remindersJson());
+        else if (c.method == "POST") reminders(s, parseForm(body));
+        else reply(s, 405, "text/plain", "Method not allowed");
+        return;
+    }
     if (path == "/pictures" && c.method == "GET") { reply(s, 200, "application/json; charset=utf-8", picturesJson()); return; }
     if (path == "/picture" && c.method == "GET") { servePicture(s, c.path.section('?', 1)); return; }
+    if (path == "/flashcards" && c.method == "GET") { serveFlashcards(s, c.path.section('?', 1)); return; }
+    if (path == "/journal" && c.method == "GET") { serveJournal(s, c.path.section('?', 1)); return; }
     if (path == "/fonts" && c.method == "GET") { reply(s, 200, "application/json; charset=utf-8", fontsJson()); return; }
     if (c.method != "POST") { reply(s, path == "/feeds" || path == "/note" || path == "/upload" || path == "/pictures/delete" ? 405 : 404, "text/plain", "Not found"); return; }
     if (path == "/feeds") feeds(s, parseForm(body));
@@ -682,6 +701,9 @@ void WebServer::handle(QTcpSocket *s, Conn &c) {
     else if (path == "/upload") upload(s, c);
     else if (path == "/pictures") uploadPicture(s, c);
     else if (path == "/fonts") uploadFont(s, c);
+    else if (path == "/quotes") uploadQuotes(s, c);
+    else if (path == "/flashcards") uploadFlashcards(s, c);
+    else if (path == "/journal") uploadJournal(s, c);
     else if (path == "/fonts/delete") {
         if (m_fonts && m_fonts->remove(parseForm(body).value("name"))) reply(s, 200, "application/json; charset=utf-8", fontsJson());
         else json(s, 404, QJsonObject{{"error", "No such font."}});
@@ -708,44 +730,66 @@ const char *WEB_PAGE = R"HTML(<!doctype html><html lang="en"><head><meta charset
 body{font-family:Georgia,serif;margin:0 auto;padding:16px;max-width:560px;color:#111;background:#fafafa}
 h1{font-size:28px;margin:8px 0}h2{font-size:20px;margin:0 0 8px}
 section{background:#fff;border:1px solid #ccc;border-radius:10px;padding:14px;margin:14px 0}
-input,textarea,button{font:inherit;font-size:18px;padding:10px;width:100%;box-sizing:border-box;margin-top:8px;border:1px solid #888;border-radius:8px;background:#fff}
-button{background:#111;color:#fff;border:0}ul{list-style:none;padding:0;margin:0}
+input,textarea,button,select{font:inherit;font-size:18px;padding:10px;width:100%;box-sizing:border-box;margin-top:8px;border:1px solid #888;border-radius:8px;background:#fff}
+button,a.b{background:#111;color:#fff;border:0}a.b{display:block;text-align:center;text-decoration:none;font-size:18px;padding:10px;margin-top:8px;border-radius:8px}ul{list-style:none;padding:0;margin:0}
 li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:6px 0}
 li button{width:auto;margin:0;padding:6px 12px;background:#eee;color:#111}.m{color:#555;min-height:1.2em;margin:6px 0 0}
 #pl li{gap:10px}#pl img{width:64px;height:96px;object-fit:cover;border:1px solid #ccc;border-radius:4px;flex:none}
 #pl span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style></head><body><h1>OpenMove</h1>
 <section><h2>Shopping list</h2><ul id="sl"></ul>
+<p class="m" id="sk"></p>
 <input id="si" placeholder="Add an item" maxlength="60"><button id="sb">Add</button><p class="m" id="sm"></p></section>
+<section><h2>Reminders</h2><ul id="rl"></ul>
+<input id="ri" placeholder="Remind me to..." maxlength="80"><input id="rd" type="date"><input id="rt" type="time"><button id="rb">Add reminder</button><p class="m" id="rm"></p></section>
 <section><h2>News feed</h2><input id="fn" placeholder="Name" maxlength="60"><input id="fu" placeholder="https://example.com/feed.xml" inputmode="url">
 <button id="fb">Add feed</button><p class="m" id="fm"></p></section>
 <section><h2>Note</h2><textarea id="nt" rows="4" placeholder="Added to today's Journal entry"></textarea>
 <button id="nb">Add note</button><p class="m" id="nm"></p></section>
-<section><h2>Book</h2><input id="bf" type="file" accept=".epub,.pdf,.txt"><button id="bb">Upload (epub, pdf, txt, max 50 MB)</button><p class="m" id="bm"></p></section>
+<section><h2>Journal backup</h2><p class="m">Download your whole Journal: as text to read or keep, or as a JSON backup. To restore, upload either file. Days that are missing come back; a day that is different keeps the tablet's text and adds the backup's below it, so nothing is lost.</p>
+<a class="b" href="/journal?format=txt" download>Download .txt</a><a class="b" href="/journal?format=json" download>Download .json</a>
+<input id="jf" type="file" accept=".txt,.json,text/plain,application/json"><button id="jb">Restore journal (max 8 MB)</button><p class="m" id="jm"></p></section>
+<section><h2>Book</h2><input id="bf" type="file" accept=".epub,.pdf,.txt" multiple><button id="bb">Upload books (epub, pdf, txt, max 50 MB each)</button><p class="m" id="bm"></p></section>
 <section><h2>Pictures</h2><p class="m">For the sleep screen (Settings, Home screen, Sleep on the tablet).</p>
 <input id="pf" type="file" accept="image/*" multiple><button id="pb">Upload pictures (max 25 MB each)</button><p class="m" id="pm"></p>
 <ul id="pl"></ul></section>
 <section><h2>Fonts</h2><p class="m">Your own .ttf or .otf fonts. Pick them on the tablet in Settings, Fonts.</p>
-<input id="ff" type="file" accept=".ttf,.otf,.ttc" multiple><button id="fob">Upload fonts (max 30 MB each)</button><p class="m" id="fom"></p>
+<input id="ff" type="file" accept=".ttf,.otf,.ttc" multiple><button id="fob">Upload fonts (max 40 MB each)</button><p class="m" id="fom"></p>
 <ul id="fol"></ul></section>
+<section><h2>Quotes</h2><p class="m">Your own quotes for the Quotes app and the home screen. Upload a Kindle "My Clippings.txt", or a .txt with quotes separated by a blank line and an optional last line like "&mdash; Author, Book". Quotes already on the tablet are skipped.</p>
+<input id="qf" type="file" accept=".txt,text/plain"><button id="qb">Upload quotes (max 8 MB)</button><p class="m" id="qm"></p></section>
+<section><h2>Flashcards</h2><p class="m">Back up your flashcards or move them to another tablet. Download one set or all of them as text (a term, a tab, the definition per line, like a Quizlet export) or as JSON. To import, upload a Quizlet export (tab or comma separated), a .txt in the format below, or a JSON backup. Cards that are already in the set are skipped.</p>
+<select id="cs"></select><a id="ct" class="b" href="/flashcards?format=txt" download>Download .txt</a><a id="cj" class="b" href="/flashcards?format=json" download>Download .json</a>
+<p class="m">Import into set: <input id="cn" placeholder="Set name (empty = My cards)" maxlength="100"></p>
+<input id="cf" type="file" accept=".txt,.csv,.tsv,.json,text/plain"><button id="cb">Upload flashcards (max 8 MB)</button><p class="m" id="cm"></p>
+<p class="m">Multiple choice questions: a line "? Question", then "* the right answer", "- a wrong answer" (1 to 5 of them) and optionally "! explanation". A line "# Set name" starts a new set. Separate cards with a blank line.</p></section>
 <script>
 function $(i){return document.getElementById(i)}
 function enc(o){return Object.keys(o).map(function(k){return encodeURIComponent(k)+"="+encodeURIComponent(o[k])}).join("&")}
 function post(url,o,cb){var x=new XMLHttpRequest();x.open("POST",url);x.setRequestHeader("Content-Type","application/x-www-form-urlencoded");
 x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}cb(x.status,j)};x.onerror=function(){cb(0,{error:"No connection"})};x.send(enc(o))}
-function list(j){var u=$("sl");u.textContent="";(j.items||[]).forEach(function(n){var l=document.createElement("li"),s=document.createElement("span"),b=document.createElement("button");
+function list(j){var k=$("sk");k.textContent="";(j.known||[]).forEach(function(n){var b=document.createElement("button");b.textContent="+ "+n;b.style.cssText="width:auto;margin:3px 6px 3px 0;padding:6px 12px;background:#eee;color:#111";b.onclick=function(){post("/shopping",{add:n},function(c,r){list(r)})};k.appendChild(b)});
+var u=$("sl");u.textContent="";(j.items||[]).forEach(function(n){var l=document.createElement("li"),s=document.createElement("span"),b=document.createElement("button");
 s.textContent=n;b.textContent="Remove";b.onclick=function(){post("/shopping",{remove:n},function(c,r){list(r)})};l.appendChild(s);l.appendChild(b);u.appendChild(l)})}
-function load(){var x=new XMLHttpRequest();x.open("GET","/shopping");x.onload=function(){if(x.status==200)list(JSON.parse(x.responseText));else location.reload()};x.send()}
+function load(){var x=new XMLHttpRequest();x.open("GET","/shopping");x.onload=function(){if(x.status==200)list(JSON.parse(x.responseText));else location.reload()};x.send();
+var y=new XMLHttpRequest();y.open("GET","/reminders");y.onload=function(){if(y.status==200)rlist(JSON.parse(y.responseText))};y.send()}
+function rlist(j){var u=$("rl");u.textContent="";(j.items||[]).forEach(function(r){var l=document.createElement("li"),s=document.createElement("span"),b=document.createElement("button"),w="";
+if(r.due>0){var d=new Date(r.due);w=" ("+d.toLocaleDateString()+(r.time?" "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"")+")"}
+s.textContent=(r.done?"\u2713 ":"")+r.text+w;b.textContent="Remove";b.onclick=function(){post("/reminders",{remove:r.id},function(c,q){rlist(q)})};l.appendChild(s);l.appendChild(b);u.appendChild(l)})}
+$("rb").onclick=function(){post("/reminders",{add:$("ri").value,date:$("rd").value,time:$("rt").value},function(c,j){if(c==200){rlist(j);$("ri").value="";$("rd").value="";$("rt").value="";$("rm").textContent=""}else say("rm",c,j)})};
 function say(id,c,j){$(id).textContent=j.error||j.note||(c==200?"Done.":"Failed.")}
 $("sb").onclick=function(){var v=$("si").value;post("/shopping",{add:v},function(c,j){if(c==200){list(j);$("si").value="";$("sm").textContent=""}else say("sm",c,j)})};
 $("fb").onclick=function(){post("/feeds",{name:$("fn").value,url:$("fu").value},function(c,j){say("fm",c,j);if(c==200){$("fn").value="";$("fu").value=""}})};
 $("nb").onclick=function(){post("/note",{text:$("nt").value},function(c,j){say("nm",c,j);if(c==200)$("nt").value=""})};
-$("bb").onclick=function(){var f=$("bf").files[0];if(!f){$("bm").textContent="Pick a file first.";return}
-if(f.size>50*1024*1024){$("bm").textContent="That file is over 50 MB.";return}
+// Books: one request per file, one after another, so a whole library can be picked at once.
+function bup(fs,i,done,msgs){if(i>=fs.length){$("bm").textContent=(fs.length>1?done+" of "+fs.length+" added to Books. ":"")+msgs.join(" ");$("bf").value="";return}
+var f=fs[i],pre=(fs.length>1?(i+1)+"/"+fs.length+": ":"");
+if(f.size>50*1024*1024){bup(fs,i+1,done,msgs.concat([f.name+" is over 50 MB."]));return}
 var d=new FormData();d.append("file",f);var x=new XMLHttpRequest();x.open("POST","/upload");
-x.upload.onprogress=function(e){if(e.lengthComputable)$("bm").textContent="Uploading "+Math.round(e.loaded/e.total*100)+"%"};
-x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}say("bm",x.status,j);if(x.status==200)$("bf").value=""};
-x.onerror=function(){$("bm").textContent="Upload failed."};x.send(d)};
+x.upload.onprogress=function(e){if(e.lengthComputable)$("bm").textContent=pre+"Uploading "+Math.round(e.loaded/e.total*100)+"%"};
+x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status==200)bup(fs,i+1,done+1,fs.length==1&&j.note?[j.note]:msgs);else bup(fs,i+1,done,msgs.concat([f.name+": "+(j.error||"failed")]))};
+x.onerror=function(){$("bm").textContent=pre+"Upload failed."};x.send(d)}
+$("bb").onclick=function(){var fs=$("bf").files;if(!fs.length){$("bm").textContent="Pick a file first.";return}bup(fs,0,0,[])};
 // Pictures: one request per file. Anything the tablet can't decode (HEIC, WebP) or that is big is turned into a
 // JPEG here first, at most 1696 px tall, so uploads are quick; the tablet checks and shrinks again anyway.
 function plist(j){var u=$("pl");u.textContent="";(j.items||[]).forEach(function(p){var l=document.createElement("li"),i=document.createElement("img"),s=document.createElement("span"),b=document.createElement("button");
@@ -770,11 +814,30 @@ b.onclick=function(){if(confirm("Delete "+p.file+"?"))post("/fonts/delete",{name
 l.appendChild(s);l.appendChild(b);u.appendChild(l)});if(!(j.items||[]).length)u.innerHTML="<li><span>No fonts yet.</span></li>"}
 function fload(){var x=new XMLHttpRequest();x.open("GET","/fonts");x.onload=function(){if(x.status==200)flist(JSON.parse(x.responseText))};x.send()}
 function fup(fs,i,msgs){if(i>=fs.length){$("fom").textContent=msgs.join(" ");fload();$("ff").value="";return}
-var f=fs[i];if(f.size>30*1024*1024){fup(fs,i+1,msgs.concat([f.name+" is over 30 MB."]));return}
+var f=fs[i];if(f.size>40*1024*1024){fup(fs,i+1,msgs.concat([f.name+" is over 40 MB."]));return}
 var d=new FormData();d.append("file",f,f.name);var x=new XMLHttpRequest();x.open("POST","/fonts");
 x.upload.onprogress=function(e){if(e.lengthComputable)$("fom").textContent=f.name+": "+Math.round(e.loaded/e.total*100)+"%"};
 x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}fup(fs,i+1,msgs.concat([x.status==200?j.note:f.name+": "+(j.error||"failed")]))};
 x.onerror=function(){$("fom").textContent="Upload failed.";fload()};x.send(d)}
 $("fob").onclick=function(){var fs=$("ff").files;if(!fs.length){$("fom").textContent="Pick fonts first.";return}fup(fs,0,[])};
-load();pload();fload();
+$("qb").onclick=function(){var f=$("qf").files[0];if(!f){$("qm").textContent="Pick a file first.";return}
+if(f.size>8*1024*1024){$("qm").textContent="That file is over 8 MB.";return}
+var d=new FormData();d.append("file",f,f.name);var x=new XMLHttpRequest();x.open("POST","/quotes");
+x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}say("qm",x.status,j);if(x.status==200)$("qf").value=""};
+x.onerror=function(){$("qm").textContent="Upload failed."};x.send(d)};
+function cload(){var x=new XMLHttpRequest();x.open("GET","/flashcards?format=sets");x.onload=function(){if(x.status!=200)return;var l=JSON.parse(x.responseText),s=$("cs");s.textContent="";
+var a=document.createElement("option");a.value="*";a.textContent="All sets";s.appendChild(a);l.forEach(function(t){var o=document.createElement("option");o.value=t.id;o.textContent=t.name+" ("+t.n+")";s.appendChild(o)});cset()};x.send()}
+function cset(){var v=$("cs").value,q=v=="*"?"":"&set="+encodeURIComponent(v);$("ct").href="/flashcards?format=txt"+q;$("cj").href="/flashcards?format=json"+q}
+$("cs").onchange=cset;
+$("cb").onclick=function(){var f=$("cf").files[0];if(!f){$("cm").textContent="Pick a file first.";return}
+if(f.size>8*1024*1024){$("cm").textContent="That file is over 8 MB.";return}
+var d=new FormData();d.append("file",f,f.name);var x=new XMLHttpRequest();x.open("POST","/flashcards?set="+encodeURIComponent($("cn").value));
+x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}say("cm",x.status,j);if(x.status==200){$("cf").value="";cload()}};
+x.onerror=function(){$("cm").textContent="Upload failed."};x.send(d)};
+$("jb").onclick=function(){var f=$("jf").files[0];if(!f){$("jm").textContent="Pick a file first.";return}
+if(f.size>8*1024*1024){$("jm").textContent="That file is over 8 MB.";return}
+var d=new FormData();d.append("file",f,f.name);var x=new XMLHttpRequest();x.open("POST","/journal");
+x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}say("jm",x.status,j);if(x.status==200)$("jf").value=""};
+x.onerror=function(){$("jm").textContent="Upload failed."};x.send(d)};
+load();pload();fload();cload();
 </script></body></html>)HTML";

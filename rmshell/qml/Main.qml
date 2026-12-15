@@ -24,7 +24,8 @@ Rectangle {
     readonly property string sans: fontOr(setting("fonts.sans", ""), "Noto Sans")
     // Settings › Fonts › Size: text up to 72 px scales by fonts.size; bigger display text (the clock) stays put
     readonly property real textScale: Math.max(0.7, Math.min(1.4, Number(setting("fonts.size", 1)) || 1))
-    function fs(n) { return n > 72 || textScale === 1 ? n : Math.round(n * textScale) }
+    // big: the home clocks shrink with a smaller text size but never grow past their size in the theme (their Text also fits its box)
+    function fs(n, big) { return big ? Math.round(n * Math.min(1, textScale)) : n > 72 || textScale === 1 ? n : Math.round(n * textScale) }
     // ── language: root.t(text, args…) gives it in the chosen language (i18n.h). Reading i18n.lang
     // here makes every binding that calls t() update when the language changes.
     function t(s) {
@@ -45,16 +46,18 @@ Rectangle {
         if (l !== "en") {
             var own = "file://" + i18n.userDir + "/words-" + name + ".txt"
             if (sys.fileExists(own)) return own
-            if (l === "fr") return Qt.resolvedUrl("words/" + name + ".txt")      // French ships with the app: no lookup needed
-            var inc = Qt.resolvedUrl("words/" + name + ".txt")
+            if (l === "fr") return String(Qt.resolvedUrl("words/" + name + ".txt"))      // French ships with the app: no lookup needed
+            var inc = String(Qt.resolvedUrl("words/" + name + ".txt"))
             if (sys.fileExists(inc)) return inc
         }
-        return Qt.resolvedUrl("words/enable1.txt")
+        return String(Qt.resolvedUrl("words/enable1.txt"))      // a string: callers test it with indexOf
     }
     // "en" when the word games use the English list, else the language code (a list exists for it)
     readonly property string wordLang: i18n.lang === "fr" ? "fr" : (wordsFile("").indexOf("enable1") >= 0 ? "en" : i18n.lang)
     // reads the list asynchronously: done(text), "" when it cannot be read
     function loadWords(kind, done) {
+        // English: sys.wordList() (data/words.json if the user put a list there, else the bundled ENABLE list; read once)
+        if (wordLang === "en") { Qt.callLater(function() { done(sys.wordList()) }); return }
         var x = new XMLHttpRequest()
         x.onreadystatechange = function () {
             if (x.readyState !== XMLHttpRequest.DONE) return
@@ -132,11 +135,23 @@ Rectangle {
         return awakePages.indexOf(page) >= 0 || appKeepAwake || player.state === "playing" || player.state === "loading" || web.running || llm.status === "thinking" || engine.busy
             || (sys.charging && !sys.lidClosed && setting("power.awakeCharging", false))
     }
-    function go(p) { touch(); page = p }
+    // "note:<id>" (a home tile) opens that note in the editor; a deleted note falls back to the notes list
+    function go(p) {
+        touch()
+        if (typeof p === "string" && p.indexOf("note:") === 0) {
+            var id = p.slice(5)
+            if (notes.list().some(function (n) { return n.id === id })) { noteId = id; page = "editor" }
+            else page = "notes"
+            return
+        }
+        page = p
+    }
     property date sleptAt: new Date()
+    property string sleepFrom: ""       // the page that was open when the tablet went to sleep; waking returns to it
     function goSleep() {
         quick.visible = false
         sleptAt = new Date()
+        if (page !== "sleep") sleepFrom = page
         page = "sleep"
         sleepDelay.restart()            // let the sleep screen reach the glass first
     }
@@ -147,13 +162,22 @@ Rectangle {
         wokeAt = Date.now(); lastInput = Date.now()
         now = new Date()
         sys.refresh()
-        wakeRefresh.n = 0; wakeRefresh.restart()
-        page = "home"
+        wakeRefresh.n = 0; wakeRefresh.stale = Date.now() - sleptAt.getTime() > 5 * 60 * 1000; wakeRefresh.restart()
+        // back to the page (app) that was open, unless Settings › Power says "wake to home"; apps reload their saved state
+        page = (setting("power.wakeHome", false) || sleepFrom === "" || sleepFrom === "sleep") ? "home" : sleepFrom
+        sleepFrom = ""
     }
     // Wi-Fi comes back ~10 s after waking (the stock OS switches it off during sleep): check every 3 s for a
     // minute so "offline" goes away as soon as it's connected, not at the next 30 s refresh
-    Timer { id: wakeRefresh; property int n: 0; interval: 3000; repeat: true
-            onTriggered: { sys.refresh(); if (++n >= 20 || /^Wi-Fi \d/.test(sys.network)) stop() } }
+    // after a longer sleep the AI models and the weather are stale (their timers pause in suspend): fetch them as soon
+    // as Wi-Fi is back
+    Timer { id: wakeRefresh; property int n: 0; property bool stale: false; interval: 3000; repeat: true
+            onTriggered: {
+                sys.refresh()
+                const online = /^Wi-Fi \d/.test(sys.network)
+                if (online && stale) { stale = false; live.refreshAi(); live.refreshWeather() }
+                if (++n >= 20 || online) stop()
+            } }
 
     Timer {                             // 1 s heartbeat: clock (per minute), wake + idle detection
         interval: 1000; running: true; repeat: true
@@ -278,6 +302,7 @@ Rectangle {
     // t: "Music"
     // t: "Radio"
     // t: "Shopping"
+    // t: "Reminders"
     // t: "Habits"
     // t: "Tally"
     // t: "Sensors"
@@ -482,7 +507,7 @@ Rectangle {
         { n: "09", label: "All apps",   page: "apps" } ]
     readonly property var appTabs: [
         ["Apps", [
-            ["Everyday", [["Notes", "notes"], ["Notebooks", "app:Notebooks"], ["Chat (AI)", "app:Chat"], ["Music", "app:Music"], ["Radio", "app:Radio"], ["Shopping", "app:Shopping"], ["Habits", "app:Habits"], ["Tally", "app:Tally"], ["Calculator", "calc"], ["Sensors", "app:Sensors"], ["Converter", "app:Converter"], ["Tip & Split", "app:TipSplit"], ["Currency", "app:Currency"], ["Graph", "app:Graph"], ["Flashcards", "app:Flashcards"], ["Typing", "app:TypingTrainer"], ["Recipes", "app:Recipes"], ["Maps", "app:Maps"], ["Tablet Link", "app:TabletLink"], ["Handwriting", "app:HandwritingPractice"]]],
+            ["Everyday", [["Notes", "notes"], ["Notebooks", "app:Notebooks"], ["Chat (AI)", "app:Chat"], ["Music", "app:Music"], ["Radio", "app:Radio"], ["Shopping", "app:Shopping"], ["Reminders", "app:Reminders"], ["Habits", "app:Habits"], ["Tally", "app:Tally"], ["Calculator", "calc"], ["Sensors", "app:Sensors"], ["Converter", "app:Converter"], ["Tip & Split", "app:TipSplit"], ["Currency", "app:Currency"], ["Graph", "app:Graph"], ["Flashcards", "app:Flashcards"], ["Typing", "app:TypingTrainer"], ["Recipes", "app:Recipes"], ["Maps", "app:Maps"], ["Tablet Link", "app:TabletLink"], ["Handwriting", "app:HandwritingPractice"]]],
             ["Time", [["Calendar", "calendar"], ["Timer", "timer"], ["Stopwatch", "app:Stopwatch"], ["Pomodoro", "app:Pomodoro"], ["World Clock", "app:WorldClock"], ["Countdowns", "app:Countdowns"], ["Desk Clock", "app:DeskClock"], ["Chess Clock", "app:ChessClock"]]],
             ["Calm", [["Journal", "app:Journal"], ["Breathe", "app:Breathe"], ["Quotes", "app:Quotes"], ["Dice & Coin", "app:Dice"], ["Oracle Ball", "app:OracleBall"], ["Settings", "app:Settings"], ["Themes", "app:Themes"], ["Fonts", "app:Fonts"], ["System", "system"], ["Sleep", "sleep"]]] ]],
         ["Know", [
@@ -490,16 +515,16 @@ Rectangle {
             ["Read & learn", [["Books", "app:Books"], ["Comics", "app:Comics"], ["Sheet Music", "app:SheetMusic"], ["Browser", "app:Browser"], ["Offline Wikipedia", "app:OfflineWiki"], ["Ask Wiki", "app:AskWiki"], ["Random Article", "app:RandomArticle"], ["On This Day", "app:OnThisDay"], ["Countries", "app:Countries"], ["History", "app:HistoryTimeline"], ["Inventions", "app:Inventions"], ["Dinosaurs", "app:Dinosaurs"], ["Solar System", "app:SolarSystem"], ["Night Sky", "app:NightSky"], ["Sun & Moon", "app:SunMoon"], ["Periodic Table", "app:PeriodicTable"], ["Math", "app:MathCheatSheet"]]],
             ["Survival", [["Survival Guide", "app:SurvivalGuide"], ["First Aid", "app:FirstAid"], ["Wild Edibles", "app:WildEdibles"], ["Field Nav", "app:FieldNav"], ["Knots", "app:KnotBook"], ["Morse Code", "app:MorseTrainer"]]] ]],
         ["Games", [
-            ["Board", [["Chess", "app:ChessGame"], ["Chess Puzzles", "app:ChessPuzzles"], ["Shogi", "app:Shogi"], ["Xiangqi", "app:Xiangqi"], ["Draughts", "app:Draughts"], ["Checkers", "app:Checkers"], ["Backgammon", "app:BackgammonGame"], ["Go 9×9", "app:GoNine"], ["Go", "app:Go"], ["Mill", "app:Mill"], ["Mancala", "app:Mancala"], ["Reversi", "app:Reversi"], ["Hex", "app:HexConnect"], ["Walls", "app:Walls"], ["Breakthrough", "app:Breakthrough"], ["Konane", "app:Konane"], ["Four in a Row", "app:FourRow"], ["Gomoku", "app:Gomoku"], ["Fox & Geese", "app:FoxGeese"], ["Nim", "app:Nim"], ["Dots & Boxes", "app:DotsBoxes"], ["Sea Battle", "app:SeaBattle"], ["Noughts 3D", "app:Noughts3D"], ["Ult. Noughts", "app:UltimateNoughts"], ["Noughts", "app:Noughts"]]],
-            ["Action & fun", [["Doom", "app:Doom"], ["Game Boy", "app:Gameboy"], ["NES", "app:NES"], ["Game Gear", "app:GameGear"], ["Delve", "app:Delve"], ["Text Adventures", "app:TextAdventures"], ["Adventure", "app:Adventure"], ["Story Time", "app:StoryTime"], ["Snake", "app:Snake"], ["Colour Echo", "app:ColourEcho"], ["Life", "app:Life"], ["Cell Rules", "app:CellRules"], ["Fractals", "app:Fractals"], ["Gear Draw", "app:GearDraw"], ["Pixel Art", "app:PixelArt"]]],
+            ["Board", [["Chess", "app:ChessGame"], ["Chess Puzzles", "app:ChessPuzzles"], ["Shogi", "app:Shogi"], ["Xiangqi", "app:Xiangqi"], ["Draughts", "app:Draughts"], ["Checkers", "app:Checkers"], ["Backgammon", "app:BackgammonGame"], ["Go 9×9", "app:GoNine"], ["Go", "app:Go"], ["Mill", "app:Mill"], ["Mancala", "app:Mancala"], ["Royal Ur", "app:RoyalUr"], ["Hnefatafl", "app:Tafl"], ["Tigers & Goats", "app:BaghChal"], ["Chinese Checkers", "app:Sternhalma"], ["Pachisi", "app:Pachisi"], ["Dominoes", "app:Dominoes"], ["Reversi", "app:Reversi"], ["Hex", "app:HexConnect"], ["Walls", "app:Walls"], ["Breakthrough", "app:Breakthrough"], ["Konane", "app:Konane"], ["Four in a Row", "app:FourRow"], ["Gomoku", "app:Gomoku"], ["Fox & Geese", "app:FoxGeese"], ["Nim", "app:Nim"], ["Dots & Boxes", "app:DotsBoxes"], ["Sea Battle", "app:SeaBattle"], ["Noughts 3D", "app:Noughts3D"], ["Ult. Noughts", "app:UltimateNoughts"], ["Noughts", "app:Noughts"]]],
+            ["Action & fun", [["Doom", "app:Doom"], ["Game Boy", "app:Gameboy"], ["NES", "app:NES"], ["Game Gear", "app:GameGear"], ["Delve", "app:Delve"], ["Text Adventures", "app:TextAdventures"], ["Adventure", "app:Adventure"], ["Story Time", "app:StoryTime"], ["Mini Golf", "app:MiniGolf"], ["Paper Racing", "app:PaperRace"], ["Pen Skills", "app:PenSkills"], ["Snake", "app:Snake"], ["Colour Echo", "app:ColourEcho"], ["Life", "app:Life"], ["Cell Rules", "app:CellRules"], ["Fractals", "app:Fractals"], ["Gear Draw", "app:GearDraw"], ["Pixel Art", "app:PixelArt"]]],
             ["Together", [["Play nearby", "app:Nearby"], ["Party nearby", "app:PartyNearby"], ["Draw Together", "app:DrawTogether"], ["Party Games", "app:PartyGames"]]] ]],
         ["Cards", [
-            ["Card games", [["Hearts", "app:Hearts"], ["Crazy Eights", "app:CrazyEights"], ["Gin Rummy", "app:GinRummy"], ["Spades", "app:Spades"], ["Cribbage", "app:Cribbage"], ["Euchre", "app:Euchre"]]],
-            ["Solitaire", [["Klondike", "app:Solitaire"], ["Spider", "app:Spider"], ["FreeCell", "app:FreeCell"], ["Yukon", "app:Yukon"], ["Forty Thieves", "app:FortyThieves"], ["Canfield", "app:Canfield"], ["Baker's Dozen", "app:BakersDozen"], ["Pyramid", "app:Pyramid"], ["Golf", "app:GolfSolitaire"], ["TriPeaks", "app:TriPeaks"], ["Accordion", "app:Accordion"], ["Clock", "app:ClockSolitaire"]]],
+            ["Card games", [["Hearts", "app:Hearts"], ["Crazy Eights", "app:CrazyEights"], ["Gin Rummy", "app:GinRummy"], ["Spades", "app:Spades"], ["Cribbage", "app:Cribbage"], ["Euchre", "app:Euchre"], ["Klaverjas", "app:Klaverjas"], ["Durak", "app:Durak"], ["Sevens", "app:Sevens"], ["Whist", "app:Whist"], ["Scopa", "app:Scopa"]]],
+            ["Solitaire", [["Klondike", "app:Solitaire"], ["Spider", "app:Spider"], ["FreeCell", "app:FreeCell"], ["Yukon", "app:Yukon"], ["Forty Thieves", "app:FortyThieves"], ["Canfield", "app:Canfield"], ["Baker's Dozen", "app:BakersDozen"], ["Scorpion", "app:Scorpion"], ["Calculation", "app:Calculation"], ["Beleaguered Castle", "app:BeleagueredCastle"], ["Streets & Alleys", "app:StreetsAlleys"], ["Pyramid", "app:Pyramid"], ["Golf", "app:GolfSolitaire"], ["TriPeaks", "app:TriPeaks"], ["Accordion", "app:Accordion"], ["Clock", "app:ClockSolitaire"]]],
             ["Casino & dice", [["Blackjack", "app:Blackjack"], ["Hold'em", "app:Holdem"], ["Video Poker", "app:VideoPoker"], ["Roulette", "app:Roulette"], ["Craps", "app:Craps"], ["Keno", "app:Keno"], ["Chuck-a-Luck", "app:ChuckALuck"], ["Liar's Dice", "app:LiarsDice"], ["Yacht", "app:Yacht"], ["Farkle", "app:Farkle"], ["Pig", "app:Pig"]]] ]],
         ["Puzzles", [
-            ["Number & grid", [["Sudoku", "sudoku"], ["Killer Sudoku", "app:KillerSudoku"], ["Kakuro", "app:KakuroGame"], ["Calcudoku", "app:Calcudoku"], ["Futoshiki", "app:Futoshiki"], ["Skyscrapers", "app:Skyscrapers"], ["Nonograms", "app:Nonogram"], ["Binary", "app:Binary"], ["Hitori", "app:Hitori"], ["Star Battle", "app:StarBattle"], ["Tents", "app:Tents"], ["Light Up", "app:LightUp"], ["Bridges", "app:Bridges"], ["Mines", "app:Mines"]]],
-            ["Spatial & colour", [["Box Pusher", "app:BoxPusher"], ["Traffic Jam", "app:TrafficJam"], ["Pipes", "app:PipeFlow"], ["Water Sort", "app:WaterSort"], ["Maze", "app:MazeWalk"], ["Lights Out", "app:LightsOut"], ["2048", "app:Merge2048"], ["Colour Clear", "app:ColourClear"], ["Flood Fill", "app:FloodFill"], ["Knight's Tour", "app:KnightsTour"], ["Eight Queens", "app:EightQueens"], ["Hanoi", "app:Hanoi"], ["Slide Puzzle", "app:SlidePuzzle"], ["Peg Solitaire", "app:PegSolitaire"], ["Mahjong", "app:Mahjong"], ["Code Breaker", "app:CodeBreaker"], ["Memory", "app:Memory"]]] ]],
+            ["Number & grid", [["Sudoku", "sudoku"], ["Killer Sudoku", "app:KillerSudoku"], ["Sudoku Variants", "app:SudokuVariants"], ["Kakuro", "app:KakuroGame"], ["Calcudoku", "app:Calcudoku"], ["Futoshiki", "app:Futoshiki"], ["Skyscrapers", "app:Skyscrapers"], ["Nonograms", "app:Nonogram"], ["Binary", "app:Binary"], ["Hitori", "app:Hitori"], ["Star Battle", "app:StarBattle"], ["Tents", "app:Tents"], ["Light Up", "app:LightUp"], ["Bridges", "app:Bridges"], ["Loop", "app:Loop"], ["Slant", "app:Slant"], ["Rectangles", "app:Rectangles"], ["Islands", "app:Islands"], ["Regions", "app:Regions"], ["Logic Grid", "app:LogicGrid"], ["Mines", "app:Mines"]]],
+            ["Spatial & colour", [["Box Pusher", "app:BoxPusher"], ["Traffic Jam", "app:TrafficJam"], ["Pipes", "app:PipeFlow"], ["Links", "app:Links"], ["Water Sort", "app:WaterSort"], ["Maze", "app:MazeWalk"], ["Lights Out", "app:LightsOut"], ["2048", "app:Merge2048"], ["Colour Clear", "app:ColourClear"], ["Flood Fill", "app:FloodFill"], ["Knight's Tour", "app:KnightsTour"], ["Eight Queens", "app:EightQueens"], ["Hanoi", "app:Hanoi"], ["Slide Puzzle", "app:SlidePuzzle"], ["Peg Solitaire", "app:PegSolitaire"], ["Mahjong", "app:Mahjong"], ["Code Breaker", "app:CodeBreaker"], ["Memory", "app:Memory"]]] ]],
         ["Words", [
             ["Word games", [["Crossword", "app:Crossword"], ["Five Letters", "app:FiveLetters"], ["Word Hive", "app:WordHive"], ["Word Grid", "app:WordGrid"], ["Word Ladder", "app:WordLadder"], ["Jumble", "app:Jumble"], ["Cryptogram", "app:Cryptogram"], ["Word Chain", "app:WordChain"], ["Ghost", "app:Ghost"], ["Word Search", "app:WordSearch"], ["Hangman", "app:Hangman"]]],
             ["Quiz", [["Trivia", "app:Trivia"]]] ]] ]
@@ -548,6 +573,8 @@ Rectangle {
                 if (name === "backspace") { k.back(); return }
                 if (name === "enter") { k.enter(); return }
                 if (name === "escape") { k.hide(); return }
+                if (name === "left") { k.move(-1); return }        // arrow keys move the text cursor while typing
+                if (name === "right") { k.move(1); return }
             }
             root.hardKey(name)
             if (["next", "right", "down", "pagedown"].indexOf(name) >= 0) root.pageTurn(1)
@@ -612,10 +639,30 @@ Rectangle {
     // t: "Medium"
     // t: "Hard"
     readonly property var sdkLevels: [["Easy", 40], ["Medium", 32], ["Hard", 27]]
+    // the board is saved (data/sudoku.json) a moment after every change, so a restart or an update keeps the game
+    function sdkSave() {
+        if (sdkSol.length !== 81) return
+        sys.writeData("sudoku", JSON.stringify({ sol: sdkSol, given: sdkGiven, val: sdkVal, notes: sdkNotes, hints: sdkHints, level: sdkLevel }))
+    }
+    function sdkLoad() {                         // true when a saved game was restored
+        try {
+            var o = JSON.parse(sys.readData("sudoku") || "null")
+            var ok = function (a) { return Array.isArray(a) && a.length === 81 }
+            if (!o || !ok(o.sol) || !ok(o.given) || !ok(o.val)) return false
+            sdkLevel = o.level >= 0 && o.level < sdkLevels.length ? o.level : 1
+            sdkSol = o.sol; sdkGiven = o.given; sdkVal = o.val; sdkWrong = []; sdkSel = -1
+            sdkHints = o.hints || 0; sdkNotes = ok(o.notes) ? o.notes : new Array(81).fill(0)
+            return true
+        } catch (e) { return false }
+    }
+    Timer { id: sdkSaveT; interval: 800; onTriggered: root.sdkSave() }
+    onSdkValChanged: sdkSaveT.restart()
+    onSdkNotesChanged: sdkSaveT.restart()
+    onSdkHintsChanged: sdkSaveT.restart()
     function sdkNew() {
         var g = Sudoku.generate(sdkLevels[sdkLevel][1])
         sdkSol = g.sol; sdkGiven = g.puz; sdkVal = g.puz.slice(); sdkWrong = []; sdkSel = -1; sdkHints = 0
-        sdkNotes = new Array(81).fill(0)
+        sdkNotes = root.setting("games.sudoku.autoNotes", false) === true ? Sudoku.candidates(g.puz) : new Array(81).fill(0)
     }
     function sdkPut(i, v) {                      // set cell i (pen input); preset cells can't be changed
         if (i < 0 || i > 80 || sdkGiven[i]) return
@@ -641,6 +688,44 @@ Rectangle {
         property real y0: 0
         onPressed: function (m) { y0 = m.y }
         onReleased: function (m) { if (m.y - y0 > 60) { root.touch(); quick.open() } }
+    }
+    // ── low battery: a warning at 10% and 5% (once each per discharge, over any app), and at 2% a last
+    // message followed by the sleep screen, so the tablet never just dies on a frozen app ──
+    property int batWarned: 100            // lowest level warned about since the last charge
+    property bool batCritical: false       // the 2% shutdown has been shown
+    property int batAlert: 0               // level of the warning on screen (0 = none)
+    function batteryCheck() {
+        var b = sys.battery
+        if (b < 0) return
+        if (sys.charging || b > 15) { batWarned = 100; batCritical = false; if (sys.charging) batAlert = 0; return }
+        if (b <= 2 && !batCritical) { batCritical = true; batWarned = 5; batAlert = 2; batSleepT.restart() }
+        else if (b <= 5 && batWarned > 5) { batWarned = 5; batAlert = 5 }
+        else if (b <= 10 && batWarned > 10) { batWarned = 10; batAlert = 10 }
+    }
+    Connections { target: sys; function onStatusChanged() { root.batteryCheck() } }
+    Timer { interval: 2500; running: true; onTriggered: root.batteryCheck() }   // the level at start-up (no status change announces it)
+    Timer { interval: 60 * 1000; repeat: true; running: root.page === "editor"; onTriggered: sys.pollBattery() }   // refresh() does not run in the editor
+    Timer { id: batSleepT; interval: 6000; onTriggered: { if (root.batAlert === 2) { root.batAlert = 0; root.goSleep() } } }
+    Rectangle {
+        id: batBox; z: 950; visible: root.batAlert > 0 && root.page !== "sleep"
+        anchors.fill: parent; color: "white"
+        MouseArea { anchors.fill: parent; onClicked: {} }
+        Rectangle {
+            anchors.centerIn: parent; width: 780; height: batCol.height + 100; color: "white"; border.width: 4; border.color: "black"; radius: 18
+            Column {
+                id: batCol; anchors.centerIn: parent; width: 680; spacing: 26
+                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; font.family: root.serif; font.pixelSize: root.fs(64); font.weight: Font.DemiBold
+                       text: root.batAlert === 2 ? root.t("Battery almost empty") : root.t("Battery low") }
+                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; font.family: root.serif; font.pixelSize: root.fs(110); font.weight: Font.Bold; text: sys.battery + "%" }
+                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.family: root.serif; font.pixelSize: root.fs(34)
+                       text: root.batAlert === 2 ? root.t("Going to sleep to protect your work. Plug in the charger.") : root.t("Plug in the charger soon. At 2% the tablet goes to sleep.") }
+                Rectangle {
+                    visible: root.batAlert !== 2; width: parent.width; height: 100; radius: 14; color: "black"
+                    Text { anchors.centerIn: parent; text: root.t("OK"); color: "white"; font.family: root.sans; font.pixelSize: root.fs(34); font.weight: Font.Bold }
+                    MouseArea { anchors.fill: parent; onClicked: { root.touch(); root.batAlert = 0 } }
+                }
+            }
+        }
     }
     // a file arrived over Bluetooth (a phone shared a picture): a short note at the top
     Rectangle {

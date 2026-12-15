@@ -296,54 +296,80 @@ static bool homeLocation(double &lat, double &lon) {
 }
 static bool inNetherlands(double lat, double lon) { return lat > 50.7 && lat < 53.7 && lon > 3.3 && lon < 7.3; }
 
+static const char *WX_URL = "https://api.open-meteo.com/v1/forecast?latitude=%1&longitude=%2"
+                            "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m"
+                            "&hourly=temperature_2m,precipitation_probability,weather_code"
+                            "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max"
+                            "&timezone=auto&forecast_days=7&forecast_hours=12";
+
+// Open-Meteo forecast reply -> the map QML shows (empty when the reply is unusable); shared by home and extra places
+static QVariantMap parseWeather(const QJsonObject &o) {
+    const QJsonObject cur = o.value("current").toObject(), day = o.value("daily").toObject();
+    if (cur.isEmpty()) return {};
+    auto first = [&](const char *k) { return day.value(k).toArray().first(); };
+    const QJsonObject hr = o.value("hourly").toObject();
+    QVariantList hourly, daily;
+    const QJsonArray ht = hr.value("time").toArray();
+    for (int i = 0; i < ht.size(); ++i)
+        hourly << QVariantMap{{"hour", ht[i].toString().section('T', 1).left(2)},
+                              {"temp", qRound(hr.value("temperature_2m").toArray()[i].toDouble())},
+                              {"rain", hr.value("precipitation_probability").toArray()[i].toInt()},
+                              {"text", weatherText(hr.value("weather_code").toArray()[i].toInt())}};
+    const QJsonArray dt = day.value("time").toArray();
+    for (int i = 0; i < dt.size(); ++i)
+        daily << QVariantMap{{"date", dt[i].toString()},
+                             {"high", qRound(day.value("temperature_2m_max").toArray()[i].toDouble())},
+                             {"low", qRound(day.value("temperature_2m_min").toArray()[i].toDouble())},
+                             {"rain", day.value("precipitation_probability_max").toArray()[i].toInt()},
+                             {"text", weatherText(day.value("weather_code").toArray()[i].toInt())}};
+    return {
+        {"temp", qRound(cur.value("temperature_2m").toDouble())},
+        {"feels", qRound(cur.value("apparent_temperature").toDouble())},
+        {"wind", qRound(cur.value("wind_speed_10m").toDouble())},
+        {"text", weatherText(cur.value("weather_code").toInt())},
+        {"high", qRound(first("temperature_2m_max").toDouble())},
+        {"low", qRound(first("temperature_2m_min").toDouble())},
+        {"rain", first("precipitation_probability_max").toInt()},
+        {"sunrise", first("sunrise").toString().section('T', 1)},
+        {"sunset", first("sunset").toString().section('T', 1)},
+        {"hourly", hourly}, {"daily", daily}};
+}
+
 void Live::refreshWeather() {
     double lat, lon;
     if (!homeLocation(lat, lon)) return;
-    const QString url = QString("https://api.open-meteo.com/v1/forecast?latitude=%1&longitude=%2"
-                                "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m"
-                                "&hourly=temperature_2m,precipitation_probability,weather_code"
-                                "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max"
-                                "&timezone=auto&forecast_days=7&forecast_hours=12")
-                            .arg(lat, 0, 'f', 2).arg(lon, 0, 'f', 2);
-    QNetworkReply *r = m_nam.get(req(url));
+    QNetworkReply *r = m_nam.get(req(QString(WX_URL).arg(lat, 0, 'f', 2).arg(lon, 0, 'f', 2)));
     connect(r, &QNetworkReply::finished, this, [this, r]() {
         r->deleteLater();
-        const QJsonObject o = QJsonDocument::fromJson(r->readAll()).object();
-        const QJsonObject cur = o.value("current").toObject(), day = o.value("daily").toObject();
-        if (r->error() != QNetworkReply::NoError || cur.isEmpty()) {
+        QVariantMap nw = r->error() == QNetworkReply::NoError ? parseWeather(QJsonDocument::fromJson(r->readAll()).object()) : QVariantMap();
+        if (nw.isEmpty()) {
             QTimer::singleShot(60 * 1000, this, &Live::refreshWeather);
             return;
         }
-        auto first = [&](const char *k) { return day.value(k).toArray().first(); };
-        const QJsonObject hr = o.value("hourly").toObject();
-        QVariantList hourly, daily;
-        const QJsonArray ht = hr.value("time").toArray();
-        for (int i = 0; i < ht.size(); ++i)
-            hourly << QVariantMap{{"hour", ht[i].toString().section('T', 1).left(2)},
-                                  {"temp", qRound(hr.value("temperature_2m").toArray()[i].toDouble())},
-                                  {"rain", hr.value("precipitation_probability").toArray()[i].toInt()},
-                                  {"text", weatherText(hr.value("weather_code").toArray()[i].toInt())}};
-        const QJsonArray dt = day.value("time").toArray();
-        for (int i = 0; i < dt.size(); ++i)
-            daily << QVariantMap{{"date", dt[i].toString()},
-                                 {"high", qRound(day.value("temperature_2m_max").toArray()[i].toDouble())},
-                                 {"low", qRound(day.value("temperature_2m_min").toArray()[i].toDouble())},
-                                 {"rain", day.value("precipitation_probability_max").toArray()[i].toInt()},
-                                 {"text", weatherText(day.value("weather_code").toArray()[i].toInt())}};
-        const QVariantMap nw{
-            {"temp", qRound(cur.value("temperature_2m").toDouble())},
-            {"feels", qRound(cur.value("apparent_temperature").toDouble())},
-            {"wind", qRound(cur.value("wind_speed_10m").toDouble())},
-            {"text", weatherText(cur.value("weather_code").toInt())},
-            {"high", qRound(first("temperature_2m_max").toDouble())},
-            {"low", qRound(first("temperature_2m_min").toDouble())},
-            {"rain", first("precipitation_probability_max").toInt()},
-            {"sunrise", first("sunrise").toString().section('T', 1)},
-            {"sunset", first("sunset").toString().section('T', 1)},
-            {"hourly", hourly}, {"daily", daily}, {"rain2h", m_weather.value("rain2h")}};
+        nw["rain2h"] = m_weather.value("rain2h");
         if (nw == m_weather) return;
         m_weather = nw;
         emit weatherChanged();
+    });
+}
+
+// Any other place (Weather page): same data as the home weather plus its rain next 2 hours, delivered by placeWeather
+// (empty map on failure); the home data and timers are untouched.
+void Live::fetchPlace(double lat, double lon) {
+    QNetworkReply *r = m_nam.get(req(QString(WX_URL).arg(lat, 0, 'f', 2).arg(lon, 0, 'f', 2) + "&minutely_15=precipitation&forecast_minutely_15=8"));
+    connect(r, &QNetworkReply::finished, this, [this, r, lat, lon]() {
+        r->deleteLater();
+        const QJsonObject o = QJsonDocument::fromJson(r->readAll()).object();
+        QVariantMap w = r->error() == QNetworkReply::NoError ? parseWeather(o) : QVariantMap();
+        if (!w.isEmpty()) {
+            const QJsonObject m = o.value("minutely_15").toObject();
+            const QJsonArray t = m.value("time").toArray(), p = m.value("precipitation").toArray();
+            QVariantList steps;
+            for (int i = 0; i < t.size(); ++i)
+                steps << QVariantMap{{"time", t[i].toString().section('T', 1)}, {"mmh", p[i].toDouble() * 4}};
+            w["rain2h"] = steps;
+        }
+        emit placeWeather(lat, lon, w);
     });
 }
 

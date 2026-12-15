@@ -66,7 +66,7 @@ Item {
     }
     function clearHint() { hintNext = ""; hintT.stop() }
     function hint() {
-        if (solved || !puz) return
+        if (solved || !puz || !prep) return
         var used = {}
         rows.forEach(function(r) { used[r] = true })
         var w = W.nextStep(cur(), puz.target, prep.set, used, 8)
@@ -86,9 +86,7 @@ Item {
         len = len === 3 ? 4 : len === 4 ? 5 : 3
         prep = null; newPuzzle()
     }
-    Component.onCompleted: root.loadWords("", function(txt) { wl.wordText = txt; wl.begin() })
-    function begin() {
-        if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint)
+    function restore() {
         try {
             var o = JSON.parse(sys.readData("wordladder") || "null")
             if (o && o.puz && o.len && (o.lang || "en") === root.wordLang) {          // a ladder saved in another language is not continued
@@ -98,6 +96,10 @@ Item {
             } else if (o) { solvedCount = o.solved || 0; perfect = o.perfect || 0 }
         } catch (e) {}
         newPuzzle()
+    }
+    Component.onCompleted: {
+        msg = root.t("Loading words…")
+        root.loadWords("", function (txt) { wl.wordText = txt; wl.restore(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) })
     }
 
     AppHeader { id: hd; title: root.t("Word Ladder"); note: root.t("%1 SOLVED", wl.solvedCount) }

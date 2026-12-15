@@ -1,5 +1,6 @@
 import QtQuick
 import "CrapsLib.js" as CL
+import "Resume.js" as R
 Item {
     id: cr
     Bank { id: bank }
@@ -19,12 +20,13 @@ Item {
     readonly property var chips: [10, 25, 50, 100]
     readonly property int total: d1 + d2
 
-    function save() { sys.writeData("craps", JSON.stringify({ wins: wins, losses: losses, rolls: rolls })) }
+    // A bet in progress (line bet, point, odds: already off the bank balance) is kept after every action and picked up again when the page opens.
+    function save() { sys.writeData("craps", JSON.stringify({ wins: wins, losses: losses, rolls: rolls, d1: d1, d2: d2, point: point, line: line, dont: dont, odds: odds, chip: chip, msg: msg, lastEv: lastEv })) }
     function placeLine(side) {
         if (point !== 0) { msg = root.t("The point is on: the line bet is locked"); return }
         if (line > 0 && side !== dont) { msg = dont ? root.t("Your line bet is on the don't pass side") : root.t("Your line bet is on the pass side"); return }
         if (bank.chips < chip) { msg = root.t("Not enough chips"); return }
-        bank.add(-chip); line += chip; dont = side; msg = side ? root.t("Don't pass bet: %1", line) : root.t("Pass line bet: %1", line)
+        bank.add(-chip); line += chip; dont = side; msg = side ? root.t("Don't pass bet: %1", line) : root.t("Pass line bet: %1", line); save()
     }
     function addOdds() {
         if (point === 0 || line === 0) { msg = root.t("Odds can be added once a point is set"); return }
@@ -32,7 +34,7 @@ Item {
         if (room <= 0) { msg = root.t("Odds are capped at 3 times the line bet"); return }
         var amt = Math.min(room, chip)
         if (bank.chips < amt) { msg = root.t("Not enough chips for odds"); return }
-        bank.add(-amt); odds += amt; msg = root.t("Odds %1 added", odds)
+        bank.add(-amt); odds += amt; msg = root.t("Odds %1 added", odds); save()
     }
     function roll() {
         if (line === 0) { msg = root.t("Place a line bet first"); return }
@@ -51,7 +53,10 @@ Item {
     }
 
     Component.onCompleted: {
-        try { var o = JSON.parse(sys.readData("craps") || "{}"); wins = o.wins || 0; losses = o.losses || 0; rolls = o.rolls || 0 } catch (e) {}
+        try { var o = JSON.parse(sys.readData("craps") || "{}"); wins = o.wins || 0; losses = o.losses || 0; rolls = o.rolls || 0
+              if (R.check(o, { d1: "number", d2: "number", point: "number", line: "number", dont: "boolean", odds: "number", msg: "string" })) {
+                  if (chips.indexOf(o.chip) >= 0) chip = o.chip
+                  d1 = o.d1; d2 = o.d2; point = o.point; line = o.line; dont = o.dont; odds = o.odds; msg = o.msg; lastEv = o.lastEv || "" } } catch (e) {}
     }
 
     AppHeader { id: hd; title: root.t("Craps"); note: root.t("%1 CHIPS", bank.chips) }
@@ -101,7 +106,7 @@ Item {
         Caps { width: 120; anchors.verticalCenter: parent.verticalCenter; text: root.t("CHIP") }
         Repeater {
             model: cr.chips
-            Btn { width: 152; height: 96; size: 34; label: modelData; filled: cr.chip === modelData; dim: bank.chips < modelData; onClicked: cr.chip = modelData }
+            Btn { width: 152; height: 96; size: 34; label: modelData; filled: cr.chip === modelData; dim: bank.chips < modelData; onClicked: { cr.chip = modelData; cr.save() } }
         }
     }
 

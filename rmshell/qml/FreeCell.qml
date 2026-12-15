@@ -37,7 +37,7 @@ Item {
         onTriggered: fc.stuck = !(fc.won) && ST.freecell({ tab: fc.tab, cells: fc.cells, found: fc.found }).stuck }
     readonly property bool won: found.every(function(f) { return f.length === 13 })
     function red(c) { return c.s === 1 || c.s === 2 }
-    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("freecell", JSON.stringify({ tab: tab, cells: cells, found: found, moves: moves })) }
+    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("freecell", JSON.stringify({ tab: tab, cells: cells, found: found, moves: moves, undo: undoStack })) }
     function newGame() { hints = 0; var d = C.deck(1), t = [[], [], [], [], [], [], [], []]; for (var i = 0; i < 52; i++) t[i % 8].push(d[i])
                          tab = t; cells = [null, null, null, null]; found = [[], [], [], []]; sel = null; undoStack = []; moves = 0; save() }
     property bool batch: false
@@ -68,7 +68,7 @@ Item {
         if (i >= 0 && seq(c, i)) sel = { src: "tab", col: c, idx: i }; else { sel = null; if (i >= 0) { hint = root.t("That isn't an ordered run"); hintT.restart() } }
     }
     Timer { id: hintT; interval: 3500; onTriggered: fc.hint = "" }
-    Component.onCompleted: { try { var o = JSON.parse(sys.readData("freecell") || "null"); if (o && o.tab) { tab = o.tab; cells = o.cells; found = o.found; moves = o.moves } else newGame() } catch (e) { newGame() }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("freecell") || "null"); if (o && o.tab) { tab = o.tab; cells = o.cells; found = o.found; moves = o.moves; undoStack = o.undo || [] } else newGame() } catch (e) { newGame() }
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     AppHeader { id: hd; title: root.t("FreeCell"); note: fc.won ? root.t("SOLVED IN %1", fc.moves) + fc.hintNote : fc.stuck ? root.t("NO MOVES LEFT") : root.t("%1 MOVES", fc.moves) }
     Row { id: topRow; anchors.top: hd.bottom; anchors.topMargin: 10; spacing: 6

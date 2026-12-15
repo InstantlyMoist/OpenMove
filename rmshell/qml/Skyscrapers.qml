@@ -1,6 +1,7 @@
 import QtQuick
 import "SkyscrapersLib.js" as L
 import "HintsGrid.js" as HG
+import "GameSave.js" as GS
 Item {
     id: kw
     property int n: 5
@@ -15,7 +16,7 @@ Item {
     function showHint() {
         if (building) return
         var h = HG.skyscrapers(kw.n, kw.clues, kw.vals, kw.solV, kw.sel)
-        if (!hintText && h.kind !== "none") hints++
+        if (!hintText && h.kind !== "none") { hints++; saveGame() }
         hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text      // English, shown through root.t
         // HintsGrid.js latinHint / skyscrapers:
         // t: "Only %1 fits here: %2"  // t: "This %1 is wrong. Only %2 fits here: %3"  // t: "its row, column and the clues rule out the rest"
@@ -41,6 +42,19 @@ Item {
     readonly property int y0: 330
 
     function save() { sys.writeData("skyscrapers", JSON.stringify(rec)) }
+    // the game in progress, saved after every move (own data name; the stats above stay as they were)
+    function saveGame() {
+        if (building) return
+        sys.writeData("skyscrapers_game", solved ? "" : JSON.stringify({ n: n, clues: clues, sol: solV, vals: vals, hints: hints, el: GS.elapsedSec(Date.now(), startT) }))
+    }
+    function restoreGame() {
+        var o = GS.parse(sys.readData("skyscrapers_game"), function(o) { return sizes.indexOf(o.n) >= 0 && GS.isArr(o.clues, 4 * o.n)
+            && GS.isArr(o.vals, o.n * o.n) && GS.isArr(o.sol, o.n * o.n) })
+        if (!o) return false
+        n = o.n; clues = o.clues; solV = o.sol; vals = o.vals; hints = o.hints || 0
+        sel = -1; solved = false; startT = GS.startFor(Date.now(), o.el); clearHint(); refresh()
+        return !solved
+    }
     function secText(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2) }
     function refresh() {
         var r = L.check(n, clues, vals)
@@ -76,6 +90,7 @@ Item {
         solved = false
         startT = Date.now()
         refresh()
+        saveGame()
         if (pendingHint) { pendingHint = false; showHint() }
     }
     property bool pendingHint: false
@@ -90,10 +105,11 @@ Item {
         v[sel] = d
         vals = v
         refresh()
+        saveGame()
     }
     Component.onCompleted: {
         try { rec = JSON.parse(sys.readData("skyscrapers") || "{}") } catch (e) { rec = {} }
-        newPuzzle()
+        if (!restoreGame()) newPuzzle()
         if (startPage.indexOf("#hint") >= 0) pendingHint = true
     }
 

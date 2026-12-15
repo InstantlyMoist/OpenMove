@@ -1,5 +1,6 @@
 import QtQuick
 import "TriviaLib.js" as T
+import "GameSave.js" as GS
 Item {
     id: tv
     property string screen: "menu"          // menu | loading | play | end
@@ -24,8 +25,23 @@ Item {
 
     function save() { sys.writeData("trivia", JSON.stringify(st)) }
     function load() { try { var o = JSON.parse(sys.readData("trivia") || "null"); if (o) st = o } catch (e) {} }
+    // the round in progress (the ten questions, where you are, the score), saved after every answer; "" once the round ends or you quit
+    function saveGame() {
+        sys.writeData("trivia_game", screen !== "play" ? "" : JSON.stringify({ cat: cat, online: online, qs: qs, qi: qi, picked: picked, score: score, streak: streak,
+            roundBest: roundBest, hints: hints, struck: struck, source: source }))
+    }
+    function restoreGame() {
+        var o = GS.parse(sys.readData("trivia_game"), function(o) { return GS.isArr(o.qs) && o.qs.length > 0 && GS.isInt(o.qi, 0, o.qs.length - 1)
+            && o.qs.every(function(x) { return x && typeof x.q === "string" && GS.isArr(x.opts) && x.opts.length >= 2 && GS.isInt(x.ans, 0, x.opts.length - 1) })
+            && GS.isInt(o.picked, -1, o.qs[o.qi].opts.length - 1) && GS.isArr(o.struck) })
+        if (!o) return false
+        if (T.cats.indexOf(o.cat) >= 0) cat = o.cat
+        online = o.online !== false; qs = o.qs; qi = o.qi; picked = o.picked; score = o.score || 0; streak = o.streak || 0; roundBest = o.roundBest || 0
+        hints = o.hints || 0; struck = o.struck; source = typeof o.source === "string" ? o.source : "Offline bank"; screen = "play"
+        return true
+    }
     function begin(list, src) {
-        qs = list; source = src; qi = 0; picked = -1; score = 0; streak = 0; roundBest = 0; hints = 0; struck = []; screen = "play"
+        qs = list; source = src; qi = 0; picked = -1; score = 0; streak = 0; roundBest = 0; hints = 0; struck = []; screen = "play"; saveGame()
     }
     function start() {
         var my = ++token
@@ -49,20 +65,20 @@ Item {
         var s = JSON.parse(JSON.stringify(st)); s.asked++
         if (i === q.ans) { score++; streak++; if (streak > roundBest) roundBest = streak; s.correct++; if (streak > s.bestStreak) s.bestStreak = streak }
         else streak = 0
-        st = s; save()
+        st = s; save(); saveGame()
     }
     function next() {
         if (qi >= qs.length - 1) {
             var s = JSON.parse(JSON.stringify(st)); s.rounds++; if (score > s.bestRound) s.bestRound = score
-            st = s; save(); screen = "end"
-        } else { qi++; picked = -1; struck = [] }
+            st = s; save(); screen = "end"; saveGame()
+        } else { qi++; picked = -1; struck = []; saveGame() }
     }
     function fifty() {
         if (answered || !q || struck.length) return
-        struck = T.fifty(q, Math.random); hints++
+        struck = T.fifty(q, Math.random); hints++; saveGame()
     }
     Timer { id: timeout; interval: 7000; property var fb: null; onTriggered: if (fb) fb() }
-    Component.onCompleted: { load(); if (startPage.indexOf("#hint") >= 0) { online = false; start(); Qt.callLater(fifty) } }
+    Component.onCompleted: { load(); restoreGame(); if (startPage.indexOf("#hint") >= 0) { online = false; start(); Qt.callLater(fifty) } }
 
     AppHeader { id: hd; title: root.t("Trivia"); note: tv.screen === "play" ? root.t("Q %1/%2 · SCORE %3", tv.qi + 1, tv.qs.length, tv.score) : tv.screen === "end" && tv.hints > 0 ? (tv.hints === 1 ? root.t("BEST %1/10 · 1 HINT", tv.st.bestRound) : root.t("BEST %1/10 · %2 HINTS", tv.st.bestRound, tv.hints)) : root.t("BEST %1/10", tv.st.bestRound) }
 
@@ -117,7 +133,7 @@ Item {
                     MouseArea { anchors.fill: parent; onClicked: tv.pick(index) } } } }
     }
     Row { visible: tv.screen === "play"; anchors.bottom: parent.bottom; spacing: 14
-        Btn { width: tv.hintsOn ? 200 : 264; height: 100; size: 28; label: root.t("Quit round"); onClicked: tv.screen = "menu" }
+        Btn { width: tv.hintsOn ? 200 : 264; height: 100; size: 28; label: root.t("Quit round"); onClicked: { tv.screen = "menu"; tv.saveGame() } }
         Btn { width: 200; height: 100; size: 28; label: "50/50"; visible: tv.hintsOn; dim: tv.answered || tv.struck.length > 0; onClicked: tv.fifty() }
         Btn { width: tv.hintsOn ? 430 : 580; height: 100; size: 36; label: tv.qi >= tv.qs.length - 1 ? root.t("Finish ›") : root.t("Next question ›"); filled: tv.answered; dim: !tv.answered; onClicked: if (tv.answered) tv.next() } }
     Serif { visible: tv.screen === "play"; anchors.bottom: parent.bottom; anchors.bottomMargin: 112; x: 0; font.pixelSize: root.fs(26); color: tv.struck.length && !tv.answered ? root.accent : "#666"
