@@ -40,7 +40,7 @@ Item {
     Rectangle {
         id: card
         x: 40; y: 290; width: 874; height: 330 - page.sh; radius: 36; color: page.orange; border.width: 6; border.color: page.ink
-        Text { x: 34; y: -10; text: root.clock(root.now); font.family: page.fam; font.pixelSize: root.fs(200); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.cream }
+        Text { x: 34; y: -10; width: 640; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 50; text: root.clock(root.now); font.family: page.fam; font.pixelSize: root.fs(200, true); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.cream }
         Row {
             x: 40; y: 240 - page.sh / 2; spacing: 14
             Image { source: "paw.svg"; width: 40; height: 40; sourceSize.width: 80; anchors.verticalCenter: parent.verticalCenter }

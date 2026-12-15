@@ -2,6 +2,7 @@ import QtQuick
 import "../.."
 import "../../CalendarLib.js" as CL
 import "../../HabitsLib.js" as HL
+import "../../RemindersLib.js" as RL
 // Sakura information panel: a comic panel with a black tag. mode "headlines" (speech bubble),
 // "forecast", "notebooks" or "today" (holiday, shopping, events, habits, quote). Adapts to its height.
 Panel {
@@ -13,14 +14,15 @@ Panel {
     readonly property color deep: "#d6336c"
     readonly property string jp: "Noto Sans JP"
     FontLoader { id: bang; source: "fonts/Bangers-Regular.ttf" }
-    readonly property real top0: 60                  // content starts below the tag
+    readonly property bool headOn: mode !== "today" || root.setting("home.todayHeader", true)
+    readonly property real top0: headOn ? 60 : 16                  // content starts below the tag
     readonly property real bodyH: height - top0 - 12
     readonly property real innerW: width - 36
     readonly property var hl: root.newsData || []
 
-    Tag { jp: pn.mode === "headlines" ? "ニュース" : pn.mode === "forecast" ? "週間" : pn.mode === "notebooks" ? "ノート" : "今日"
+    Tag { visible: pn.headOn; jp: pn.mode === "headlines" ? "ニュース" : pn.mode === "forecast" ? "週間" : pn.mode === "notebooks" ? "ノート" : "今日"
           en: pn.mode === "headlines" ? root.t("NEWS") : pn.mode === "forecast" ? root.t("THIS WEEK") : pn.mode === "notebooks" ? root.t("NOTEBOOKS") : root.t("TODAY") }
-    Text { anchors.right: parent.right; anchors.rightMargin: 24; y: 8; height: 44; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; horizontalAlignment: Text.AlignRight
+    Text { visible: pn.headOn; anchors.right: parent.right; anchors.rightMargin: 24; y: 8; height: 44; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; horizontalAlignment: Text.AlignRight
            width: Math.min(implicitWidth, 440); font.family: bang.name; font.pixelSize: root.fs(30); font.letterSpacing: 2; color: pn.deep
            text: pn.mode === "headlines" ? "" : pn.mode === "forecast" ? root.caps(sys.config.location ? (sys.config.location.name || "") : "")
                : pn.mode === "notebooks" ? root.t("OPEN ALL ›") : root.caps(root.longDate(root.now)) }
@@ -120,42 +122,42 @@ Panel {
         readonly property var shop: { var t = tick; try { return Object.keys(JSON.parse(sys.readData("shopping") || "{}")) } catch (e) { return [] } }
         readonly property var nextEv: { var t = tick; return CL.next(CL.parse(sys.readData("calendar")), root.now, 30) }
         readonly property int habitsDone: { var t = tick; return HL.doneCount(sys.readData("habits_list"), sys.readData("habits"), root.fmtDate(root.now, "yyyy-MM-dd")) }
+        readonly property var rem: { var t = tick; return RL.next(sys.readData("reminders"), root.now.getTime(), 3) }
         QuoteOfDay { id: qod }
         readonly property var q: qod.q
         readonly property bool quoteOn: root.setting("home.todayQuote", true)
         readonly property var want: [root.setting("home.todayHoliday", true) && !!nextHol, root.setting("home.todayShopping", true),
-                                     root.setting("home.todayEvents", true) && !!nextEv, root.setting("home.todayHabits", true)]
-        Text { id: qM; visible: false; text: "Ag"; font.family: pn.jp; font.weight: Font.Bold; font.pixelSize: root.fs(24) }
+                                     root.setting("home.todayEvents", true) && !!nextEv, root.setting("home.todayHabits", true), root.setting("home.todayReminders", true) && rem.length > 0]
         readonly property real rowH: 36
-        readonly property real qLineH: qM.implicitHeight * 0.95
         readonly property real qFix: 2 + 6 + 24 + 6                      // rule, gaps, author line
         function shown(i) { var r = 0; for (var j = 0; j < i; j++) if (want[j]) r++; return want[i] && r < fits }
-        function linesLeft(rows) { return Math.floor((height - 4 - rows * rowH - qFix) / qLineH) }
-        readonly property int qLines: { var n = want.filter(function (w) { return w }).length
-                                        return Math.max(1, Math.min(3, Math.max(linesLeft(n), Math.min(2, linesLeft(1))))) }
-        readonly property int fits: Math.max(0, Math.floor((height - 4 - (quoteOn ? qBox.implicitHeight + 4 : 0)) / rowH))
+        function avail(rows) { return height - 4 - rows * rowH - qFix }
+        readonly property int fits: { var n = want.filter(function (w) { return w }).length
+                                      if (!quoteOn) return Math.max(0, Math.floor((height - 4) / rowH))
+                                      for (var k = n; k > 0; k--) if (avail(k) >= qText.needH) return k
+                                      return 0 }
         Column {
             x: 24; y: 2; width: parent.width - 48
             Repeater {
-                model: 4
+                model: 5
                 Item { width: parent.width; height: td.shown(index) ? td.rowH : 0; visible: td.shown(index)
                     Rectangle { y: 4; width: 140; height: 28; radius: 14; color: index % 2 === 0 ? pn.pink : pn.ink; border.width: 3; border.color: pn.ink
                         Text { anchors.centerIn: parent; width: parent.width - 12; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                               text: root.t(["HOLIDAY", "SHOPPING", "EVENTS", "HABITS"][index]); font.family: bang.name; font.pixelSize: root.fs(21); font.letterSpacing: 1; color: index % 2 === 0 ? pn.ink : "white" } }
+                               text: root.t(["HOLIDAY", "SHOPPING", "EVENTS", "HABITS", "REMINDERS"][index]); font.family: bang.name; font.pixelSize: root.fs(21); font.letterSpacing: 1; color: index % 2 === 0 ? pn.ink : "white" } }
                     Text { x: 156; width: parent.width - 156; height: parent.height; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
                            font.family: pn.jp; font.weight: Font.Bold; font.pixelSize: root.fs(24); color: pn.ink
                            text: index === 0 ? (td.nextHol ? td.nextHol[1] + "  ·  " + root.t(td.nextHol[2]) : "")
                                : index === 1 ? (td.shop.length ? root.t("%1 to buy: %2", td.shop.length, td.shop.join(", ")) : root.t("Nothing on the list"))
                                : index === 2 ? (td.nextEv ? (td.nextEv.days === 0 ? "" : root.fmtDate(td.nextEv.date, "ddd d") + ": ") + CL.line(td.nextEv.evs) : "")
-                               : root.t("%1 done today", td.habitsDone) }
+                               : index === 3 ? root.t("%1 done today", td.habitsDone)
+                               : RL.summary(td.rem, root.now.getTime(), root.t, root.fmtDate, root.clock24) }
                 }
             }
         }
         Column {
             id: qBox; visible: td.quoteOn; anchors.bottom: parent.bottom; anchors.bottomMargin: 2; x: 24; width: parent.width - 48; spacing: 6
             Rectangle { width: parent.width; height: 2; color: pn.ink }
-            Text { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: td.qLines; elide: Text.ElideRight; lineHeight: 0.95
-                   font.family: pn.jp; font.weight: Font.Bold; font.pixelSize: root.fs(24); color: pn.ink; text: "“" + td.q.t + "”" }
+            QuoteFit { id: qText; width: parent.width; maxH: td.avail(td.fits); lineHeight: 0.95; italic: false; family: pn.jp; weight: Font.Bold; size: 24; color: pn.ink; text: "“" + td.q.t + "”" }
             Text { width: parent.width; elide: Text.ElideRight; height: 24; font.family: bang.name; font.pixelSize: root.fs(22); font.letterSpacing: 1.5; color: pn.deep
                    text: root.caps([td.q.a, td.q.b].filter(function (x) { return x }).join("  ·  ")) }
         }

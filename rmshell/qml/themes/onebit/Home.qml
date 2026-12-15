@@ -34,7 +34,7 @@ Item {
     // ── today window ──
     Win { id: today; x: 40; y: 90; width: 874; height: 500; title: root.t("TODAY"); showClose: false
         Text { x: 34; y: 8; text: root.longDate(root.now); font.family: px.name; font.pixelSize: root.fs(30); font.weight: Font.Bold }
-        Text { x: 24; y: 36; text: root.clock(root.now); font.family: px.name; font.pixelSize: root.fs(190); font.weight: Font.Bold }
+        Text { x: 24; y: 36; width: 516; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 50; text: root.clock(root.now); font.family: px.name; font.pixelSize: root.fs(190, true); font.weight: Font.Bold }
         Rectangle { x: 548; y: 14; width: 2; height: 262; color: "black" }
         Column { x: 574; y: 14; spacing: 0; width: 270
             Text { text: root.t("WEATHER"); font.family: ft.name; font.pixelSize: root.fs(20) }

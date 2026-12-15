@@ -2,6 +2,7 @@ import QtQuick
 import "../.."
 import "../../CalendarLib.js" as CL
 import "../../HabitsLib.js" as HL
+import "../../RemindersLib.js" as RL
 // The information panels of the Space and Plants home screens, in the theme's colours:
 // mode "headlines", "forecast", "notebooks" or "today" (holiday, shopping, events, habits, quote).
 // The same settings as the standard home screen apply (home.today*, home.quoteSource).
@@ -26,10 +27,11 @@ Item {
         : mode === "notebooks" ? root.t("NOTEBOOKS") : root.t("TODAY")
 
     // heading line
+    readonly property bool headOn: mode !== "today" || root.setting("home.todayHeader", true)
     Rectangle { width: parent.width; height: 3; color: pn.rule }
-    Rectangle { y: 18; width: 12; height: 12; radius: 6; color: pn.hot }
-    Text { x: 24; y: 12; text: pn.title; font.family: root.sans; font.pixelSize: root.fs(20); font.weight: Font.Bold; font.letterSpacing: 4; color: pn.ink }
-    Text { y: 14; anchors.right: parent.right; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: pn.dim
+    Rectangle { visible: pn.headOn; y: 18; width: 12; height: 12; radius: 6; color: pn.hot }
+    Text { visible: pn.headOn; x: 24; y: 12; text: pn.title; font.family: root.sans; font.pixelSize: root.fs(20); font.weight: Font.Bold; font.letterSpacing: 4; color: pn.ink }
+    Text { visible: pn.headOn; y: 14; anchors.right: parent.right; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: pn.dim
            text: pn.mode === "notebooks" ? root.t("OPEN ALL ›") : pn.mode === "forecast" ? root.caps(sys.config.location ? (sys.config.location.name || "") : "")
                : pn.mode === "today" ? root.caps(root.longDate(root.now)) : root.t("NEWS ›") }
     MouseArea { x: 0; y: 0; width: parent.width; height: 52
@@ -45,7 +47,7 @@ Item {
             Item {
                 width: 858; height: 94
                 Text { id: ht; width: parent.width; y: 2; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95
-                       text: modelData.title; font.family: pn.head; font.pixelSize: root.fs(26); color: pn.ink }
+                       text: modelData.title; font.family: pn.head; font.pixelSize: root.fs(26) > 27 ? 27 : root.fs(26); color: pn.ink }   // two lines must stay above the source line at y 72
                 Text { y: 72; width: parent.width; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2; color: pn.dim
                        text: root.caps((modelData.feed || "") + (modelData.when ? "  ·  " + root.t(root.ago(modelData.when)) : "")) }
                 Rectangle { y: 93; width: parent.width; height: 1; color: pn.rule; opacity: 0.6 }
@@ -101,24 +103,25 @@ Item {
     // ── today ──
     Item {                                   // rows on top, the quote pinned at the bottom; rows that don't fit give way
         id: td
-        visible: pn.mode === "today"; y: 58; width: parent.width; height: pn.height - 58 - 8
+        visible: pn.mode === "today"; y: pn.headOn ? 58 : 14; width: parent.width; height: pn.height - (pn.headOn ? 58 : 14) - 8
         readonly property var tick: root.now
         readonly property var nextHol: root.nextHoliday(root.now)
         readonly property var shop: { var t = tick; try { return Object.keys(JSON.parse(sys.readData("shopping") || "{}")) } catch (e) { return [] } }
         readonly property var nextEv: { var t = tick; return CL.next(CL.parse(sys.readData("calendar")), root.now, 30) }
         readonly property int habitsDone: { var t = tick; return HL.doneCount(sys.readData("habits_list"), sys.readData("habits"), root.fmtDate(root.now, "yyyy-MM-dd")) }
+        readonly property var rem: { var t = tick; return RL.next(sys.readData("reminders"), root.now.getTime(), 3) }
         QuoteOfDay { id: qod }
         readonly property var q: qod.q
         readonly property bool quoteOn: root.setting("home.todayQuote", true)
         readonly property var want: [root.setting("home.todayHoliday", true) && !!nextHol, root.setting("home.todayShopping", true),
-                                     root.setting("home.todayEvents", true) && !!nextEv, root.setting("home.todayHabits", true)]
+                                     root.setting("home.todayEvents", true) && !!nextEv, root.setting("home.todayHabits", true), root.setting("home.todayReminders", true) && rem.length > 0]
         function shown(i) { var r = 0; for (var j = 0; j < i; j++) if (want[j]) r++; return want[i] && r < fits }
         Text { id: tdRowM; visible: false; text: "Ag"; font.family: pn.body; font.pixelSize: root.fs(28) }
-        Text { id: tdQM; visible: false; text: "Ag"; font.family: pn.body; font.pixelSize: root.fs(28); font.italic: true; lineHeight: 0.95 }
-        function linesLeft(rows) { return Math.floor((height - rows * (tdRowM.implicitHeight + 6) - tdAttr.implicitHeight - 20) / tdQM.implicitHeight) }
-        readonly property int qLines: { var n = want.filter(function (w) { return w }).length
-                                        return Math.max(1, Math.min(2, Math.max(linesLeft(n), Math.min(2, linesLeft(1))))) }
-        readonly property int fits: Math.max(0, Math.floor((height - (quoteOn ? tdQ.implicitHeight + 6 : 0) + 6) / (tdRowM.implicitHeight + 6)))
+        function avail(rows) { return height - rows * (tdRowM.implicitHeight + 6) - tdAttr.implicitHeight - 20 }
+        readonly property int fits: { var n = want.filter(function (w) { return w }).length
+                                      if (!quoteOn) return Math.max(0, Math.floor((height + 6) / (tdRowM.implicitHeight + 6)))
+                                      for (var k = n; k > 0; k--) if (avail(k) >= tdQText.needH) return k
+                                      return 0 }
         Column { width: parent.width; spacing: 6
             Row { spacing: 14; visible: td.shown(0)
                 Text { width: 150; topPadding: 8; text: root.t("HOLIDAY"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: pn.hot }
@@ -135,11 +138,14 @@ Item {
             Row { spacing: 14; visible: td.shown(3)
                 Text { width: 150; topPadding: 8; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11; text: root.t("HABITS"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: pn.hot }
                 Text { width: 694; elide: Text.ElideRight; color: pn.ink; font.family: pn.body; font.pixelSize: root.fs(28); text: root.t("%1 done today", td.habitsDone) } }
+            Row { spacing: 14; visible: td.shown(4)
+                Text { width: 150; topPadding: 8; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11; text: root.t("REMINDERS"); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; color: pn.cool }
+                Text { width: 694; elide: Text.ElideRight; color: pn.ink; font.family: pn.body; font.pixelSize: root.fs(28)
+                       text: RL.summary(td.rem, root.now.getTime(), root.t, root.fmtDate, root.clock24) } }
         }
         Column { id: tdQ; anchors.bottom: parent.bottom; width: parent.width; spacing: 6; visible: td.quoteOn
             Rectangle { width: parent.width; height: 1; color: pn.rule }
-            Text { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: td.qLines; elide: Text.ElideRight; color: pn.ink; lineHeight: 0.95
-                   font.family: pn.body; font.pixelSize: root.fs(28); font.italic: true; text: "“" + td.q.t + "”" }
+            QuoteFit { id: tdQText; width: parent.width; maxH: td.avail(td.fits); color: pn.ink; lineHeight: 0.95; family: pn.body; size: 28; text: "“" + td.q.t + "”" }
             Text { id: tdAttr; width: parent.width; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2.5; color: pn.dim
                    text: root.caps([td.q.a, td.q.b].filter(function (x) { return x }).join("  ·  ")) }
         }

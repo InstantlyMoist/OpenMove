@@ -213,13 +213,52 @@ void WebServer::json(QTcpSocket *s, int code, const QJsonValue &v) {
 QByteArray WebServer::shoppingJson() const {
     const QJsonObject need = QJsonDocument::fromJson(m_sys->readData("shopping").toUtf8()).object();
     QJsonArray a; for (auto it = need.begin(); it != need.end(); ++it) a << it.key();
+    // things the tablet's list knows (kept by the Shopping app) that are not needed right now: tappable on the phone page
+    const QJsonObject own = QJsonDocument::fromJson(m_sys->readData("shopping_items").toUtf8()).object();
+    QJsonArray known; for (const QJsonValue &v : own.value("extra").toArray()) if (v.isString() && !need.contains(v.toString())) known << v.toString();
+    return QJsonDocument(QJsonObject{{"items", a}, {"known", known}}).toJson(QJsonDocument::Compact);
+}
+
+QByteArray WebServer::remindersJson() const {
+    const QJsonArray a = QJsonDocument::fromJson(m_sys->readData("reminders").toUtf8()).array();
     return QJsonDocument(QJsonObject{{"items", a}}).toJson(QJsonDocument::Compact);
+}
+
+void WebServer::reminders(QTcpSocket *s, const QHash<QString, QString> &f) {
+    QJsonArray a = QJsonDocument::fromJson(m_sys->readData("reminders").toUtf8()).array();
+    const QString add = clean(f.value("add"), 80).replace('\n', ' ').simplified();
+    if (!add.isEmpty()) {
+        if (a.size() >= 200) { json(s, 400, QJsonObject{{"error", "The list is full."}}); return; }
+        int id = 0; for (const QJsonValue &v : a) id = qMax(id, v.toObject().value("id").toInt());
+        qint64 due = 0; bool withTime = false;
+        const QDate d = QDate::fromString(f.value("date"), "yyyy-MM-dd");
+        if (d.isValid()) {
+            const QTime t = QTime::fromString(f.value("time"), "HH:mm");
+            withTime = t.isValid();
+            due = QDateTime(d, withTime ? t : QTime(0, 0)).toMSecsSinceEpoch();
+        }
+        a.append(QJsonObject{{"id", id + 1}, {"text", add}, {"due", double(due)}, {"time", withTime}, {"done", false}});
+    } else if (f.contains("remove")) {
+        const int id = f.value("remove").toInt();
+        QJsonArray keep; for (const QJsonValue &v : a) if (v.toObject().value("id").toInt() != id) keep << v;
+        a = keep;
+    } else { json(s, 400, QJsonObject{{"error", "Nothing to add."}}); return; }
+    m_sys->writeData("reminders", QString::fromUtf8(QJsonDocument(a).toJson(QJsonDocument::Compact)));
+    emit dataChanged("reminders");
+    reply(s, 200, "application/json; charset=utf-8", remindersJson());
 }
 
 void WebServer::shopping(QTcpSocket *s, const QHash<QString, QString> &f) {
     QJsonObject need = QJsonDocument::fromJson(m_sys->readData("shopping").toUtf8()).object();
     const QString add = clean(f.value("add"), 60).replace('\n', ' '), rem = f.value("remove");
-    if (!add.isEmpty()) need.insert(add, true);
+    if (!add.isEmpty()) {
+        need.insert(add, true);
+        // remember it on the tablet's own list so it stays after it is bought (the Shopping app drops the standard names)
+        QJsonObject own = QJsonDocument::fromJson(m_sys->readData("shopping_items").toUtf8()).object();
+        QJsonArray extra = own.value("extra").toArray(); bool have = false;
+        for (const QJsonValue &v : extra) if (v.toString().compare(add, Qt::CaseInsensitive) == 0) have = true;
+        if (!have && extra.size() < 300) { extra << add; own.insert("extra", extra); m_sys->writeData("shopping_items", QString::fromUtf8(QJsonDocument(own).toJson(QJsonDocument::Compact))); }
+    }
     else if (!rem.isEmpty()) need.remove(rem);
     else { json(s, 400, QJsonObject{{"error", "Nothing to add."}}); return; }
     if (need.size() > 300) { json(s, 400, QJsonObject{{"error", "The list is full."}}); return; }
@@ -645,6 +684,12 @@ void WebServer::handle(QTcpSocket *s, Conn &c) {
         else reply(s, 405, "text/plain", "Method not allowed");
         return;
     }
+    if (path == "/reminders") {
+        if (c.method == "GET") reply(s, 200, "application/json; charset=utf-8", remindersJson());
+        else if (c.method == "POST") reminders(s, parseForm(body));
+        else reply(s, 405, "text/plain", "Method not allowed");
+        return;
+    }
     if (path == "/pictures" && c.method == "GET") { reply(s, 200, "application/json; charset=utf-8", picturesJson()); return; }
     if (path == "/picture" && c.method == "GET") { servePicture(s, c.path.section('?', 1)); return; }
     if (path == "/flashcards" && c.method == "GET") { serveFlashcards(s, c.path.section('?', 1)); return; }
@@ -693,7 +738,10 @@ li button{width:auto;margin:0;padding:6px 12px;background:#eee;color:#111}.m{col
 #pl span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style></head><body><h1>OpenMove</h1>
 <section><h2>Shopping list</h2><ul id="sl"></ul>
+<p class="m" id="sk"></p>
 <input id="si" placeholder="Add an item" maxlength="60"><button id="sb">Add</button><p class="m" id="sm"></p></section>
+<section><h2>Reminders</h2><ul id="rl"></ul>
+<input id="ri" placeholder="Remind me to..." maxlength="80"><input id="rd" type="date"><input id="rt" type="time"><button id="rb">Add reminder</button><p class="m" id="rm"></p></section>
 <section><h2>News feed</h2><input id="fn" placeholder="Name" maxlength="60"><input id="fu" placeholder="https://example.com/feed.xml" inputmode="url">
 <button id="fb">Add feed</button><p class="m" id="fm"></p></section>
 <section><h2>Note</h2><textarea id="nt" rows="4" placeholder="Added to today's Journal entry"></textarea>
@@ -720,9 +768,15 @@ function $(i){return document.getElementById(i)}
 function enc(o){return Object.keys(o).map(function(k){return encodeURIComponent(k)+"="+encodeURIComponent(o[k])}).join("&")}
 function post(url,o,cb){var x=new XMLHttpRequest();x.open("POST",url);x.setRequestHeader("Content-Type","application/x-www-form-urlencoded");
 x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}cb(x.status,j)};x.onerror=function(){cb(0,{error:"No connection"})};x.send(enc(o))}
-function list(j){var u=$("sl");u.textContent="";(j.items||[]).forEach(function(n){var l=document.createElement("li"),s=document.createElement("span"),b=document.createElement("button");
+function list(j){var k=$("sk");k.textContent="";(j.known||[]).forEach(function(n){var b=document.createElement("button");b.textContent="+ "+n;b.style.cssText="width:auto;margin:3px 6px 3px 0;padding:6px 12px;background:#eee;color:#111";b.onclick=function(){post("/shopping",{add:n},function(c,r){list(r)})};k.appendChild(b)});
+var u=$("sl");u.textContent="";(j.items||[]).forEach(function(n){var l=document.createElement("li"),s=document.createElement("span"),b=document.createElement("button");
 s.textContent=n;b.textContent="Remove";b.onclick=function(){post("/shopping",{remove:n},function(c,r){list(r)})};l.appendChild(s);l.appendChild(b);u.appendChild(l)})}
-function load(){var x=new XMLHttpRequest();x.open("GET","/shopping");x.onload=function(){if(x.status==200)list(JSON.parse(x.responseText));else location.reload()};x.send()}
+function load(){var x=new XMLHttpRequest();x.open("GET","/shopping");x.onload=function(){if(x.status==200)list(JSON.parse(x.responseText));else location.reload()};x.send();
+var y=new XMLHttpRequest();y.open("GET","/reminders");y.onload=function(){if(y.status==200)rlist(JSON.parse(y.responseText))};y.send()}
+function rlist(j){var u=$("rl");u.textContent="";(j.items||[]).forEach(function(r){var l=document.createElement("li"),s=document.createElement("span"),b=document.createElement("button"),w="";
+if(r.due>0){var d=new Date(r.due);w=" ("+d.toLocaleDateString()+(r.time?" "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"")+")"}
+s.textContent=(r.done?"\u2713 ":"")+r.text+w;b.textContent="Remove";b.onclick=function(){post("/reminders",{remove:r.id},function(c,q){rlist(q)})};l.appendChild(s);l.appendChild(b);u.appendChild(l)})}
+$("rb").onclick=function(){post("/reminders",{add:$("ri").value,date:$("rd").value,time:$("rt").value},function(c,j){if(c==200){rlist(j);$("ri").value="";$("rd").value="";$("rt").value="";$("rm").textContent=""}else say("rm",c,j)})};
 function say(id,c,j){$(id).textContent=j.error||j.note||(c==200?"Done.":"Failed.")}
 $("sb").onclick=function(){var v=$("si").value;post("/shopping",{add:v},function(c,j){if(c==200){list(j);$("si").value="";$("sm").textContent=""}else say("sm",c,j)})};
 $("fb").onclick=function(){post("/feeds",{name:$("fn").value,url:$("fu").value},function(c,j){say("fm",c,j);if(c==200){$("fn").value="";$("fu").value=""}})};

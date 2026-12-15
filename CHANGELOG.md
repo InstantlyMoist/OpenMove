@@ -49,8 +49,25 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 - Flashcards quiz: a right answer moves the card up a box and a wrong one sends it back to box 1, as in Study (it
   says where the card went; Settings › Apps & games can turn this off). A Scratch pad button opens a page to work
   things out with the pen; it is wiped for each question.
+- Sudoku: Auto-fill notes (Settings › Apps & games): a new game starts with every possible number noted in each square.
+- Home screen: Today panel › Heading and date can be turned off, so the panel shows just the quote.
+- Flashcards: the default set (My cards) can be deleted too; that deletes its cards.
+- Reminders: a list of things to remember, with an optional date and time; the next ones show in the home screen's
+  Today panel (Settings › Home screen › Panels › Reminders) and can be added from the phone page.
+- Shopping: Edit adds your own items with the keyboard, takes items off the grid, and brings the standard items back.
+- Notes: a home tile can open one note directly (Settings › Home screen › Apps › Notes), and the editor has a Clear
+  button for the page (Undo brings it back).
 
 ### Changed
+- Flashcards: a long quiz question, its answers and the explanation scroll instead of being cut off, and a long set
+  name on the Set button goes over two lines. Saving a multiple-choice card works (Save stayed grey).
+- Shopping: items added from the phone page stay on the list after you tick them off, so they can be used again.
+- Books and Comics: waking the tablet goes back into the book you were reading, not the library.
+- Notes: after Send the button says Library: the note is copied as a PDF into the reMarkable library. Reminder times
+  follow the 12/24-hour clock setting.
+- Home screen: the big clock gets smaller with a smaller text size (Fonts) and always fits its box, AM/PM included.
+  The quote wraps over more lines and shrinks a little instead of being cut off. Headlines no longer run into their
+  source line at large text sizes.
 - Journal: a note or restore from the phone page shows at once, and saving an entry no longer overwrites days that
   the phone page added while the Journal was open.
 - Settings pages that are longer than the screen (Apps & games › Cards & puzzles, Home screen › Panels) split into

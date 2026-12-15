@@ -64,6 +64,8 @@ private:
     QHostAddress wifiAddress() const;
     QByteArray shoppingJson() const;
     void shopping(QTcpSocket *s, const QHash<QString, QString> &form);
+    QByteArray remindersJson() const;
+    void reminders(QTcpSocket *s, const QHash<QString, QString> &form);
     void feeds(QTcpSocket *s, const QHash<QString, QString> &form);
     void note(QTcpSocket *s, const QHash<QString, QString> &form);
     void upload(QTcpSocket *s, const Conn &c);

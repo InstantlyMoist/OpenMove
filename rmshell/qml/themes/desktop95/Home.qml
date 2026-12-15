@@ -60,7 +60,7 @@ Item {
                 // clock + weather panel
                 Bevel {
                     sunken: true; face: "#000000"; width: parent.width; height: 214
-                    Text { x: 22; y: 4; text: root.clock(root.now); font.family: pg.pix; font.pixelSize: root.fs(144); font.weight: Font.Bold; color: "#ffff00" }
+                    Text { x: 22; y: 4; width: 520; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 50; text: root.clock(root.now); font.family: pg.pix; font.pixelSize: root.fs(144, true); font.weight: Font.Bold; color: "#ffff00" }
                     Text { x: 28; y: 158; text: root.longDate(root.now); font.family: pg.pix; font.pixelSize: root.fs(26); font.weight: Font.Medium; color: "#00e0e0"
                            width: 440; elide: Text.ElideRight }
                     Column {
@@ -99,7 +99,7 @@ Item {
                     readonly property real room: win.height - 72 - 58 - 12 - 214 - 12 - (browser.portal ? 84 : 0) - (sys.light >= 0 ? 80 : 0) - 12 - 12
                     readonly property bool nbOn: root.homeTop === "notebooks" || root.homeBottom === "notebooks"
                     readonly property bool qOn: root.homeBottom === "today" && root.setting("home.todayQuote", true)
-                    readonly property real qH: qOn ? 150 : 0
+                    readonly property real qH: qOn ? 176 : 0
                     readonly property real hlRoom: room - (nbOn ? 272 : 0) - (qOn ? qH + 12 : 0)
                     readonly property bool hlOn: root.homeTop !== "notebooks" && root.homeTop !== "none" && (!nbOn || hlRoom >= 180)
                     readonly property real nbH: !nbOn ? 0 : hlOn ? 260 : room - (qOn ? qH + 12 : 0)
@@ -163,8 +163,8 @@ Item {
                     Bevel {
                         visible: lower.qOn
                         sunken: true; face: "#ffffcc"; width: parent.width; height: lower.qH
-                        Text { x: 16; y: 10; width: parent.width - 32; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight; color: "black"
-                               text: "\u201c" + qod.q.t + "\u201d"; font.family: pg.pix; font.pixelSize: root.fs(26); font.weight: Font.Medium }
+                        QuoteFit { x: 16; y: 10; width: parent.width - 32; maxH: parent.height - 10 - 46; color: "black"; italic: false
+                                   text: "\u201c" + qod.q.t + "\u201d"; family: pg.pix; size: root.fs(26); weight: Font.Medium }
                         Text { x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 10; width: parent.width - 32; elide: Text.ElideRight; color: "#404040"
                                text: [qod.q.a, qod.q.b].filter(function (x) { return x }).join(", "); font.family: pg.pix; font.pixelSize: root.fs(22); font.weight: Font.Bold }
                         MouseArea { anchors.fill: parent; onClicked: root.go("app:Quotes") }

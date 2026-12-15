@@ -98,3 +98,23 @@ test("dropNotes clears the cell and removes the digit from its row, column and b
     for (const i of [9, 11, 1, 19, 73, 0, 2, 18, 20]) assert.equal(n[i] & 32, 0)
     for (const i of [30, 40, 22]) assert.equal(n[i] & 32, 32)
 })
+
+test("candidates lists every digit that fits an empty cell and nothing for filled cells", () => {
+    const { puz } = S.generate(40, rng(7))
+    const c = S.candidates(puz)
+    assert.equal(c.length, 81)
+    for (let i = 0; i < 81; i++) {
+        if (puz[i]) { assert.equal(c[i], 0); continue }
+        for (let v = 1; v <= 9; v++) {
+            const g = puz.slice(); g[i] = v
+            const r = Math.floor(i / 9), col = i % 9
+            let clash = false
+            for (let j = 0; j < 81; j++) if (j !== i && g[j] === v && (Math.floor(j / 9) === r || j % 9 === col || (Math.floor(j / 27) === Math.floor(r / 3) && Math.floor((j % 9) / 3) === Math.floor(col / 3)))) clash = true
+            assert.equal(!!(c[i] & (1 << v)), !clash)
+        }
+    }
+})
+
+test("candidates of an empty grid is all nine digits everywhere", () => {
+    assert.ok(S.candidates(new Array(81).fill(0)).every(m => m === 0x3fe))
+})

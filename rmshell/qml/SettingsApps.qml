@@ -121,6 +121,8 @@ Item {
                     note: root.t("Show mistakes right away") }
         SetToggle { label: root.t("SUDOKU: WRITE NUMBERS WITH THE PEN"); path: "games.sudoku.pen"; dflt: true
                     note: root.t("Write a number in a cell with the pen; scribble over it to clear. Fingers still tap.") }
+        SetToggle { label: root.t("SUDOKU: AUTO-FILL NOTES"); path: "games.sudoku.autoNotes"; dflt: false
+                    note: root.t("From the next game. Every empty square starts with all the numbers that could still fit.") }
         SetChoice { label: root.t("SUDOKU DIFFICULTY"); path: "games.sudoku.level"; dflt: "medium"
                     options: [["easy", root.t("Easy")], ["medium", root.t("Medium")], ["hard", root.t("Hard")]]
                     note: root.t("Difficulty for a new sudoku") }

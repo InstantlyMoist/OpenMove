@@ -21,7 +21,7 @@ Item {
 
     // ── date, clock and the ringed planet ──
     Text { x: 40; y: 44; text: root.caps(root.fmtDate(root.now, "dddd") + "   " + root.fullDate(root.now)); font.family: root.sans; font.pixelSize: root.fs(21); font.weight: Font.Bold; font.letterSpacing: 4; color: page.mist }
-    Text { x: 34; y: 72; text: root.clock(root.now); font.family: page.disp; font.pixelSize: root.fs(160); color: page.cream }
+    Text { x: 34; y: 72; width: 515; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 50; text: root.clock(root.now); font.family: page.disp; font.pixelSize: root.fs(160, true); color: page.cream }
     Image { x: 556; y: -6; width: 380; height: 296; source: "hero.svg"; sourceSize: Qt.size(760, 592) }
 
     // ── weather: a mission card ──

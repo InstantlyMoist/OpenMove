@@ -2,6 +2,7 @@ import QtQuick
 import "../.."
 import "../../CalendarLib.js" as CL
 import "../../HabitsLib.js" as HL
+import "../../RemindersLib.js" as RL
 Item {
     id: page
     anchors.fill: parent
@@ -50,7 +51,7 @@ Item {
         id: clk
         x: 34; y: 78; width: 886; height: 300
         text: root.clock(root.now)
-        font.family: page.hf; font.pixelSize: root.fs(290); color: page.ink
+        font.family: page.hf; font.pixelSize: root.fs(290, true); color: page.ink
         fontSizeMode: Text.HorizontalFit; minimumPixelSize: 120
         verticalAlignment: Text.AlignVCenter
     }
@@ -134,14 +135,16 @@ Item {
         id: pn
         property string mode: "headlines"
         property int seed: 0                       // colour offset, so the two panels differ
-        readonly property real ch: height - 48     // content height under the heading
+        readonly property bool headOn: mode !== "today" || root.setting("home.todayHeader", true)
+        readonly property real hdrH: headOn ? 48 : 14
+        readonly property real ch: height - hdrH   // content height under the heading
         readonly property bool compact: ch < 200
         readonly property string title: mode === "headlines" ? root.t("NEWS") : mode === "forecast" ? root.t("THIS WEEK")
                                       : mode === "notebooks" ? root.t("NOTEBOOKS") : root.t("TODAY")
         Rectangle { width: parent.width; height: 8; color: page.ink }
-        Rectangle { x: 40; y: 15; width: 22; height: 22; color: page.cols[pn.seed % 4] }
-        Text { x: 74; y: 10; text: pn.title; font.family: page.hf; font.pixelSize: root.fs(28); color: page.ink }
-        Text { anchors.right: parent.right; anchors.rightMargin: 40; y: 20; font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 2; color: "#555"
+        Rectangle { visible: pn.headOn; x: 40; y: 15; width: 22; height: 22; color: page.cols[pn.seed % 4] }
+        Text { visible: pn.headOn; x: 74; y: 10; text: pn.title; font.family: page.hf; font.pixelSize: root.fs(28); color: page.ink }
+        Text { visible: pn.headOn; anchors.right: parent.right; anchors.rightMargin: 40; y: 20; font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 2; color: "#555"
                text: pn.mode === "headlines" ? (sys.newsUpdated ? root.t("UPDATED %1", sys.newsUpdated) : "")
                    : pn.mode === "forecast" ? root.caps(sys.config.location ? (sys.config.location.name || "") : "")
                    : pn.mode === "notebooks" ? root.t("OPEN ALL ›") : root.caps(root.fullDate(root.now)) }
@@ -220,12 +223,13 @@ Item {
         // today: holiday, shopping, events, habits; the quote is pinned at the bottom, rows that don't fit are dropped
         Item {
             id: td
-            visible: pn.mode === "today"; x: 40; y: 48; width: 874; height: pn.ch
+            visible: pn.mode === "today"; x: 40; y: pn.hdrH; width: 874; height: pn.ch
             readonly property var tick: root.now
             readonly property var nextHol: root.nextHoliday(root.now)
             readonly property var shop: { var t = tick; try { return Object.keys(JSON.parse(sys.readData("shopping") || "{}")) } catch (e) { return [] } }
             readonly property var nextEv: { var t = tick; return CL.next(CL.parse(sys.readData("calendar")), root.now, 30) }
             readonly property int habitsDone: { var t = tick; return HL.doneCount(sys.readData("habits_list"), sys.readData("habits"), root.fmtDate(root.now, "yyyy-MM-dd")) }
+            readonly property var rem: { var t = tick; return RL.next(sys.readData("reminders"), root.now.getTime(), 3) }
             QuoteOfDay { id: qod }
             readonly property var q: qod.q
             readonly property bool quoteOn: root.setting("home.todayQuote", true)
@@ -234,38 +238,38 @@ Item {
             readonly property real rowH: 36
             readonly property int qPx: pn.compact ? 22 : 24
             readonly property var want: [root.setting("home.todayHoliday", true) && !!nextHol, root.setting("home.todayShopping", true),
-                                         root.setting("home.todayEvents", true) && !!nextEv, root.setting("home.todayHabits", true)]
+                                         root.setting("home.todayEvents", true) && !!nextEv, root.setting("home.todayHabits", true), root.setting("home.todayReminders", true) && rem.length > 0]
             readonly property int nWant: want.filter(function (w) { return w }).length
             function shown(i) { var r = 0; for (var j = 0; j < i; j++) if (want[j]) r++; return want[i] && r < fits }
-            Text { id: qM; visible: false; text: "Ag"; font.family: root.sans; font.pixelSize: root.fs(td.qPx); font.weight: Font.Black; lineHeight: 0.95 }
             Text { id: qaM; visible: false; text: "Ag"; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold }
-            function linesLeft(lines) { return Math.floor((height - lines * rowH - qaM.implicitHeight - 10) / (qM.implicitHeight * 0.95)) }
-            readonly property int qLines: Math.max(1, Math.min(3, Math.max(linesLeft(Math.ceil(nWant / cols)), Math.min(2, linesLeft(1)))))
-            readonly property int fitLines: Math.max(0, Math.floor((height - (quoteOn ? qBox.implicitHeight + 8 : 0)) / rowH))
+            function avail(lines) { return height - lines * rowH - qaM.implicitHeight - 12 }
+            readonly property int fitLines: { if (!quoteOn) return Math.max(0, Math.floor(height / rowH))
+                                              for (var l = Math.ceil(nWant / cols); l > 0; l--) if (avail(l) >= qText.needH) return l
+                                              return 0 }
             readonly property int fits: fitLines * cols
             Flow {
                 width: parent.width
                 Repeater {
-                    model: 4
+                    model: 5
                     Item {
                         visible: td.shown(index); width: visible ? td.cellW : 0; height: visible ? td.rowH : 0
                         Rectangle { y: 3; width: 112; height: 30; color: page.cols[(index + pn.seed) % 4]
                             Text { anchors.centerIn: parent; width: parent.width - 8; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11
-                                   text: [root.t("HOLIDAY"), root.t("SHOPPING"), root.t("EVENTS"), root.t("HABITS")][index]
+                                   text: [root.t("HOLIDAY"), root.t("SHOPPING"), root.t("EVENTS"), root.t("HABITS"), root.t("REMINDERS")][index]
                                    font.family: root.sans; font.pixelSize: root.fs(16); font.weight: Font.Black; font.letterSpacing: 1.5; color: page.colText[(index + pn.seed) % 4] } }
                         Text { x: 124; width: parent.width - 124 - (td.cols > 1 ? 10 : 0); height: td.rowH; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
                                font.family: root.sans; font.pixelSize: root.fs(pn.compact ? 22 : 26); font.weight: Font.Bold; color: page.ink
                                text: index === 0 ? (td.nextHol ? td.nextHol[1] + "  ·  " + root.t(td.nextHol[2]) : "")
                                    : index === 1 ? (td.shop.length ? root.t("%1 to buy: %2", td.shop.length, td.shop.join(", ")) : root.t("Nothing on the list"))
                                    : index === 2 ? (td.nextEv ? (td.nextEv.days === 0 ? "" : root.fmtDate(td.nextEv.date, "ddd d") + ": ") + CL.line(td.nextEv.evs) : "")
-                                   : root.t("%1 done today", td.habitsDone) }
+                                   : index === 3 ? root.t("%1 done today", td.habitsDone)
+                                   : RL.summary(td.rem, root.now.getTime(), root.t, root.fmtDate, root.clock24) }
                     }
                 }
             }
             Column {
                 id: qBox; anchors.bottom: parent.bottom; width: parent.width; spacing: 2; visible: td.quoteOn
-                Text { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: td.qLines; elide: Text.ElideRight; lineHeight: 0.95
-                       font.family: root.sans; font.pixelSize: root.fs(td.qPx); font.weight: Font.Black; color: page.ink; text: "“" + td.q.t + "”" }
+                QuoteFit { id: qText; width: parent.width; maxH: td.avail(td.fitLines); lineHeight: 0.95; italic: false; family: root.sans; size: td.qPx; weight: Font.Black; color: page.ink; text: "“" + td.q.t + "”" }
                 Text { width: parent.width; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2; color: "#555"
                        text: root.caps([td.q.a, td.q.b].filter(function (x) { return x }).join("  ·  ")) }
             }

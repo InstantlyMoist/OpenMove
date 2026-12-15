@@ -56,6 +56,13 @@ function addSet(d, name) {    // makes (or finds) a set by name; returns its id
     return id
 }
 function inSet(c, id) { return (c.s || "") === (id || "") }
+// delete the default set: its cards and their progress go, other sets stay untouched
+function dropDefault(u, prog) {
+    var keep = [], p = {}, gone = {}
+    u.forEach(function (c) { if (inSet(c, "")) gone[c.k] = true; else keep.push(c) })
+    for (var k in prog) if (!gone[k]) p[k] = prog[k]
+    return { u: keep, p: p }
+}
 function isMc(c) { return !!(c.w && c.w.length) }
 
 // ---------- parsing ----------
@@ -236,4 +243,4 @@ function fileBase(dataJson, set) {
 }
 
 if (typeof module !== "undefined") module.exports = { normalize: normalize, parse: parse, parseText: parseText, parseJson: parseJson, addParsed: addParsed, importJson: importJson,
-    exportText: exportText, exportJson: exportJson, setsJson: setsJson, fileBase: fileBase, addSet: addSet, findSet: findSet, setName: setName, defaultName: defaultName, inSet: inSet, isMc: isMc, csvLine: csvLine }
+    exportText: exportText, exportJson: exportJson, setsJson: setsJson, fileBase: fileBase, addSet: addSet, findSet: findSet, setName: setName, defaultName: defaultName, inSet: inSet, dropDefault: dropDefault, isMc: isMc, csvLine: csvLine }

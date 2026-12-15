@@ -96,7 +96,14 @@ Item {
         if (qi >= 0) Qt.callLater(function() { fetchList(B.searchUrl(String(root.page).slice(qi + 8)), "books_search", root.t("Search: %1", String(root.page).slice(qi + 8))) })
         try { var a = JSON.parse(sys.readData("books_lib") || "[]"); lib = Array.isArray(a) ? a : [] } catch (e) { lib = [] }
         try { var w = JSON.parse(sys.readData("books_words") || "[]"); saved = Array.isArray(w) ? w : [] } catch (e) { saved = [] }
+        // the tablet slept while a book was open (the page was replaced by the sleep screen): reopen it where it was
+        var rid = sys.readData("books_resume")
+        if (rid) {
+            sys.writeData("books_resume", "")
+            for (var ri = 0; ri < lib.length; ri++) if (lib[ri].id === rid) { openBook(lib[ri]); break }
+        }
     }
+    Component.onDestruction: if (root.page === "sleep" && mode === "reader" && cur) sys.writeData("books_resume", cur.id)
 
     // ── dictionary lookup ──
     function loadShard(name, done) {

@@ -49,7 +49,7 @@ Item {
     // clock tile
     Rectangle {
         x: page.m; y: 148; width: 874; height: 262; color: "#1f4fd8"
-        Text { x: 30; y: -22; text: root.clock(root.now); font.family: page.thin; font.weight: Font.Thin; font.pixelSize: root.fs(200); color: "white" }
+        Text { x: 30; y: -22; width: 820; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 50; text: root.clock(root.now); font.family: page.thin; font.weight: Font.Thin; font.pixelSize: root.fs(200, true); color: "white" }
         Text { x: 36; y: 204; text: root.longDate(root.now); font.family: page.thin; font.weight: Font.Light; font.pixelSize: root.fs(32); color: "white"; width: 800; elide: Text.ElideRight }
     }
 

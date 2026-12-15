@@ -28,7 +28,7 @@ Item {
     // prompt + clock
     Text { id: p1; x: 44; y: 36; text: "user@openmove:~$ date"; font.family: page.mono; font.pixelSize: root.fs(36); color: page.fg }
     Text { id: dl; x: 44; y: 78; text: root.caps(root.fmtDate(root.now, "dddd")) + "  " + root.fullDate(root.now); font.family: page.mono; font.pixelSize: root.fs(40); color: page.fg }
-    Text { id: big; x: 30; y: 110; text: root.clock(root.now); font.family: page.mono; font.pixelSize: root.fs(300); color: page.fg }
+    Text { id: big; x: 30; y: 110; width: 894; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 50; text: root.clock(root.now); font.family: page.mono; font.pixelSize: root.fs(300, true); color: page.fg }
     Rectangle { x: 44; y: 372; width: 866; height: 2; color: page.dim }
 
     Column {

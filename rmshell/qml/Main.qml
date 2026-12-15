@@ -24,7 +24,8 @@ Rectangle {
     readonly property string sans: fontOr(setting("fonts.sans", ""), "Noto Sans")
     // Settings › Fonts › Size: text up to 72 px scales by fonts.size; bigger display text (the clock) stays put
     readonly property real textScale: Math.max(0.7, Math.min(1.4, Number(setting("fonts.size", 1)) || 1))
-    function fs(n) { return n > 72 || textScale === 1 ? n : Math.round(n * textScale) }
+    // big: the home clocks shrink with a smaller text size but never grow past their size in the theme (their Text also fits its box)
+    function fs(n, big) { return big ? Math.round(n * Math.min(1, textScale)) : n > 72 || textScale === 1 ? n : Math.round(n * textScale) }
     // ── language: root.t(text, args…) gives it in the chosen language (i18n.h). Reading i18n.lang
     // here makes every binding that calls t() update when the language changes.
     function t(s) {
@@ -106,7 +107,17 @@ Rectangle {
         return awakePages.indexOf(page) >= 0 || appKeepAwake || player.state === "playing" || player.state === "loading" || web.running || llm.status === "thinking" || engine.busy
             || (sys.charging && !sys.lidClosed && setting("power.awakeCharging", false))
     }
-    function go(p) { touch(); page = p }
+    // "note:<id>" (a home tile) opens that note in the editor; a deleted note falls back to the notes list
+    function go(p) {
+        touch()
+        if (typeof p === "string" && p.indexOf("note:") === 0) {
+            var id = p.slice(5)
+            if (notes.list().some(function (n) { return n.id === id })) { noteId = id; page = "editor" }
+            else page = "notes"
+            return
+        }
+        page = p
+    }
     property date sleptAt: new Date()
     property string sleepFrom: ""       // the page that was open when the tablet went to sleep; waking returns to it
     function goSleep() {
@@ -263,6 +274,7 @@ Rectangle {
     // t: "Music"
     // t: "Radio"
     // t: "Shopping"
+    // t: "Reminders"
     // t: "Habits"
     // t: "Tally"
     // t: "Sensors"
@@ -467,7 +479,7 @@ Rectangle {
         { n: "09", label: "All apps",   page: "apps" } ]
     readonly property var appTabs: [
         ["Apps", [
-            ["Everyday", [["Notes", "notes"], ["Notebooks", "app:Notebooks"], ["Chat (AI)", "app:Chat"], ["Music", "app:Music"], ["Radio", "app:Radio"], ["Shopping", "app:Shopping"], ["Habits", "app:Habits"], ["Tally", "app:Tally"], ["Calculator", "calc"], ["Sensors", "app:Sensors"], ["Converter", "app:Converter"], ["Tip & Split", "app:TipSplit"], ["Currency", "app:Currency"], ["Graph", "app:Graph"], ["Flashcards", "app:Flashcards"], ["Typing", "app:TypingTrainer"], ["Recipes", "app:Recipes"], ["Maps", "app:Maps"], ["Tablet Link", "app:TabletLink"], ["Handwriting", "app:HandwritingPractice"]]],
+            ["Everyday", [["Notes", "notes"], ["Notebooks", "app:Notebooks"], ["Chat (AI)", "app:Chat"], ["Music", "app:Music"], ["Radio", "app:Radio"], ["Shopping", "app:Shopping"], ["Reminders", "app:Reminders"], ["Habits", "app:Habits"], ["Tally", "app:Tally"], ["Calculator", "calc"], ["Sensors", "app:Sensors"], ["Converter", "app:Converter"], ["Tip & Split", "app:TipSplit"], ["Currency", "app:Currency"], ["Graph", "app:Graph"], ["Flashcards", "app:Flashcards"], ["Typing", "app:TypingTrainer"], ["Recipes", "app:Recipes"], ["Maps", "app:Maps"], ["Tablet Link", "app:TabletLink"], ["Handwriting", "app:HandwritingPractice"]]],
             ["Time", [["Calendar", "calendar"], ["Timer", "timer"], ["Stopwatch", "app:Stopwatch"], ["Pomodoro", "app:Pomodoro"], ["World Clock", "app:WorldClock"], ["Countdowns", "app:Countdowns"], ["Desk Clock", "app:DeskClock"], ["Chess Clock", "app:ChessClock"]]],
             ["Calm", [["Journal", "app:Journal"], ["Breathe", "app:Breathe"], ["Quotes", "app:Quotes"], ["Dice & Coin", "app:Dice"], ["Oracle Ball", "app:OracleBall"], ["Settings", "app:Settings"], ["Themes", "app:Themes"], ["Fonts", "app:Fonts"], ["System", "system"], ["Sleep", "sleep"]]] ]],
         ["Know", [
@@ -622,7 +634,7 @@ Rectangle {
     function sdkNew() {
         var g = Sudoku.generate(sdkLevels[sdkLevel][1])
         sdkSol = g.sol; sdkGiven = g.puz; sdkVal = g.puz.slice(); sdkWrong = []; sdkSel = -1; sdkHints = 0
-        sdkNotes = new Array(81).fill(0)
+        sdkNotes = root.setting("games.sudoku.autoNotes", false) === true ? Sudoku.candidates(g.puz) : new Array(81).fill(0)
     }
     function sdkPut(i, v) {                      // set cell i (pen input); preset cells can't be changed
         if (i < 0 || i > 80 || sdkGiven[i]) return

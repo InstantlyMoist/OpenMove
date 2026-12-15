@@ -57,12 +57,12 @@ Item {
         // time, with a pink "ink offset" shadow
         Text {
             anchors.horizontalCenter: parent.horizontalCenter; anchors.horizontalCenterOffset: 9; y: 98 + 9
-            text: root.clock(root.now); font.family: bang.name; font.pixelSize: root.fs(250); color: home.pink
+            width: 600; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 50; text: root.clock(root.now); font.family: bang.name; font.pixelSize: root.fs(250, true); color: home.pink
         }
         Text {
             id: bigTime
             anchors.horizontalCenter: parent.horizontalCenter; y: 98
-            text: root.clock(root.now); font.family: bang.name; font.pixelSize: root.fs(250); color: home.ink
+            width: 600; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 50; text: root.clock(root.now); font.family: bang.name; font.pixelSize: root.fs(250, true); color: home.ink
             style: Text.Outline; styleColor: "white"
         }
         // hanko seal with the date

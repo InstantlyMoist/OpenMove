@@ -81,3 +81,10 @@ test("quiz: falls back to all cards, then fewer options, written questions keep 
     assert.equal(m.opts.length, 3); assert.equal(m.opts[m.ans], "yes"); assert.equal(m.x, "because")
     assert.equal(D.quizSet(all, all, all, 2, false, seeded()).length, 2)
 })
+
+test("deleting the default set drops only its cards and their progress", () => {
+    const u = [{ k: "u1", f: "a", b: "b" }, { k: "u2", f: "c", b: "d", s: "s1" }, { k: "u3", f: "e", b: "f", s: "" }]
+    const r = F.dropDefault(u, { u1: [2, 5], u2: [1, 3], u3: [4, 9], e1: [1, 1] })
+    assert.deepEqual(r.u.map(c => c.k), ["u2"]); assert.deepEqual(r.p, { u2: [1, 3], e1: [1, 1] })
+    assert.equal(u.length, 3)
+})

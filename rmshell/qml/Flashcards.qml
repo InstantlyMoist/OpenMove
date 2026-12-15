@@ -112,8 +112,9 @@ Item {
     function pickField(i) { field = i; kb.text = vals[i]; kb.shift = kb.text.length === 0; kbOn = true }
     property var extraWrong: []          // wrong answers 4 and 5 of an imported card: kept, not shown in the editor
     function wrongs() {                  // the wrong answers, without empty ones, repeats or the right answer
-        var seen = {}, out = []; seen[vals[1].trim().toLowerCase()] = true
-        [vals[2], vals[3], vals[4]].concat(extraWrong).forEach(function (x) { x = x.trim(); if (x && !seen[x.toLowerCase()]) { seen[x.toLowerCase()] = true; out.push(x) } })
+        var seen = {}, out = [], all = [vals[2], vals[3], vals[4]].concat(extraWrong)
+        seen[vals[1].trim().toLowerCase()] = true
+        all.forEach(function (x) { x = x.trim(); if (x && !seen[x.toLowerCase()]) { seen[x.toLowerCase()] = true; out.push(x) } })
         return out
     }
     readonly property bool canSave: vals[0].trim().length > 0 && vals[1].trim().length > 0 && (!mcType || wrongs().length > 0)
@@ -155,6 +156,11 @@ Item {
         refresh(); save(); mode = "sets"
     }
     function delSet(id) {                                    // its cards move to the default set, nothing is lost
+        if (id === "") {                                     // the default set itself: its cards and progress are deleted
+            var r = FI.dropDefault(custom, prog)
+            custom = r.u; prog = r.p; defName = ""
+            pendDel = ""; refresh(); save(); return
+        }
         custom = custom.map(function (c) { if (c.s !== id) return c; var o = { k: c.k, f: c.f, b: c.b }; if (c.w) o.w = c.w; if (c.x) o.x = c.x; return o })
         sets = sets.filter(function (s) { return s.id !== id })
         if (curSet === id) curSet = ""
@@ -217,7 +223,7 @@ Item {
                     Btn { width: 262; height: 96; size: 32; label: root.t("Quiz"); dim: !canQuiz; onClicked: if (canQuiz) fc.startQuiz(di) }
                 }
                 Row { visible: di === 2; x: 24; y: 352; spacing: 14
-                    Btn { width: 320; height: 96; size: 26; label: root.t("Set: %1 ›", fc.setLabel(fc.curSet)); onClicked: fc.openSets() }
+                    Btn { width: 320; height: 96; size: 26; wrap: true; label: root.t("Set: %1 ›", fc.setLabel(fc.curSet)); onClicked: fc.openSets() }
                     Btn { width: 220; height: 96; size: 30; label: root.t("Add"); onClicked: fc.openAdd() }
                     Btn { width: 220; height: 96; size: 30; label: root.t("Manage"); dim: fc.userCards.length === 0; onClicked: if (fc.userCards.length) { fc.mpage = 0; fc.pendDel = ""; fc.mode = "manage" } }
                 }
@@ -298,7 +304,7 @@ Item {
             Row { spacing: 14
                 Btn { width: 418; size: 26; label: fc.mcType ? root.t("Type: multiple choice") : root.t("Type: front and back"); dim: !!fc.editKey
                       onClicked: if (!fc.editKey) { fc.mcType = !fc.mcType; fc.pickField(0) } }
-                Btn { width: 418; size: 26; label: root.t("Set: %1 ›", fc.setLabel(fc.cardSet)); onClicked: fc.cardSet = fc.nextSet(fc.cardSet, false) } }
+                Btn { width: 418; size: 26; wrap: true; label: root.t("Set: %1 ›", fc.setLabel(fc.cardSet)); onClicked: fc.cardSet = fc.nextSet(fc.cardSet, false) } }
             Caps { x: 4; text: fc.editKey ? root.t("EDITING A CARD. TAP A FIELD TO CHANGE IT.") : (fc.mcType ? root.t("%1 CARDS. A QUESTION, THE RIGHT ANSWER AND 1 TO 3 WRONG ONES.", fc.custom.length) : root.t("%1 CARDS IN MY DECK. TYPE THE FRONT, TAP BACK, THEN SAVE.", fc.custom.length)); color: "#777"; font.pixelSize: root.fs(18); font.letterSpacing: 1 }
         }
     }
@@ -327,7 +333,7 @@ Item {
         }
         Row { spacing: 10
             Btn { width: 170; height: 90; size: 26; label: root.t("‹ Prev"); dim: fc.mpage === 0; onClicked: if (fc.mpage > 0) { fc.mpage--; fc.pendDel = "" } }
-            Btn { width: 290; height: 90; size: 24; label: root.t("Set: %1 ›", fc.setLabel(fc.curSet)); onClicked: { fc.curSet = fc.nextSet(fc.curSet, true); fc.mpage = 0; fc.pendDel = ""; fc.refresh(); fc.save() } }
+            Btn { width: 290; height: 90; size: 24; wrap: true; label: root.t("Set: %1 ›", fc.setLabel(fc.curSet)); onClicked: { fc.curSet = fc.nextSet(fc.curSet, true); fc.mpage = 0; fc.pendDel = ""; fc.refresh(); fc.save() } }
             Btn { width: 170; height: 90; size: 26; label: root.t("Next ›"); dim: (fc.mpage + 1) * fc.perPage >= fc.userCards.length; onClicked: if ((fc.mpage + 1) * fc.perPage < fc.userCards.length) { fc.mpage++; fc.pendDel = "" } }
             Btn { width: 190; height: 90; size: 26; label: root.t("Decks"); filled: true; onClicked: { fc.mode = "home"; fc.refresh() } } }
     }
@@ -349,9 +355,9 @@ Item {
                 Caps { x: 18; y: 62; text: parent.has ? root.t("%1 CARDS", fc.setCount(parent.sid)) : ""; color: "#777"; font.pixelSize: root.fs(18) }
                 MouseArea { anchors.fill: parent; onClicked: if (parent.has) fc.pickSet(parent.sid) }
                 Btn { visible: parent.has && parent.sid !== "*"; anchors.right: sdel.left; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 150; height: 76; size: 26; label: root.t("Rename"); onClicked: fc.askName(parent.sid, false) }
-                Btn { id: sdel; visible: parent.has && parent.sid !== "*" && parent.sid !== ""; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 150; height: 76; size: 26
-                      label: fc.pendDel === parent.sid ? root.t("Sure?") : root.t("Delete"); filled: fc.pendDel === parent.sid
-                      onClicked: { if (fc.pendDel === parent.sid) fc.delSet(parent.sid); else fc.pendDel = parent.sid } }
+                Btn { id: sdel; visible: parent.has && parent.sid !== "*"; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 150; height: 76; size: 26
+                      label: fc.pendDel === "#" + parent.sid ? root.t("Sure?") : root.t("Delete"); filled: fc.pendDel === "#" + parent.sid     // "#" so the default set "" differs from nothing pending
+                      onClicked: { if (fc.pendDel === "#" + parent.sid) fc.delSet(parent.sid); else fc.pendDel = "#" + parent.sid } }
             }
         }
         Row { spacing: 10
@@ -360,7 +366,7 @@ Item {
             Btn { width: 170; height: 90; size: 26; label: root.t("Next ›"); dim: (fc.spage + 1) * parent.parent.per >= parent.parent.ids.length; onClicked: if ((fc.spage + 1) * parent.parent.per < parent.parent.ids.length) fc.spage++ }
             Btn { width: 190; height: 90; size: 26; label: root.t("Decks"); onClicked: { fc.mode = "home"; fc.refresh() } } }
         Text { width: 858; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(22); color: "#777"; lineHeight: 1.2
-               text: root.t("Deleting a set keeps its cards: they move to the default set. Import and export are on the phone page.") }
+               text: root.t("Deleting a set moves its cards to the default set. Deleting the default set deletes its cards. Import and export are on the phone page.") }
     }
 
     // ---------- set name ----------
@@ -379,34 +385,45 @@ Item {
     // ---------- quiz ----------
     Item {
         visible: fc.mode === "quiz"
-        anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: 1400
+        anchors.top: hd.bottom; anchors.topMargin: 10; width: 858; height: fc.height - y - 120
         id: qv
         readonly property var q: fc.qz[fc.qzi] || null
         readonly property bool answered: fc.qzPicked >= 0
-        Serif { id: qq; x: 0; width: 858; height: 230; wrapMode: Text.WordWrap; font.pixelSize: root.fs(46); font.weight: Font.DemiBold; lineHeight: 1.1
-                verticalAlignment: Text.AlignVCenter; fontSizeMode: Text.Fit; minimumPixelSize: 28; text: qv.q ? qv.q.q : "" }
-        Column { id: oc; anchors.top: qq.bottom; anchors.topMargin: 10; spacing: 12
-            Repeater { model: qv.q ? qv.q.opts : []
-                Rectangle {
-                    readonly property bool isAns: qv.answered && index === qv.q.ans
-                    readonly property bool isBad: qv.answered && index === fc.qzPicked && index !== qv.q.ans
-                    width: 858; height: 118; radius: 14
-                    color: isAns ? "#d6eedc" : isBad ? "#f7d0d2" : "white"
-                    border.width: isAns || isBad ? 5 : 3; border.color: isAns ? root.green : isBad ? root.accent : "black"
-                    Text { x: 24; anchors.verticalCenter: parent.verticalCenter; text: String.fromCharCode(65 + index); font.family: root.sans; font.pixelSize: root.fs(40); font.weight: Font.Bold; color: "#777" }
-                    Text { x: 100; width: parent.width - 170; height: 104; anchors.verticalCenter: parent.verticalCenter; text: modelData; wrapMode: Text.WordWrap; maximumLineCount: 2
-                           font.family: root.serif; font.pixelSize: root.fs(38); font.weight: Font.DemiBold; elide: Text.ElideRight; fontSizeMode: Text.Fit; minimumPixelSize: 24; verticalAlignment: Text.AlignVCenter }
-                    Text { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; font.family: "DejaVu Sans"; font.pixelSize: 44; font.weight: Font.Bold
-                           text: parent.isAns ? "✓" : parent.isBad ? "✗" : ""; color: parent.isAns ? root.green : root.accent }
-                    MouseArea { anchors.fill: parent; onClicked: fc.pickAnswer(index) } } } }
-        Caps { id: boxNote; visible: qv.answered && fc.qzBox > 0; anchors.top: oc.bottom; anchors.topMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter
-               color: fc.qzPicked === (qv.q ? qv.q.ans : -1) ? root.green : root.accent; font.pixelSize: root.fs(20)
-               text: fc.qzPicked === (qv.q ? qv.q.ans : -1) ? root.t("box %1, %2", fc.qzBox, fc.when(fc.qzBox)).toUpperCase() : root.t("back to box 1").toUpperCase() }
-        Serif { visible: qv.answered && !!qv.q && qv.q.x !== ""; anchors.top: boxNote.visible ? boxNote.bottom : oc.bottom; anchors.topMargin: 16; x: 0; width: 858; wrapMode: Text.WordWrap; maximumLineCount: 5; elide: Text.ElideRight
-                font.pixelSize: root.fs(32); color: "#333"; lineHeight: 1.15; text: qv.q ? qv.q.x : "" }
+        // question, answers, note and explanation scroll together when they do not fit; drag with the pen or a finger
+        Flickable {
+            id: qfl; anchors.fill: parent; clip: true; interactive: !fc.padOn
+            contentWidth: 858; contentHeight: qcol.height + 10; boundsBehavior: Flickable.StopAtBounds; flickDeceleration: 100000; maximumFlickVelocity: 4000
+            Connections { target: fc; function onQziChanged() { qfl.contentY = 0 }
+                function onPadOnChanged() { if (fc.padOn) qfl.contentY = 0 } }
+            Column {
+                id: qcol; width: 858; spacing: 12
+                Serif { id: qq; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(text.length > 160 ? 36 : text.length > 90 ? 42 : 46); font.weight: Font.DemiBold; lineHeight: 1.1
+                        height: Math.max(190, implicitHeight + 10); verticalAlignment: Text.AlignVCenter; text: qv.q ? qv.q.q : "" }
+                Repeater { model: qv.q ? qv.q.opts : []
+                    Rectangle {
+                        readonly property bool isAns: qv.answered && index === qv.q.ans
+                        readonly property bool isBad: qv.answered && index === fc.qzPicked && index !== qv.q.ans
+                        width: 858; height: Math.max(118, otx.implicitHeight + 28); radius: 14
+                        color: isAns ? "#d6eedc" : isBad ? "#f7d0d2" : "white"
+                        border.width: isAns || isBad ? 5 : 3; border.color: isAns ? root.green : isBad ? root.accent : "black"
+                        Text { x: 24; anchors.verticalCenter: parent.verticalCenter; text: String.fromCharCode(65 + index); font.family: root.sans; font.pixelSize: root.fs(40); font.weight: Font.Bold; color: "#777" }
+                        Text { id: otx; x: 100; width: parent.width - 170; anchors.verticalCenter: parent.verticalCenter; text: modelData; wrapMode: Text.WordWrap
+                               font.family: root.serif; font.pixelSize: root.fs(modelData.length > 150 ? 30 : modelData.length > 70 ? 34 : 38); font.weight: Font.DemiBold }
+                        Text { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; font.family: "DejaVu Sans"; font.pixelSize: 44; font.weight: Font.Bold
+                               text: parent.isAns ? "✓" : parent.isBad ? "✗" : ""; color: parent.isAns ? root.green : root.accent }
+                        MouseArea { anchors.fill: parent; onClicked: fc.pickAnswer(index) } } }
+                Caps { id: boxNote; visible: qv.answered && fc.qzBox > 0; width: 858; horizontalAlignment: Text.AlignHCenter
+                       color: fc.qzPicked === (qv.q ? qv.q.ans : -1) ? root.green : root.accent; font.pixelSize: root.fs(20)
+                       text: fc.qzPicked === (qv.q ? qv.q.ans : -1) ? root.t("box %1, %2", fc.qzBox, fc.when(fc.qzBox)).toUpperCase() : root.t("back to box 1").toUpperCase() }
+                Serif { visible: qv.answered && !!qv.q && qv.q.x !== ""; width: 858; wrapMode: Text.WordWrap
+                        font.pixelSize: root.fs(32); color: "#333"; lineHeight: 1.15; text: qv.q ? qv.q.x : "" }
+            }
+        }
+        Rectangle { visible: qfl.contentHeight > qfl.height + 1; x: 858 + 8; width: 6; radius: 3; color: "#555"
+                    y: qfl.height * qfl.visibleArea.yPosition; height: Math.max(40, qfl.height * qfl.visibleArea.heightRatio) }
         // scratch pad: covers the answers, the question stays in view; wiped for each question
         Rectangle {
-            visible: fc.padOn; anchors.top: qq.bottom; anchors.topMargin: 10; width: 858; height: fc.height - qv.y - y - 120; color: "white"
+            visible: fc.padOn; y: Math.min(qq.height, 300) + 10; width: 858; height: qv.height - y; color: "white"
             MouseArea { anchors.fill: parent }
             Row { id: padBar; spacing: 14
                 Caps { width: 290; height: 76; verticalAlignment: Text.AlignVCenter; text: root.t("SCRATCH PAD"); color: "#777" }
