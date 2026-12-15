@@ -4,6 +4,10 @@ Item {
     property string title
     property string note
     property string back: "apps"
+    // inside an app: a label like root.t("‹ Decks") makes the top-left button emit innerBackClicked (go back a screen
+    // in the app) instead of leaving it; "" (the default) is the normal back-to-apps button
+    property string innerBack: ""
+    signal innerBackClicked
     // rules sheet: qml/rules/<AppName>.qml (an Item with `property string text`), shown via the Rules button
     readonly property string appName: root.page.indexOf("app:") === 0 ? root.page.slice(4).split("#")[0] : root.page
     property bool rulesOpen: false
@@ -13,7 +17,8 @@ Item {
     readonly property url rulesUrl: Qt.resolvedUrl("rules/" + h.appName + ".qml")
     Loader { id: rulesSrc; source: sys.fileExists(h.rulesUrl) ? h.rulesUrl : ""; visible: false }
     readonly property bool hasRules: rulesSrc.status === Loader.Ready && rulesSrc.item && rulesSrc.item.text !== undefined
-    Btn { id: bk; label: root.backLabel(h.back); width: 220; anchors.verticalCenter: parent.verticalCenter; onClicked: root.go(root.backTo(h.back)) }
+    Btn { id: bk; label: h.innerBack || root.backLabel(h.back); width: 220; anchors.verticalCenter: parent.verticalCenter
+          onClicked: { if (h.innerBack) h.innerBackClicked(); else root.go(root.backTo(h.back)) } }
     TextMetrics { id: tmBig; font.family: root.serif; font.pixelSize: root.fs(62); font.weight: Font.DemiBold; text: h.title }
     TextMetrics { id: tmNote; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 3; text: h.note }
     readonly property real titleRoom: (h.hasRules ? 528 : 610) - (h.note ? Math.min(tmNote.width + 40, 380) : 0)

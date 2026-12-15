@@ -1,5 +1,6 @@
 import QtQuick
 import "WordHints.js" as HT
+import "GameSave.js" as GS
 Item {
     id: hm
     readonly property var words: ["ANCHOR", "BALLOON", "BICYCLE", "BLANKET", "BUTTERFLY", "CANDLE", "CASTLE", "CHIMNEY", "COMPASS", "DIAMOND", "DOLPHIN", "DRAGON",
@@ -24,7 +25,20 @@ Item {
     readonly property int wrong: guessed.filter(function(l) { return word.indexOf(l) < 0 }).length
     readonly property bool won: word !== "" && word.split("").every(function(l) { return guessed.indexOf(l) >= 0 })
     readonly property bool lost: wrong >= 7
-    function newWord() { word = words[Math.floor(Math.random() * words.length)]; guessed = []; hints = 0; clearHint() }
+    // the word in progress, saved after every letter; "" once won or lost
+    function saveGame() {
+        sys.writeData("hangman_game", word === "" || won || lost ? "" : JSON.stringify({ word: word, guessed: guessed, hints: hints }))
+    }
+    function restoreGame() {
+        var o = GS.parse(sys.readData("hangman_game"), function(o) { return typeof o.word === "string" && /^[A-Z]{2,20}$/.test(o.word) && GS.isArr(o.guessed)
+            && o.guessed.every(function(l) { return typeof l === "string" && /^[A-Z]$/.test(l) }) })
+        if (!o) return false
+        var wr = o.guessed.filter(function(l) { return o.word.indexOf(l) < 0 }).length
+        if (wr >= 7 || o.word.split("").every(function(l) { return o.guessed.indexOf(l) >= 0 })) return false
+        word = o.word; guessed = o.guessed; hints = o.hints || 0; clearHint()
+        return true
+    }
+    function newWord() { word = words[Math.floor(Math.random() * words.length)]; guessed = []; hints = 0; clearHint(); saveGame() }
     function clearHint() { hintLetter = ""; hintMsg = ""; hintT.stop() }
     function hint() {
         if (won || lost) return
@@ -40,9 +54,10 @@ Item {
         guessed = guessed.concat([l])
         if (won) wins++; else if (lost) losses++
         if (won || lost) sys.writeData("hangman", JSON.stringify({ wins: wins, losses: losses }))
+        saveGame()
     }
     Component.onCompleted: { try { var o = JSON.parse(sys.readData("hangman") || "{}"); wins = o.wins || 0; losses = o.losses || 0 } catch (e) {}
-        newWord(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
+        if (!restoreGame()) newWord(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
     AppHeader { id: hd; title: root.t("Hangman"); note: hm.won && hm.hints > 0 ? (hm.hints === 1 ? root.t("%1 W · %2 L · 1 HINT", hm.wins, hm.losses) : root.t("%1 W · %2 L · %3 HINTS", hm.wins, hm.losses, hm.hints)) : root.t("%1 W · %2 L", hm.wins, hm.losses) }
     Canvas {
         id: gallows; anchors.top: hd.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; width: 520; height: 560

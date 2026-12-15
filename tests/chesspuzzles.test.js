@@ -155,3 +155,15 @@ test("remember keeps the newest 300 indexes without duplicates", () => {
     assert.equal(new Set(seen).size, 300)
     assert.equal(seen[seen.length - 1], 349 % 320)
 })
+
+test("replayTo rebuilds a puzzle in progress move by move", () => {
+    const pz = PL.unpack(P[0])
+    const start = PL.startState(Ch, pz)
+    const r1 = PL.replayTo(Ch, pz, 1)
+    assert.deepEqual(r1.st.b, start.b)
+    const full = PL.replayTo(Ch, pz, pz.moves.length)
+    const rest = PL.playRest(Ch, pz, 1, start)
+    assert.deepEqual(full.st.b, rest.st.b)
+    assert.deepEqual(full.last, rest.last)
+    assert.equal(PL.replayTo(Ch, { fen: pz.fen, moves: [pz.moves[0], "a1a1"] }, 2), null)
+})

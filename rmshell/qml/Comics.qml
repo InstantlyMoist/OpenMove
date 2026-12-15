@@ -76,7 +76,11 @@ Item {
             startZoom = zi > 0 ? Number(hk.slice(zi + 6).split("#")[0]) : 1
             Qt.callLater(function () { cm.openBook(name) })
         }
+        // the tablet slept while a comic was open: reopen it (openBook restores the saved page)
+        var rf = sys.readData("comics_resume")
+        if (rf) { sys.writeData("comics_resume", ""); if (oi < 0) Qt.callLater(function () { cm.openBook(rf) }) }
     }
+    Component.onDestruction: if (root.page === "sleep" && mode === "read" && cur) sys.writeData("comics_resume", cur)
     property bool startPanels: false
     property real startZoom: 1
     Connections { target: mk; function onFinished() { cm.refresh() } }

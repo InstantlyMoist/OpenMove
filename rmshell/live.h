@@ -26,6 +26,7 @@ public:
     Q_INVOKABLE void readP2000();
     Q_INVOKABLE void refreshWeather();
     Q_INVOKABLE void refreshRain();
+    Q_INVOKABLE void fetchPlace(double lat, double lon);   // other places: result via placeWeather
     Q_INVOKABLE void fetchArticle(const QString &url);
     Q_INVOKABLE QString ago(const QString &iso) const;   // "5 min", "3 h", "2 d"
 
@@ -33,6 +34,7 @@ signals:
     void aiChanged();
     void p2000Changed();
     void weatherChanged();
+    void placeWeather(double lat, double lon, const QVariantMap &w);   // empty w: fetch failed
     void articleReady(const QString &url, const QString &text, bool ok);
 
 private:

@@ -9,6 +9,8 @@ Item {
     property string msg: ""
     property bool needRestart: false
     property int tab: 0
+    property bool adding: false   // the search adds a weather place instead of changing home
+    readonly property var places: cfg.weather && cfg.weather.places ? cfg.weather.places : []
     property int reqId: 0
     readonly property bool busy: searching || results.length > 0
     readonly property var cfg: sys.config
@@ -29,6 +31,14 @@ Item {
         x.send()
     }
     function pick(r) {
+        if (adding) {
+            var lat = Math.round(r.latitude * 100) / 100, lon = Math.round(r.longitude * 100) / 100
+            results = []; kb.text = ""; adding = false
+            if (places.some(function(p) { return p.lat === lat && p.lon === lon })) { msg = root.t("%1 is already in the list.", r.name); return }
+            sys.setConfig({ weather: { places: places.concat([{ name: r.name, lat: lat, lon: lon }]) } })
+            msg = root.t("%1 added to the weather.", r.name)
+            return
+        }
         var tzChanged = r.timezone && r.timezone !== cfg.timezone
         // two decimals (about 1 km) is plenty for weather and the sky, and keeps your exact address out of the file
         sys.setConfig({ location: { name: r.name, lat: Math.round(r.latitude * 100) / 100, lon: Math.round(r.longitude * 100) / 100 },
@@ -59,7 +69,7 @@ Item {
         Serif { y: 90; font.pixelSize: root.fs(24); color: "#666"
                 text: st.hasLocation ? st.cfg.location.lat.toFixed(2) + ", " + st.cfg.location.lon.toFixed(2) + "  ·  " + st.cfg.timezone : root.t("Weather, sky and air quality need a location") }
         Btn { anchors.right: parent.right; y: 24; width: 260; label: st.searching ? root.t("Cancel") : root.t("Change"); filled: !st.hasLocation
-              onClicked: { st.reqId++; st.searching = !st.searching; st.results = []; st.msg = st.searching ? root.t("Type a city, then Send") : "" } }
+              onClicked: { st.adding = false; st.reqId++; st.searching = !st.searching; st.results = []; st.msg = st.searching ? root.t("Type a city, then Send") : "" } }
     }
 
     // search results (while searching)
@@ -82,6 +92,28 @@ Item {
     Column {
         visible: !st.busy && st.tab === 0
         y: locBox.y + locBox.height + 6; width: 858; spacing: 22
+        // extra places for the Weather page (home stays the first one)
+        Column {
+            width: 858; spacing: 0
+            Item { width: 858; height: 56
+                Caps { y: 0; text: root.t("WEATHER PLACES"); color: "#777"; font.pixelSize: root.fs(18) }
+                Btn { visible: st.places.length < 5 && st.hasLocation; anchors.right: parent.right; y: -6; width: 200; height: 56; size: 24; label: root.t("Add")
+                      onClicked: { st.adding = true; st.reqId++; st.searching = true; st.results = []; st.msg = root.t("Type a city, then Send") } }
+            }
+            Serif { visible: st.places.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(24); color: "#666"
+                    text: root.t("Add more cities to switch between them on the Weather page.") }
+            Repeater {
+                model: st.places
+                Item { width: 858; height: 64
+                    Rectangle { width: 858; height: 1; color: "#ccc" }
+                    Serif { x: 4; anchors.verticalCenter: parent.verticalCenter; width: 560; elide: Text.ElideRight; font.pixelSize: root.fs(32); text: modelData.name }
+                    Serif { anchors.verticalCenter: parent.verticalCenter; x: 470; width: 230; horizontalAlignment: Text.AlignRight; font.pixelSize: root.fs(20); color: "#777"
+                            text: modelData.lat.toFixed(2) + ", " + modelData.lon.toFixed(2) }
+                    Btn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 140; height: 52; size: 22; label: root.t("Remove")
+                          onClicked: { var l = st.places.slice(); l.splice(index, 1); st.save({ weather: { places: l } }, root.t("%1 removed.", modelData.name)) } }
+                }
+            }
+        }
         Repeater {
             model: [
                 { label: root.t("PUBLIC HOLIDAYS"), key: "holidays", opts: [["none", root.t("None")], ["uk", "UK"], ["us", "US"], ["nl", "NL"], ["de", "DE"], ["fr", "FR"], ["be", "BE"], ["ca", "CA"], ["au", "AU"], ["ie", "IE"], ["es", "ES"], ["it", "IT"], ["at", "AT"], ["ch", "CH"]] },

@@ -108,7 +108,7 @@ Item {
         }
     }
     readonly property var glyph: ({ K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" })
-    function save() { sys.writeData("chess", JSON.stringify({ st: st, history: history, level: level, white: meWhite })) }
+    function save() { sys.writeData("chess", JSON.stringify({ st: st, history: history, level: level, white: meWhite, ftf: ftf })) }
     function play(m) {
         clearHint()
         history = history.concat([st]); st = Ch.make(st, m); last = m; sel = -1; targets = []
@@ -126,7 +126,7 @@ Item {
     }
     Timer { id: think; interval: 60; onTriggered: { if (cg.sfLevel) { cg.askEngine(); return } var m = Ch.bestMove(cg.st, cg.levels[cg.level][1], cg.think_ms(cg.level)); cg.thinking = false; if (m) cg.play(m) } }
     Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
-        try { var o = JSON.parse(sys.readData("chess") || "null"); if (o && o.st) { st = o.st; history = o.history || []; level = Math.min(o.level || 1, levels.length - 1); meWhite = o.white !== false; status = Ch.status(st) } } catch (e) {}
+        try { var o = JSON.parse(sys.readData("chess") || "null"); if (o && o.st) { st = o.st; history = o.history || []; level = Math.min(o.level || 1, levels.length - 1); meWhite = o.white !== false; ftf = o.ftf === true; status = Ch.status(st) } } catch (e) {}
         if (!ftf && st.w !== meWhite && status !== "mate" && status !== "stalemate") { thinking = true; think.start() } }
     function newGame() {
         if (hintAsked !== "") return
@@ -142,6 +142,7 @@ Item {
     function canUndo() { return !thinking && hintAsked === "" && history.length - undoSteps() >= (ftf || meWhite ? 0 : 1) }
     function toggleFtf() {
         ftf = !ftf; clearHint(); sel = -1; targets = []
+        save()
         if (thinking) { engine.stop(); thinking = false }
         think.stop()
         if (!ftf && st.w !== meWhite && status !== "mate" && status !== "stalemate") { thinking = true; think.start() }

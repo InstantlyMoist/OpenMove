@@ -53,9 +53,12 @@ E-ink rules:
 | `sys.recentDocuments(n)`, `sys.openDocument(id)`, `sys.openNotebooks()` | recent notebooks |
 | `root.accent`, `root.green`, `root.blue`, `root.amber`, `root.serif`, `root.sans` | the standard colours and fonts |
 | `root.touch()` | call on a tap you handle yourself |
+| `root.homeTop`, `root.homeBottom` | the panels picked in Settings › Home screen: `"headlines"`, `"forecast"`, `"notebooks"`, `"today"`, `"none"`… |
+| `QuoteOfDay { id: q }` (with `import "../.."`) | `q.q` is the quote of the day `{ t, a, b }`, from the user's choice of quotes; updates after an import |
 
 A home screen should show the time, the date, the battery, the Wi-Fi login notice when
-`browser.portal` is true, the nine favourites and a way to the Apps page. An Apps page should
+`browser.portal` is true, the nine favourites and a way to the Apps page. It should follow `root.homeTop` and `root.homeBottom`
+where it has room (`themes/shared/Panels.qml` draws them in a theme's colours). An Apps page should
 reach every app in `root.appTabs` that isn't hidden, and a way back home. Swiping down for Quick
 settings works on every page.
 

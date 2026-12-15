@@ -18,6 +18,7 @@ and restart the launcher (`systemctl restart rmshell`).
 | Key | Values | Used by |
 |---|---|---|
 | `location` | name + latitude/longitude (2 decimals is plenty) | weather, rain radar, Night Sky, Air Quality, Earth Live, World Clock |
+| `weather.places` | up to 5 extra places, `[{ "name": "Paris", "lat": 48.86, "lon": 2.35 }, ...]` | switch buttons on the Weather page (Settings › Location & region › Weather places). Home stays the first place. |
 | `timezone` | IANA name, e.g. `Europe/Berlin` | the clock. Takes effect after a launcher restart. |
 | `theme` | `newspaper`, `desktop95`, `millennium`, `pocket`, `sakura`, `whiskers`, `terminal`, `onebit`, `bauhaus`, `fieldnotes`, `tiles` | look of the home screen and Apps page (docs/themes.md) |
 | `language` | `en`, `nl`, `de`, `fr`, `es`, or the code of your own language file | language of the launcher and apps (Settings › Language, see [languages.md](languages.md)) |
@@ -144,8 +145,9 @@ address on a phone on the same Wi-Fi and enter the PIN. A new PIN is made each t
   pictures to just cover the 954 × 1696 screen and saves them as JPEG (quality 90) in
   `/home/root/rmshell/pictures`, under a cleaned-up file name (never overwriting: `photo-1.jpg`, `photo-2.jpg`).
   Pick one in Settings › Home screen › Sleep.
-- Upload fonts (`.ttf`, `.otf` or `.ttc`, up to 30 MB each), see which family each file adds and delete
+- Upload fonts (`.ttf`, `.otf` or `.ttc`, up to 40 MB each (big CJK fonts fit)), see which family each file adds and delete
   them. See [Fonts](#fonts).
+- Upload your own quotes (`.txt`, up to 8 MB). See [Your own quotes](#your-own-quotes). The reply says how many were added.
 - It listens on the Wi-Fi address only (not the USB network), is off by default, and switches
   itself off after 15 minutes without a request or when Wi-Fi goes away. Five wrong PINs lock logins
   for a while. There is no encryption (plain HTTP), so anyone on your network who has the PIN can use it.
@@ -153,6 +155,28 @@ address on a phone on the same Wi-Fi and enter the PIN. A new PIN is made each t
   tablet can be read or written through it.
 - `RMSHELL_WEB_PORT` changes the port (default 8080). For testing, `RMSHELL_HOME` and `RMNEWS_HOME`
   point the launcher at other data folders than `/home/root/rmshell` and `/home/root/rmnews`.
+
+## Your own quotes
+
+Upload a text file on the phone page (Quotes section). Two formats are understood:
+
+- A Kindle `My Clippings.txt` (copy it from the Kindle over USB). Highlights with text are kept; notes and
+  bookmarks are skipped. `Title (Last, First)` becomes the book plus the author "First Last".
+- Plain text: quotes separated by a blank line. An optional last line starting with `—`, `–` or `-` gives the
+  author, then optionally a comma and the book:
+
+      The only way out is through.
+      — Robert Frost, A Servant to Servants
+
+      Be yourself; everyone else is already taken.
+      - Oscar Wilde
+
+Exact duplicates, and highlights fully contained in a longer one from the same book, are skipped; uploading the same
+file again adds nothing. The quotes are kept in `/home/root/rmshell/data/quotes_user.json`, a list of
+`{"t": text, "a": author, "b": book}` (you can edit it by hand). Up to 5000.
+
+They show in the Quotes app under **Mine** (Show another, Delete), and on the home screen's quote of the day:
+Settings › Home screen › Panels › Quotes from: Both (default), Built-in or Mine.
 
 ## Fonts
 
@@ -183,7 +207,7 @@ Hyperlegible (made for low vision), IBM Plex Sans and Lexend; and JetBrains Mono
 |---|---|
 | `/home/root/rmshell/env` | environment for the launcher service (locale, `TZ`). Written by the installer and Settings. |
 | `/home/root/rmshell/ai.conf` | sources for the *New models* panel: `name|url|openrouter, hf or rss|items` |
-| `/home/root/rmshell/data/*.json` | per-app saved data (notes, scores, journal...). Back this up if you care about it. |
+| `/home/root/rmshell/data/*.json` | per-app saved data (notes, scores, journal, your own quotes...). Back this up if you care about it. |
 | `/home/root/rmshell/pictures/` | pictures for the sleep screen (`.jpg`, `.jpeg`, `.png`), from the phone page or Bluetooth. Any picture file copied here shows up in Settings › Home screen › Sleep. Big ones copied in by hand are shrunk when shown, not on disk. |
 | `/home/root/rmshell/enabled` | if present, OpenMove is the startup screen |
 | `/home/root/rmshell/cpu-fast` | if present, the CPU runs at full speed (snappier, slightly more battery) |

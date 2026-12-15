@@ -1,0 +1,40 @@
+import QtQuick
+Item {
+    // one key per paragraph or bullet; AppHeader shows the joined text
+    property string text: [
+        root.t("<b>Two games on one board.</b> Pick Tigers & Goats or Alquerque in Options (from the next game). Both are played on a 5x5 grid of points joined by lines: straight lines between neighbours, and diagonal lines through the points where row plus column is even (the corners, the centre and every other point)."),
+        "",
+        root.t("<b>Tigers & Goats (Bagh-Chal).</b> A hunt game from Nepal. Four tigers start on the corners; the goats have 20 pieces to bring in. The goats move first."),
+        root.t("• Goats: while you still have goats in hand, each turn you place one on any empty point. Once all 20 are down, each turn you move one goat one step along a line to an empty point."),
+        root.t("• Tigers: each turn move one tiger one step along a line to an empty point, or jump. To jump, a goat must be next to the tiger on a line and the point right behind it on the same line must be empty. The tiger lands there and the goat is removed. Only one jump per turn, and a jump is never forced."),
+        root.t("• A goat move may not recreate a position that has already been on the board. If the goats have no other move they lose."),
+        root.t("• The goats win when no tiger can step or jump. The tigers win when they have captured enough goats: 5 by default, or 4 or 6 with the option TIGERS NEED THIS MANY CAPTURES."),
+        "",
+        root.t("<b>Alquerque.</b> The ancestor of draughts. Each side has 12 pieces. Light fills the top two rows and the left half of the middle row, dark the bottom two rows and the right half of it; the centre point starts empty. Dark moves first."),
+        root.t("• A piece moves one step along a line to an empty point, forward or sideways, never backward."),
+        root.t("• To capture, jump over an enemy piece next to you, along a line, onto the empty point behind it, in any direction. The piece is removed at once. If the same piece can jump again from where it lands, it may go on."),
+        root.t("• With CAPTURING IS COMPULSORY on (the default), you must capture when you can, and a capture has to go on while another jump is possible. With it off, capturing is optional and you may stop after any jump."),
+        root.t("• You win by taking every enemy piece or leaving the enemy with no move. If 60 moves pass (both sides together) without a capture, the game is a draw."),
+        "",
+        root.t("<b>How to play here.</b>"),
+        root.t("• Tap one of your pieces, then tap a point to move there. Green dots are plain moves and red rings are captures. While placing goats, tap any empty point. In Alquerque tap the points a capture lands on, one jump at a time; where only one capture is possible you can tap its last point. To stop after a jump when you may, tap the last point again."),
+        root.t("• Hint suggests a move: the amber ring is the piece, the blue ring is where it goes."),
+        root.t("• Your record against the tablet is kept for each game. A game in progress is saved when you leave."),
+        "",
+        root.t("<b>Options.</b>"),
+        root.t("• GAME and PLAY AS: Tigers & Goats or Alquerque; first player (goats, or dark at the bottom) or second player (tigers, or light at the top). From the next game."),
+        root.t("• OPPONENT: the tablet, or 2 players taking turns on this tablet. From the next game."),
+        root.t("• COMPUTER LEVEL: Easy sometimes plays a random move and looks two moves ahead; Normal looks about four ahead; Hard thinks for up to about a second and a half."),
+        root.t("• COMPUTER SPEED: the pause before the tablet starts to think: Instant, a short pause (0.6 s) or slow (1.5 s). The default is a short pause."),
+        root.t("• TIGERS NEED THIS MANY CAPTURES: 4, 5 (the default) or 6. From the next game."),
+        root.t("• CAPTURING IS COMPULSORY: Alquerque only, on by default. From the next game."),
+        root.t("• SHOW LEGAL MOVES: dots on the points the selected piece can go to (on by default)."),
+        root.t("• RING PIECES THAT CAN BE CAPTURED: a red ring on goats a tiger could jump now, or on your Alquerque pieces the enemy could jump (on by default)."),
+        root.t("• PLAY THE ONLY LEGAL MOVE FOR ME: when you have just one legal move it is played for you (off by default)."),
+        "",
+        root.t("<b>Tips.</b>"),
+        root.t("• Goats: place them on the edges and corners first, and keep every goat backed up so no tiger has an empty point to land on. Then close in on the tigers together."),
+        root.t("• Tigers: stay spread out and in the middle, and wait for a goat to be left with an empty point behind it. Two tigers threatening at once is hard to answer."),
+        root.t("• Alquerque: keep your pieces together, and look for a capture that leads on to a second jump.")
+    ].join("\n")
+}

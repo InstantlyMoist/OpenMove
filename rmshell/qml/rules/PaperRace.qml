@@ -1,0 +1,36 @@
+import QtQuick
+Item {
+    property string text: [
+        root.t("<b>Goal.</b> Paper Racing is the old pencil game played on squared paper. Drive your car round the circuit for the chosen number of laps and cross the chequered line first."),
+        "",
+        root.t("<b>Setup.</b> Every car starts on a dot of the finish line and drives to the right. Each car leaves a line in its colour behind it, so you see where it has been. You are the black car; the others are red, blue and green. With pass and play, people take turns on the same tablet."),
+        "",
+        root.t("<b>A turn.</b> Your car has a <i>speed</i>: the last step it made, across and up or down. Carry that step on from where you stand and you reach the <i>momentum point</i>. From there you may choose any of the nine dots in the small square around it: straight on, or one dot sooner, later, left or right. Tap your choice. The step you made is your new speed. You can speed up or slow down by one dot per turn in each direction, so a fast car needs room to turn and to stop."),
+        "",
+        root.t("<b>Staying on the road.</b> The whole move, not just where it ends, must stay on the track. If it leaves the track, or cuts a corner, you crash. Bright dots are safe, dim ones crash. Two cars may never end on the same dot, so a dot with a car on it can't be chosen."),
+        "",
+        root.t("<b>A crash.</b> Either your car goes back to the point it came from, stops, and misses the number of turns you chose in the options, or it is out of the race (a crash rule you choose before the race). The red cross shows where you tried to go."),
+        "",
+        root.t("<b>Laps and winning.</b> Crossing the finish line from the left counts a lap; going back over it takes a lap away again. The race ends at the end of the round in which the first car finishes, so everybody has had the same number of turns. If several cars finish in that round, the one that crossed the line earliest in its move wins. The others are ranked by how far they got."),
+        "",
+        root.t("<b>The panel.</b> The top bar shows the lap and the turn. Under it each car has its colour, its lap and its turn count. The line under the board shows your best lap on this track, in turns, and your wins and losses against the computer."),
+        "",
+        root.t("<b>Options.</b>"),
+        root.t("• <b>Track.</b> Eight hand-drawn circuits, or a random one that is always a valid closed circuit."),
+        root.t("• <b>Opponents.</b> One to three computer cars, or two to four people passing the tablet. The computer's level is Easy (sometimes crashes), Normal or Hard (looks many turns ahead and brakes in time). It works at once."),
+        root.t("• <b>Laps.</b> One, two or three."),
+        root.t("• <b>When a car crashes.</b> Restart from the last point and lose one to three turns, or leave the race."),
+        root.t("• <b>Play my only safe move automatically.</b> When only one dot is safe it is played for you. When every dot crashes the crash is played for you."),
+        root.t("• <b>Warn before a crashing move.</b> A crashing dot needs a second tap."),
+        root.t("• <b>Show the nine target dots.</b> Off: you only see the small square and choose by eye."),
+        root.t("• <b>Show the computer's planned line.</b> A dotted line in each computer car's colour shows where it means to go."),
+        root.t("• <b>Computer speed.</b> How long the computer waits before it moves."),
+        "",
+        root.t("<b>Hint.</b> Shows a safe dot that gains ground, with a dotted line to where it leads."),
+        "",
+        root.t("<b>Tips.</b>"),
+        root.t("• Look one corner ahead: you must be able to slow down in time. Going straight on at speed 5 needs 5 turns to stop."),
+        root.t("• Take corners wide on the way in and cut across to the inside on the way out."),
+        root.t("• Keep out of other cars' way: a car standing on your dot blocks it.")
+    ].join("\n")
+}

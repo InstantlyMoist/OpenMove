@@ -88,7 +88,7 @@ Item {
     Item {
         visible: mp.screen === "home"
         anchors.fill: parent
-        AppHeader { id: hd; title: root.t("Maps"); note: root.t("OFFLINE") }
+        AppHeader { id: hd; title: root.t("Maps"); note: browser.portal ? root.t("WI-FI NEEDS LOGIN · OPEN ›") : sys.network.indexOf("Wi-Fi 1") === 0 ? root.t("ONLINE") : root.t("OFFLINE") }   // same test as the home screen
         Text {
             id: intro; x: 40; y: 150; width: 778; wrapMode: Text.WordWrap
             font.family: root.sans; font.pixelSize: root.fs(28); color: "black"

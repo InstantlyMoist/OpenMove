@@ -108,6 +108,7 @@ static void fetchAll(QList<Feed> &feeds) {
     for (Feed &fd : feeds) {
         QNetworkRequest rq{QUrl(fd.url)};
         rq.setHeader(QNetworkRequest::UserAgentHeader, "rmnews/1.0");
+        rq.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
         rq.setTransferTimeout(20000);
         QNetworkReply *r = nam.get(rq);
         QObject::connect(r, &QNetworkReply::finished, [&, r, f = &fd]() {
@@ -228,9 +229,12 @@ int main(int argc, char **argv) {
         perror("rmnews: rename"); return 1;
     }
     if (argc > 3) {                              // headlines for the launcher, atomically
+        // each feed gives at most its "max stories", one from each feed in turn: a feed with a long list cannot push the others off the screen
         QJsonArray arr;
-        for (const Feed &fd : feeds)
-            for (const Item &it : fd.items) {
+        for (int k = 0; k < 30; ++k)
+            for (const Feed &fd : feeds) {
+                if (!fd.ok || k >= fd.count || k >= fd.items.size()) continue;
+                const Item &it = fd.items[k];
                 QJsonObject o{{"feed", fd.name}, {"title", it.title}, {"summary", it.summary}, {"link", it.link}};
                 if (it.when.isValid()) o["when"] = it.when.toUTC().toString(Qt::ISODate);
                 arr.append(o);

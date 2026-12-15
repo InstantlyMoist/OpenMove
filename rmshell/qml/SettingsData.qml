@@ -22,8 +22,10 @@ Item {
             var id = a[1].replace(/^app:/, "").toLowerCase(); if (!m[id]) m[id] = a[0] }) }) })
         return m
     }
+    property var bookTitles: ({})               // book_<id> -> title, from the Books library
     function label(n) {
         var b = n.replace(/\.json$/, "")
+        if (/^book_/.test(b)) return root.t("Book: %1", bookTitles[b.slice(5)] || b.slice(5))
         var k = b.replace(/[-_ ]/g, "").toLowerCase()
         if (appNames[k]) return root.t(appNames[k])
         var parts = b.split(/[-_]/)
@@ -34,6 +36,9 @@ Item {
         var f = sys.dataFiles() || []
         f = f.slice().sort(function (a, b) { return a.name < b.name ? -1 : 1 })
         files = f
+        var bt = {}
+        try { (JSON.parse(sys.readData("books_lib") || "[]") || []).forEach(function (e) { bt[e.id] = e.title }) } catch (x) {}
+        bookTitles = bt
         if (page * perPage >= f.length && page > 0) page = Math.max(0, Math.ceil(f.length / perPage) - 1)
         info = sys.systemInfo()
     }
@@ -71,7 +76,13 @@ Item {
                           label: isArmed ? root.t("Tap again to delete") : root.t("Reset"); filled: isArmed
                           onClicked: {
                               if (!isArmed) { sd.armed = modelData.name; return }
-                              sd.armed = ""; sys.removeData(modelData.name.replace(/\.json$/, "")); sd.reload()
+                              var nm = modelData.name.replace(/\.json$/, "")
+                              sd.armed = ""; sys.removeData(nm)
+                              if (/^book_/.test(nm)) {          // also take it out of the Books library
+                                  try { var lb = JSON.parse(sys.readData("books_lib") || "[]")
+                                        sys.writeData("books_lib", JSON.stringify(lb.filter(function (e) { return "book_" + e.id !== nm }))) } catch (x) {}
+                              }
+                              sd.reload()
                           } }
                 }
             }

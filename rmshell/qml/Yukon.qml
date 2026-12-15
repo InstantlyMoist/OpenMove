@@ -39,7 +39,7 @@ Item {
     Timer { id: stuckT; interval: 60; running: true
         onTriggered: yk.stuck = !(yk.isWon()) && ST.yukon({ tab: yk.tab, found: yk.found }).stuck }
     function isWon() { return found.every(function(f) { return f.length === 13 }) }
-    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("yukon", JSON.stringify({ tab: tab, found: found, moves: moves, best: best, wins: wins })) }
+    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("yukon", JSON.stringify({ tab: tab, found: found, moves: moves, best: best, wins: wins, undo: undoStack })) }
     function newGame() { hints = 0; tab = Y.deal(C.deck(1)); found = [[], [], [], []]; sel = null; undoStack = []; moves = 0; save() }
     function say(t) { hint = t; hintT.restart() }
     function commit(t, f) {
@@ -86,7 +86,7 @@ Item {
         if (r) commit(r.tab, r.found); else { say(root.t("That card needs to be the next rank up")); sel = null }
     }
     Timer { id: hintT; interval: 3500; onTriggered: yk.hint = "" }
-    Component.onCompleted: { try { var o = JSON.parse(sys.readData("yukon") || "null"); if (o && o.tab) { tab = o.tab; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0 } else newGame() } catch (e) { newGame() }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("yukon") || "null"); if (o && o.tab) { tab = o.tab; found = o.found; moves = o.moves; best = o.best || 0; wins = o.wins || 0; undoStack = o.undo || [] } else newGame() } catch (e) { newGame() }
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     AppHeader { id: hd; title: root.t("Yukon"); note: yk.isWon() ? root.t("SOLVED IN %1", yk.moves) + yk.hintNote : yk.stuck ? root.t("NO MOVES LEFT") : root.t("%1 MOVES · BEST %2", yk.moves, yk.best || "-") }
     // foundations, one per suit (spades, hearts, diamonds, clubs)

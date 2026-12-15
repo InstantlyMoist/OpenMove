@@ -3,6 +3,117 @@
 Versions follow [semantic versioning](https://semver.org): while it's 0.x, a minor bump can
 change settings or file layouts. Each release on GitHub has a ready-to-install bundle.
 
+## Unreleased
+
+### Added
+- Twelve new games, each with the full rules (?), Easy / Normal / Hard opponents where there are any, a Hint button, and
+  an Options button with its variants and helpers (auto-play the only move, auto-pass, auto-sort, show mistakes, the
+  tablet's speed...):
+  - Board: Royal Ur, Hnefatafl (Brandubh, Tablut, Copenhagen), Dominoes (Block, Draw, All Fives).
+  - Cards: Klaverjas (Rotterdam or Amsterdam, verplicht or vrij), Durak (throw-in or transfer), Sevens.
+  - Puzzles: Loop, Slant and Rectangles, generated with one solution, in three sizes and levels; the pen draws lines,
+    diagonals and rectangles.
+  - Action & fun: Mini Golf (18 holes, pull back to aim), Paper Racing (graph-paper racing against the tablet or
+    friends, with a steering pad), Pen Skills (trace, mirror, perfect shapes, pen pressure, drawing from memory; solo
+    or 2 to 4 players).
+- Fourteen more games, the same way (rules, opponents, Hint, Options):
+  - Board: Chinese Checkers (2, 3, 4 or 6 players), Pachisi (with a partner, against the tablet or pass and play),
+    Tigers & Goats (or Alquerque).
+  - Cards: Whist (or Oh Hell), Scopa (or Escoba).
+  - Solitaire: Scorpion, Calculation, Beleaguered Castle, Streets & Alleys, with Undo and a "no more moves" check.
+  - Puzzles: Sudoku Variants (Jigsaw, Kropki, Arrow, Diagonal, Even-Odd), Islands, Regions, Logic Grid and Links,
+    generated with one solution, in sizes and levels; the pen writes digits and draws links.
+- Backgammon: Plakoto and Fevga, each with its own score. Mancala: Oware and Toguz Kumalak next to Kalah.
+- Apps can read the pen's pressure.
+- Flashcards: sets (folders) for your cards, card editing, 12 cards a page in the list, and a Quiz mode: each card's
+  front with 4 shuffled answers taken from your other cards. You can also write your own multiple-choice questions
+  with an explanation. The phone page exports your cards (.txt or .json) and imports a Quizlet export.
+- Two new themes: Space and Plants.
+- Low battery warning at 10% and 5%. At 2% the tablet goes to sleep, so the screen shows something sensible.
+- Keyboard: ◀ and ▶ move the cursor to fix a typo in the middle of the text (the arrow keys of a keyboard too).
+- Books: Hide ▴ hides the toolbars for more text; Show toolbar ▾ brings them back.
+- Habits: add, rename, delete and reorder your habits (Edit). The check history stays with a renamed habit.
+- Kakuro: a small + / − calculator for the run totals.
+- Word Hive: Clear empties the word you're typing.
+- Air quality: the same places as the Weather page.
+- Survival guide: the NATO phonetic alphabet.
+- Settings › Power: Wake to the home screen (off: waking returns to the app that was open).
+- Your own quotes: upload a Kindle My Clippings.txt or a plain text file on the phone page. They show in the Quotes app (Mine tab, with Show another and Delete) and, if you like, as the home screen's quote of the day (Settings › Home screen › Panels › Quotes from).
+- Weather: add up to 5 more places (Settings › Location & region) and switch between them on the Weather page. The home screen keeps showing your home location.
+- Calendar: tap a day to see its events and add one with the keyboard (all day or a time, optionally every year). Days with events get a mark, and today's or the next event shows in the home screen's Today panel. Below the month there's a notepad for pen scribbles, one per month, with Erase, Undo and Clear.
+
+- Phone page: pick several books at once; they upload one after another.
+- Phone page: Journal backup. Download the whole Journal as text or JSON, and restore it by uploading either file.
+  A restore never deletes anything: missing days come back, and a day that differs keeps both texts.
+- Flashcards: in a quiz, study session or the card editor the top-left button is ‹ Decks and goes back to your decks.
+- Flashcards quiz: a right answer moves the card up a box and a wrong one sends it back to box 1, as in Study (it
+  says where the card went; Settings › Apps & games can turn this off). A Scratch pad button opens a page to work
+  things out with the pen; it is wiped for each question.
+- Sudoku: Auto-fill notes (Settings › Apps & games): a new game starts with every possible number noted in each square.
+- Home screen: Today panel › Heading and date can be turned off, so the panel shows just the quote.
+- Flashcards: the default set (My cards) can be deleted too; that deletes its cards.
+- Reminders: a list of things to remember, with an optional date and time; the next ones show in the home screen's
+  Today panel (Settings › Home screen › Panels › Reminders) and can be added from the phone page.
+- Shopping: Edit adds your own items with the keyboard, takes items off the grid, and brings the standard items back.
+- Notes: a home tile can open one note directly (Settings › Home screen › Apps › Notes), and the editor has a Clear
+  button for the page (Undo brings it back).
+
+### Changed
+- Flashcards: a long quiz question, its answers and the explanation scroll instead of being cut off, and a long set
+  name on the Set button goes over two lines. Saving a multiple-choice card works (Save stayed grey).
+- Shopping: items added from the phone page stay on the list after you tick them off, so they can be used again.
+- Books and Comics: waking the tablet goes back into the book you were reading, not the library.
+- Notes: after Send the button says Library: the note is copied as a PDF into the reMarkable library. Reminder times
+  follow the 12/24-hour clock setting.
+- Home screen: the big clock gets smaller with a smaller text size (Fonts) and always fits its box, AM/PM included.
+  The quote wraps over more lines and shrinks a little instead of being cut off. Headlines no longer run into their
+  source line at large text sizes.
+- Journal: a note or restore from the phone page shows at once, and saving an entry no longer overwrites days that
+  the phone page added while the Journal was open.
+- Settings pages that are longer than the screen (Apps & games › Cards & puzzles, Home screen › Panels) split into
+  pages with ‹ Prev / Next ›. The last rows were cut off before.
+### Changed
+- Home screen: the quote of the day always shows. It was pushed off the Today panel by the holiday and event rows,
+  or by Notebooks at the top; now the rows give way. Desktop 95 shows the quote and the notebooks panel too, and a
+  new quote import shows without a restart.
+- Waking from sleep goes back to the app you were in. Spider, Klondike, FreeCell and Baker's Dozen keep their Undo
+  after sleep and restarts.
+- Games keep the game you're playing when you leave or the tablet sleeps: every card game, solitaire (TriPeaks,
+  Golf, Pyramid, Yukon, Forty Thieves and Canfield with their Undo), casino game (your bet stays on the table), board
+  game against the tablet (it carries on if it was its turn), puzzle and word game, with its size or level. Snake and
+  Colour Echo keep only their high score.
+- Every theme shows the home screen panels you pick (headlines, forecast, notebooks, Today with the quote), each in
+  its own style.
+- Word Chain, Word Grid and Typing (words) use the built-in word list; they needed a file that wasn't there.
+- Spades, Euchre and Cribbage: tapping a card always plays it.
+- Books: hiding the toolbar or changing the text size keeps you on the same text, not just about the same page.
+- Word Ladder works again ("word list unavailable").
+- News: each feed shows at most its "max stories" in the headlines, one feed after another, so a feed with a long
+  list no longer pushes the others off the home screen and News page.
+- Maps: the header shows ONLINE or OFFLINE like the home screen (it always said OFFLINE).
+- Pen battery: shows the level the pen reports while you write, not only the last level seen on the holder, and
+  100% when the holder says full.
+- Calendar notepad: writing no longer lags.
+- Flashcards: cards imported on the phone page show right away. Export then import keeps set names and cards
+  starting with # or ?, and a quiz never offers the same answer twice.
+- Sudoku: your game is saved, so a restart or an update no longer starts a new board. Handwritten digits no longer
+  leave ink behind in the cell now and then (also in the other pen puzzles), and strokes that start on the board's
+  edge are cleared too.
+- Books: tables in EPUBs are shown as real tables (a grid, header row shaded, rows never cut between pages).
+  Uploaded books keep their paragraphs: .txt files with one paragraph per line or indented paragraphs (most Chinese
+  .txt books), and EPUBs that break lines with <br class="..."> (made with Calibre) or indent with "　". Chinese
+  lines wrapped in the source no longer get spaces in them. Upload the book again to get this; it replaces the old
+  copy and keeps your place.
+- Books: EPUBs keep their italics, bold and headings, and links show in blue. Tap a link to a footnote, reference or
+  section to jump there; ‹ Back takes you back. Long table rows continue on the next page instead of being cut off.
+- Books: looking up a word works again (also inside tables).
+- Books: Remove in the reader works (tap twice), uploading the same book again updates it instead of adding a
+  copy, and Settings › Data shows books by title (deleting one there also takes it out of the library).
+- Books: pages are measured with the real font, so a page is filled to the bottom and no line is cut off, also for
+  Chinese and Japanese books and uploaded fonts. A− and A+ set the books' own text size.
+- Fonts on the phone page can be up to 40 MB (was 30), so big Chinese, Japanese and Korean fonts fit.
+- Waking from sleep refreshes the AI models list and the weather as soon as Wi-Fi is back.
+
 ## 0.10.1
 
 ### Added
