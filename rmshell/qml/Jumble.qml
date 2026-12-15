@@ -35,11 +35,11 @@ Item {
     function save() { sys.writeData("jumble", JSON.stringify({ best: best, rounds: rounds })) }
     // the round in progress (the six words, where you are, the tiles), saved after every move; "" once the round is over
     function saveGame() {
-        sys.writeData("jumble_game", over || !words.length ? "" : JSON.stringify({ words: words, at: at, scr: scr, picked: picked, results: results, score: score,
+        sys.writeData("jumble_game", over || !words.length ? "" : JSON.stringify({ lang: root.wordLang, words: words, at: at, scr: scr, picked: picked, results: results, score: score,
             hinted: hinted, hints: hints, hintKey: hintKey, msg: msg }))
     }
     function restoreGame() {
-        var o = GS.parse(sys.readData("jumble_game"), function(o) { if (!GS.isArr(o.words, 6) || !o.words.every(function(w) { return typeof w === "string" && w.length > 0 })) return false
+        var o = GS.parse(sys.readData("jumble_game"), function(o) { if ((o.lang || "en") !== root.wordLang || !GS.isArr(o.words, 6) || !o.words.every(function(w) { return typeof w === "string" && w.length > 0 })) return false
             if (!GS.isInt(o.at, 0, 5) || !GS.isArr(o.scr, o.words[o.at].length) || !GS.isArr(o.picked) || o.picked.length > o.scr.length || !GS.isArr(o.results, o.at)) return false
             return o.picked.every(function(i, k) { return GS.isInt(i, 0, o.scr.length - 1) && o.picked.indexOf(i) === k }) })
         if (!o) return false
@@ -50,7 +50,7 @@ Item {
     }
     function scramble() { scr = J.scramble(cw, Math.random); picked = []; clearHint() }
     function newRound() {
-        words = J.pick(6, Math.random); at = 0; score = 0; results = []; over = false; hints = 0; hintKey = ""; hinted = false
+        words = J.pick(6, Math.random, root.wordLang === "fr" ? J.BANK_FR : J.BANK); at = 0; score = 0; results = []; over = false; hints = 0; hintKey = ""; hinted = false
         msg = "Tap the letters in order to spell the word"; scramble(); saveGame()
     }
     function advance() {

@@ -57,8 +57,14 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 - Shopping: Edit adds your own items with the keyboard, takes items off the grid, and brings the standard items back.
 - Notes: a home tile can open one note directly (Settings › Home screen › Apps › Notes), and the editor has a Clear
   button for the page (Undo brings it back).
+- French word games: with the language set to Français, Five Letters (AZERTY keys), Ghost, Word Hive, Word Grid
+  (French dice), Word Ladder, Word Chain, Typing (words and passages), Tessera (French tiles and values), Hangman, Word
+  Search, Jumble and Cryptogram (proverbs and quotes) use French words, and the Crossword has French grids with
+  definitions from the Wiktionnaire. Words are typed without accents.
+  Other languages can bring their own word list (docs/languages.md).
 
 ### Changed
+- Word Grid, Word Ladder, Word Chain and Typing read the word list from `words/` like the other word games.
 - Flashcards: a long quiz question, its answers and the explanation scroll instead of being cut off, and a long set
   name on the Set button goes over two lines. Saving a multiple-choice card works (Save stayed grey).
 - Shopping: items added from the phone page stay on the list after you tick them off, so they can be used again.

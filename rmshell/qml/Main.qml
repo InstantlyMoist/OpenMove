@@ -38,6 +38,34 @@ Rectangle {
     // dates with day and month names in the chosen language: use instead of Qt.formatDate/formatDateTime/formatTime
     readonly property var loc: Qt.locale(i18n.lang === "en" ? "en_GB" : i18n.lang)
     function fmtDate(d, f) { return new Date(d).toLocaleString(root.loc, f === undefined ? "d MMMM yyyy" : f) }
+    // ── word lists of the word games. words/<lang>.txt holds every valid word of a language (no accents, one per
+    // line) and words/<lang>-common.txt the everyday ones; your own words-<lang>.txt (and words-<lang>-common.txt)
+    // in the languages folder wins. A language without a list plays with English (words/enable1.txt).
+    function wordsFile(kind) {
+        var l = i18n.lang, name = kind ? l + "-" + kind : l
+        if (l !== "en") {
+            var own = "file://" + i18n.userDir + "/words-" + name + ".txt"
+            if (sys.fileExists(own)) return own
+            if (l === "fr") return String(Qt.resolvedUrl("words/" + name + ".txt"))      // French ships with the app: no lookup needed
+            var inc = String(Qt.resolvedUrl("words/" + name + ".txt"))
+            if (sys.fileExists(inc)) return inc
+        }
+        return String(Qt.resolvedUrl("words/enable1.txt"))      // a string: callers test it with indexOf
+    }
+    // "en" when the word games use the English list, else the language code (a list exists for it)
+    readonly property string wordLang: i18n.lang === "fr" ? "fr" : (wordsFile("").indexOf("enable1") >= 0 ? "en" : i18n.lang)
+    // reads the list asynchronously: done(text), "" when it cannot be read
+    function loadWords(kind, done) {
+        // English: sys.wordList() (data/words.json if the user put a list there, else the bundled ENABLE list; read once)
+        if (wordLang === "en") { Qt.callLater(function() { done(sys.wordList()) }); return }
+        var x = new XMLHttpRequest()
+        x.onreadystatechange = function () {
+            if (x.readyState !== XMLHttpRequest.DONE) return
+            var txt = (x.status === 0 || x.status === 200) ? x.responseText : ""
+            Qt.callLater(function() { done(txt) })
+        }
+        x.open("GET", wordsFile(kind)); x.send()
+    }
     function fontOr(f, dflt) { return f && typeof fonts !== "undefined" && fonts.families.indexOf(f) >= 0 ? f : dflt }
 
     function touch() { lastInput = Date.now() }

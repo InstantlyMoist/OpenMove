@@ -2,7 +2,7 @@ import QtQuick
 import "GameSave.js" as GS
 Item {
     id: ws
-    readonly property var themes: [
+    readonly property var themesEn: [
         ["Animals", ["OTTER", "BADGER", "HERON", "BEAVER", "MOOSE", "FALCON", "LIZARD", "RABBIT", "WALRUS", "PANDA", "TIGER", "ZEBRA", "CAMEL", "GECKO", "LLAMA", "RAVEN"]],
         ["Fruit", ["APPLE", "MANGO", "CHERRY", "BANANA", "PAPAYA", "LEMON", "GRAPE", "PEACH", "MELON", "GUAVA", "KIWI", "LYCHEE", "QUINCE", "APRICOT", "PLUM", "FIG"]],
         ["Space", ["PLANET", "COMET", "GALAXY", "NEBULA", "ORBIT", "ROCKET", "SATURN", "VENUS", "METEOR", "PULSAR", "QUASAR", "LUNAR", "SOLAR", "COSMOS", "MARS", "STAR"]],
@@ -12,6 +12,18 @@ Item {
         ["Sports", ["TENNIS", "SOCCER", "HOCKEY", "ROWING", "GOLF", "RUGBY", "CYCLING", "BOXING", "KARATE", "SKIING", "SAILING", "DARTS", "POLO", "JUDO", "SURFING", "CHESS"]],
         // t: "Animals"  // t: "Fruit"  // t: "Space"  // t: "Kitchen"  // t: "Weather"  // t: "Music"  // t: "Sports"  // t: "Holland"
         ["Holland", ["TULIP", "WINDMILL", "CANAL", "BICYCLE", "CHEESE", "DIKE", "POLDER", "CLOGS", "HERRING", "DUNES", "BRIDGE", "BARGE", "STROOP", "GOUDA", "DELFT", "SLUICE"]]]
+    // French lists (no accents) for the same themes: the theme names are translated like any other text
+    readonly property var themesFr: [
+        ["Animals", ["LOUTRE", "BLAIREAU", "HERON", "CASTOR", "ELAN", "FAUCON", "LEZARD", "LAPIN", "MORSE", "PANDA", "TIGRE", "ZEBRE", "CHAMEAU", "GECKO", "LAMA", "CORBEAU"]],
+        ["Fruit", ["POMME", "MANGUE", "CERISE", "BANANE", "PAPAYE", "CITRON", "RAISIN", "PECHE", "MELON", "GOYAVE", "KIWI", "LITCHI", "COING", "ABRICOT", "PRUNE", "FIGUE"]],
+        ["Space", ["PLANETE", "COMETE", "GALAXIE", "NEBULEUSE", "ORBITE", "FUSEE", "SATURNE", "VENUS", "METEORE", "PULSAR", "QUASAR", "LUNE", "SOLEIL", "COSMOS", "MARS", "ETOILE"]],
+        ["Kitchen", ["FOUET", "LOUCHE", "CUILLERE", "BOUILLOIRE", "FOUR", "RAPE", "POELE", "GRILLE", "MIXEUR", "FOURCHETTE", "COUTEAU", "ASSIETTE", "BOL", "PINCE", "PASSOIRE", "CASSEROLE"]],
+        ["Weather", ["TONNERRE", "NUAGE", "ORAGE", "BRUINE", "GRESIL", "BRISE", "GIVRE", "GRELE", "SOLEIL", "BRUME", "MOUSSON", "AVERSE", "TORNADE", "RAFALE", "NEIGE", "PLUIE"]],
+        ["Music", ["PIANO", "GUITARE", "VIOLON", "BATTERIE", "FLUTE", "TROMPETTE", "TEMPO", "ACCORD", "MELODIE", "RYTHME", "HAUTBOIS", "HARPE", "TUBA", "BANJO", "OPERA", "CHANT"]],
+        ["Sports", ["TENNIS", "FOOTBALL", "HOCKEY", "AVIRON", "GOLF", "RUGBY", "CYCLISME", "BOXE", "KARATE", "SKI", "VOILE", "FLECHETTES", "POLO", "JUDO", "SURF", "ECHECS"]],
+        ["Holland", ["TULIPE", "MOULIN", "CANAL", "VELO", "FROMAGE", "DIGUE", "POLDER", "SABOTS", "HARENG", "DUNES", "PONT", "PENICHE", "GOUDA", "MARAIS", "ECLUSE", "VENT"]]]
+    readonly property var themes: root.wordLang === "fr" ? themesFr : themesEn
+    readonly property bool fr: root.wordLang === "fr"
     readonly property int n: 12
     property int theme: 0
     property var grid: []
@@ -50,7 +62,7 @@ Item {
                     if (rr < 0 || rr >= ws.n || cc < 0 || cc >= ws.n || (g[rr * ws.n + cc] && g[rr * ws.n + cc] !== w[k])) { ok = false; break } cells.push(rr * ws.n + cc) }
                 if (!ok) continue
                 cells.forEach(function(ci, k2) { g[ci] = w[k2] }); placed.push({ w: w, cells: cells, found: false }); break } })
-        var abc = "AEEIOUABCDEFGHIKLMNOPRSTUVWY"
+        var abc = ws.fr ? "AEEEIIOUSSTTNNRRLLDCMPBFGHVAUQJ" : "AEEIOUABCDEFGHIKLMNOPRSTUVWY"
         for (i = 0; i < n * n; i++) if (!g[i]) g[i] = abc[Math.floor(Math.random() * abc.length)]
         grid = g; words = placed.sort(function(a, b) { return a.w < b.w ? -1 : 1 }); first = -1; flash = []; hints = 0; hintWord = ""; clearHint(); saveGame()
     }

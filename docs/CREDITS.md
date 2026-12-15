@@ -23,6 +23,10 @@ OpenMove's own code is MIT (see [LICENSE](../LICENSE)). It builds on, downloads 
 | [Princeton WordNet](https://wordnet.princeton.edu) | Crossword clues (3.0) and the Books dictionary (3.1), in `rmshell/qml/CrosswordClues.js`, `CrosswordBank.js` and `rmshell/qml/dict/` | WordNet licence |
 | [Lichess puzzle database](https://database.lichess.org) | Chess Puzzles, picked by `scripts/build-chess-puzzles.sh` | CC0 1.0 |
 | [ENABLE word list](https://github.com/dolph/dictionary) | Tessera word checks, `rmshell/qml/words/enable1.txt` | Public domain |
+| [an-array-of-french-words](https://github.com/words/an-array-of-french-words) | French word games, `rmshell/qml/words/fr.txt` (accents removed) | MIT |
+| [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (French, 2018) | everyday French words, `words/fr-common.txt`, `FiveLettersFr.js` | MIT |
+| [French-Wordlist](https://github.com/Taknok/French-Wordlist) | keeps English and slang out of the French Five Letters answers | MIT |
+| [Wiktionnaire](https://fr.wiktionary.org) via [kaikki.org](https://kaikki.org/frwiktionary/) (wiktextract) | French crossword clues, in `rmshell/qml/CrosswordCluesFr.js` and `CrosswordBankFr.js` | CC BY-SA 4.0 |
 | [Freedoom](https://freedoom.github.io) | Doom game data (downloaded) | BSD-3-Clause |
 | [DejaVu fonts](https://dejavu-fonts.github.io) | chess pieces, card suits and symbols | Bitstream Vera licence |
 | Theme fonts: [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans), [Silkscreen](https://github.com/googlefonts/silkscreen), [VT323](https://github.com/google/fonts/tree/main/ofl/vt323), [Fredoka](https://github.com/hafontia-zz/Fredoka), [Archivo Black](https://github.com/Omnibus-Type/ArchivoBlack), [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand), [Bangers](https://github.com/google/fonts/tree/main/ofl/bangers), [Audiowide](https://github.com/google/fonts/tree/main/ofl/audiowide), [Gloock](https://github.com/google/fonts/tree/main/ofl/gloock) | home screen themes, in `rmshell/qml/themes/*/fonts` with their licences | SIL OFL 1.1 |
