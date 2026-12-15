@@ -15,7 +15,13 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <QPointer>
 #include <zlib.h>
+#ifdef __linux__
+#include <sys/resource.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#endif
 
 using namespace mappack;
 
@@ -50,11 +56,33 @@ MapView::MapView(QQuickItem *parent) : QQuickPaintedItem(parent) {
     memset(&m_hd, 0, sizeof m_hd);
 }
 
+// the map file of a pack folder: map.omp (our format), else region.map or any single *.map (Mapsforge)
+static QString mapsforgeIn(const QString &dir) {
+    if (QFileInfo::exists(dir + "/region.map")) return dir + "/region.map";
+    const QStringList l = QDir(dir).entryList(QStringList() << "*.map", QDir::Files, QDir::Name);
+    return l.isEmpty() ? QString() : dir + "/" + l.first();
+}
+// bounding box of a Mapsforge file (lon/lat degrees) by mapping it for a moment
+static bool mapsforgeBox(const QString &path, QVariantMap &box, qint64 *bytes = nullptr) {
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) return false;
+    const qint64 n = f.size();
+    const uchar *m = f.map(0, n);
+    if (!m) return false;
+    mapsforge::File mf;
+    const bool ok = mf.open(m, n);
+    if (ok) { box["minLon"] = mf.minLon(); box["minLat"] = mf.minLat(); box["maxLon"] = mf.maxLon(); box["maxLat"] = mf.maxLat(); }
+    f.unmap(const_cast<uchar *>(m));
+    if (bytes) *bytes = n;
+    return ok;
+}
+
 void MapView::setPackDir(const QString &d) {
     // the same folder is loaded again too: its map file may have been updated or downloaded again
     m_dir = d;
     load();
     emit packDirChanged();
+    emit searchChanged();
     update();
 }
 
@@ -74,16 +102,33 @@ static QVariantMap boxOf(const Header &h) {
 }
 
 void MapView::unmapFile() {
+    stopIndexBuild();
+    if (m_sidx) { m_sfile.unmap(const_cast<uchar *>(m_sidx)); m_sidx = nullptr; }
+    if (m_sfile.isOpen()) m_sfile.close();
+    m_ssize = 0;
     if (m_map) { m_file.unmap(const_cast<uchar *>(m_map)); m_map = nullptr; }
 }
 
 void MapView::load() {
     m_cache.clear();
     m_box.clear();
-    m_loaded = false; m_size = 0;
+    m_loaded = false; m_size = 0; m_mf = false; m_gen++;
+    m_sstate = QStringLiteral("ready"); m_sprog = 0;
     unmapFile();
     if (m_file.isOpen()) { m_file.close(); }
     if (m_dir.isEmpty()) return;
+    const QString mfPath = QFileInfo::exists(m_dir + "/map.omp") ? QString() : mapsforgeIn(m_dir);
+    if (!mfPath.isEmpty()) {
+        m_file.setFileName(mfPath);
+        if (!m_file.open(QIODevice::ReadOnly)) return;
+        m_size = m_file.size();
+        m_map = m_size > 100 ? m_file.map(0, m_size) : nullptr;
+        if (!m_map || !m_mff.open(m_map, m_size)) { unmapFile(); m_file.close(); m_size = 0; return; }
+        m_box["minLon"] = m_mff.minLon(); m_box["minLat"] = m_mff.minLat(); m_box["maxLon"] = m_mff.maxLon(); m_box["maxLat"] = m_mff.maxLat();
+        m_mf = true; m_loaded = true;
+        if (!mapSearchFile()) startIndexBuild();
+        return;
+    }
     m_file.setFileName(m_dir + "/map.omp");
     if (!m_file.open(QIODevice::ReadOnly)) return;
     m_size = m_file.size();
@@ -104,18 +149,26 @@ QVariantList MapView::installedPacks() const {
     for (const QString &id : d.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
         QString dir = d.filePath(id);
         QFileInfo mf(dir + "/map.omp");
-        if (!mf.exists()) continue;
+        const QString mfPath = mf.exists() ? QString() : mapsforgeIn(dir);
         Header h;
-        if (!readHeader(mf.filePath(), h)) continue;
         QVariantMap m;
-        m["id"] = id; m["name"] = id; m["date"] = QString(); m["box"] = boxOf(h);
+        if (!mfPath.isEmpty()) {
+            mf = QFileInfo(mfPath);
+            QVariantMap bx;
+            if (!mapsforgeBox(mfPath, bx)) continue;
+            m["id"] = id; m["name"] = id; m["date"] = QString(); m["box"] = bx; m["format"] = "mapsforge"; m["source"] = QString();
+        } else {
+            if (!mf.exists() || !readHeader(mf.filePath(), h)) continue;
+            m["id"] = id; m["name"] = id; m["date"] = QString(); m["box"] = boxOf(h); m["format"] = "omp";
+        }
         QFile jf(dir + "/pack.json");
         if (jf.open(QIODevice::ReadOnly)) {
             QJsonObject o = QJsonDocument::fromJson(jf.readAll()).object();
             if (!o["name"].toString().isEmpty()) m["name"] = o["name"].toString();
             m["date"] = o["date"].toString();
+            m["source"] = o["source"].toString();
             QJsonArray bb = o["bbox"].toArray();
-            if (bb.size() == 4) {
+            if (bb.size() == 4 && mfPath.isEmpty()) {
                 QVariantMap b;
                 b["minLon"] = bb[0].toDouble(); b["minLat"] = bb[1].toDouble(); b["maxLon"] = bb[2].toDouble(); b["maxLat"] = bb[3].toDouble();
                 m["box"] = b;
@@ -135,6 +188,25 @@ bool MapView::writePackInfo(const QString &id, const QString &name, const QStrin
     o["id"] = id; o["name"] = name; o["format"] = int(VERSION); o["file"] = "map.omp";
     o["bbox"] = QJsonArray{h.bbox[0] / 1e7, h.bbox[1] / 1e7, h.bbox[2] / 1e7, h.bbox[3] / 1e7};
     o["size"] = double(QFileInfo(dir + "/map.omp").size());
+    o["date"] = date.isEmpty() ? QDate::currentDate().toString(Qt::ISODate) : date;
+    QFile f(dir + "/pack.json");
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+    f.write(QJsonDocument(o).toJson(QJsonDocument::Compact));
+    return true;
+}
+
+bool MapView::verifyMapsforge(const QString &path) const { return mapsforge::checkFile(path.toStdString()); }
+
+bool MapView::writeMapsforgeInfo(const QString &id, const QString &name, const QString &source, const QString &date) const {
+    QString dir = mapsFolder() + "/" + id;
+    QString path = dir + "/region.map";
+    QVariantMap b;
+    qint64 bytes = 0;
+    if (!mapsforgeBox(path, b, &bytes)) return false;
+    QJsonObject o;
+    o["id"] = id; o["name"] = name; o["source"] = source; o["format"] = "mapsforge"; o["file"] = "region.map";
+    o["bbox"] = QJsonArray{b["minLon"].toDouble(), b["minLat"].toDouble(), b["maxLon"].toDouble(), b["maxLat"].toDouble()};
+    o["size"] = double(bytes);
     o["date"] = date.isEmpty() ? QDate::currentDate().toString(Qt::ISODate) : date;
     QFile f(dir + "/pack.json");
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
@@ -205,18 +277,101 @@ const MapView::Tile *MapView::tile(int level, quint32 tx, quint32 ty) {
     return t;
 }
 
+// A Mapsforge tile as the drawing code wants it. The key holds the zoom: what is decoded depends on it.
+const MapView::Tile *MapView::tileMf(int sub, quint32 tx, quint32 ty, int z, bool buildings) {
+    quint64 key = (1ULL << 63) | (quint64(sub & 3) << 60) | (quint64(z & 31) << 54) | (quint64(ty & 0x7ffffff) << 27) | (tx & 0x7ffffff);
+    if (Tile *t = m_cache.object(key)) return t;
+    mapsforge::Tile d;
+    if (!m_mff.decode(sub, tx, ty, z, buildings, false, d)) return nullptr;
+    auto *t = new Tile;
+    t->xy = QVector<qint16>(d.xy.begin(), d.xy.end());
+    t->rings.reserve(int(d.rings.size())); t->areas.reserve(int(d.areas.size())); t->lines.reserve(int(d.lines.size()));
+    for (const auto &r : d.rings) t->rings.append({r.off, r.n});
+    for (const auto &a : d.areas) t->areas.append({a.kind, a.ring0, a.nRings});
+    for (const auto &l : d.lines) t->lines.append({l.type, l.off, l.n});
+    for (const auto &l : d.labels) t->labels.append({l.kind, l.x, l.y, QString::fromUtf8(l.name.data(), int(l.name.size()))});
+    m_cache.insert(key, t, t->xy.size() / 2 + t->labels.size() * 8 + 16);
+    return t;
+}
+
+// ---- name index of a Mapsforge pack (search.idx next to the map), built on a low priority thread
+bool MapView::mapSearchFile() {
+    if (m_sidx) { m_sfile.unmap(const_cast<uchar *>(m_sidx)); m_sidx = nullptr; }
+    if (m_sfile.isOpen()) m_sfile.close();
+    m_sfile.setFileName(m_dir + "/search.idx");
+    if (!m_sfile.open(QIODevice::ReadOnly)) return false;
+    m_ssize = m_sfile.size();
+    mapsforge::SearchIndexHeader h;
+    bool ok = m_ssize >= qint64(sizeof h);
+    const uchar *m = ok ? m_sfile.map(0, m_ssize) : nullptr;
+    if (m) memcpy(&h, m, sizeof h);
+    ok = m && memcmp(h.magic, "OMS1", 4) == 0 && h.version == 1 && h.mapSize == quint64(m_size) && h.mapDate == quint64(m_mff.dateMs())
+         && h.recOff + h.recCount * sizeof(SearchRec) <= quint64(m_ssize) && h.blobOff + h.blobLen <= quint64(m_ssize);
+    if (!ok) { if (m) m_sfile.unmap(const_cast<uchar *>(m)); m_sfile.close(); return false; }
+    m_sidx = m;
+    m_sstate = QStringLiteral("ready");
+    return true;
+}
+
+void MapView::stopIndexBuild() {
+    m_idxCancel = true;
+    if (m_idxThread.joinable()) m_idxThread.join();
+}
+
+void MapView::startIndexBuild() {
+    stopIndexBuild();
+    m_idxCancel = false;
+    m_sstate = QStringLiteral("building"); m_sprog = 0;
+    const int gen = m_gen;
+    const std::string out = (m_dir + "/search.idx").toStdString();
+    const qint64 size = m_size;
+    m_idxThread = std::thread([this, gen, out, size] {
+#ifdef __linux__
+        setpriority(PRIO_PROCESS, id_t(syscall(SYS_gettid)), 15);        // the map stays usable: this thread gets what is left
+#endif
+        auto progress = [this, gen](int pct) {
+            QMetaObject::invokeMethod(this, [this, gen, pct] { if (gen == m_gen) { m_sprog = pct; emit searchChanged(); } }, Qt::QueuedConnection);
+        };
+        std::string summary;
+        const bool ok = mapsforge::buildSearchIndex(m_mff, size, out, progress, m_idxCancel, &summary);
+        if (m_idxCancel) return;
+        if (const char *e = std::getenv("MAPVIEW_PROFILE")) { if (*e) fprintf(stderr, "search index: %s\n", ok ? summary.c_str() : "failed"); }
+        QMetaObject::invokeMethod(this, [this, gen, ok] {
+            if (gen != m_gen) return;
+            m_sstate = ok && mapSearchFile() ? QStringLiteral("ready") : QStringLiteral("none");
+            m_sprog = 100;
+            emit searchChanged();
+        }, Qt::QueuedConnection);
+    });
+}
+
 // ---- search
+bool MapView::searchView(SearchView &v) const {
+    if (!m_loaded) return false;
+    if (m_mf) {
+        if (!m_sidx) return false;
+        mapsforge::SearchIndexHeader h;
+        memcpy(&h, m_sidx, sizeof h);
+        v.recs = m_sidx + h.recOff; v.n = h.recCount; v.blob = reinterpret_cast<const char *>(m_sidx + h.blobOff); v.blobLen = h.blobLen;
+        return true;
+    }
+    if (m_hd.searchOff + m_hd.searchCount * sizeof(SearchRec) > quint64(m_size) || m_hd.blobOff + m_hd.blobLen > quint64(m_size)) return false;
+    v.recs = m_map + m_hd.searchOff; v.n = m_hd.searchCount; v.blob = reinterpret_cast<const char *>(m_map + m_hd.blobOff); v.blobLen = m_hd.blobLen;
+    return true;
+}
+
 QVariantList MapView::search(const QString &query, int limit, double nearLon, double nearLat) const {
     QVariantList out;
     if (!m_loaded) return out;
     std::string q = fold(query.toUtf8().toStdString());
     if (q.empty()) return out;
-    const quint64 n = m_hd.searchCount;
-    if (m_hd.searchOff + n * sizeof(SearchRec) > quint64(m_size) || m_hd.blobOff + m_hd.blobLen > quint64(m_size)) return out;
-    const uchar *recs = m_map + m_hd.searchOff;
-    const char *blob = reinterpret_cast<const char *>(m_map + m_hd.blobOff);
+    SearchView sv;
+    if (!searchView(sv)) return out;
+    const quint64 n = sv.n, blobLen = sv.blobLen;
+    const uchar *recs = sv.recs;
+    const char *blob = sv.blob;
     auto rec = [&](quint64 i) { SearchRec r; memcpy(&r, recs + i * sizeof(SearchRec), sizeof r); return r; };
-    auto key = [&](const SearchRec &r) { return r.keyOff < m_hd.blobLen ? blob + r.keyOff : ""; };
+    auto key = [&](const SearchRec &r) { return r.keyOff < blobLen ? blob + r.keyOff : ""; };
     quint64 lo = 0, hi = n;                                     // first record whose key >= q
     while (lo < hi) { quint64 mid = (lo + hi) / 2; if (strcmp(key(rec(mid)), q.c_str()) < 0) lo = mid + 1; else hi = mid; }
     struct Hit { SearchRec r; int exact; double d; };
@@ -243,7 +398,7 @@ QVariantList MapView::search(const QString &query, int limit, double nearLon, do
     QSet<QString> seen;
     for (const Hit &h : hits) {
         if (out.size() >= limit) break;
-        QString name = QString::fromUtf8(h.r.nameOff < m_hd.blobLen ? blob + h.r.nameOff : "");
+        QString name = QString::fromUtf8(h.r.nameOff < blobLen ? blob + h.r.nameOff : "");
         QString id = name + "|" + QString::number(h.r.lon) + "|" + QString::number(h.r.lat);
         if (seen.contains(id)) continue;
         seen.insert(id);
@@ -257,6 +412,28 @@ QVariantList MapView::search(const QString &query, int limit, double nearLon, do
 
 QString MapView::nearestName(double lon, double lat) {
     if (!m_loaded) return QString();
+    if (m_mf) {
+        const int si = m_mff.subForZoom(13);
+        const mapsforge::Sub &s = m_mff.sub(si);
+        const quint32 tx = quint32(std::floor((lon + 180.0) / 360.0 * std::ldexp(1.0, s.base)));
+        const quint32 ty = quint32(std::floor((1.0 - std::asinh(std::tan(lat * M_PI / 180.0)) / M_PI) / 2.0 * std::ldexp(1.0, s.base)));
+        QString best; double bd = 5000.0;
+        m_cache.setMaxCost(1 << 30);
+        for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
+            const Tile *t = tileMf(si, tx + dx, ty + dy, 13, false);
+            if (!t) continue;
+            for (const Lab &l : t->labels) {
+                if (l.kind > 3 && l.kind != 6) continue;
+                double plon, plat;
+                mapsforge::File::unitToLonLat(s.base, tx + dx, ty + dy, l.x, l.y, plon, plat);
+                double mx = (plon - lon) * 111320.0 * std::cos(lat * M_PI / 180.0), my = (plat - lat) * 110574.0;
+                double d = std::sqrt(mx * mx + my * my);
+                if (d < bd) { bd = d; best = l.name; }
+            }
+        }
+        m_cache.setMaxCost(kCacheCost);
+        return best;
+    }
     const LevelInfo &li = m_hd.level[1];
     double tw = li.tileW / 1e7, th = li.tileH / 1e7;
     int tx = int(std::floor((lon + 180.0) / tw)), ty = int(std::floor((90.0 - lat) / th));
@@ -304,7 +481,24 @@ void MapView::paint(QPainter *p) {
     // the tiles in view (and in the pack's box), decoded now and kept for this paint
     m_cache.setMaxCost(1 << 30);
     std::vector<TV> base, bld;
-    {
+    if (m_mf) {
+        const int si = m_mff.subForZoom(z);
+        const mapsforge::Sub &s = m_mff.sub(si);
+        const double n = std::ldexp(1.0, s.base);
+        const double lonW = lonOfX(ox - mg, z0), lonE = lonOfX(ox + w + mg, z0), latN = latOfY(oy - mg, z0), latS = latOfY(oy + h + mg, z0);
+        auto clampT = [&](double v, quint32 lo, quint32 hi) { return v < lo ? lo : v > hi ? hi : quint32(v); };
+        const quint32 tx0 = clampT(std::floor((lonW + 180.0) / 360.0 * n), s.tx0, s.tx1), tx1 = clampT(std::floor((lonE + 180.0) / 360.0 * n), s.tx0, s.tx1);
+        auto tyOf = [&](double lat) { lat = std::max(-85.0511, std::min(85.0511, lat)); return std::floor((1.0 - std::asinh(std::tan(lat * M_PI / 180.0)) / M_PI) / 2.0 * n); };
+        const quint32 ty0 = clampT(tyOf(latN), s.ty0, s.ty1), ty1 = clampT(tyOf(latS), s.ty0, s.ty1);
+        const double tilePx = TILE * std::pow(2.0, z0 - s.base);
+        const bool inX = lonE >= m_mff.minLon() - 0.5 && lonW <= m_mff.maxLon() + 0.5, inY = latS <= m_mff.maxLat() + 0.5 && latN >= m_mff.minLat() - 0.5;
+        if (inX && inY)
+            for (quint32 ty = ty0; ty <= ty1; ty++) for (quint32 tx = tx0; tx <= tx1; tx++) {
+                const double sx0 = (double(tx) / n) * TILE * std::pow(2.0, z0) - ox, sy0 = (double(ty) / n) * TILE * std::pow(2.0, z0) - oy;
+                TV tv{nullptr, sx0, sy0, tilePx / mapsforge::EXT, tilePx / mapsforge::EXT};
+                if (const Tile *t = tileMf(si, tx, ty, z, buildings)) { tv.t = t; base.push_back(tv); if (buildings) bld.push_back(tv); }
+            }
+    } else {
         const LevelInfo &li = m_hd.level[level];
         const double tw = li.tileW / 1e7, th = li.tileH / 1e7;
         double lonW = std::max(lonOfX(ox - mg, z0), m_hd.bbox[0] / 1e7 - tw), lonE = std::min(lonOfX(ox + w + mg, z0), m_hd.bbox[2] / 1e7 + tw);
@@ -342,11 +536,13 @@ void MapView::paint(QPainter *p) {
     lap("tiles");
     // 1. land use: water and parks, buildings from zoom 15 on
     p->setPen(Qt::NoPen);
-    static const int areaOrder[3] = {1, 0, 2};          // parks first, then water on top (reserves often cover lakes), buildings last
-    for (int ai = 0; ai < 3; ai++) {
+    // Mapsforge files carry the sea as polygons (3) with the land cut out of them (4): these go first
+    static const int areaOrder[5] = {3, 4, 1, 0, 2};    // sea, land, parks, then water on top (reserves often cover lakes), buildings last
+    for (int ai = 0; ai < 5; ai++) {
         const int kind = areaOrder[ai];
         const std::vector<TV> &src = kind == 2 ? bld : base;
-        p->setBrush(kind == 0 ? kWater : kind == 1 ? kGreen : kBuilding);
+        p->setRenderHint(QPainter::Antialiasing, kind != 3 && kind != 4);      // no hairline seams between sea tiles
+        p->setBrush(kind == 0 || kind == 3 ? kWater : kind == 1 ? kGreen : kind == 4 ? QColor(Qt::white) : kBuilding);
         for (const TV &tv : src) {
             for (const Area &a : tv.t->areas) {
                 if (a.kind != kind) continue;
@@ -355,7 +551,7 @@ void MapView::paint(QPainter *p) {
                 bool any = false;
                 for (int r = 0; r < a.nRings; r++) {
                     const Ring &rg = tv.t->rings[a.ring0 + r];
-                    if (!build(tv, rg.off, rg.n, true, 0.6)) { if (r == 0) break; continue; }
+                    if (!build(tv, rg.off, rg.n, true, m_mf && z <= 13 ? 1.5 : 0.6)) { if (r == 0) break; continue; }
                     if (pts.size() < 3) continue;
                     path.addPolygon(QPolygonF(pts)); path.closeSubpath();
                     any = true;
@@ -364,12 +560,15 @@ void MapView::paint(QPainter *p) {
             }
         }
     }
+    p->setRenderHint(QPainter::Antialiasing, true);
     lap("areas");
-    // 2. lines: one path per type across all tiles, drawn in one stroke
+    // 2. lines: one path per type across all tiles, drawn in one stroke. A Mapsforge file is not simplified per zoom the way
+    // a pack is, so points closer than a pixel or two are dropped when zoomed out.
+    const double lineStep = !m_mf ? 0.7 : z <= 11 ? 3.0 : z <= 13 ? 3.0 : 1.2;
     QPainterPath lp[LINE_TYPES];
     for (const TV &tv : base)
         for (const Line &l : tv.t->lines) {
-            if (build(tv, l.off, l.n, false, 0.7) && pts.size() >= 2) lp[l.type].addPolygon(QPolygonF(pts));
+            if (build(tv, l.off, l.n, false, lineStep) && pts.size() >= 2) lp[l.type].addPolygon(QPolygonF(pts));
         }
     lap("line paths");
     p->setBrush(Qt::NoBrush);
