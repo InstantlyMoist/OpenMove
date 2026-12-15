@@ -121,18 +121,103 @@ test("search: a limit trims the list", () => {
     assert.equal(M.searchPlaces(PLACES, "l", 2).length, 2)
 })
 
-test("validPacks keeps only well formed https packs", () => {
-    const packs = M.validPacks({ packs: [
-        { id: "lu", name: "Luxembourg", bytes: 1000, url: "https://example.org/lu.pack" },
-        { id: "Bad Id", bytes: 5, url: "https://example.org/x" },
-        { id: "nl", bytes: 10, url: "http://insecure.example/nl" },
-        { id: "zero", bytes: 0, url: "https://example.org/z" },
-        null,
-    ] })
-    assert.equal(packs.length, 1)
-    assert.equal(packs[0].id, "lu")
-    assert.equal(packs[0].sha256, "")
-    assert.deepEqual(M.validPacks({}), [])
+// the captured directory listings of https://download.mapsforge.org/maps/v5/ (root, europe/, north-america/us/)
+const fsx = require("node:fs"), pathx = require("node:path")
+const fx = (n) => fsx.readFileSync(pathx.join(__dirname, "fixtures", n), "utf8")
+
+test("parseSize reads Apache sizes", () => {
+    assert.equal(M.parseSize("346K"), 346 * 1024)
+    assert.equal(M.parseSize(" 44M"), 44 * 1048576)
+    assert.equal(M.parseSize("2.4M"), Math.round(2.4 * 1048576))
+    assert.equal(M.parseSize("3.3G"), Math.round(3.3 * 1073741824))
+    assert.equal(M.parseSize("  - "), 0)
+    assert.equal(M.parseSize(""), 0)
+})
+
+test("regionName makes readable names", () => {
+    assert.equal(M.regionName("bosnia-herzegovina.map"), "Bosnia Herzegovina")
+    assert.equal(M.regionName("north-america/"), "North America")
+    assert.equal(M.regionName("us/"), "US")
+    assert.equal(M.regionName("netherlands.map"), "Netherlands")
+    assert.equal(M.regionName("ireland-and-northern-ireland.map"), "Ireland And Northern Ireland")
+})
+
+test("parseListing: the continents of the root listing", () => {
+    const rows = M.parseListing(fx("mapsforge-root.html"))
+    const names = rows.map(r => r.name)
+    for (const c of ["africa", "asia", "australia-oceania", "central-america", "europe", "north-america", "russia", "south-america"]) assert.ok(names.includes(c), c)
+    assert.ok(rows.every(r => r.dir && r.href.endsWith("/")))
+    assert.ok(!names.some(n => /parent|\?C=/i.test(n)))
+    const eu = rows.find(r => r.name === "europe")
+    assert.equal(eu.title, "Europe")
+    assert.equal(eu.date, "2026-12-11 23:31")
+})
+
+test("parseListing: europe is sorted by name, with size and date", () => {
+    const rows = M.parseListing(fx("mapsforge-europe.html"))
+    const names = rows.map(r => r.name)
+    const key = n => n.replace(/\.map$/, "")
+    assert.deepEqual(names.map(key), names.map(key).sort((a, b) => a < b ? -1 : a > b ? 1 : 0))
+    const i = rows.findIndex(r => r.name === "germany.map")
+    assert.equal(rows[i].dir, false)                 // germany.map comes before the germany/ folder
+    assert.equal(rows[i + 1].name, "germany")
+    assert.equal(rows[i + 1].dir, true)
+    const nl = rows.find(r => r.name === "netherlands.map")
+    assert.equal(nl.href, "netherlands.map")
+    assert.equal(nl.dir, false)
+    assert.ok(nl.bytes > 500e6 && nl.bytes < 1.2e9, "NL size " + nl.bytes)
+    assert.match(nl.date, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/)
+    const mc = rows.find(r => r.name === "monaco.map")
+    assert.equal(mc.bytes, 346 * 1024)
+    assert.equal(mc.date, "2026-09-11 07:54")
+    assert.ok(rows.some(r => r.dir && r.name === "germany"))
+    assert.ok(rows.some(r => !r.dir && r.name === "germany.map"))          // a folder and a map of the same name
+    assert.equal(rows.find(r => r.name === "bosnia-herzegovina.map").title, "Bosnia Herzegovina")
+})
+
+test("parseListing: long names are cut in the link text but not in the href", () => {
+    const rows = M.parseListing(fx("mapsforge-us.html"))
+    const dc = rows.find(r => r.href === "district-of-columbia.map")
+    assert.ok(dc)
+    assert.equal(dc.title, "District Of Columbia")
+    assert.ok(rows.length > 40)
+})
+
+test("parseListing ignores parents, sort links, other files and odd hrefs", () => {
+    const html = '<table><tr><td><a href="?C=N;O=D">Name</a></td></tr>' +
+        '<tr><td><a href="/maps/">Parent Directory</a></td><td align="right">  - </td><td>&nbsp;</td></tr>' +
+        '<tr><td><a href="readme.txt">readme.txt</a></td><td align="right">2026-01-01 10:00  </td><td align="right">1K</td><td>&nbsp;</td></tr>' +
+        '<tr><td><a href="../evil.map">evil.map</a></td><td align="right">2026-01-01 10:00  </td><td align="right">1K</td><td>&nbsp;</td></tr>' +
+        '<tr><td><a href="http://x.example/a.map">a.map</a></td><td align="right">2026-01-01 10:00  </td><td align="right">1K</td><td>&nbsp;</td></tr>' +
+        '<tr><td><a href="ok.map">ok.map</a></td><td align="right">2026-02-03 04:05  </td><td align="right">1.5M</td><td>&nbsp;</td></tr></table>'
+    const rows = M.parseListing(html)
+    assert.equal(rows.length, 1)
+    assert.equal(rows[0].name, "ok.map")
+    assert.equal(rows[0].bytes, Math.round(1.5 * 1048576))
+    assert.deepEqual(M.parseListing(""), [])
+    assert.deepEqual(M.parseListing(null), [])
+})
+
+test("packId, mapsUrl and mapEntry", () => {
+    assert.equal(M.packId("europe/netherlands.map"), "europe-netherlands")
+    assert.equal(M.packId("north-america/us/alaska-1.map"), "north-america-us-alaska-1")
+    assert.equal(M.mapsUrl("europe/monaco.map"), "https://download.mapsforge.org/maps/v5/europe/monaco.map")
+    assert.equal(M.mapsUrl(""), "https://download.mapsforge.org/maps/v5/")
+    assert.equal(M.mapsUrl("../etc/passwd"), "")
+    assert.equal(M.mapsUrl("/abs"), "")
+    const e = M.mapEntry("europe/", { name: "luxembourg.map", dir: false, bytes: 100, date: "2026-09-11 06:41", title: "Luxembourg" })
+    assert.deepEqual(e, { id: "europe-luxembourg", name: "Luxembourg", url: "https://download.mapsforge.org/maps/v5/europe/luxembourg.map",
+        path: "europe/luxembourg.map", bytes: 100, date: "2026-09-11 06:41", region: "Europe" })
+    assert.equal(M.mapEntry("europe/", { name: "germany", dir: true }), null)
+    assert.ok(/^[a-z0-9-]+$/.test(e.id))
+    assert.ok(e.url.startsWith("https://"))
+})
+
+test("the old release index is gone", () => {
+    const qml = fsx.readFileSync(pathx.join(__dirname, "..", "rmshell/qml/Maps.qml"), "utf8")
+    const lib = fsx.readFileSync(pathx.join(__dirname, "..", "rmshell/qml/MapsLib.js"), "utf8")
+    assert.ok(!qml.includes("maps-1") && !lib.includes("maps-1") && !qml.includes("packs.json"))
+    assert.ok(qml.includes("download.mapsforge.org") || lib.includes("download.mapsforge.org"))
 })
 
 test("sizeLabel", () => {
@@ -168,13 +253,15 @@ test("bookmarks: add, dedupe nearby points, rename, remove", () => {
     assert.equal(M.addBookmark(null, { lon: 1, lat: 1 })[0].name, "Place")
 })
 
-test("hasUpdate: only a newer index version of the same pack counts", () => {
-    assert.equal(M.hasUpdate({ id: "nl", date: "2026-11-01" }, { id: "nl", version: "2026-12-01" }), true)
-    assert.equal(M.hasUpdate({ id: "nl", date: "2026-12-01" }, { id: "nl", version: "2026-12-01" }), false)
-    assert.equal(M.hasUpdate({ id: "nl", date: "" }, { id: "nl", version: "2026-12-01" }), true)
-    assert.equal(M.hasUpdate({ id: "nl", date: "2026-11-01" }, { id: "nl", version: "" }), false)
-    assert.equal(M.hasUpdate({ id: "lu", date: "2026-01-01" }, { id: "nl", version: "2026-12-01" }), false)
-    assert.equal(M.hasUpdate(null, { id: "nl", version: "x" }), false)
+test("hasUpdate: only a newer listing date of the same map counts", () => {
+    assert.equal(M.hasUpdate({ id: "nl", date: "2026-11-01 10:00" }, { id: "nl", date: "2026-12-01 09:00" }), true)
+    assert.equal(M.hasUpdate({ id: "nl", date: "2026-12-01 09:00" }, { id: "nl", date: "2026-12-01 09:00" }), false)
+    assert.equal(M.hasUpdate({ id: "nl", date: "2026-12-01 09:00" }, { id: "nl", date: "2026-11-01 09:00" }), false)
+    assert.equal(M.hasUpdate({ id: "nl", date: "" }, { id: "nl", date: "2026-12-01 09:00" }), true)
+    assert.equal(M.hasUpdate({ id: "nl", date: "2026-12-01" }, { id: "nl", date: "2026-12-01 09:00" }), false)   // same day
+    assert.equal(M.hasUpdate({ id: "nl", date: "2026-11-01" }, { id: "nl", date: "" }), false)
+    assert.equal(M.hasUpdate({ id: "lu", date: "2026-01-01" }, { id: "nl", date: "2026-12-01" }), false)
+    assert.equal(M.hasUpdate(null, { id: "nl", date: "x" }), false)
 })
 
 // The pack format is shared by the converter (scripts/map_pack.cpp) and the reader (rmshell/mapview.cpp)

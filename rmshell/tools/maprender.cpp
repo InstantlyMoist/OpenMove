@@ -6,6 +6,9 @@
 #include <QImage>
 #include <QPainter>
 #include <QElapsedTimer>
+#include <QCoreApplication>
+#include <QFile>
+#include <QFileInfo>
 #include <cstdio>
 
 int main(int argc, char **argv) {
@@ -31,9 +34,22 @@ int main(int argc, char **argv) {
         img.save(out);
         printf("zoom %s: first paint %.0f ms, repeat %.0f ms -> %s\n", argv[i], ms[0], ms[1], qPrintable(out));
     }
+    // a Mapsforge pack builds its name index in the background: wait for it (the map is usable meanwhile)
+    if (mv.format() == "mapsforge") {
+        QElapsedTimer t; t.start();
+        while (mv.searchState() == "building") { QCoreApplication::processEvents(QEventLoop::AllEvents, 50); }
+        printf("search index: %s after %.1f s, search.idx %lld bytes\n", qPrintable(mv.searchState()), t.elapsed() / 1000.0,
+               (long long)QFileInfo(QString(argv[1]) + "/search.idx").size());
+    }
+    // queries: MAPRENDER_QUERY="amster,damrak" (default amster)
+    const QStringList qs = QString(getenv("MAPRENDER_QUERY") && *getenv("MAPRENDER_QUERY") ? getenv("MAPRENDER_QUERY") : "amster").split(',');
     if (argc > 5) {
-        QVariantList r = mv.search("amster", 5, atof(argv[3]), atof(argv[4]));
-        for (const QVariant &v : r) { QVariantMap m = v.toMap(); printf("search amster: %s (%s) %.4f %.4f\n", qPrintable(m["name"].toString()), qPrintable(m["kind"].toString()), m["lon"].toDouble(), m["lat"].toDouble()); }
+        for (const QString &q : qs) {
+            QElapsedTimer t; t.start();
+            QVariantList r = mv.search(q, 5, atof(argv[3]), atof(argv[4]));
+            printf("search \"%s\": %zu hits in %.1f ms\n", qPrintable(q), size_t(r.size()), t.nsecsElapsed() / 1e6);
+            for (const QVariant &v : r) { QVariantMap m = v.toMap(); printf("  %s (%s) %.4f %.4f\n", qPrintable(m["name"].toString()), qPrintable(m["kind"].toString()), m["lon"].toDouble(), m["lat"].toDouble()); }
+        }
         printf("nearest: %s\n", qPrintable(mv.nearestName(atof(argv[3]), atof(argv[4]))));
     }
     return 0;

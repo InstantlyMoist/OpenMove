@@ -11,6 +11,7 @@ $RUN 'set -eu
 Q=/usr/include/aarch64-linux-gnu/qt6; INC="-I'"$R"'/rmshell -I$Q -I$Q/QtCore -I$Q/QtGui -I$Q/QtQuick -I$Q/QtQml"
 B=$(mktemp -d); cd $B
 /usr/lib/qt6/libexec/moc '"$R"'/rmshell/mapview.h -o moc_mapview.cpp
-g++ -O2 -fPIE -std=c++17 $INC '"$R"'/rmshell/mapview.cpp '"$R"'/rmshell/tools/maprender.cpp moc_mapview.cpp -o maprender -lQt6Core -lQt6Gui -lQt6Quick -lQt6Qml -lz
-MAPVIEW_PROFILE="'"${MAPVIEW_PROFILE:-}"'" QT_QPA_PLATFORM=offscreen ./maprender "'"$PACK"'" "'"$PREFIX"'" '"$*"'
+g++ -O2 -fPIE -std=c++17 $INC '"$R"'/rmshell/mapview.cpp '"$R"'/rmshell/mapsforge.cpp '"$R"'/rmshell/tools/maprender.cpp moc_mapview.cpp -o maprender -lQt6Core -lQt6Gui -lQt6Quick -lQt6Qml -lz -pthread
+T=; [ -x /usr/bin/time ] && T="/usr/bin/time -f PEAK_RSS_KB=%M,%es"
+MAPRENDER_QUERY="'"${MAPRENDER_QUERY:-}"'" MAPVIEW_PROFILE="'"${MAPVIEW_PROFILE:-}"'" QT_QPA_PLATFORM=offscreen $T ./maprender "'"$PACK"'" "'"$PREFIX"'" '"$*"'
 rm -rf $B'

@@ -120,6 +120,11 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 - Fonts on the phone page can be up to 40 MB (was 30), so big Chinese, Japanese and Korean fonts fit.
 - Waking from sleep refreshes the AI models list and the weather as soon as Wi-Fi is back.
 
+### Fixed
+- Maps downloads regions again, now straight from mapsforge.org (fixes the missing map index, issue #1): browse continents,
+  countries and regions with their sizes, download one and use it offline. Search works after a short "Preparing search"
+  step. Maps you copied onto the tablet in the old format still open.
+
 ## 0.10.1
 
 ### Added
