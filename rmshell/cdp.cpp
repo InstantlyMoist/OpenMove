@@ -534,7 +534,7 @@ void Cdp::inLookup(const QStringList &urls) {
             const QJsonArray assets = QJsonDocument::fromJson(r->readAll()).object()["assets"].toArray();
             for (const QJsonValue &a : assets) {
                 const QString n = a["name"].toString();
-                if (n.startsWith("openmove-chromium-") && n.endsWith("-aarch64.tar.gz")) { url = a["browser_download_url"].toString(); sumName = n + ".sha256"; }
+                if (n.startsWith("openmove-chromium-") && (n.endsWith("-aarch64.tgz") || n.endsWith("-aarch64.tar.gz"))) { url = a["browser_download_url"].toString(); sumName = n + ".sha256"; }
             }
             for (const QJsonValue &a : assets) if (a["name"].toString() == sumName) sum = a["browser_download_url"].toString();
         } else if (urls.size() == 1) { inFail("Could not reach GitHub: " + r->errorString()); return; }

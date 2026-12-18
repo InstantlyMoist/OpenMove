@@ -5,6 +5,15 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 
 ## Unreleased
 
+## 0.11.1
+
+### Fixed
+- Check for updates could download the Chromium add-on instead of the launcher and then say "This release cannot
+  install itself". It now picks the launcher bundle, and the add-ons are named .tgz so older versions pick the right one too.
+- Check for updates no longer hangs on "Asking GitHub..." when an update is still downloading in the background.
+- City search in Location & region finds "Kyoto Japan" or "Portland Oregon": a country or region after the name
+  narrows the results instead of finding nothing.
+
 ## 0.11.0
 
 ### Added

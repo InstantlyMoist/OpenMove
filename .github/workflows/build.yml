@@ -123,7 +123,11 @@ jobs:
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" dist-chromium/*.tar.gz dist-chromium/*.sha256 --clobber
+        # .tgz, not -aarch64.tar.gz: launchers up to 0.11.0 take any openmove-*-aarch64.tar.gz in the latest release as
+        # the launcher update (the last one by name), so the add-ons must not match that
+        run: |
+          for f in dist-chromium/*-aarch64.tar.gz; do b=${f%.tar.gz}; mv "$f" "$b.tgz"; mv "$f.sha256" "$b.tgz.sha256"; done
+          gh release upload "$GITHUB_REF_NAME" dist-chromium/*.tgz dist-chromium/*.tgz.sha256 --clobber
 
   # Headphone audio: the optional bluealsa/mpg123/espeak-ng download (installed from Settings › Bluetooth or Music)
   audio:
@@ -139,4 +143,8 @@ jobs:
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" dist-audio/*.tar.gz dist-audio/*.sha256 --clobber
+        # .tgz, not -aarch64.tar.gz: launchers up to 0.11.0 take any openmove-*-aarch64.tar.gz in the latest release as
+        # the launcher update (the last one by name), so the add-ons must not match that
+        run: |
+          for f in dist-audio/*-aarch64.tar.gz; do b=${f%.tar.gz}; mv "$f" "$b.tgz"; mv "$f.sha256" "$b.tgz.sha256"; done
+          gh release upload "$GITHUB_REF_NAME" dist-audio/*.tgz dist-audio/*.tgz.sha256 --clobber

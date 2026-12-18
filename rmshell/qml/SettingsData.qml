@@ -162,6 +162,7 @@ Item {
     // t: "Could not unpack the download: %1"
     // t: "This release cannot install itself. Use scripts/deploy.sh from the download."
     // t: "Could not start the installer."
+    // t: "An update is still downloading. This can take a few minutes."
     // t: "GitHub is limiting requests from this network. Try again in an hour."
     // t: "No release found on GitHub."
     // t: "GitHub answered with error %1."

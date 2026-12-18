@@ -547,7 +547,8 @@ QString Sys::netError(QNetworkReply *r) const {
 void Sys::updFail(const QString &msg) { m_updBusy = false; emit updateFailed(msg); }
 
 void Sys::checkUpdate(const QString &testName) {
-    if (m_updBusy) return;
+    // an update still downloading (the settings page was left and opened again): say so instead of waiting forever
+    if (m_updBusy) { emit updateProgress("An update is still downloading. This can take a few minutes."); return; }
     if (!m_nam) m_nam = new QNetworkAccessManager(this);
     // the same name CI gives a branch's test build: fix/pen-older-versions -> test-fix-pen-older-versions
     QString test = testName.trimmed().toLower().replace(QRegularExpression("[^a-z0-9._-]+"), "-");
@@ -573,7 +574,9 @@ void Sys::checkUpdate(const QString &testName) {
         QString sumName;
         for (const QJsonValue &a : o["assets"].toArray()) {
             const QString n = a["name"].toString();
-            if (n.startsWith("openmove-") && n.endsWith("-aarch64.tar.gz")) { m_updUrl = a["browser_download_url"].toString(); sumName = n + ".sha256"; }
+            // the launcher bundle is openmove-<version>-aarch64.tar.gz; the add-ons next to it
+            // (openmove-chromium-..., openmove-audio-...) match the same pattern but are not installers
+            if (n.startsWith("openmove-") && n.size() > 9 && n.at(9).isDigit() && n.endsWith("-aarch64.tar.gz")) { m_updUrl = a["browser_download_url"].toString(); sumName = n + ".sha256"; }
         }
         for (const QJsonValue &a : o["assets"].toArray())
             if (a["name"].toString() == sumName) m_updSumUrl = a["browser_download_url"].toString();
@@ -677,7 +680,9 @@ void Sys::installUpdate() {
                     p.setStandardOutputFile(QProcess::nullDevice());
                     p.setStandardErrorFile(QProcess::nullDevice());
                     qint64 pid = 0;
-                    if (!p.startDetached(&pid)) updFail("Could not start the installer.");
+                    if (!p.startDetached(&pid)) { updFail("Could not start the installer."); return; }
+                    // the installer restarts the launcher; if it never does, allow another try later
+                    QTimer::singleShot(300000, this, [this] { m_updBusy = false; });
                 });
                 tar->start("/bin/tar", {"xzf", file, "-C", UPD_DIR + "/x"});
             });

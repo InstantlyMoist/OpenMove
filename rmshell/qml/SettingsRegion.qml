@@ -21,13 +21,32 @@ Item {
         var q = kb.text.trim()
         if (!q) return
         searching = false; results = []; msg = root.t("Searching…")
-        var x = new XMLHttpRequest(), id = ++st.reqId
+        lookup(q, [], ++st.reqId)
+    }
+    // The geocoder only knows place names: "Kyoto Japan" finds nothing. Then try again without the last
+    // word(s) and keep the places whose country or region starts with them.
+    function lookup(name, rest, id) {
+        var x = new XMLHttpRequest()
         x.onreadystatechange = function() {
             if (x.readyState !== XMLHttpRequest.DONE || id !== st.reqId) return   // cancelled or a newer search
-            try { st.results = (JSON.parse(x.responseText).results || []).slice(0, 6) } catch (e) { st.results = [] }
+            var res = []
+            try { res = JSON.parse(x.responseText).results || [] } catch (e) {}
+            if (rest.length) {
+                var want = rest.join(" ").toLowerCase()
+                want = ({ usa: "us", america: "us", uk: "gb", england: "gb", scotland: "gb", wales: "gb" })[want] || want
+                res = res.filter(function(r) {
+                    return [r.country, r.admin1, r.country_code].some(function(v) { return !!v && String(v).toLowerCase().indexOf(want) === 0 })
+                })
+            }
+            var words = name.split(/[\s,]+/).filter(function(w) { return !!w })
+            if (!res.length && x.status === 200 && words.length > 1 && rest.length < 2) {
+                lookup(words.slice(0, -1).join(" "), [words[words.length - 1]].concat(rest), id)
+                return
+            }
+            st.results = res.slice(0, 6)
             st.msg = st.results.length ? root.t("Tap your city") : x.status === 200 ? root.t("No place found with that name") : root.t("Could not reach the geocoder. Check Wi-Fi.")
         }
-        x.open("GET", "https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name=" + encodeURIComponent(q))
+        x.open("GET", "https://geocoding-api.open-meteo.com/v1/search?count=" + (rest.length ? 20 : 6) + "&language=en&format=json&name=" + encodeURIComponent(name))
         x.send()
     }
     function pick(r) {

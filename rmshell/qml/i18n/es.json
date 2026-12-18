@@ -8112,5 +8112,6 @@
  "Regions inside": "Regiones dentro",
  "Search is not available for this map.": "La búsqueda no está disponible para este mapa.",
  "The downloaded file is damaged. Tap Download to try again.": "El archivo descargado está dañado. Toca Descargar para intentarlo de nuevo.",
- "The list of maps could not be loaded. Connect to Wi-Fi and try again.": "No se pudo cargar la lista de mapas. Conéctate a wifi y vuelve a intentarlo."
+ "The list of maps could not be loaded. Connect to Wi-Fi and try again.": "No se pudo cargar la lista de mapas. Conéctate a wifi y vuelve a intentarlo.",
+ "An update is still downloading. This can take a few minutes.": "Todavía se está descargando una actualización. Puede tardar unos minutos."
 }

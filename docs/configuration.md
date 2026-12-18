@@ -80,7 +80,7 @@ in memory until the launcher stops. Bookmarks and the last 100 pages are saved i
 - `browser.fullKeepProfile` (default `false`): keep Full page cookies and logins between sessions.
 - Headphone audio (Music, Radio, Full page sound, Test sound) needs the audio rootfs in `/home/root/rmshell/audio/`
   (built by `scripts/build-audio-rootfs.sh`; the in-app installer in Settings › Bluetooth or Music downloads
-  `openmove-audio-*.tar.gz` from the release). bluealsa runs in the systemd unit `openmove-audio` (MemoryMax 150M)
+  `openmove-audio-*.tgz` from the release). bluealsa runs in the systemd unit `openmove-audio` (MemoryMax 150M)
   while Bluetooth is on. Songs: MP3s in `/home/root/rmshell/music/`.
 
 ### Wi-Fi logins (captive portals)
