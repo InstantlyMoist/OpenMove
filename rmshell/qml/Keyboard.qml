@@ -8,8 +8,8 @@ Item {
     property bool shift: true                 // capitalise the next letter
     property bool caps: false
     property bool symbols: false
-    property bool more: false                 // second symbols page (#+=)
-    onSymbolsChanged: more = false
+    property int sp: 0                        // symbols page: 0 = 123, 1 = #+=, 2 = superscripts x², 3 = subscripts x₂
+    onSymbolsChanged: sp = 0
     signal enter
     signal hide
     // Settings › Keyboard & input: input.layout (qwerty|azerty|qwertz), input.numberRow, input.keyHeight (normal|large),
@@ -30,6 +30,10 @@ Item {
     readonly property var letters: layouts[layout] || layouts.qwerty
     readonly property var syms: [["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"], ["-", "/", ":", ";", "(", ")", "=", "&", "\"", "€"], [".", ",", "?", "!", "'", "@", "#"]]
     readonly property var syms2: [["[", "]", "{", "}", "#", "%", "^", "*", "+", "="], ["_", "\\", "|", "~", "<", ">", "$", "£", "¥", "•"], [".", ",", "?", "!", "'", "@", "&"]]
+    readonly property var syms3: [["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"], ["⁺", "⁻", "⁼", "⁽", "⁾", "ⁿ", "ⁱ", "ˣ", "ʸ", "ᵃ"], ["°", "→", "×", "·", "±", "Δ", "µ"]]
+    readonly property var syms4: [["₀", "₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈", "₉"], ["₊", "₋", "₌", "₍", "₎", "ₙ", "ᵢ", "ₓ", "ₐ", "ₑ"], ["°", "→", "×", "·", "±", "Δ", "µ"]]
+    readonly property var symPages: [syms, syms2, syms3, syms4]
+    readonly property var symNext: ["#+=", "x²", "x₂", "123"]      // label of the key that goes to the next symbols page
     // The cursor: `cur` is where letters go in and where backspace deletes (0..text.length). It follows the end of the
     // text whenever a page sets `text` itself (open, clear, switch field); the ◀ ▶ keys and a tap on the edit line
     // move it. While it is not at the end, an edit line with the caret appears above the keyboard.
@@ -76,15 +80,15 @@ Item {
                 Rectangle { width: 78; height: 84; radius: 14; color: nma.pressed ? "#ddd" : "white"; border.width: 3; border.color: "black"
                     Text { anchors.centerIn: parent; text: modelData; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: root.fs(36) }
                     MouseArea { id: nma; anchors.fill: parent; onClicked: kb.type(modelData) } } } }
-        Repeater { model: kb.writing ? [] : kb.symbols ? (kb.more ? kb.syms2 : kb.syms) : kb.letters
-            Row { readonly property int ri: index; spacing: 8; x: Math.max(0, (858 - implicitWidth) / 2)
+        Repeater { model: kb.writing ? [] : kb.symbols ? kb.symPages[kb.sp] : kb.letters
+            Row { id: keyRow; readonly property int ri: index; spacing: 8; x: Math.max(0, (858 - implicitWidth) / 2)
                 Item { visible: parent.ri === 2; width: 122; height: kb.kh
                     Rectangle { anchors.fill: parent; radius: 14; color: kb.caps ? "black" : kb.shift && !kb.symbols ? "#ddd" : "white"; border.width: 3; border.color: "black"
-                        Text { anchors.centerIn: parent; text: kb.symbols ? (kb.more ? "123" : "#+=") : "↑"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(kb.symbols ? 30 : 40); color: kb.caps ? "white" : "black" } }
-                    MouseArea { anchors.fill: parent; onClicked: { if (kb.symbols) { kb.more = !kb.more; return } if (kb.caps) { kb.caps = false; kb.shift = false } else if (kb.shift) kb.caps = true; else kb.shift = true } } }
+                        Text { anchors.centerIn: parent; text: kb.symbols ? kb.symNext[kb.sp] : "↑"; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(kb.symbols ? 30 : 40); color: kb.caps ? "white" : "black" } }
+                    MouseArea { anchors.fill: parent; onClicked: { if (kb.symbols) { kb.sp = (kb.sp + 1) % 4; return } if (kb.caps) { kb.caps = false; kb.shift = false } else if (kb.shift) kb.caps = true; else kb.shift = true } } }
                 Repeater { model: modelData
                     Rectangle { width: 78; height: kb.kh; radius: 14; color: ma.pressed ? "#ddd" : "white"; border.width: 3; border.color: "black"
-                        Text { anchors.centerIn: parent; text: (kb.shift || kb.caps) && !kb.symbols ? modelData.toUpperCase() : modelData; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: root.fs(40) }
+                        Text { anchors.centerIn: parent; text: (kb.shift || kb.caps) && !kb.symbols ? modelData.toUpperCase() : modelData; font.family: root.sans; font.weight: Font.DemiBold; font.pixelSize: root.fs(kb.symbols && kb.sp >= 2 && keyRow.ri < 2 ? 60 : 40) }
                         MouseArea { id: ma; anchors.fill: parent; onClicked: kb.type(modelData) } } }
                 Item { visible: parent.ri === 2; width: 122; height: kb.kh
                     Rectangle { anchors.fill: parent; radius: 14; color: bk.pressed ? "#ddd" : "white"; border.width: 3; border.color: "black"

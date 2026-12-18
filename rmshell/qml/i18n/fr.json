@@ -8113,5 +8113,18 @@
  "Search is not available for this map.": "La recherche n'est pas disponible pour cette carte.",
  "The downloaded file is damaged. Tap Download to try again.": "Le fichier téléchargé est abîmé. Touchez Télécharger pour réessayer.",
  "The list of maps could not be loaded. Connect to Wi-Fi and try again.": "La liste des cartes n'a pas pu être chargée. Connectez-vous au Wi-Fi et réessayez.",
- "An update is still downloading. This can take a few minutes.": "Une mise à jour est encore en cours de téléchargement. Cela peut prendre quelques minutes."
+ "An update is still downloading. This can take a few minutes.": "Une mise à jour est encore en cours de téléchargement. Cela peut prendre quelques minutes.",
+ "%1 sets": "%1 paquets",
+ "Change countdown": "Modifier le compte à rebours",
+ "Choose sets…": "Choisir des paquets…",
+ "Just once": "Une seule fois",
+ "MONTH": "MOIS",
+ "New countdown": "Nouveau compte à rebours",
+ "No countdowns. Tap Add to make one.": "Aucun compte à rebours. Touchez Ajouter pour en créer un.",
+ "Pick a date that hasn't passed yet.": "Choisissez une date qui n’est pas encore passée.",
+ "REPEATS": "RÉPÉTITION",
+ "TICK THE SETS TO STUDY AND QUIZ TOGETHER, THEN TAP USE": "COCHEZ LES PAQUETS À ÉTUDIER ET À RÉVISER ENSEMBLE, PUIS TOUCHEZ UTILISER",
+ "Type a name first.": "Saisissez d’abord un nom.",
+ "Use selected (%1)": "Utiliser la sélection (%1)",
+ "YEAR": "ANNÉE"
 }

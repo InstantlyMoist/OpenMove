@@ -8113,5 +8113,18 @@
  "Search is not available for this map.": "La búsqueda no está disponible para este mapa.",
  "The downloaded file is damaged. Tap Download to try again.": "El archivo descargado está dañado. Toca Descargar para intentarlo de nuevo.",
  "The list of maps could not be loaded. Connect to Wi-Fi and try again.": "No se pudo cargar la lista de mapas. Conéctate a wifi y vuelve a intentarlo.",
- "An update is still downloading. This can take a few minutes.": "Todavía se está descargando una actualización. Puede tardar unos minutos."
+ "An update is still downloading. This can take a few minutes.": "Todavía se está descargando una actualización. Puede tardar unos minutos.",
+ "%1 sets": "%1 grupos",
+ "Change countdown": "Cambiar cuenta atrás",
+ "Choose sets…": "Elegir grupos…",
+ "Just once": "Solo una vez",
+ "MONTH": "MES",
+ "New countdown": "Nueva cuenta atrás",
+ "No countdowns. Tap Add to make one.": "No hay cuentas atrás. Toca Añadir para crear una.",
+ "Pick a date that hasn't passed yet.": "Elige una fecha que aún no haya pasado.",
+ "REPEATS": "SE REPITE",
+ "TICK THE SETS TO STUDY AND QUIZ TOGETHER, THEN TAP USE": "MARCA LOS GRUPOS PARA ESTUDIAR Y HACER EL TEST JUNTOS, LUEGO TOCA USAR",
+ "Type a name first.": "Escribe primero un nombre.",
+ "Use selected (%1)": "Usar selección (%1)",
+ "YEAR": "AÑO"
 }

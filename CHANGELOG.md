@@ -5,6 +5,17 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 
 ## Unreleased
 
+## 0.11.2
+
+### Added
+- Countdowns: add your own (birthdays every year, a vacation just once), edit or delete them, and hide the built-in ones.
+- Flashcards: Choose sets… ticks several sets to study and quiz together.
+- Keyboard: superscript and subscript pages (x², x₂) behind the symbols key, for formulas like H₂O or 10⁻³.
+
+### Fixed
+- Flashcards: long questions, answers and explanations grow their box instead of running over the buttons.
+- Quick settings: the clock no longer runs into the battery and Wi-Fi line in 12-hour time.
+
 ## 0.11.1
 
 ### Fixed

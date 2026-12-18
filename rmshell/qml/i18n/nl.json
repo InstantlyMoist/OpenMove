@@ -8113,5 +8113,18 @@
  "Search is not available for this map.": "Zoeken werkt niet voor deze kaart.",
  "The downloaded file is damaged. Tap Download to try again.": "Het gedownloade bestand is beschadigd. Tik op Downloaden om het opnieuw te proberen.",
  "The list of maps could not be loaded. Connect to Wi-Fi and try again.": "De lijst met kaarten kon niet worden geladen. Maak verbinding met wifi en probeer het opnieuw.",
- "An update is still downloading. This can take a few minutes.": "Er wordt nog een update gedownload. Dit kan een paar minuten duren."
+ "An update is still downloading. This can take a few minutes.": "Er wordt nog een update gedownload. Dit kan een paar minuten duren.",
+ "%1 sets": "%1 sets",
+ "Change countdown": "Aftelling wijzigen",
+ "Choose sets…": "Sets kiezen…",
+ "Just once": "Eén keer",
+ "MONTH": "MAAND",
+ "New countdown": "Nieuwe aftelling",
+ "No countdowns. Tap Add to make one.": "Geen aftellingen. Tik op Toevoegen om er een te maken.",
+ "Pick a date that hasn't passed yet.": "Kies een datum die nog niet voorbij is.",
+ "REPEATS": "HERHAALT",
+ "TICK THE SETS TO STUDY AND QUIZ TOGETHER, THEN TAP USE": "VINK DE SETS AAN OM SAMEN TE LEREN EN TE OVERHOREN, TIK DAN OP GEBRUIKEN",
+ "Type a name first.": "Typ eerst een naam.",
+ "Use selected (%1)": "Selectie gebruiken (%1)",
+ "YEAR": "JAAR"
 }

@@ -88,3 +88,33 @@ test("deleting the default set drops only its cards and their progress", () => {
     assert.deepEqual(r.u.map(c => c.k), ["u2"]); assert.deepEqual(r.p, { u2: [1, 3], e1: [1, 1] })
     assert.equal(u.length, 3)
 })
+
+const S = load("FlashcardsSets")
+const cardsAll = [{ k: "u1", f: "a", b: "1" }, { k: "u2", f: "b", b: "2", s: "s1" }, { k: "u3", f: "c", b: "3", s: "s2" }, { k: "u4", f: "d", b: "4", s: "s2" }]
+test("several sets: encoding and union of their cards", () => {
+    assert.equal(S.encode(["s1", "", "s1"]), "+s1,~")
+    assert.deepEqual(S.decode("+s1,~"), ["s1", ""])
+    assert.deepEqual(S.decode("s1"), []); assert.ok(!S.isMulti("*")); assert.ok(S.isMulti("+s1,s2"))
+    assert.deepEqual(S.cardsIn(cardsAll, "+s1,s2").map(c => c.k), ["u2", "u3", "u4"])
+    assert.deepEqual(S.cardsIn(cardsAll, "+~,s2").map(c => c.k), ["u1", "u3", "u4"])
+    assert.deepEqual(S.cardsIn(cardsAll, "*").length, 4)
+    assert.deepEqual(S.cardsIn(cardsAll, "s2").map(c => c.k), ["u3", "u4"])
+    assert.deepEqual(S.cardsIn(cardsAll, "").map(c => c.k), ["u1"])
+    assert.equal(S.count(cardsAll, "+s1,s2"), 3)
+})
+test("several sets: toggling and choice", () => {
+    assert.deepEqual(S.toggle([], "s1"), ["s1"]); assert.deepEqual(S.toggle(["s1", ""], ""), ["s1"])
+    assert.equal(S.normalizeChoice([]), ""); assert.equal(S.normalizeChoice(["s2"]), "s2"); assert.equal(S.normalizeChoice(["", "s2"]), "+~,s2")
+})
+test("several sets: saved choice drops deleted sets and survives garbage", () => {
+    const raw = S.saveSel("+s1,~,s9")
+    assert.equal(S.loadSel(raw, ["", "s1", "s2"]), "+s1,~")
+    assert.equal(S.loadSel(raw, ["", "s2"]), "")          // only one left: not a multi choice any more
+    assert.equal(S.loadSel("nonsense", [""]), ""); assert.equal(S.loadSel(undefined, [""]), "")
+    assert.equal(S.loadSel(S.saveSel("s1"), ["", "s1"]), "")
+})
+test("several sets: quiz built from the union only uses those cards", () => {
+    const cs = "+s1,s2", src = S.cardsIn(cardsAll, cs)
+    const q = D.quizSet(src, src, cardsAll, 99, false, seeded())
+    assert.deepEqual(q.map(x => x.k).sort(), ["u2", "u3", "u4"])
+})
