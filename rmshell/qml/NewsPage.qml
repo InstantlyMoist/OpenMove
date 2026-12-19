@@ -2,10 +2,12 @@ import QtQuick
 Item {
     id: np
     property int pageNo: 0
+    onPageNoChanged: root.newsPageNo = pageNo
     Connections { target: root; function onPageTurn(d) { np.pageNo = Math.max(0, Math.min(np.pages - 1, np.pageNo + d)) } }   // page turners and keyboards (Main.qml)
     readonly property int perPage: 5
     readonly property int pages: Math.max(1, Math.ceil(root.newsData.length / perPage))
     onPagesChanged: if (pageNo >= pages) pageNo = pages - 1
+    Component.onCompleted: pageNo = root.newsPageNo
     property int pageAtRefresh: 0
     Header { id: hdr; title: root.t("News") }
     Column {
