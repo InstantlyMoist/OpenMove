@@ -18,6 +18,7 @@ Rectangle {
     property double lastTick: Date.now()
     property double lastInput: Date.now()
     property double wokeAt: 0
+    property int newsPageNo: 0    // News list page, kept while the launcher runs: Back from an article returns to the same list page
     // Settings › Fonts: fonts.serif (text, headings) and fonts.sans (labels, buttons). A font that was
     // removed falls back to the built-in one.
     readonly property string serif: fontOr(setting("fonts.serif", ""), "EB Garamond")
