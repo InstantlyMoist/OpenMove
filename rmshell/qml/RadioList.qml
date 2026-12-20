@@ -7,11 +7,11 @@ Item {
     property string subtitle: ""
     property string back: "apps"
     property var rows: []
-    property int perPage: 18
+    property int perPage: 15
     property int pageNo: 0
     readonly property int pages: Math.max(1, Math.ceil(rows.length / perPage))
 
-    AppHeader { id: hd; title: rl.title; note: rl.subtitle; back: rl.back }
+    AppHeader { id: hd; title: rl.title; note: rl.subtitle; back: rl.back; innerBack: root.t("‹ Radio"); onInnerBackClicked: root.go(rl.back) }
 
     Column {
         anchors.top: hd.bottom; anchors.topMargin: 18; spacing: 8
@@ -27,6 +27,8 @@ Item {
         }
     }
 
+    Text { y: 1440; width: 858; wrapMode: Text.WordWrap; color: "#555"; font.family: root.sans; font.pixelSize: root.fs(20)
+           text: root.t("For listening and reference only. Frequencies change: check them before you rely on one.") }
     Row {
         visible: rl.pages > 1
         y: 1520; spacing: 14

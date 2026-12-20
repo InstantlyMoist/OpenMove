@@ -7,7 +7,7 @@ Item {
     readonly property int perPage: 5
     readonly property int pages: Math.max(1, Math.ceil(root.newsData.length / perPage))
     onPagesChanged: if (pageNo >= pages) pageNo = pages - 1
-    Component.onCompleted: pageNo = root.newsPageNo
+    Component.onCompleted: pageNo = Math.min(root.newsPageNo, pages - 1)   // fewer pages after a refresh: the last one
     property int pageAtRefresh: 0
     Header { id: hdr; title: root.t("News") }
     Column {

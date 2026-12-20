@@ -5,6 +5,15 @@ change settings or file layouts. Each release on GitHub has a ready-to-install b
 
 ## Unreleased
 
+## 0.11.3
+
+### Added
+- Radio Frequencies (Apps › Know › Survival): offline reference lists for the New York area: emergency and weather
+  frequencies, amateur repeaters, marine VHF channels and airport airband. Thanks to jnubian (#8).
+
+### Fixed
+- News: going back from an article returns to the same page of the list instead of page 1. Thanks to jnubian (#9).
+
 ## 0.11.2
 
 ### Added
