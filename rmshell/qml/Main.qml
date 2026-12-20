@@ -367,6 +367,7 @@ Rectangle {
     // t: "Field Nav"
     // t: "Knots"
     // t: "Morse Code"
+    // t: "Radio Frequencies"
     // t: "Games"
     // t: "Board"
     // t: "Chess"
@@ -514,7 +515,7 @@ Rectangle {
         ["Know", [
             ["Live", [["News", "news"], ["Weather", "weather"], ["Air Quality", "app:AirQuality"]].concat(sys.config.nl112 ? [["112 Nearby", "p2000"]] : []).concat([["Markets", "app:Markets"], ["Earth Live", "app:EarthLive"], ["Launches", "app:SpaceLaunches"], ["Hacker News", "app:HackerNews"]])],
             ["Read & learn", [["Books", "app:Books"], ["Comics", "app:Comics"], ["Sheet Music", "app:SheetMusic"], ["Browser", "app:Browser"], ["Offline Wikipedia", "app:OfflineWiki"], ["Ask Wiki", "app:AskWiki"], ["Random Article", "app:RandomArticle"], ["On This Day", "app:OnThisDay"], ["Countries", "app:Countries"], ["History", "app:HistoryTimeline"], ["Inventions", "app:Inventions"], ["Dinosaurs", "app:Dinosaurs"], ["Solar System", "app:SolarSystem"], ["Night Sky", "app:NightSky"], ["Sun & Moon", "app:SunMoon"], ["Periodic Table", "app:PeriodicTable"], ["Math", "app:MathCheatSheet"]]],
-            ["Survival", [["Survival Guide", "app:SurvivalGuide"], ["First Aid", "app:FirstAid"], ["Wild Edibles", "app:WildEdibles"], ["Field Nav", "app:FieldNav"], ["Knots", "app:KnotBook"], ["Morse Code", "app:MorseTrainer"]]] ]],
+            ["Survival", [["Survival Guide", "app:SurvivalGuide"], ["First Aid", "app:FirstAid"], ["Wild Edibles", "app:WildEdibles"], ["Field Nav", "app:FieldNav"], ["Knots", "app:KnotBook"], ["Morse Code", "app:MorseTrainer"], ["Radio Frequencies", "app:RadioFrequencies"]]] ]],
         ["Games", [
             ["Board", [["Chess", "app:ChessGame"], ["Chess Puzzles", "app:ChessPuzzles"], ["Shogi", "app:Shogi"], ["Xiangqi", "app:Xiangqi"], ["Draughts", "app:Draughts"], ["Checkers", "app:Checkers"], ["Backgammon", "app:BackgammonGame"], ["Go 9×9", "app:GoNine"], ["Go", "app:Go"], ["Mill", "app:Mill"], ["Mancala", "app:Mancala"], ["Royal Ur", "app:RoyalUr"], ["Hnefatafl", "app:Tafl"], ["Tigers & Goats", "app:BaghChal"], ["Chinese Checkers", "app:Sternhalma"], ["Pachisi", "app:Pachisi"], ["Dominoes", "app:Dominoes"], ["Reversi", "app:Reversi"], ["Hex", "app:HexConnect"], ["Walls", "app:Walls"], ["Breakthrough", "app:Breakthrough"], ["Konane", "app:Konane"], ["Four in a Row", "app:FourRow"], ["Gomoku", "app:Gomoku"], ["Fox & Geese", "app:FoxGeese"], ["Nim", "app:Nim"], ["Dots & Boxes", "app:DotsBoxes"], ["Sea Battle", "app:SeaBattle"], ["Noughts 3D", "app:Noughts3D"], ["Ult. Noughts", "app:UltimateNoughts"], ["Noughts", "app:Noughts"]]],
             ["Action & fun", [["Doom", "app:Doom"], ["Game Boy", "app:Gameboy"], ["NES", "app:NES"], ["Game Gear", "app:GameGear"], ["Delve", "app:Delve"], ["Text Adventures", "app:TextAdventures"], ["Adventure", "app:Adventure"], ["Story Time", "app:StoryTime"], ["Mini Golf", "app:MiniGolf"], ["Paper Racing", "app:PaperRace"], ["Pen Skills", "app:PenSkills"], ["Snake", "app:Snake"], ["Colour Echo", "app:ColourEcho"], ["Life", "app:Life"], ["Cell Rules", "app:CellRules"], ["Fractals", "app:Fractals"], ["Gear Draw", "app:GearDraw"], ["Pixel Art", "app:PixelArt"]]],
